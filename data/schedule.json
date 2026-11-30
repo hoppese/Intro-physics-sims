@@ -2443,18 +2443,28 @@
     {
      "dow": "Wed",
      "date": "Dec 2",
-     "topic": "Interference + diffraction",
-     "reading": "33.1–2",
+     "topic": "More ray tracing: lens combinations",
+     "reading": "35.1",
      "video": {
       "none": 1,
-      "note": "Crash Course #31 Diffraction & Interference, or record"
+      "note": "none yet: record, or reuse Monday's"
      },
      "plan": {
-      "lec": "Double-slit interference; single-slit diffraction; the role of λ.",
-      "exp": "Diffraction sim — vary slit spacing and wavelength, read the pattern.",
-      "prac": "Fringe-spacing calculations."
+      "lec": "Ray tracing with diverging lenses; two lenses in a row: the first lens's image is the second lens's object; magnifications multiply.",
+      "exp": "Optics Lab, Two lenses preset (predict with the rays hidden, then Show rays); Thin-Lens Ray Tracer for a diverging lens.",
+      "prac": "Two-lens image location and overall magnification; principal-ray diagrams."
      },
      "split": false,
+     "sims": [
+      {
+       "name": "Optics Lab",
+       "note": "Two lenses preset: the first image is the second lens's object."
+      },
+      {
+       "name": "Thin-lens ray-tracer",
+       "note": "Diverging lens: a virtual, upright image."
+      }
+     ],
      "due": [
       {
        "kind": "KO",
@@ -2493,29 +2503,29 @@
        "visible": null,
        "note": "lives in Mastering, not Moodle"
       }
-     ],
-     "sims": [
-      {
-       "name": "Diffraction / slit pattern",
-       "note": "Single/double slit intensity pattern — extends the interference sim."
-      }
      ]
     },
     {
      "dow": "Fri",
      "date": "Dec 4",
-     "topic": "Diffraction gratings + resolution",
-     "reading": "33.3–5",
+     "topic": "Interference + diffraction",
+     "reading": "33.1–2",
      "video": {
       "none": 1,
-      "note": "Crash Course #31, or record"
+      "note": "Crash Course #31 Diffraction & Interference, or record"
      },
      "plan": {
-      "lec": "Gratings (many slits) sharpen the maxima; resolving power.",
-      "exp": "Grating sim — add slits, watch maxima sharpen.",
-      "prac": "Grating-equation and resolution problems."
+      "lec": "Double-slit interference; single-slit diffraction; the role of λ.",
+      "exp": "Diffraction sim — vary slit spacing and wavelength, read the pattern.",
+      "prac": "Fringe-spacing calculations."
      },
      "split": false,
+     "sims": [
+      {
+       "name": "Diffraction / slit pattern",
+       "note": "Single/double slit intensity pattern — extends the interference sim."
+      }
+     ],
      "due": [
       {
        "kind": "KO",
@@ -2552,12 +2562,6 @@
        "opens": "2026-11-20 11:00",
        "closes": "2026-12-04 10:00",
        "visible": true
-      }
-     ],
-     "sims": [
-      {
-       "name": "Diffraction / slit pattern",
-       "note": "Grating mode: many-slit interference."
       }
      ]
     }
