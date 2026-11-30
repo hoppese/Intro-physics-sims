@@ -2481,16 +2481,17 @@
        "visible": true
       },
       {
-       "kind": "HW",
-       "label": "HW 11",
+       "kind": "OHW",
+       "label": "OHW 19",
        "track": "both",
-       "cmid": 145971,
-       "module": "assign",
-       "points": 18.0,
+       "cmid": null,
+       "module": null,
+       "points": 6,
        "attempts": null,
-       "opens": "2026-11-20 11:00",
-       "closes": "2026-12-02 10:00",
-       "visible": true
+       "opens": null,
+       "closes": null,
+       "visible": null,
+       "note": "lives in Mastering, not Moodle"
       }
      ],
      "sims": [
@@ -2541,17 +2542,16 @@
        "visible": true
       },
       {
-       "kind": "OHW",
-       "label": "OHW 19",
+       "kind": "HW",
+       "label": "HW 11",
        "track": "both",
-       "cmid": null,
-       "module": null,
-       "points": 6,
+       "cmid": 145971,
+       "module": "assign",
+       "points": 18.0,
        "attempts": null,
-       "opens": null,
-       "closes": null,
-       "visible": null,
-       "note": "lives in Mastering, not Moodle"
+       "opens": "2026-11-20 11:00",
+       "closes": "2026-12-04 10:00",
+       "visible": true
       }
      ],
      "sims": [
