@@ -1,5 +1,5 @@
 // The kinematics: the formulas, the piecewise motions, the meeting of two cars, the score, the driven cart.
-const { Kin, Motion, Car, meet, TARGETS, target, score, Driver, Toss, Sim, TRACK, ok, near, done } = require('./load.js');
+const { Kin, Motion, Car, meet, TARGETS, target, score, Driver, Toss, Proj, Sim, TRACK, ok, near, done } = require('./load.js');
 
 // constant acceleration: the formulas agree with a fine step-by-step integration
 for (const [x0, v0, a] of [[0, 0, 2.5], [30, 20, 0], [12, -3.6, 0.7], [1, 3.2, -1.6]]) { let x = x0, v = v0; const h = 1e-4;
@@ -143,4 +143,76 @@ for (const g of [9.8, 1.6, 3.7]) { const H = 23.6, v = 13.7, t = Toss.meetT(H, v
   s.setGuess(String(P.g * 1.02)); ok(s.tossIt() && s.toss.scored.hit && !s.hideA, 'an answer 2 % off is correct, and a_y shows'); ok(s.snapshot().g === P.g, 'then g is reported'); }
 { const s = new Sim(); s.choose('toss'); s.setFree('y0', 0); s.setFree('v0', -2); ok(s.tossRun().still, 'free: on the ground, thrown down: it stays put'); s.setFree('v0', 9.3); near(s.T, 2 * 9.3 / 9.8, 1e-12, 'free from the ground: in the air 2v0/g');
   s.setFree('v0', 99); ok(s.toss.v0 === 30, 'free: the launch velocity is clamped'); }
+
+// ---- launch: projectiles, x across and y up; v_x never changes, a_y = −g ----
+{ const g = 9.8, c = Proj.comps(15, 37); near(c.vx, 15 * Math.cos(37 * Math.PI / 180), 1e-12, 'v0x = v0 cos θ'); near(c.vy, 15 * Math.sin(37 * Math.PI / 180), 1e-12, 'v0y = v0 sin θ');
+  const p = Proj.polar(c.vx, c.vy); near(p.v, 15, 1e-9, 'back from the parts: the speed'); near(p.deg, 37, 1e-9, '... and the angle');
+  const s = new Sim(); s.choose('launch'); ok(s.mode === 'launch' && s.launch.game === 'free' && !s.waiting && s.show.dots, 'launch: loads the free launch, strobe dots on');
+  s.lnFree('H', 12.5); s.lnFree('speed', 14); s.lnFree('angle', 30); const b = s.bodies()[0], q = Proj.comps(14, 30);
+  near(b.vx, q.vx, 1e-5, 'free: v0x from speed and angle'); near(s.T, Proj.land(12.5, q.vy, g), 1e-5, 'free: in the air until y = 0'); near(b.at(s.T).y, 0, 1e-6, '... where it is on the ground');
+  let x = 0, y = 12.5, vy = b.vy; const h = 1e-4; for (let t = 0; t < 1.5 - 1e-12; t += h) { x += b.vx * h; y += vy * h - 0.5 * g * h * h; vy -= g * h; }
+  near(b.at(1.5).x, x, 1e-6, 'x(1.5 s) by formula = integrated'); near(b.at(1.5).y, y, 1e-6, 'y(1.5 s) by formula = integrated'); near(b.at(1.5).vy, vy, 1e-9, 'v_y(1.5 s) too');
+  for (const t of [0.1, 0.9, 1.7, s.T]) { ok(b.at(t).vx === b.vx, 'v_x never changes (t = ' + t.toFixed(2) + ')'); ok(b.at(t).ax === 0 && b.at(t).ay === -g, 'a_x = 0 and a_y = −g (t = ' + t.toFixed(2) + ')'); }
+  near(b.at(0.6).x - b.at(0.3).x, b.at(1.9).x - b.at(1.6).x, 1e-12, 'equal times: equal steps across'); ok(Math.abs((b.at(0.6).y - b.at(0.3).y) - (b.at(1.9).y - b.at(1.6).y)) > 1, '... but not up and down');
+  near(Proj.top(12.5, q.vy, g), 12.5 + q.vy * q.vy / (2 * g), 1e-9, 'the top: y0 + v0y²/2g');
+  s.lnFree('vx', 9.3); near(s.launch.speed, Math.hypot(9.3, s.launch.vy), 1e-5, 'typing v0x: the speed follows'); near(s.launch.angle, Math.atan2(s.launch.vy, 9.3) * 180 / Math.PI, 1e-5, '... and the angle');
+  s.lnFree('angle', 45); near(s.launch.vx, s.launch.vy, 1e-5, 'typing 45°: v0x = v0y'); s.lnFree('speed', 99); ok(s.launch.speed === 40, 'the speed is clamped');
+  s.lnFree('H', 0); s.lnFree('angle', -20); ok(s.lnRun().still, 'on the ground, aimed down: it stays put'); }
+// off the cliff: v = D / √(2H/g) lands dead centre; the time comes from the fall alone; ±20 cm
+for (const [H, D, g] of [[12.4, 17.36, 9.8], [23.7, 9.41, 1.6], [7.3, 21.08, 3.7]]) { const v = Proj.cliffV(H, D, g), r = Proj.cliff(H, D, v, g), t = Math.sqrt(2 * H / g);
+  ok(r.hit && r.pct === 100 && Math.abs(r.err) < 1e-9, 'cliff ' + H + ' m, ' + D + ' m, g ' + g + ': v = D/√(2H/g) lands dead centre'); near(r.at, t, 1e-12, '... after √(2H/g)');
+  near(Proj.cliff(H, D, 1.7 * v, g).at, t, 1e-12, 'a faster launch: the same time in the air'); near(t * v, D, 1e-9, 'D = v_x t');
+  ok(Proj.cliff(H, D, (D + 0.19) / t, g).hit, '19 cm past: a hit'); ok(Proj.cliff(H, D, (D - 0.19) / t, g).hit, '19 cm short: a hit');
+  const m = Proj.cliff(H, D, (D + 0.21) / t, g); ok(!m.hit && m.pct >= 85 && m.pct < 100, '21 cm past: a miss (' + m.pct + ' %)'); ok(Proj.cliff(H, D, (D - 2.5) / t, g).pct === 0, '2.5 m short: 0 %'); }
+// hit the target on the ground: the range; up and down take the same time; the complementary angle lands there too
+{ const D = 12.47, deg = 37, g = 9.8, v = Proj.rangeV(D, deg, g), r = Proj.ground(D, deg, v, g), c = Proj.comps(v, deg); ok(r.hit && Math.abs(r.x - D) < 1e-9, 'ground: v = √(gD / sin 2θ) lands dead centre');
+  near(r.at, 2 * c.vy / g, 1e-12, '... after 2v0y/g'); near(c.vx * r.at, D, 1e-9, 'D = v0x × time in the air'); near(Proj.ground(D, 90 - deg, v, g).x, D, 1e-9, '53° at the same speed lands there too');
+  const at = (d) => Proj.ground(D, deg, Proj.rangeV(D + d, deg, g), g); ok(at(0.19).hit && at(-0.19).hit, '±19 cm: hits'); ok(!at(0.21).hit && !at(-0.21).hit, '±21 cm: misses'); }
+// a basket on a wall: through (D, h) on the way down; the edges; too slow comes down short
+{ const D = 9.31, h = 4.37, deg = 58, g = 9.8, v = Proj.wallV(D, h, deg, g), r = Proj.wall(D, h, deg, v, g), c = Proj.comps(v, deg), t = D / c.vx;
+  ok(r.hit && Math.abs(r.y - h) < 1e-9, 'wall: wallV reaches the wall at the basket'); near(c.vy * t - 0.5 * g * t * t, h, 1e-9, '... y = h at t = D/v0x'); ok(c.vy - g * t < 0, '... on its way down');
+  const at = (d) => Proj.wall(D, h, deg, Proj.wallV(D, h + d, deg, g), g); ok(at(0.19).hit && at(-0.19).hit, '±19 cm: hits'); ok(!at(0.21).hit && !at(-0.21).hit, '±21 cm: misses');
+  const sh = Proj.wall(D, h, deg, 0.6 * v, g); ok(sh.short && !sh.hit && sh.pct === 0 && sh.x < D, 'too slow: comes down short of the wall'); ok(isNaN(Proj.wallV(3, 9, 40, g)), 'a basket out of reach has no answer'); }
+// which lands first: only the vertical motion decides
+{ const T = { H: 16.4, W: 2, L: { v: 0, deg: 0 }, R: { v: 6.3, deg: 0 } }, r = Proj.race(T, 9.8); ok(r.answer === 'same', 'dropped and launched horizontally: together'); near(r.tL, Math.sqrt(2 * 16.4 / 9.8), 1e-12, '... after √(2H/g)');
+  ok(Proj.race({ ...T, L: { v: 2.1, deg: 0 }, R: { v: 8.6, deg: 0 } }, 9.8).answer === 'same', 'two horizontal speeds: together');
+  ok(Proj.race({ ...T, R: { v: 6.3, deg: 18 } }, 1.6).answer === 'L', 'aimed a little up: the other one lands first'); ok(Proj.race({ ...T, L: { v: 4.4, deg: -14 } }, 3.7).answer === 'L', 'aimed a little down: it lands first');
+  const a = Proj.ball('L', { v: 3, deg: 0 }, 2), bb = Proj.ball('R', { v: 3, deg: 0 }, 2); ok(a.vx === -3 && a.x0 === 0 && bb.vx === 3 && bb.x0 === 2, 'the left ball goes left, the right one right'); }
+// random targets: the same seed, the same target; never round; the answer worked to 3 significant figures hits; no answer is 1 or whole
+{ const games = [['cliff'], ['target', 'ground'], ['target', 'wall'], ['race']];
+  for (const [game, kind] of games) { const a = Proj.target(game, 4242, 9.8, null, kind), b = Proj.target(game, 4242, 9.8, null, kind); ok(a && JSON.stringify(a) === JSON.stringify(b), game + ' ' + (kind || '') + ': the same seed, the same target');
+    const seen = new Set(); for (let s = 1; s <= 300; s++) seen.add(JSON.stringify(Proj.target(game, s, 9.8, null, kind))); ok(seen.size > 150, game + ': 300 seeds give ' + seen.size + ' different targets'); }
+  const bad = [], E = Toss.even, n1 = Toss.near1, answers = { same: 0, L: 0, R: 0 };
+  for (let s = 1; s <= 400; s++) for (const g of [9.8, 1.6, 3.7]) {
+    const c = Proj.target('cliff', s, g); if (!c || E(c.H, 0) || E(c.D, 1) || !Proj.fair('cliff', c, g) || n1(Proj.cliffV(c.H, c.D, g)) || n1(Proj.fallT(c.H, g))) bad.push(['cliff', s, g, c]);
+    const t = Proj.target('target', s, g, null, 'ground'); if (!t || t.angle % 5 === 0 || E(t.D, 1) || !Proj.fair('target', t, g) || n1(Proj.rangeV(t.D, t.angle, g))) bad.push(['ground', s, g, t]);
+    const w = Proj.target('target', s, g, null, 'wall'); if (!w) bad.push(['wall', s, g]); else { const v = Proj.wallV(w.D, w.h, w.angle, g), cc = Proj.comps(v, w.angle), tt = w.D / cc.vx;
+      if (w.angle % 5 === 0 || E(w.D, 1) || E(w.h, 1) || !Proj.fair('target', w, g) || n1(v) || !(cc.vy - g * tt < 0) || !(v < 40)) bad.push(['wall', s, g, w]); }
+    const r = Proj.target('race', s, g); if (!r) { bad.push(['race', s, g]); continue; } const rr = Proj.race(r, g); answers[rr.answer]++;
+    if (E(r.H, 0) || (rr.answer !== 'same' && Math.abs(rr.tL - rr.tR) < 0.25) || [r.L, r.R].some((q) => q.v > 0 && E(q.v, 0))) bad.push(['race', s, g, r]); }
+  ok(!bad.length, 'targets: none round, all fair, none come out at 1 ' + JSON.stringify(bad.slice(0, 3)));
+  ok(answers.same > answers.L + answers.R && answers.L > 50 && answers.R > 50, 'races: mostly together, but each side lands first sometimes ' + JSON.stringify(answers));
+  const f = Proj.target('cliff', 9, 9.8, { H: 14.37 }); ok(f.H === 14.37 && Proj.fair('cliff', f, 9.8), 'cliff: a fixed H gets a fair random D');
+  const w = Proj.target('target', 9, 9.8, { angle: 53, D: 8.4 }, 'wall'); ok(w.angle === 53 && w.D === 8.4 && w.h > 1 && w.h < 8.4 * Math.tan(53 * Math.PI / 180), 'wall: a fixed angle and D get a basket in reach (' + w.h + ')');
+  ok(Proj.target('target', 9, 9.8, { angle: 30, D: 8, h: 20 }, 'wall') === null, 'wall: a basket out of reach is refused');
+  const rc = Proj.target('race', 9, 9.8, { speed: 5.5 }); ok(rc.L.v === 0 && rc.R.v === 5.5 && rc.R.deg === 0, 'race: a fixed speed: the left one dropped, the right one at that speed'); }
+// the game in the Sim: the ball waits until the first launch; that one is scored, the rest practice; New target starts again
+{ const s = new Sim(); s.choose('launch'); s.launch.seed = 99; s.lnGame('cliff'); const T = s.launch.tgt; ok(s.waiting && s.lnRun().bodies[0].rest && !s.launch.launch, 'cliff: the ball waits in the launcher');
+  s.lnGuess('abc'); ok(!s.lnGo() && /Type/.test(s.launch.msg), 'not a number: asks for one'); s.lnGuess('−3'); ok(!s.lnGo() && /positive/.test(s.launch.msg), 'negative (typed with a real minus): asks for a positive speed');
+  const v = Proj.cliffV(T.H, T.D, 9.8); s.lnGuess(String(v)); ok(s.lnGo() && s.playing && !s.waiting, 'a launch runs'); ok(s.launch.scored && !s.launch.scored.seen, 'the scored result waits until the ball lands');
+  for (let i = 0; i < 900 && s.playing; i++) s.tick(1 / 60); ok(s.launch.scored.seen && s.launch.scored.hit && s.launch.tally.n === 1 && s.launch.tally.hits === 1, 'the analytic speed is a scored hit');
+  near(s.T, Proj.fallT(T.H, 9.8), 1e-12, 'in the air √(2H/g)'); const b = s.bodies()[0]; near(b.at(s.T).x, T.D, 1e-9, '... and lands at D'); near(b.at(s.T).y, 0, 1e-9, '... on the ground');
+  s.lnGuess(String(v + 2)); s.lnGo(); for (let i = 0; i < 900 && s.playing; i++) s.tick(1 / 60); ok(s.launch.scored.hit && s.launch.last && !s.launch.last.hit && s.launch.tally.n === 1, 'a second launch is practice: the score stands');
+  s.lnNew(); ok(s.launch.seed === 100 && !s.launch.scored && s.waiting && JSON.stringify(s.launch.tgt) !== JSON.stringify(T), 'New target: the next seed, a fresh scored try');
+  s.lnGuess('9'); s.lnGo(); s.lnG(1.6); ok(!s.launch.scored && s.waiting && s.launch.tally.n === 2, 'changing g: a new problem (the earlier try still counted)'); }
+{ const s = new Sim(); s.choose('launch'); s.lnGame('target', { D: 12.47, angle: 37 }); ok(s.launch.tgt.kind === 'ground', 'target: a bucket on the ground by default'); const v = Proj.rangeV(12.47, 37, 9.8); s.lnGuess(String(v)); s.lnGo();
+  const b = s.bodies()[0]; near(b.at(s.T).x, 12.47, 1e-9, 'target: lands at D'); near(b.x0, 0, 0, '... from the launcher at x = 0'); near(b.y0, 0, 0, '... on the ground'); s.seek(s.T); ok(s.launch.scored.seen && s.launch.scored.hit, 'scrubbing to the landing shows the scored hit');
+  s.lnKind('wall'); ok(s.launch.tgt.kind === 'wall' && s.waiting && !s.launch.scored, 'Basket on a wall: a new target, waiting'); const W = s.launch.tgt, vw = Proj.wallV(W.D, W.h, W.angle, 9.8); s.lnGuess(String(vw)); s.lnGo();
+  near(s.T, W.D / Proj.comps(vw, W.angle).vx, 1e-9, 'wall: the flight ends at the wall'); near(s.bodies()[0].at(s.T).y, W.h, 1e-9, '... at the basket'); s.seek(s.T); ok(s.launch.scored.hit, '... a hit');
+  s.lnNew(); s.lnGuess(String(0.5 * Proj.wallV(s.launch.tgt.D, s.launch.tgt.h, s.launch.tgt.angle, 9.8))); s.lnGo(); s.seek(s.T); ok(s.launch.scored.short && !s.launch.scored.hit && Math.abs(s.bodies()[0].at(s.T).y) < 1e-9, 'too slow: it lands short of the wall'); }
+{ const s = new Sim(); s.choose('launch'); s.lnGame('race', { H: 16.4, speed: 6.3 }); ok(s.waiting && s.bodies().length === 2 && s.bodies().every((b) => b.rest), 'race: two balls wait on the tower');
+  ok(!s.lnGo() && /Choose/.test(s.launch.msg), 'Go without an answer: asks for one'); s.lnPick('L'); ok(s.lnGo() && s.playing, 'Go'); for (let i = 0; i < 900 && s.playing; i++) s.tick(1 / 60);
+  ok(s.launch.scored.seen && !s.launch.scored.hit && s.launch.scored.answer === 'same' && s.launch.tally.n === 1 && s.launch.tally.hits === 0, '"left first" is scored wrong: they land together');
+  const [A, B] = s.bodies(); for (const t of [0.4, 1, 1.5]) near(A.at(t).y, B.at(t).y, 1e-12, 'the same height at t = ' + t); ok(A.at(1).x === 0 && B.at(1).x > 2, 'one falls straight down, the other moves across');
+  s.lnPick('same'); s.lnGo(); for (let i = 0; i < 900 && s.playing; i++) s.tick(1 / 60); ok(s.launch.last.hit && !s.launch.scored.hit, 'then "together" is practice: right, but the score stands'); }
 done('kin');

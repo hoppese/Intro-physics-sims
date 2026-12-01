@@ -10,6 +10,8 @@
 //   program/diag  the one car; a turning point (v_x = 0, a_x ≠ 0) is marked
 //   toss          y, v_y, a_y of the ball (or balls A and B); nothing before the first toss of a target; on the
 //                 mystery planet the a–t graph stays hidden until the student has answered
+//   launch        two graphs, x–t and y–t or v_x–t and v_y–t (the student's choice), on one shared scale so the flat
+//                 v_x line and the steady fall of v_y read side by side; each ball's curves end where it lands
 // Slope & area (a toggle): the tangent to x–t at the moment shown, with its slope v_x,
 // and the area under v–t (Δx) and under a–t (Δv_x) from 0 to that moment.
 // =====================================================================
@@ -18,6 +20,7 @@ class Graphs {
   static M = { l: 56, r: 12, b: 20, gap: 7 };
   static ROWS = [{ k: 'x', l: 'x', s: '', unit: 'm' }, { k: 'v', l: 'v', s: 'x', unit: 'm/s' }, { k: 'a', l: 'a', s: 'x', unit: 'm/s²' }];
   static ROWS_Y = [{ k: 'x', l: 'y', s: '', unit: 'm' }, { k: 'v', l: 'v', s: 'y', unit: 'm/s' }, { k: 'a', l: 'a', s: 'y', unit: 'm/s²' }];      // (toss: vertical, the data still under x, v, a)
+  static ROWS_L = { x: [{ k: 'x', l: 'x', s: '', unit: 'm' }, { k: 'y', l: 'y', s: '', unit: 'm' }], v: [{ k: 'vx', l: 'v', s: 'x', unit: 'm/s' }, { k: 'vy', l: 'v', s: 'y', unit: 'm/s' }] };
   static FIXED = { x: [0, 5], v: [-1, 1], a: [-0.6, 0.6] };      // the ranges for the 5 m track
 
   static step(span, n) { const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
@@ -25,12 +28,15 @@ class Graphs {
     if (hi - lo < 1e-9) return [-1, 1]; const pad = (hi - lo) * 0.1; return [lo < 0 ? lo - pad : lo, hi > 0 ? hi + pad : hi]; }
 
   // ---- where everything goes (also used to turn a pointer into a time or a value) ----
-  layout(sim, rect) { const M = Graphs.M, T = sim.T, x0 = rect.x0 + M.l, x1 = rect.x1 - M.r, top = rect.y0, hh = (rect.y1 - top - M.b - 2 * M.gap) / 3;
+  static rowsFor(sim) { return sim.mode === 'launch' ? Graphs.ROWS_L[sim.launch.graphs] : sim.mode === 'toss' ? Graphs.ROWS_Y : Graphs.ROWS; }
+  layout(sim, rect) { const M = Graphs.M, T = sim.T, x0 = rect.x0 + M.l, x1 = rect.x1 - M.r, top = rect.y0, RS = Graphs.rowsFor(sim), n = RS.length, hh = (rect.y1 - top - M.b - (n - 1) * M.gap) / n;
     const ranges = this.ranges(sim);
     // (room along the top of each graph for its read-outs, so no curve runs under them)
     const room = sim.mode === 'match' ? 0 : Math.min(0.35, 22 / Math.max(30, hh - 22));
-    this.area = { x0, x1, T }; this.rows = (sim.mode === 'toss' ? Graphs.ROWS_Y : Graphs.ROWS).map((R, k) => { const [lo, hi] = ranges[R.k]; return { ...R, y0: top + k * (hh + M.gap), y1: top + k * (hh + M.gap) + hh, lo, hi: hi + (hi - lo) * room }; }); }
+    this.area = { x0, x1, T }; this.rows = RS.map((R, k) => { const [lo, hi] = ranges[R.k]; return { ...R, y0: top + k * (hh + M.gap), y1: top + k * (hh + M.gap) + hh, lo, hi: hi + (hi - lo) * room }; }); }
   ranges(sim) { if (sim.mode === 'match') return Graphs.FIXED;
+    if (sim.mode === 'launch') { const RS = Graphs.rowsFor(sim), all = []; if (!sim.waiting) for (const b of sim.bodies()) for (let i = 0; i <= 240; i++) { const s = b.at(i / 240 * Math.min(sim.T, b.T)); for (const R of RS) all.push(s[R.k]); }
+      const r = Graphs.range(all), out = {}; for (const R of RS) out[R.k] = r; return out; }
     const out = { x: [], v: [], a: [] }, T = sim.T; for (const b of sim.bodies()) for (let i = 0; i <= 240; i++) { const s = b.at(i / 240 * T); out.x.push(s.x); out.v.push(s.v); out.a.push(s.a); }
     return { x: Graphs.range(out.x), v: Graphs.range(out.v), a: sim.hideA ? [-1, 1] : Graphs.range(out.a) }; }
   tx(t) { const a = this.area; return a.x0 + (a.x1 - a.x0) * t / a.T; }
@@ -40,8 +46,8 @@ class Graphs {
   valAt(row, py) { return row.lo + (row.y1 - clamp(py, row.y0, row.y1)) / (row.y1 - row.y0) * (row.hi - row.lo); }
 
   // ---- drawing ----
-  draw(g, sim, rect, R) { this.g = g; this.R = R; this.layout(sim, rect); const C = Graphs.C, T = sim.T, t = sim.t;
-    for (const row of this.rows) this.frame(row, row === this.rows[2]);
+  draw(g, sim, rect, R) { this.g = g; this.R = R; this.layout(sim, rect); const C = Graphs.C, T = sim.T, t = sim.t, last = this.rows[this.rows.length - 1];
+    for (const row of this.rows) this.frame(row, row === last);
     // the curves, each a list of [t, value] points
     const curves = this.curves(sim);
     for (const row of this.rows) { g.save(); g.beginPath(); g.rect(this.area.x0, row.y0 - 1, this.area.x1 - this.area.x0, row.y1 - row.y0 + 2); g.clip();
@@ -49,11 +55,11 @@ class Graphs {
       for (const c of curves[row.k]) this.curve(row, c);
       g.restore(); }
     // the meetings, and a turning point
-    const marks = this.marks(sim); for (const m of marks) { g.save(); g.setLineDash([3, 4]); g.strokeStyle = 'rgba(240,200,96,0.55)'; g.lineWidth = 1; const x = this.tx(m.t); g.beginPath(); g.moveTo(x, this.rows[0].y0); g.lineTo(x, this.rows[2].y1); g.stroke(); g.restore();
+    const marks = this.marks(sim); for (const m of marks) { g.save(); g.setLineDash([3, 4]); g.strokeStyle = 'rgba(240,200,96,0.55)'; g.lineWidth = 1; const x = this.tx(m.t); g.beginPath(); g.moveTo(x, this.rows[0].y0); g.lineTo(x, last.y1); g.stroke(); g.restore();
       const row = this.rows.find((r) => r.k === m.row); this.R.dot({ x, y: this.ty(row, m.v) }, 4.5, '#f0c860', '#0f1722'); }
-    if (!sim.veiled && !sim.driving) this.spikes(sim);
+    if (!sim.veiled && !sim.driving && sim.mode !== 'launch') this.spikes(sim);
     // the moment shown
-    const xc = Math.round(this.tx(t)) + 0.5; g.save(); g.strokeStyle = 'rgba(240,200,96,0.25)'; g.lineWidth = 4; g.beginPath(); g.moveTo(xc, this.rows[0].y0); g.lineTo(xc, this.rows[2].y1); g.stroke();
+    const xc = Math.round(this.tx(t)) + 0.5; g.save(); g.strokeStyle = 'rgba(240,200,96,0.25)'; g.lineWidth = 4; g.beginPath(); g.moveTo(xc, this.rows[0].y0); g.lineTo(xc, last.y1); g.stroke();
     g.strokeStyle = C.cursor; g.lineWidth = 1.2; g.stroke(); g.fillStyle = C.cursor; g.beginPath(); g.moveTo(xc - 5, this.rows[0].y0 - 6); g.lineTo(xc + 5, this.rows[0].y0 - 6); g.lineTo(xc, this.rows[0].y0); g.closePath(); g.fill(); g.restore();
     // (where each curve is now: a bright dot with a glow and a white ring)
     for (const row of this.rows) for (const c of curves[row.k]) if (c.now != null && isFinite(c.now)) { const p = { x: xc, y: this.ty(row, c.now) }; g.save(); g.shadowColor = c.col; g.shadowBlur = 7; this.R.dot(p, 4.2, c.col, null); g.restore(); g.lineWidth = 1.4; this.R.dot(p, 4.2, null, 'rgba(255,255,255,0.9)'); }
@@ -101,6 +107,9 @@ class Graphs {
       const sk = []; for (let i = 0; i < Sim.N; i++) sk.push([i / (Sim.N - 1) * T, sim.sketch[i]]); out[sim.sketchOf].push({ pts: sk, col: C.sketch, lw: 2.4, name: 'sketch', all: true, now: null });
       if (sim.checked) for (const k of ['x', 'v', 'a']) out[k].push({ pts: Graphs.withJumps(sample((s) => m.at(Math.min(s, T - 1e-9))[k], T), m, k), col: k === sim.sketchOf ? C.target : C.one, dash: k === sim.sketchOf ? [6, 4] : null, lw: 2, now: m.at(Math.min(t, T - 1e-9))[k], name: k === sim.sketchOf ? 'actual' : '', all: true });
       return out; }
+    if (sim.mode === 'launch') { const L = {}; for (const row of this.rows) L[row.k] = []; if (sim.waiting) return L; const B = sim.bodies(), upto = Math.max(sim.reached, t);
+      for (const b of B) for (const row of this.rows) L[row.k].push({ pts: sample((s) => b.at(s)[row.k], Math.min(upto, b.T)), col: b.col, lw: 2, now: t <= b.T + 1e-9 ? b.at(t)[row.k] : null, name: B.length > 1 ? b.name : '', upto: t });
+      return L; }
     if (sim.waiting) return out;
     const B = sim.bodies(); for (const b of B) for (const k of ['x', 'v', 'a']) { if (k === 'a' && sim.hideA) continue; out[k].push({ pts: Graphs.withJumps(sample((s) => b.at(s)[k], Math.max(sim.reached, t)), b.motion, k), col: b.col, lw: 2, now: b.at(t)[k], name: B.length > 1 ? b.key : '', upto: t }); }
     return out; }
@@ -117,7 +126,7 @@ class Graphs {
 
   // A velocity that jumps (an x–t corner) has no finite acceleration at that instant: the a–t graph marks it with a
   // spike, an arrow up (vₓ jumps up) or down to the graph's edge, rather than a made-up value.
-  spikes(sim) { const g = this.g, row = this.rows[2], z = this.ty(row, 0), upto = Math.max(sim.reached, sim.t) + 1e-9;
+  spikes(sim) { const g = this.g, row = this.rows[this.rows.length - 1], z = this.ty(row, 0), upto = Math.max(sim.reached, sim.t) + 1e-9;
     for (const b of sim.bodies()) { const m = b.motion; if (!m) continue; for (const tj of m.jumps) { if (tj > upto || tj <= 0) continue; const dv = m.at(tj + 1e-7).v - m.at(tj - 1e-7).v, x = this.tx(tj), y = dv > 0 ? row.y0 + 22 : row.y1 - 4;
       g.save(); g.strokeStyle = b.col; g.fillStyle = b.col; g.lineWidth = 1.6; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(x, z); g.lineTo(x, y); g.stroke(); g.setLineDash([]);
       const s = dv > 0 ? 1 : -1; g.beginPath(); g.moveTo(x, y - 2 * s); g.lineTo(x - 4, y + 5 * s); g.lineTo(x + 4, y + 5 * s); g.closePath(); g.fill(); g.restore(); } } }
@@ -130,7 +139,8 @@ class Graphs {
   // ---- the read-outs along the top of each graph: the symbol and its value at the moment shown ----
   readouts(sim, row, curves) { const g = this.g; let x = this.area.x0 + 6; const y = row.y0 + 10, items = curves.filter((c) => c.now != null && isFinite(c.now));
     if (sim.veiled && row.k !== sim.sketchOf) { this.label(x, y, [{ t: 'hidden until you check your sketch', f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
-    if (sim.waiting) { if (row.k === 'x') this.label(x, y, [{ t: 'Nothing yet: type the launch velocity, then ▲ Toss', f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
+    if (sim.waiting) { const say = sim.mode === 'launch' ? (sim.launch.game === 'race' ? 'Nothing yet: choose an answer, then ▶ Go' : 'Nothing yet: type the launch speed, then ▶ Launch') : 'Nothing yet: type the launch velocity, then ▲ Toss';
+      if (row === this.rows[0]) this.label(x, y, [{ t: say, f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
     if (sim.hideA && row.k === 'a') { this.label(x, y, [{ t: 'a–t hidden until you answer', f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
     if (sim.veiled) { if (sim.sketchCoverage > 0) return; this.label(x, y, [{ t: 'Sketch the ' + (row.k === 'x' ? 'x' : 'v') + '–t graph here: press and drag across', f: '600 11px ' + Renderer.SANS, col: Sim.COL.sketch }]); return; }
     for (const c of items) { const runs = [];
@@ -142,9 +152,9 @@ class Graphs {
 
   // ---- slope & area, for the first body ----
   first(sim) { const b = sim.bodies()[0]; return b; }
-  hintFill(sim, row) { if (row.k === 'x' || sim.waiting || (row.k === 'a' && sim.hideA)) return; const g = this.g, b = this.first(sim), t = sim.t; if (t <= 0) return; if (row.k === 'a' && (sim.mode === 'match' || Graphs.hasJumps(b.motion, t))) return;
+  hintFill(sim, row) { if (sim.mode === 'launch' || row.k === 'x' || sim.waiting || (row.k === 'a' && sim.hideA)) return; const g = this.g, b = this.first(sim), t = sim.t; if (t <= 0) return; if (row.k === 'a' && (sim.mode === 'match' || Graphs.hasJumps(b.motion, t))) return;
     const n = 160, z = this.ty(row, 0); for (const sign of [1, -1]) { g.beginPath(); g.moveTo(this.tx(0), z); for (let i = 0; i <= n; i++) { const s = i / n * t, v = b.at(s)[row.k]; g.lineTo(this.tx(s), this.ty(row, sign > 0 ? Math.max(0, v) : Math.min(0, v))); } g.lineTo(this.tx(t), z); g.closePath(); g.fillStyle = sign > 0 ? Graphs.C.pos : Graphs.C.neg; g.fill(); } }
-  hintLines(sim) { if (sim.waiting) return; const q = sim.mode === 'toss' ? 'y' : 'x', g = this.g, b = this.first(sim), t = sim.t, s = b.at(t), T = sim.T, [rx, rv, ra] = this.rows, right = this.area.x1 - 6;
+  hintLines(sim) { if (sim.waiting || sim.mode === 'launch') return; const q = sim.mode === 'toss' ? 'y' : 'x', g = this.g, b = this.first(sim), t = sim.t, s = b.at(t), T = sim.T, [rx, rv, ra] = this.rows, right = this.area.x1 - 6;
     // the tangent to x–t: slope v_x
     const dt = 0.14 * T, p0 = [Math.max(0, t - dt), s.x - s.v * Math.min(dt, t)], p1 = [Math.min(T, t + dt), s.x + s.v * Math.min(dt, T - t)];
     g.save(); g.beginPath(); g.rect(this.area.x0, rx.y0, this.area.x1 - this.area.x0, rx.y1 - rx.y0); g.clip(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(this.tx(p0[0]), this.ty(rx, p0[1])); g.lineTo(this.tx(p1[0]), this.ty(rx, p1[1])); g.stroke(); g.restore();

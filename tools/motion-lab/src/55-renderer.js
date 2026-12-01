@@ -6,7 +6,7 @@
 // arrow); where two cars meet; a status line. Every label is placed in its own row,
 // so none covers another (the scene test checks). Toss is drawn standing up: a wall
 // with a height scale down the left, the ball (or balls A and B) beside it, and the
-// graphs to the right, under the status line.
+// graphs to the right, under the status line. Launch is a side view across the top (x across, y up), the graphs under it.
 // =====================================================================
 class Renderer {
   static MONO = "'JetBrains Mono', monospace"; static SERIF = "'Source Serif 4', serif"; static SANS = "'Source Sans 3', sans-serif";
@@ -21,6 +21,8 @@ class Renderer {
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, Renderer.C.bg0); bg.addColorStop(1, Renderer.C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     if (sim.mode === 'toss') { const sw = this.sw = this.sceneW(W); this.tossScene(sim); g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sw + 0.5, 0); g.lineTo(sw + 0.5, H); g.stroke();
       this.status(sim); this.graphs.draw(g, sim, { x0: sw, x1: W, y0: 40, y1: H }, this); return; }
+    if (sim.mode === 'launch') { const sh = this.sh = this.launchH(H); this.launchScene(sim); g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, sh + 0.5); g.lineTo(W, sh + 0.5); g.stroke();
+      this.graphs.draw(g, sim, { x0: 0, x1: W, y0: sh + 14, y1: H }, this); return; }
     this.track(sim);
     g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, Renderer.TRK + 0.5); g.lineTo(W, Renderer.TRK + 0.5); g.stroke();
     this.graphs.draw(g, sim, { x0: 0, x1: W, y0: Renderer.TRK + 10, y1: H }, this); }
@@ -237,18 +239,129 @@ class Renderer {
       const tip = p - len, runs = Renderer.sym(q, 'y', col, sim.show.nums ? ' = ' + Fmt.short(s[q]) + ' ' + (q === 'v' ? 'm/s' : 'm/s²') : ''), al = side > 0 ? 'left' : 'right';
       if (!this.place(runs, [[ax + side * 6, tip, al], [ax + side * 6, tip + (len > 0 ? 14 : -14), al], [ax - side * 6, tip, side > 0 ? 'right' : 'left']], lo, hi)) this.place(Renderer.sym(q, 'y', col), [[ax + side * 6, tip, al], [ax - side * 6, tip, side > 0 ? 'right' : 'left']], lo, hi); } }
   // a label at the first spot (x, y, align) that stays inside lo..hi across and covers no label already placed; none free: left out
-  place(runs, spots, lo, hi) { const w = this.width(runs);
-    for (const [x, y, al] of spots) { const x0 = al === 'left' ? x : al === 'right' ? x - w : x - w / 2; if (x0 < lo || x0 + w > hi) continue;
+  // (top and bottom, if given, keep it inside a band: the launch scene's labels stay out of the graphs under it)
+  place(runs, spots, lo, hi, top, bottom) { const w = this.width(runs);
+    for (const [x, y, al] of spots) { const x0 = al === 'left' ? x : al === 'right' ? x - w : x - w / 2; if (x0 < lo || x0 + w > hi || (top != null && y - 8 < top) || (bottom != null && y + 8 > bottom)) continue;
       const b = { x0: x0 - 2, y0: y - 8, x1: x0 + w + 2, y1: y + 8 }; if (this.boxes.some((o) => Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0) > 0.5 && Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0) > 0.5)) continue;
       return this.say(runs, x0, y, 'left'); }
     return null; }
 
+
+  // ---- launch: a side view across the top (x across, y up, one scale both ways, so a path has its true shape), the
+  // graphs under it. The launcher, any cliff, tower or wall, the bucket or basket, the path as it is flown, strobe dots
+  // at equal times (with their shadows on the ground and on the height scale: evenly spaced across, not up and down),
+  // and the velocity's two parts as arrows on the ball. ----
+  static VX = '#8fd3ff'; static VY = '#b4f0a0';
+  launchH(H) { return Math.round(clamp(H * 0.46, 180, 300)); }
+  // the stretch of the world the picture must hold (m): the flights, the cliff or tower, the target, room around them.
+  // Before a game's first launch it depends only on what the student is given.
+  lnBox(sim) { const L = sim.launch, run = sim.lnRun(), tg = L.tgt; let xa = 0, xb = 4, top = 2;
+    for (const b of run.bodies) for (let i = 0; i <= 120; i++) { const s = b.at(i / 120 * b.T); xa = Math.min(xa, s.x); xb = Math.max(xb, s.x); top = Math.max(top, s.y); }
+    if (L.game === 'free') top = Math.max(top, L.H);
+    if (L.game === 'cliff') { xb = Math.max(xb, tg.D + 1); top = Math.max(top, tg.H); }
+    if (L.game === 'target') { xb = Math.max(xb, tg.kind === 'wall' ? tg.D + 0.6 : tg.D * 1.08 + 0.5); top = Math.max(top, tg.D * 0.3, tg.kind === 'wall' ? tg.h + 1.6 : 0); }
+    if (L.game === 'race') { xa = Math.min(xa, -1); xb = Math.max(xb, tg.W + 1); top = Math.max(top, tg.H); }
+    const span = xb - xa, pad = Math.max(0.5, span * 0.04);
+    return { x0: xa - (this.lnCliff(sim) ? Math.max(2, span * 0.16) : pad), x1: xb + pad, y1: top * 1.1 }; }
+  lnCliff(sim) { const L = sim.launch; return (L.game === 'free' && L.H > 0.05) || L.game === 'cliff'; }
+  lnMap(sim) { const W = this.W, box = this.lnBox(sim), pl = 46, pr = 12, pt = 40, G0 = this.sh - 30, fit = () => Math.min((W - pl - pr) / (box.x1 - box.x0), (G0 - pt) / box.y1);
+    // (room left of the launch point for the launcher's barrel: 36 px at least)
+    let k = fit(); for (let i = 0; i < 4 && -box.x0 * k < 36; i++) { box.x0 = -36 / k; k = fit(); }
+    const ox = pl + ((W - pl - pr) - (box.x1 - box.x0) * k) / 2;
+    return (this.lm = { k, G0, box, pl, pt, px: (x) => ox + (x - box.x0) * k, py: (y) => G0 - y * k }); }
+  launchScene(sim) { const g = this.g, W = this.W, sh = this.sh, L = sim.launch, tg = L.tgt, M = this.lnMap(sim), { px, py, G0, k, box } = M, game = L.game;
+    const world = Math.abs(L.g - 1.6) < 1e-9 ? 'moon' : Math.abs(L.g - 3.7) < 1e-9 ? 'mars' : 'earth', run = sim.lnRun(), B = run.bodies, t = sim.t;
+    const wall = game === 'target' && tg.kind === 'wall', bucket = game === 'cliff' || (game === 'target' && !wall), res = L.launch && L.launch.res, seen = res && res.seen;
+    // sky and ground
+    const sky = g.createLinearGradient(0, 0, 0, G0); sky.addColorStop(0, Renderer.SKY[world]); sky.addColorStop(1, '#101a26'); g.fillStyle = sky; g.fillRect(0, 0, W, G0);
+    const gc = Renderer.GROUND[world], gg = g.createLinearGradient(0, G0, 0, sh); gg.addColorStop(0, gc[0]); gg.addColorStop(1, gc[1]); g.fillStyle = gg; g.fillRect(0, G0, W, sh - G0);
+    g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, G0 + 0.5); g.lineTo(W, G0 + 0.5); g.stroke();
+    // the cliff, or the race's tower: rock (or brick) from the ground up to the launch height
+    const y0 = game === 'free' ? L.H : game === 'cliff' ? tg.H : game === 'race' ? tg.H : 0;
+    if (this.lnCliff(sim)) this.rock(0, px(0), py(y0), G0, '#6d6152', '#3d342b');
+    if (game === 'race') this.rock(px(0), px(tg.W), py(tg.H), G0, '#7a6a5e', '#4a3f37', true);
+    // the target: a bucket set into the ground (its rim level with the ground), or a basket on a wall
+    if (bucket) this.bucket(px(tg.D), G0, 2 * Proj.TOL * k, seen && res.hit);
+    if (wall) this.wallBasket(px(tg.D), py(tg.h), Math.max(8, 0.5 * k), py(Math.max(tg.h + 1.3, box.y1 * 0.72)), G0, Math.max(16, 0.45 * k), seen && res.hit);
+    // the launcher (none in the race: the balls are let go, or flicked, from the tower's edges)
+    if (game !== 'race') { const deg = game === 'free' ? L.angle : game === 'cliff' ? 0 : tg.angle; this.cannon(px(0), py(y0), deg, G0); }
+    this.lnScales(sim);
+    this.status(sim);
+    // what the student is given, on the picture (the symbols only, with Values off)
+    const lo = 4, hi = W - 4, nums = sim.show.nums, giv = (sym, val, col) => [{ t: sym, f: 'italic 600 13px ' + Renderer.SERIF, col: col || '#f0c860' }, ...(nums ? [{ t: ' = ' + val, f: '600 11px ' + Renderer.MONO, col: col || '#f0c860' }] : [])];
+    const n2 = (x) => Fmt.num(x, 2);
+    if (game === 'cliff' || game === 'race') { const yh = py(tg.H / 2); this.placeIn(giv('H', n2(tg.H) + ' m'), [[px(0) - 8, yh, 'right'], [M.pl + 4, py(tg.H) - 12, 'left'], [px(game === 'race' ? tg.W : 0) + 8, py(tg.H) - 14, 'left']], lo, hi); }
+    if (bucket || wall) { const xd = px(tg.D); this.placeIn(giv('D', n2(tg.D) + ' m'), wall ? [[xd - 8, G0 - 12, 'right'], [xd - 8, G0 - 28, 'right']] : [[xd, G0 - 13, 'center'], [xd, G0 - 29, 'center'], [xd - 14, G0 - 13, 'right']], lo, hi); }
+    if (wall) { const bw = Math.max(16, 0.45 * k); this.placeIn(giv('h', n2(tg.h) + ' m'), [[px(tg.D) - bw - 8, py(tg.h), 'right'], [px(tg.D) - bw - 8, py(tg.h) - 17, 'right'], [px(tg.D) - bw - 8, py(tg.h) + 17, 'right']], lo, hi); }
+    if (game === 'target') this.placeIn(giv('θ', Fmt.num(tg.angle, 1) + '°'), [[px(0) + 34, py(0) - 12, 'left'], [px(0) + 34, py(0) - 28, 'left']], lo, hi);
+    // the path flown so far, the strobe dots and their shadows, and (in the race) a line joining the two balls at each strobe time
+    const shown = (b) => Math.min(t, b.T), dt = Graphs.step(run.T, 10);
+    if (!sim.waiting) for (const b of B) { if (b.rest) continue; g.save(); g.strokeStyle = G.alpha(b.col, 0.55); g.lineWidth = 1.6; g.setLineDash([]); g.beginPath();
+      for (let i = 0; i <= 90; i++) { const s = b.at(i / 90 * shown(b)); if (i) g.lineTo(px(s.x), py(s.y)); else g.moveTo(px(s.x), py(s.y)); } g.stroke(); g.restore(); }
+    if (sim.show.dots && !sim.waiting) { const ax = M.pl - 4;
+      if (B.length > 1 && !B[0].rest) for (let s = 0; s <= t + 1e-9; s += dt) { const p = B[0].at(Math.min(s, B[0].T)), q = B[1].at(Math.min(s, B[1].T)); g.save(); g.strokeStyle = 'rgba(240,200,96,0.45)'; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(px(p.x), py(p.y)); g.lineTo(px(q.x), py(q.y)); g.stroke(); g.restore(); }
+      for (const b of B) { if (b.rest) continue; for (let s = 0; s <= shown(b) + 1e-9; s += dt) { const p = b.at(s), x = px(p.x), y = py(p.y);
+        this.dot({ x, y: G0 - 2 }, 2.3, G.alpha(b.col, 0.9), 'rgba(6,10,16,0.6)'); this.dot({ x: ax, y }, 2.3, G.alpha(b.col, 0.9), 'rgba(6,10,16,0.6)');
+        const gr = g.createRadialGradient(x - 1, y - 1, 0.3, x, y, 3.6); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, b.col); gr.addColorStop(1, G.dark(b.col, 0.5)); this.dot({ x, y }, 3.6, gr, 'rgba(6,10,16,0.85)'); } } }
+    // where a miss ended: a small cross
+    if (seen && !res.hit && game !== 'race') { const p = wall && !res.short ? { x: px(tg.D), y: py(res.y) } : { x: px(res.x), y: G0 }; g.save(); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(p.x - 5, p.y - 5); g.lineTo(p.x + 5, p.y + 5); g.moveTo(p.x + 5, p.y - 5); g.lineTo(p.x - 5, p.y + 5); g.stroke(); g.restore(); }
+    // the balls and the two parts of each one's velocity
+    let vm = 1e-6; for (const b of B) if (!b.rest) vm = Math.max(vm, Math.hypot(b.vx, b.vy), Math.hypot(b.vx, b.at(b.T).vy)); const kv = Math.min(62, (G0 - M.pt) * 0.32) / vm;
+    for (const b of B) { const s = b.at(t), x = px(s.x), y = py(s.y), bg = g.createRadialGradient(x - 2, y - 2, 0.5, x, y, 6.5); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.35, b.col); bg.addColorStop(1, G.dark(b.col, 0.45)); this.dot({ x, y }, 6.5, bg, 'rgba(6,10,16,0.85)'); }
+    if (sim.show.arrows && !sim.waiting) for (const b of B) { if (b.rest || t >= b.T - 1e-9) continue; const s = b.at(t), x = px(s.x), y = py(s.y);
+      const lx = s.vx * kv, ly = s.vy * kv, sx = lx >= 0 ? 1 : -1, sy = ly >= 0 ? 1 : -1;
+      g.save(); g.beginPath(); g.rect(0, 0, W, sh); g.clip();      // (an arrow stays in the picture, out of the graphs)
+      if (Math.abs(lx) >= 3) this.fat(x, y, x + lx, Renderer.VX); if (Math.abs(ly) >= 3) { g.save(); g.translate(x, y); g.rotate(-Math.PI / 2); this.fat(0, 0, ly, Renderer.VY); g.restore(); } g.restore();
+      const val = (v) => (nums ? ' = ' + Fmt.short(v) + ' m/s' : '');
+      const lab = (q, col, v, spots) => { if (!this.placeIn(Renderer.sym('v', q, col, val(v)), spots, lo, hi)) this.placeIn(Renderer.sym('v', q, col), spots, lo, hi); };
+      lab('x', Renderer.VX, s.vx, [[x + lx + sx * 6, y, sx > 0 ? 'left' : 'right'], [x + lx, y + 15, 'center'], [x + lx, y - 15, 'center'], [x - sx * 10, y, sx > 0 ? 'right' : 'left']]);
+      lab('y', Renderer.VY, s.vy, [[x + 8, y - ly - sy * 8, 'left'], [x - 8, y - ly - sy * 8, 'right'], [x + 8, y - ly, 'left'], [x - 8, y - ly, 'right'], [x + 10, y + sy * 14, 'left']]); } }
+  placeIn(runs, spots, lo, hi) { return this.place(runs, spots, lo, hi, 2, this.sh - 2); }
+  // the scales: metres across along the ground, metres up the left edge
+  lnScales(sim) { const g = this.g, M = this.lm, { px, py, G0, box } = M, W = this.W, sx = Graphs.step(box.x1 - box.x0, Math.max(3, Math.round((W - 60) / 70)));
+    g.font = '500 10.5px ' + Renderer.MONO; g.textAlign = 'center'; g.textBaseline = 'top';
+    for (let x = Math.ceil(box.x0 / sx - 1e-9) * sx; x <= box.x1 + 1e-9; x += sx) { const p = Math.round(px(x)) + 0.5; if (p < M.pl || p > W - 4) continue; g.strokeStyle = 'rgba(220,230,240,0.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(p, G0); g.lineTo(p, G0 + 5); g.stroke();
+      if (p < W - 46) { g.fillStyle = '#c4d0dc'; g.fillText(Fmt.num(Math.abs(x) < 1e-9 ? 0 : x, sx < 1 ? 1 : 0), p, G0 + 8); } }
+    g.textAlign = 'right'; g.fillStyle = '#a9b8c6'; g.font = 'italic 500 10.5px ' + Renderer.SANS; g.fillText('x (m)', W - 6, G0 + 8);
+    const sy = Graphs.step(box.y1, Math.max(2, Math.round((G0 - M.pt) / 40))), ax = M.pl - 4; g.font = '500 10.5px ' + Renderer.MONO; g.textBaseline = 'middle';
+    g.strokeStyle = 'rgba(200,212,224,0.5)'; g.beginPath(); g.moveTo(ax + 0.5, G0); g.lineTo(ax + 0.5, M.pt - 6); g.stroke();
+    for (let y = 0; y <= box.y1 + 1e-9; y += sy / 2) { const p = Math.round(py(y)) + 0.5, major = Math.abs(y / sy - Math.round(y / sy)) < 1e-6; if (p < M.pt - 6) break;
+      g.strokeStyle = major ? 'rgba(220,230,240,0.7)' : 'rgba(200,212,224,0.35)'; g.beginPath(); g.moveTo(ax - (major ? 6 : 3), p); g.lineTo(ax, p); g.stroke();
+      if (major) { g.fillStyle = '#c4d0dc'; g.textAlign = 'right'; g.fillText(Fmt.num(y, sy < 1 ? 1 : 0), ax - 8, p); } }
+    g.textAlign = 'left'; g.fillStyle = '#a9b8c6'; g.font = 'italic 500 10.5px ' + Renderer.SANS; g.fillText('y (m)', 6, M.pt - 11); }
+  // rock (a cliff) or brick (a tower) from px x0 to x1, its top at py top
+  rock(x0, x1, top, G0, c0, c1, brick) { const g = this.g; g.save(); const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c0); g.fillStyle = gr; g.fillRect(x0, top, x1 - x0, G0 - top);
+    g.fillStyle = 'rgba(255,255,255,0.05)'; if (brick) { for (let y = top + 4; y < G0 - 4; y += 10) for (let x = x0 + ((y - top) % 20 < 10 ? 2 : 8); x < x1 - 6; x += 12) g.fillRect(x, y, 9, 6); }
+    else for (let y = top + 9; y < G0 - 6; y += 13) for (let x = x0 + 4 + ((y * 7) % 11); x < x1 - 6; x += 17) g.fillRect(x, y, 7, 3);
+    g.strokeStyle = 'rgba(5,9,14,0.6)'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, top + 0.5, x1 - x0 - 1, G0 - top); g.fillStyle = 'rgba(220,210,190,0.55)'; g.fillRect(x0, top - 1, x1 - x0, 2); g.restore(); }
+  // a bucket set into the ground at px x: the rim is the ground's level; hit zone ± the tolerance (drawn at least 18 px across)
+  bucket(x, G0, wpx, glow) { const g = this.g, w = Math.max(18, wpx), h = 13; g.save();
+    g.beginPath(); g.moveTo(x - w / 2, G0); g.lineTo(x + w / 2, G0); g.lineTo(x + w / 2 - 3, G0 + h); g.lineTo(x - w / 2 + 3, G0 + h); g.closePath();
+    const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); gr.addColorStop(0, '#5a6672'); gr.addColorStop(0.5, '#aeb9c4'); gr.addColorStop(1, '#4b5662'); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(5,9,14,0.7)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#20262d'; g.fillRect(x - w / 2 + 2, G0 - 1, w - 4, 3); g.strokeStyle = glow ? '#8fe0aa' : '#f0c860'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - w / 2 - 1, G0); g.lineTo(x + w / 2 + 1, G0); g.stroke();
+    if (glow) { g.shadowColor = 'rgba(143,224,170,0.9)'; g.shadowBlur = 10; g.stroke(); } g.restore(); }
+  // a wall whose face is at px x, and a basket on it with its rim at py y
+  wallBasket(x, y, ww, top, G0, bw, glow) { const g = this.g; this.rock(x, x + ww, top, G0, '#7d8792', '#4b5560', true); g.save();
+    g.strokeStyle = 'rgba(5,9,14,0.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 9); g.lineTo(x - bw * 0.5, y + 1); g.stroke();
+    g.beginPath(); g.moveTo(x - bw, y); g.lineTo(x - bw * 0.8, y + 12); g.lineTo(x - bw * 0.2, y + 12); g.lineTo(x, y); g.closePath(); g.fillStyle = 'rgba(230,236,242,0.18)'; g.fill(); g.strokeStyle = 'rgba(230,236,242,0.6)'; g.lineWidth = 1; g.stroke();
+    g.strokeStyle = glow ? '#8fe0aa' : '#f0c860'; g.lineWidth = 2.4; if (glow) { g.shadowColor = 'rgba(143,224,170,0.9)'; g.shadowBlur = 10; } g.beginPath(); g.ellipse ? g.ellipse(x - bw / 2, y, bw / 2, 2.6, 0, 0, 2 * Math.PI) : g.rect(x - bw, y - 2, bw, 4); g.stroke(); g.restore(); }
+  // a launcher at px (x, y) pointing deg above the horizontal: a barrel whose muzzle is the launch point, on a wheel; with
+  // the angle marked from the horizontal. On the ground it is set into a pit (the ground hides the part below it).
+  cannon(x, y, deg, G0) { const g = this.g, a = -deg * Math.PI / 180, len = 28, w = 9, ground = y >= G0 - 0.5; g.save(); if (ground) { g.beginPath(); g.rect(0, 0, this.W, G0); g.clip(); }
+    g.translate(x, y); g.rotate(a); const gr = g.createLinearGradient(0, -w / 2, 0, w / 2); gr.addColorStop(0, '#b4bec8'); gr.addColorStop(1, '#3e4955');
+    g.beginPath(); if (g.roundRect) g.roundRect(-len, -w / 2, len, w, 3); else g.rect(-len, -w / 2, len, w); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(5,9,14,0.75)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#2b333c'; g.fillRect(-3, -w / 2 - 1.5, 3, w + 3); g.restore();
+    if (!ground) { const bx = x - len * 0.75 * Math.cos(a), by = y - len * 0.75 * Math.sin(a); this.wheel(bx, Math.min(by + 3, G0 - 6), 6); }
+    if (Math.abs(deg) > 0.5) { g.save(); g.strokeStyle = 'rgba(240,200,96,0.75)'; g.lineWidth = 1.2; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30, y); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.arc(x, y, 22, Math.min(0, a), Math.max(0, a)); g.stroke(); g.restore(); } }
+
   // ---- the status line along the bottom of the strip ----
-  status(sim) { const text = Renderer.statusText(sim); if (!text) return; const toss = sim.mode === 'toss', y = toss ? 15 : (sim.mode === 'cars' ? Renderer.ROW2 : Renderer.ROW1).status, g = this.g, x = toss ? this.sw + 10 : 10;
+  status(sim) { const text = Renderer.statusText(sim); if (!text) return; const toss = sim.mode === 'toss', y = toss ? 15 : sim.mode === 'launch' ? 13 : (sim.mode === 'cars' ? Renderer.ROW2 : Renderer.ROW1).status, g = this.g, x = toss ? this.sw + 10 : 10;
     g.font = '600 11.5px ' + Renderer.SANS; let s = text.t; while (g.measureText(s).width > this.W - x - 14 && s.length > 8) s = s.slice(0, -2); if (s !== text.t) s = s.slice(0, -1) + '…';
     this.say([{ t: s, f: '600 11.5px ' + Renderer.SANS, col: text.col || '#cfd9e3' }], x, y, 'left'); }
   static statusText(sim) { const T = sim.T;
     if (sim.mode === 'toss') return Renderer.tossText(sim);
+    if (sim.mode === 'launch') return Renderer.lnText(sim);
     if (sim.driving) { const k = sim.target.kind === 'x' ? 'x–t' : 'v–t';
       if (sim.result) return { t: 'Score ' + sim.result.pct + ' %: ' + verdict(sim.result.pct) + '. ▶ Run tries again.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
       if (sim.playing) { const s = sim.liveScore; return { t: 'Make your green ' + k + ' line follow the gold dashed target' + (s ? ': ' + s.pct + ' % so far' : ''), col: '#f0c860' }; }
@@ -266,6 +379,19 @@ class Renderer {
       if (sim.byVel) return { t: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + (m.jumps.length ? '. Between pieces vₓ jumps at once: the a–t graph marks each jump with a spike.' : '.') };
       return { t: head + 'aₓ = ' + Fmt.acc(k.a) + ' for ' + Fmt.time(k.d) + (Math.abs(k.a) < 1e-9 ? ' (steady velocity)' : '') + '.' }; }
     return null; }
+  static PICK = { L: 'the left one first', R: 'the right one first', same: 'together' };
+  static raceSays(r) { return r.answer === 'same' ? 'They land together, after ' + Fmt.time(r.tL) + '.' : (r.answer === 'L' ? 'The left one' : 'The right one') + ' lands first, ' + Fmt.time(Math.abs(r.tL - r.tR)) + ' sooner.'; }
+  static lnText(sim) { const L = sim.launch, tg = L.tgt, r = L.launch && L.launch.res, good = '#8fe0aa', warn = '#f0c860';
+    if (L.game === 'free') { const run = sim.lnRun(); if (run.still) return { t: 'It is already on the ground: give it a launch height or an upward velocity.' };
+      return sim.t >= run.T - 1e-9 ? { t: 'Landed ' + Fmt.m(run.bodies[0].at(run.T).x) + ' away after ' + Fmt.time(run.T) + ' in the air.' } : sim.t > 0 ? null : { t: 'Set the launch, then ▶ Launch (or ▶ Run).' }; }
+    if (sim.waiting) return { t: L.game === 'race' ? (L.pick ? 'Your answer: ' + Renderer.PICK[L.pick] + '. Press ▶ Go.' : 'Which one lands first? Choose, then ▶ Go.') : 'Type the launch speed, then ▶ Launch.' };
+    if (!r || !r.seen) return { t: L.game === 'race' ? 'Watch them fall…' : tg.kind === 'wall' ? 'Watch where it reaches the wall…' : 'Watch where it lands…' };
+    const tag = r.scored ? '' : 'Practice: ', cm = Math.abs(r.err) < 0.995 ? Fmt.num(Math.abs(r.err) * 100, 1) + ' cm' : Fmt.m(Math.abs(r.err)), col = r.hit ? good : warn;
+    if (L.game === 'race') return { t: tag + (r.hit ? 'Right! ' : 'Not this time: ') + Renderer.raceSays(r), col };
+    if (r.short) return { t: tag + 'Miss: it came down ' + Fmt.m(tg.D - r.x) + ' short of the wall.', col };
+    if (Math.abs(r.err) < 0.005) return { t: tag + 'Hit! ' + (tg.kind === 'wall' ? 'Right into the basket.' : 'Dead centre in the bucket.'), col };
+    if (tg.kind === 'wall') return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't reached the wall ' + cm + (r.err > 0 ? ' above' : ' below') + ' the basket.', col };
+    return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't landed ' + cm + (r.err > 0 ? ' past' : ' short of') + ' the bucket’s centre.', col }; }
   static tossText(sim) { const T = sim.toss, r = T.launch && T.launch.res, good = '#8fe0aa', warn = '#f0c860';
     if (T.game === 'free') { const run = sim.tossRun(); if (run.still) return { t: 'It is already on the ground: give it a launch height or an upward velocity.' };
       return sim.t >= run.T - 1e-9 ? { t: 'Landed after ' + Fmt.time(run.T) + ' in the air.' } : sim.t > 0 ? null : { t: 'Set the launch, then ▲ Toss (or ▶ Run).' }; }

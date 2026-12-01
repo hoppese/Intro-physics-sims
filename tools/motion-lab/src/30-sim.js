@@ -9,14 +9,17 @@
 //   toss     free fall beside a wall, y up from the ground: a free toss, and three games (reach the shelf,
 //            meet in the air, the mystery planet's g). Each game is "predict first": the first toss (or
 //            answer) for a target is the scored one; after that, practice freely or take a new target.
+//   launch   projectiles in a side view, x across and y up: a free launch, and three games in the same "predict
+//            first" style (off the cliff, hit the target, which lands first?)
 // bodies() gives what moves, each with at(t) -> { x, v, a }. The clock runs from 0 to T and stops; a
 // change of setting puts it back to zero. Loads paused.
 // =====================================================================
 class Sim {
-  static ACTIVITIES = [['match', 'Match the graph', '≈'], ['cars', 'Two cars, one road', '⇄'], ['program', 'Program the motion', '▤'], ['diagram', 'Motion diagram', '⋯'], ['toss', 'Toss a ball (free fall)', '↥']];
+  static ACTIVITIES = [['match', 'Match the graph', '≈'], ['cars', 'Two cars, one road', '⇄'], ['program', 'Program the motion', '▤'], ['diagram', 'Motion diagram', '⋯'], ['toss', 'Toss a ball (free fall)', '↥'], ['launch', 'Launch a ball (projectiles)', '⤴']];
   static SPEEDS = [0.25, 0.5, 1];
   static COL = { A: '#e2685f', B: '#5aa8f0', one: '#9fe6b8', target: '#f0c860', sketch: '#c9a3ff', ball: '#f2a65a' };
   static GAMES = [['free', 'Free toss'], ['shelf', 'Reach the shelf'], ['meet', 'Meet in the air'], ['planet', 'Mystery planet']];
+  static LGAMES = [['free', 'Free launch'], ['cliff', 'Off the cliff'], ['target', 'Hit the target'], ['race', 'Which lands first?']];
   static CARS = [
     { key: 'chase', name: 'Police chase', note: 'A police car (A) starts from rest just as a speeder (B) passes 30 m ahead of it.', A: { x0: 0, v0: 0, a: 2.5 }, B: { x0: 30, v0: 20, a: 0 }, time: 20 },
     { key: 'toward', name: 'Toward each other', note: 'Two cars 300 m apart drive toward each other at steady speeds. B’s velocity is negative: it moves toward −x.', A: { x0: 0, v0: 15, a: 0 }, B: { x0: 300, v0: -10, a: 0 }, time: 16 },
@@ -44,19 +47,23 @@ class Sim {
     vpiece: [{ key: 'v', tex: 'v_x', unit: 'm/s', min: -20, max: 20, step: 0.5 }, { key: 'd', tex: '\\Delta t', unit: 's', min: 0.5, max: 20, step: 0.1 }],
     diag: [{ key: 'x0', label: 'Start', tex: 'x_0', unit: 'm', min: -20, max: 20, step: 0.5 }, { key: 'v0', label: 'Velocity', tex: 'v_{0x}', unit: 'm/s', min: -10, max: 10, step: 0.1 }, { key: 'a', label: 'Acceleration', tex: 'a_x', unit: 'm/s²', min: -5, max: 5, step: 0.1 }],
     toss: [{ key: 'y0', label: 'Launch height', tex: 'y_0', unit: 'm', min: 0, max: 50, step: 0.1 }, { key: 'v0', label: 'Launch velocity', tex: 'v_{0y}', unit: 'm/s', min: -30, max: 30, step: 0.1 }],
+    launch: [{ key: 'H', label: 'Launch height', tex: 'y_0', unit: 'm', min: 0, max: 50, step: 0.1 }, { key: 'speed', label: 'Speed', tex: 'v_0', unit: 'm/s', min: 0, max: 40, step: 0.1 },
+      { key: 'angle', label: 'Angle', tex: '\\theta', unit: '°', min: -90, max: 90, step: 1 }, { key: 'vx', label: 'Across', tex: 'v_{0x}', unit: 'm/s', min: 0, max: 40, step: 0.1 }, { key: 'vy', label: 'Up', tex: 'v_{0y}', unit: 'm/s', min: -40, max: 40, step: 0.1 }],
     g: { min: 0.5, max: 30 },
   };
 
   constructor() { this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
     this.cars = null; this.useCars(Sim.CARS[0]); this.prog = { build: 'a', x0: 0, v0: 0, pieces: Sim.PROGRAM.map((p) => ({ ...p })), vpieces: Sim.VPROGRAM.map((p) => ({ ...p })) }; this.diag = null; this.useCase(Sim.CASES.find((c) => c.key === 'turn'));
     this.toss = { game: 'free', g: 9.8, y0: 1.5, v0: 8.4, seed: 1 + Math.floor(Math.random() * 999999), tgt: null, guess: '', launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } };
+    this.launch = { game: 'free', g: 9.8, H: 0, speed: 14, angle: 55, entry: 'polar', graphs: 'v', seed: 1 + Math.floor(Math.random() * 999999), tgt: null, want: null, kind: 'ground', guess: '', pick: null, launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } }; this.lnSync('polar');
     this.playing = false; this.speed = 1; this.show = { hints: false, dots: false, arrows: true, nums: true }; this.driver = new Driver(1); this.rev = 0; this.dirty = true; this.reset(); }
   bump() { this.rev++; this.dirty = true; }
   static fix(spec, v) { if (v === '' || v == null) return null; v = Number(v); if (!isFinite(v)) return null; return Math.round(clamp(v, spec.min, spec.max) * 1e6) / 1e6 || 0; }
 
   // ---- what is chosen ----
   get target() { return target(this.targetKey); }
-  choose(k) { if (!Sim.ACTIVITIES.some((a) => a[0] === k)) return false; this.mode = k; this.show.dots = k === 'diagram'; if (k === 'toss' && this.toss.game !== 'free' && !this.toss.tgt) this.newTarget(true); this.reset(); return true; }
+  choose(k) { if (!Sim.ACTIVITIES.some((a) => a[0] === k)) return false; this.mode = k; this.show.dots = k === 'diagram' || k === 'launch'; if (k === 'toss' && this.toss.game !== 'free' && !this.toss.tgt) this.newTarget(true);
+    if (k === 'launch') { this.show.hints = false; if (this.launch.game !== 'free' && !this.launch.tgt) this.lnNew(true); } this.reset(); return true; }
   setTask(k) { if (k !== 'drive' && k !== 'sketch') return false; this.task = k; this.reset(); return true; }
   setTarget(k) { if (!target(k)) return false; this.targetKey = k; if (this.task === 'drive') this.sketchOf = this.target.kind === 'x' ? 'v' : 'x'; this.reset(); return true; }
   setSketchOf(k) { if (k !== 'x' && k !== 'v') return false; this.sketchOf = k; this.reset(); return true; }
@@ -80,7 +87,7 @@ class Sim {
   // ---- what moves ----
   get driving() { return this.mode === 'match' && this.task === 'drive'; }
   get sketching() { return this.mode === 'match' && this.task === 'sketch'; }
-  get T() { return this.mode === 'match' ? this.target.T : this.mode === 'cars' ? this.cars.time : this.mode === 'program' ? this.motion().T : this.mode === 'toss' ? this.tossRun().T : 5; }
+  get T() { return this.mode === 'match' ? this.target.T : this.mode === 'cars' ? this.cars.time : this.mode === 'program' ? this.motion().T : this.mode === 'toss' ? this.tossRun().T : this.mode === 'launch' ? this.lnRun().T : 5; }
   // one Motion per body (not for a driven cart, which has no formula)
   motion(which) { if (this.mode === 'toss') { const B = this.tossRun().bodies; return (B.find((b) => b.key === which) || B[B.length - 1]).motion; }
     if (this.mode === 'cars') return Car.motion(this.cars[which || 'A'], this.cars.time);
@@ -89,6 +96,7 @@ class Sim {
     return this.target.motion; }
   bodies() { const C = Sim.COL;
     if (this.mode === 'toss') return this.tossRun().bodies;
+    if (this.mode === 'launch') return this.lnRun().bodies;
     if (this.mode === 'cars') return ['A', 'B'].map((k) => { const m = this.motion(k); return { key: k, name: k, col: C[k], at: (t) => m.at(t), motion: m }; });
     if (this.driving) return [{ key: 'cart', name: 'cart', col: C.one, at: (t) => this.recAt(t) }];
     const m = this.motion(); return [{ key: this.mode === 'match' ? 'cart' : 'car', name: '', col: C.one, at: (t) => m.at(t), motion: m }]; }
@@ -145,7 +153,7 @@ class Sim {
   // ---- two cars ----
   get meeting() { return this.mode === 'cars' ? meet(this.cars.A, this.cars.B, this.cars.time) : null; }
   // a moment where the velocity is zero but the acceleration is not (inside the run)
-  get turn() { if (this.mode === 'cars' || this.driving) return null; const m = this.motion(); for (const k of m.knots) { if (Math.abs(k.a) < 1e-9) continue; const s = -k.v / k.a; if (s > 1e-6 && s < k.d - 1e-6) { const t = k.t + s; if (t < this.T) return { t, x: m.at(t).x, a: k.a }; } } return null; }
+  get turn() { if (this.mode === 'cars' || this.mode === 'launch' || this.driving) return null; const m = this.motion(); for (const k of m.knots) { if (Math.abs(k.a) < 1e-9) continue; const s = -k.v / k.a; if (s > 1e-6 && s < k.d - 1e-6) { const t = k.t + s; if (t < this.T) return { t, x: m.at(t).x, a: k.a }; } } return null; }
 
   // ---- what is drawn ----
   toggleShow(k) { if (!(k in this.show)) return; this.show[k] = !this.show[k]; this.bump(); }
@@ -153,6 +161,10 @@ class Sim {
   get veiled() { return this.sketching && !this.checked; }
 
   snapshot() { const r = (x) => Math.round(x * 1000) / 1000, B = this.bodies();
+    // (launch: what the student is given, never the answer; positions and velocities only once something has been launched)
+    if (this.mode === 'launch') { const L = this.launch, sc = L.scored && L.scored.seen ? L.scored : null;
+      return { activity: 'launch', game: L.game, t: r(this.t), g: L.g, target: L.tgt ? { ...L.tgt } : null,
+        bodies: this.waiting ? [] : B.map((b) => { const s = b.at(this.t); return { name: b.key, x: r(s.x), y: r(s.y), vx: r(s.vx), vy: r(s.vy) }; }), score: sc ? sc.pct : null, hit: sc ? sc.hit : null }; }
     if (this.mode === 'toss') { const T = this.toss, sc = T.scored && T.scored.seen ? T.scored : null;
       return { activity: 'toss', game: T.game, t: r(this.t), g: this.hideA ? null : this.tossG, target: T.tgt && T.game !== 'planet' ? { ...T.tgt } : null,
         bodies: B.map((b) => { const s = b.at(this.t), o = { name: b.key, y: r(s.x), vy: r(s.v) }; if (!this.hideA) o.ay = r(s.a); return o; }), score: sc ? sc.pct : null, hit: sc ? sc.hit : null }; }
@@ -162,7 +174,7 @@ class Sim {
   // ---- toss a ball: free fall beside a wall ----
   get tossG() { const T = this.toss; return T.game === 'planet' && T.tgt ? T.tgt.g : T.g; }
   // waiting for the first toss of a shelf or meet target (the ball sits in the hand; nothing to graph yet)
-  get waiting() { return this.mode === 'toss' && (this.toss.game === 'shelf' || this.toss.game === 'meet') && !this.toss.launch; }
+  get waiting() { return (this.mode === 'toss' && (this.toss.game === 'shelf' || this.toss.game === 'meet') && !this.toss.launch) || (this.mode === 'launch' && this.launch.game !== 'free' && !this.launch.launch); }
   // the mystery planet's a–t graph (and every other a_y) stays hidden until the student has answered
   get hideA() { return this.mode === 'toss' && this.toss.game === 'planet' && !this.toss.scored; }
   setGame(k, want) { if (!Sim.GAMES.some((x) => x[0] === k)) return false; this.toss.game = k; this.newTarget(true, want); return true; }
@@ -203,5 +215,57 @@ class Sim {
     if (T.game === 'planet') { this.bump(); return true; }
     this.reset(); this.play(); return true; }
   // a toss's result shows once the ball has got there (the top, or the meeting)
-  tossSee() { const L = this.mode === 'toss' && this.toss.launch; if (L && L.res && !L.res.seen && this.reached >= L.res.at - 1e-6) { L.res.seen = true; this.bump(); } }
+  tossSee() { const L = (this.mode === 'toss' && this.toss.launch) || (this.mode === 'launch' && this.launch.launch); if (L && L.res && !L.res.seen && this.reached >= L.res.at - 1e-6) { L.res.seen = true; this.bump(); } }
+
+  // ---- launch a ball: projectiles in a side view ----
+  // free: the launch is set as speed and angle, or as its x and y parts; whichever was typed, the other pair follows
+  lnSync(from) { const L = this.launch; if (from === 'polar') { const c = Proj.comps(L.speed, L.angle); L.vx = Math.round(c.vx * 1e6) / 1e6 || 0; L.vy = Math.round(c.vy * 1e6) / 1e6 || 0; }
+    else { const p = Proj.polar(L.vx, L.vy); L.speed = Math.round(p.v * 1e6) / 1e6; L.angle = Math.round(p.deg * 1e6) / 1e6 || 0; } }
+  lnGame(k, want, kind) { if (!Sim.LGAMES.some((x) => x[0] === k)) return false; const L = this.launch; L.game = k; if (kind === 'ground' || kind === 'wall') L.kind = kind; this.lnNew(true, want); return true; }
+  lnKind(k) { if (k !== 'ground' && k !== 'wall') return false; this.launch.kind = k; if (this.launch.game === 'target') this.lnNew(true); return true; }
+  lnG(v) { v = Number(v); const S = Sim.SPECS.g; if (!isFinite(v) || v < S.min || v > S.max) return false; const L = this.launch; L.g = Math.round(v * 1e6) / 1e6;
+    if (L.game !== 'free') { L.launch = null; L.scored = null; L.last = null; L.msg = ''; }      // (a new g is a new problem, with the same target)
+    this.reset(); return true; }
+  lnFree(key, v) { const s = Sim.SPECS.launch.find((q) => q.key === key); if (!s) return false; v = Sim.fix(s, v); if (v == null) return false; const L = this.launch; L[key] = v;
+    if (key === 'speed' || key === 'angle') this.lnSync('polar'); if (key === 'vx' || key === 'vy') this.lnSync('parts'); this.reset(); return true; }
+  lnEntry(k) { if (k !== 'polar' && k !== 'parts') return false; this.launch.entry = k; this.bump(); return true; }
+  lnGraphs(k) { if (k !== 'x' && k !== 'v') return false; this.launch.graphs = k; this.bump(); return true; }
+  lnGuess(text) { this.launch.guess = String(text == null ? '' : text); this.launch.msg = ''; this.dirty = true; }
+  lnPick(k) { if (k !== 'L' && k !== 'R' && k !== 'same') return false; this.launch.pick = k; this.launch.msg = ''; this.bump(); return true; }
+  // a new target: random from the seed (the next seed, unless `keep`), or as `want` sets it (a target that cannot be made
+  // as asked is random instead); the scored try starts again
+  lnNew(keep, want) { const L = this.launch; if (!keep) L.seed = (L.seed + 1) % 2147483647;
+    const t = L.game === 'free' ? null : Proj.target(L.game, L.seed, L.g, want, L.kind); L.want = t && want ? want : null;
+    L.tgt = L.game === 'free' ? null : t || Proj.target(L.game, L.seed, L.g, null, L.kind);
+    L.guess = ''; L.pick = null; L.scored = null; L.last = null; L.msg = ''; L.launch = null; this.reset(); return true; }
+  // what moves: { T, bodies, still }. Each body { key, name, col, x0, y0, vx, vy, T (when it lands, or reaches the wall), at(t) }:
+  // at(t) gives x, y, vx, vy, ax, ay, held at the end once it has landed. Before a game's first launch the ball waits in the launcher.
+  lnRun() { if (this._lrun && this._lrunRev === this.rev) return this._lrun; const L = this.launch, g = L.g, C = Sim.COL, tg = L.tgt, go = L.launch;
+    const ball = (key, name, col, x0, y0, vx, vy, T, rest) => ({ key, name, col, x0, y0, vx, vy, T, rest: !!rest,
+      at(t) { if (rest) return { x: x0, y: y0, vx: 0, vy: 0, ax: 0, ay: 0 }; const s = clamp(t, 0, T); return { x: x0 + vx * s, y: y0 + vy * s - 0.5 * g * s * s, vx, vy: vy - g * s, ax: 0, ay: -g }; } });
+    let out;
+    if (L.game === 'free') { const tl = Proj.land(L.H, L.vy, g);
+      out = tl > 1e-6 ? { T: tl, bodies: [ball('ball', '', C.ball, 0, L.H, L.vx, L.vy, tl)] } : { T: 1, still: true, bodies: [ball('ball', '', C.ball, 0, L.H, 0, 0, 1, true)] }; }
+    else if (L.game === 'race') { const a = Proj.ball('L', tg.L, tg.W), b = Proj.ball('R', tg.R, tg.W);
+      if (!go) out = { T: 2, bodies: [ball('L', 'left', C.A, 0, tg.H, 0, 0, 2, true), ball('R', 'right', C.B, tg.W, tg.H, 0, 0, 2, true)] };
+      else { const tL = Proj.land(tg.H, a.vy, g), tR = Proj.land(tg.H, b.vy, g);
+        out = { T: Math.max(tL, tR), bodies: [ball('L', 'left', C.A, 0, tg.H, a.vx, a.vy, tL), ball('R', 'right', C.B, tg.W, tg.H, b.vx, b.vy, tR)] }; } }
+    else { const y0 = L.game === 'cliff' ? tg.H : 0;
+      if (!go) out = { T: 2, bodies: [ball('ball', '', C.ball, 0, y0, 0, 0, 2, true)] };
+      else { const c = L.game === 'cliff' ? { vx: go.v, vy: 0 } : Proj.comps(go.v, tg.angle); out = { T: go.res.at, bodies: [ball('ball', '', C.ball, 0, y0, c.vx, c.vy, go.res.at)] }; } }
+    this._lrun = out; this._lrunRev = this.rev; return out; }
+  // Launch (in the race, Go). The first try at a target is scored; later ones are practice.
+  lnGo() { const L = this.launch; if (this.mode !== 'launch') return false; L.msg = '';
+    if (L.game === 'free') { this.reset(); this.play(); return true; }
+    let res, v = null;
+    if (L.game === 'race') { if (!L.pick) { L.msg = 'Choose an answer first: the left one, the right one, or together.'; this.bump(); return false; }
+      const r = Proj.race(L.tgt, L.g), hit = L.pick === r.answer; res = { ...r, pick: L.pick, hit, pct: hit ? 100 : 0, at: Math.min(r.tL, r.tR) }; }
+    else { v = parseFloat(String(L.guess).replace('−', '-'));
+      if (!isFinite(v)) { L.msg = 'Type the launch speed first.'; this.bump(); return false; }
+      if (v <= 0) { L.msg = 'A speed is the size of the velocity: a positive number.'; this.bump(); return false; }
+      if (v > 200) { L.msg = 'That is far too fast: try again.'; this.bump(); return false; }
+      res = Proj.check(L.game, L.tgt, v, L.g); res.v = v; }
+    L.launch = { v, res };
+    if (!L.scored) { res.scored = true; L.scored = res; L.tally.n++; if (res.hit) L.tally.hits++; } else L.last = res;
+    this.reset(); this.play(); return true; }
 }
