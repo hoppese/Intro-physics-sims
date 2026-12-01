@@ -1,8 +1,8 @@
 /* drills/engine/drill.css: streak drill pages. Light by default; dark when the computer asks. */
 :root { color-scheme: light dark; --bg: #fff; --ink: #18202a; --mute: #5a6573; --line: #dfe3e8; --soft: #f4f6f8; --acc: #1a5fb4; --acc-soft: #e5eefb;
-  --good: #1d7a46; --good-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe9e7; --hi: #c15c00; --road: #c9ced5; --wood: #d9b98a; --car: #d0453a; --earth: #2f6fb8; --moon: #a7adb5; }
+  --good: #1d7a46; --good-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe9e7; --hi: #c15c00; --road: #c9ced5; --wood: #d9b98a; --car: #d0453a; --earth: #2f6fb8; --moon: #a7adb5; --truck: #c4b8dc; --apple: #c8312a; }
 @media (prefers-color-scheme: dark) { :root { --bg: #111418; --ink: #e6eaef; --mute: #9aa5b1; --line: #2b323b; --soft: #181c22; --acc: #7fb0ff; --acc-soft: #1b2a44;
-  --good: #6fd39b; --good-soft: #15281e; --bad: #ff8a80; --bad-soft: #2e1714; --hi: #ffb062; --road: #3a424d; --wood: #8a6a3f; --car: #e2675d; --earth: #3f7fca; --moon: #8d949c; } }
+  --good: #6fd39b; --good-soft: #15281e; --bad: #ff8a80; --bad-soft: #2e1714; --hi: #ffb062; --road: #3a424d; --wood: #8a6a3f; --car: #e2675d; --earth: #3f7fca; --moon: #8d949c; --truck: #5d5275; --apple: #e0574e; } }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; }
 .top, main { max-width: 1100px; margin: 0 auto; padding: 0 max(3vw, 16px); }
@@ -122,3 +122,21 @@ sub { font-size: .72em; }
 .pic .shape.dot { fill: var(--acc); stroke: var(--bg); stroke-width: 2; } .pic .shape.dot.ans { fill: var(--good); }
 .pic .lbl.tickl { fill: var(--mute); font-weight: 500; font-size: 15px; }
 .pic .lbl.axt { fill: var(--ink); font-weight: 600; font-size: 16px; }
+/* forces drill: people, vehicles, walls, given arrows, and the "it is zero" button */
+.pic .ln.person { stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.pic .shape.head { fill: var(--bg); stroke: var(--ink); stroke-width: 2.6; }
+.pic .shape.tire { fill: var(--ink); stroke: var(--soft); stroke-width: 2; }
+.pic .shape.wall, .pic .shape.groundfill { fill: var(--line); stroke: none; }
+.pic .ln.hatch { stroke: var(--mute); stroke-width: 1.3; } .pic .ln.surface { stroke: var(--ink); stroke-width: 2.2; }
+.pic .shape.truck { fill: var(--truck); stroke: var(--ink); stroke-width: 1.2; } .pic .shape.glass { fill: var(--soft); stroke: var(--ink); stroke-width: 1.2; }
+.pic .shape.ball { fill: var(--hi); stroke: var(--ink); stroke-width: 1.2; } .pic .shape.apple { fill: var(--apple); stroke: var(--ink); stroke-width: 1.2; }
+.pic .shape.cab { fill: var(--soft); stroke: var(--ink); stroke-width: 2.2; } .pic .shape.lamp { fill: var(--hi); stroke: var(--ink); stroke-width: 1.2; }
+.pic .shape.ice { fill: var(--soft); stroke: var(--mute); stroke-width: 1.4; } .pic .shape.chute { fill: var(--line); stroke: var(--ink); stroke-width: 1.6; }
+.pic .shape.puck { fill: var(--ink); stroke: none; } .pic .ln.rope { stroke: var(--ink); stroke-width: 2.2; }
+.pic .arrow.given { color: var(--hi); } .pic .lbl.given { fill: var(--hi); } .pic .vecbar.given { stroke: var(--hi); } .pic .vecbar.mute { stroke: var(--mute); }
+.pic .lbl.small { font-size: 14px; font-weight: 500; fill: var(--mute); }
+.zerobox { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
+.btn.zero[aria-pressed="true"] { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+.btn.zero:disabled { cursor: default; opacity: .8; }
+.zeronote { min-height: 1.6em; margin-bottom: 0; } /* keeps the Check button still when the note appears */
+.pic text.lbl.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }

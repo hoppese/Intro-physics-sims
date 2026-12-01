@@ -7,7 +7,8 @@
 // value() gives { id: null | { x, y, len, dir, along } } with x, y the arrow's components, dir in degrees (0 = +x,
 // counterclockwise) and along = signed length along the slot's axis.
 // Keyboard: Tab to an arrow's dot; arrow keys make it / turn it / change its length; Delete removes it; Enter checks.
-import { arrowEl, labelEl } from './scene.js';
+// opts.exclusive: only one slot may hold an arrow (drawing one removes the others), for "which object does it act on?".
+import { arrowEl, labelEl, fixVectors } from './scene.js';
 import { dirOf, norm360, angleDiff, rad } from './rand.js';
 
 export const DIR_STEP = 5;
@@ -67,6 +68,7 @@ export function mountArrows(scene, slots, opts = {}) {
         g.append(labelEl([tip[0] + ux * 0.55 + (s.lx || 0), tip[1] + uy * 0.55 + (s.ly || 0)], s.name, 'me'));
       }
     }
+    fixVectors(g); // arrows over vector letters in answer labels such as {v:n}
     for (const at of starts.values()) {
       const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       c.setAttribute('cx', at[0] * 34); c.setAttribute('cy', -at[1] * 34); c.setAttribute('r', 7); c.setAttribute('class', 'start' + (locked ? ' done' : ''));
@@ -88,7 +90,9 @@ export function mountArrows(scene, slots, opts = {}) {
   }
 
   function set(s, v) {
-    vals[s.id] = v; paint(); opts.onChange?.();
+    vals[s.id] = v;
+    if (v && opts.exclusive) for (const o of slots) if (o !== s) vals[o.id] = null;
+    paint(); opts.onChange?.();
     if (live) live.textContent = opts.describe ? opts.describe(s, v) : '';
   }
 
@@ -145,6 +149,8 @@ export function mountArrows(scene, slots, opts = {}) {
   return {
     value: () => ({ ...vals }),
     complete: () => slots.every((s) => vals[s.id]),
+    /** Remove every arrow (used by the "it is zero" answer). */
+    clear() { for (const s of slots) vals[s.id] = null; paint(); opts.onChange?.(); },
     lock() { locked = true; paint(); for (const k of keys.querySelectorAll('.keystop')) k.setAttribute('tabindex', '-1'); },
     focus() { keys.querySelector('.keystop')?.focus(); },
   };

@@ -85,12 +85,31 @@ export function mountDrill(drill) {
     scene?.draw(q.scene);
     const ans = form.querySelector('#answer');
     if (q.input.type === 'arrows') {
-      input = mountArrows(scene, q.input.slots, { live, onSubmit: () => form.requestSubmit(), describe: (s, v) => (v ? `${s.aria || 'Arrow'} drawn.` : `${s.aria || 'Arrow'} removed.`) });
+      // q.input.zero (optional): a toggle button for "the answer is zero"; pressing it removes any arrow, drawing an arrow
+      // releases it, and nothing counts as zero unless it is pressed. q.input.exclusive: one arrow among the slots.
+      let zero = null;
+      const arrows = mountArrows(scene, q.input.slots, { live, exclusive: q.input.exclusive, onSubmit: () => form.requestSubmit(),
+        onChange: () => { if (zero?.on && Object.values(arrows.value()).some(Boolean)) zero.set(false); },
+        describe: (s, v) => (v ? `${s.aria || 'Arrow'} drawn.` : `${s.aria || 'Arrow'} removed.`) });
+      input = arrows;
       fig.classList.add('drawable');
-      ans.append(h('p', { class: 'hint' }, q.input.slots.length > 1
+      ans.append(h('p', { class: 'hint' }, q.input.hint || (q.input.slots.length > 1
         ? 'Drag from the dot along one axis, then along the other, to draw each arrow. Drag an arrow\'s tip to change it.'
-        : 'Drag from the dot to draw the arrow. Drag again to change it.'),
+        : 'Drag from the dot to draw the arrow. Drag again to change it.')),
       h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, then use the arrow keys (Shift for bigger steps); Enter checks.'));
+      if (q.input.zero) {
+        const btn = h('button', { type: 'button', class: 'btn zero', 'aria-pressed': 'false' }, q.input.zero);
+        const note = h('p', { class: 'hint small zeronote' });
+        zero = { on: false, set(on) {
+          zero.on = on; btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('on', on);
+          note.textContent = on ? 'Your answer: zero. Draw an arrow instead if you change your mind.' : '';
+          if (on) arrows.clear();
+          live.textContent = on ? 'Answer set to zero.' : '';
+        } };
+        btn.addEventListener('click', () => zero.set(!zero.on));
+        ans.append(h('div', { class: 'zerobox' }, h('span', { class: 'hint small' }, 'Or, if there is no arrow to draw:'), btn), note);
+        input = { ...arrows, value: () => ({ ...arrows.value(), zero: zero.on }), lock() { arrows.lock(); btn.disabled = true; } };
+      }
     } else if (q.input.type === 'choice') {
       const fs = h('fieldset', { class: 'choices' + (q.input.tiles ? ' tiles' : '') }, h('legend', { class: 'sr' }, 'Choose one'));
       q.input.options.forEach((o, k) => fs.append(h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'pick', value: k }), h('span', { html: o }))));

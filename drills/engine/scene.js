@@ -62,12 +62,13 @@ export function labelEl(at, text, cls = '', anchor = 'middle') {
 }
 
 // Arrows over vector letters need the letters' real positions, so they are added once the text is on the page.
-function fixVectors(g) {
+export function fixVectors(g) {
   for (const t of g.querySelectorAll('text[data-vecs]')) {
     if (!t.isConnected || !t.getExtentOfChar) continue;
     for (const i of t.dataset.vecs.split(',').map(Number)) {
       let b; try { b = t.getExtentOfChar(i); } catch { continue; }
-      const x0 = b.x + 1.5, x1 = b.x + b.width + 1.5, y = b.y + 1;
+      const grow = Math.max(0, 9 - b.width) / 2; // narrow letters such as f still get a readable arrow
+      const x0 = b.x + 1.5 - grow, x1 = b.x + b.width + 1.5 + grow, y = b.y + 1;
       const a = el('path', { d: `M${f(x0)} ${f(y)}H${f(x1)}M${f(x1 - 4)} ${f(y - 3)}L${f(x1)} ${f(y)}L${f(x1 - 4)} ${f(y + 3)}`, class: 'vecbar ' + (t.getAttribute('class') || '') });
       t.after(a);
     }
