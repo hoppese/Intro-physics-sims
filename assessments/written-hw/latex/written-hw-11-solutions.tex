@@ -1,0 +1,369 @@
+\documentclass[11pt]{article}
+\usepackage{hw-solutions-common}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings,angles,quotes}
+
+% ray styles used in every diagram
+\tikzset{
+  ray/.style={very thick, red!70!black},
+  rayarrow/.style={ray, postaction={decorate}, decoration={markings, mark=at position 0.55 with {\arrow{Latex[length=2.2mm]}}}},
+  back/.style={thick, red!70!black, dashed},
+  con/.style={thick, blue!70!black},
+  conback/.style={thick, blue!70!black, dashed},
+  axis/.style={gray},
+  obj/.style={line width=1.6pt, -{Latex[length=2.4mm]}},
+  img/.style={line width=1.6pt, gray!70!black, -{Latex[length=2.4mm]}},
+  lens/.style={line width=1.2pt, {Latex[length=2mm]}-{Latex[length=2mm]}},
+  dlens/.style={line width=1.2pt, {Latex[length=2mm,reversed]}-{Latex[length=2mm,reversed]}},
+}
+
+\begin{document}
+
+\hwsolhead{Written HW 11}{Problem statements from Knight, \emph{Physics for Scientists and
+Engineers} (5th ed., Global Edition), Chapters 34 and 35. Every diagram here is drawn to
+scale, so you can lay a ruler on it. Your own drawing should agree with the calculated
+values to within a few millimetres of ruler error.}
+
+%============================================================
+\problem{34.40}{3}{An object is 12 cm in front of a concave mirror with a focal length of
+20 cm. Use ray tracing to locate the image. Is the image upright or inverted? Confirm your
+drawing with the mirror equation.}
+
+\model{Use the ray model with paraxial rays, so each ray can be drawn as reflecting at the
+flat mirror plane. The object is \emph{inside} the focal length ($s<f$), so expect a
+virtual image behind the mirror. The problem gives no object height; the drawing uses
+4.0 cm.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[x=0.2cm,y=0.2cm]
+\draw[axis] (-26,0) -- (34,0);
+% mirror
+\draw[line width=1.6pt] (0,-12) -- (0,12);
+\foreach \y in {-11,-9,...,11} \draw[gray] (0,\y) -- (0.9,\y+0.9);
+\draw[line width=1.6pt] (0,12) -- (-0.8,12.6); \draw[line width=1.6pt] (0,-12) -- (-0.8,-12.6);
+% focal point
+\fill (-20,0) circle (1.6pt) node[below] {\small $F$};
+% object and image
+\draw[obj] (-12,0) -- (-12,4); \node[below] at (-12,0) {\small object};
+\draw[img] (30,0) -- (30,10); \node[below] at (30,0) {\small image};
+% ray 1: parallel, then through F
+\draw[rayarrow] (-12,4) -- (0,4);
+\draw[rayarrow] (0,4) -- (-25,-1);
+\draw[back] (0,4) -- (30,10);
+% ray 2: along the line from F, then parallel
+\draw[rayarrow] (-12,4) -- (0,10);
+\draw[rayarrow] (0,10) -- (-25,10);
+\draw[back] (0,10) -- (30,10);
+\draw[gray, densely dotted] (-20,0) -- (-12,4);
+% ray 3: to the vertex
+\draw[rayarrow] (-12,4) -- (0,0);
+\draw[rayarrow] (0,0) -- (-25,-8.333);
+\draw[back] (0,0) -- (30,10);
+% dimensions
+\draw[<->] (-12,-11) -- (0,-11); \node[below] at (-6,-11) {\small 12 cm};
+\draw[<->] (0,-11) -- (30,-11); \node[below] at (15,-11) {\small 30 cm};
+\draw[<->] (-20,-7.6) -- (0,-7.6); \node[below] at (-6,-7.6) {\small $f=20$ cm};
+\end{tikzpicture}
+\end{center}
+Three rays leave the tip of the object:
+\begin{itemize}
+\item the ray parallel to the axis reflects through the focal point $F$;
+\item the ray travelling along the line from $F$ reflects parallel to the axis;
+\item the ray that hits the centre of the mirror reflects at an equal angle below the axis.
+\end{itemize}
+The reflected rays spread apart, so they never meet in front of the mirror. Extended
+backward (dashed), they meet 30 cm \emph{behind} the mirror, 10 cm above the axis.}
+
+\solve{The mirror equation gives
+\[
+\frac{1}{s'}=\frac{1}{f}-\frac{1}{s}=\frac{1}{20\text{ cm}}-\frac{1}{12\text{ cm}}
+=-\frac{1}{30\text{ cm}}
+\quad\Rightarrow\quad s'=-30\text{ cm},
+\qquad
+m=-\frac{s'}{s}=-\frac{-30\text{ cm}}{12\text{ cm}}=+2.5 .
+\]
+The image is \boxed{30\text{ cm behind the mirror, virtual and upright}}, and 2.5 times
+the size of the object.}
+
+\review{The drawing and the equation agree: 30 cm behind the mirror, with a 4.0 cm object
+giving a 10 cm image ($m=2.5$). A negative $s'$ means a virtual image and a positive $m$
+means upright. This is a shaving or makeup mirror: your face is inside the focal length
+and you see an enlarged, upright image.}
+
+%============================================================
+\problem{34.41}{3}{An object is 30 cm in front of a convex mirror with a focal length of
+$-20$ cm. Use ray tracing to locate the image. Is the image upright or inverted? Confirm
+your drawing with the mirror equation.}
+
+\model{Paraxial rays again, reflecting at the mirror plane. A convex mirror's focal point
+is \emph{behind} the mirror, 20 cm from it. The drawing uses a 5.0 cm tall object.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[x=0.26cm,y=0.26cm]
+\draw[axis] (-34,0) -- (24,0);
+\draw[line width=1.6pt] (0,-8) -- (0,10.5);
+\foreach \y in {-7,-5,...,9} \draw[gray] (0,\y) -- (0.9,\y+0.9);
+\draw[line width=1.6pt] (0,10.5) -- (0.8,11.1); \draw[line width=1.6pt] (0,-8) -- (0.8,-8.6);
+\fill (20,0) circle (1.6pt) node[below] {\small $F$};
+\draw[obj] (-30,0) -- (-30,5); \node[below] at (-30,0) {\small object};
+\draw[img] (12,0) -- (12,2); \node[below] at (12,0) {\small image};
+% ray 1: parallel, reflects as if from F
+\draw[rayarrow] (-30,5) -- (0,5);
+\draw[rayarrow] (0,5) -- (-20,10);
+\draw[back] (0,5) -- (20,0);
+% ray 2: aimed at F, reflects parallel
+\draw[rayarrow] (-30,5) -- (0,2);
+\draw[rayarrow] (0,2) -- (-32,2);
+\draw[back] (0,2) -- (12,2);
+\draw[gray, densely dotted] (0,2) -- (20,0);
+% ray 3: vertex
+\draw[rayarrow] (-30,5) -- (0,0);
+\draw[rayarrow] (0,0) -- (-32,-5.333);
+\draw[back] (0,0) -- (12,2);
+\draw[<->] (-30,-7) -- (0,-7); \node[below] at (-15,-7) {\small 30 cm};
+\draw[<->] (0,-7) -- (12,-7); \node[below] at (6,-7) {\small 12 cm};
+\draw[<->] (0,-3.5) -- (20,-3.5); \node[below] at (15,-3.5) {\small $|f|=20$ cm};
+\end{tikzpicture}
+\end{center}
+Three rays leave the tip of the object:
+\begin{itemize}
+\item the ray parallel to the axis reflects as if it came from $F$;
+\item the ray aimed at $F$ reflects parallel to the axis;
+\item the ray that hits the centre of the mirror reflects at an equal angle below the axis.
+\end{itemize}
+The dashed backward extensions meet 12 cm behind the mirror, 2.0 cm above the axis.}
+
+\solve{The mirror equation gives
+\[
+\frac{1}{s'}=\frac{1}{f}-\frac{1}{s}=\frac{1}{-20\text{ cm}}-\frac{1}{30\text{ cm}}
+=-\frac{1}{12\text{ cm}}
+\quad\Rightarrow\quad s'=-12\text{ cm},
+\qquad
+m=-\frac{s'}{s}=-\frac{-12\text{ cm}}{30\text{ cm}}=+0.40 .
+\]
+The image is \boxed{12\text{ cm behind the mirror, virtual and upright}}, and 0.40 times
+the size of the object.}
+
+\review{The drawing agrees: a 5.0 cm object gives a 2.0 cm image. A convex mirror always
+gives an upright, reduced, virtual image that sits between the mirror and $F$, which is
+why it is used as a wide-angle security or passenger-side mirror.}
+
+%============================================================
+\problem{35.1}{4}{Two converging lenses with focal lengths of 40 cm and 20 cm are 10 cm
+apart. A 2.0-cm-tall object is 15 cm in front of the 40-cm-focal-length lens.
+(a) Use ray tracing to find the position and height of the final image. Do this accurately
+using a ruler or paper with a grid, then make measurements on your diagram.
+(b) Calculate the image position and height. Compare with your ray-tracing answers in
+part a.}
+
+\model{Thin lenses, paraxial rays. Work one lens at a time: the image made by the first
+lens is the object for the second lens.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[x=0.142cm,y=0.32cm]
+\draw[axis] (-44,0) -- (64,0);
+\draw[lens] (0,-5.4) -- (0,4.2); \node[above] at (0,4.2) {\small lens 1};
+\draw[lens] (10,-5.4) -- (10,4.2); \node[above] at (11.5,4.2) {\small lens 2};
+\fill (40,0) circle (1.6pt) node[above] {\small $F_1$};
+\fill (-40,0) circle (1.6pt) node[above] {\small $F_1$};
+\fill (30,0) circle (1.6pt) node[above] {\small $F_2$};
+\fill (-10,0) circle (1.6pt) node[above] {\small $F_2$};
+\draw[obj] (-15,0) -- (-15,2); \node[below] at (-15,0) {\small object};
+\draw[img] (-24,0) -- (-24,3.2); \node[below] at (-25,0) {\small image 1};
+\draw[img] (58.571,0) -- (58.571,-4.571); \node[above] at (56,0) {\small final image};
+% real rays (red)
+\draw[ray] (-15,2) -- (0,2) -- (10,1.5) -- (58.571,-4.571);
+\draw[ray] (-15,2) -- (0,0) -- (10,-1.333) -- (58.571,-4.571);
+\draw[back] (0,2) -- (-24,3.2);
+\draw[back] (-15,2) -- (-24,3.2);
+% construction rays for lens 2 (blue)
+\draw[conback] (-24,3.2) -- (10,3.2);
+\draw[con] (10,3.2) -- (58.571,-4.571);
+\draw[conback] (-24,3.2) -- (10,0);
+\draw[con] (10,0) -- (58.571,-4.571);
+\draw[<->] (10,-5.9) -- (58.571,-5.9); \node[below] at (34,-5.9) {\small 48.6 cm};
+\draw[<->] (-24,-2.2) -- (0,-2.2); \node[below] at (-12,-2.2) {\small 24 cm};
+\end{tikzpicture}
+\end{center}
+The vertical scale is stretched (heights are drawn about 2.3 times larger than distances) so
+the small heights can be read; this does not change where straight rays cross.
+
+\textbf{Lens 1 (red).} From the tip of the object, the ray parallel to the axis bends
+toward the far $F_1$, and the ray through the centre of lens 1 goes straight. After lens 1
+they spread apart, so extend them backward (dashed): they meet 24 cm to the left of
+lens 1, 3.2 cm above the axis. That is image 1, virtual and upright.
+
+\textbf{Lens 2 (blue).} Image 1 is the object for lens 2, at $24+10=34$ cm from it. From
+its tip, the ray parallel to the axis bends through the far $F_2$, and the ray through the
+centre of lens 2 goes straight. They cross about 49 cm to the right of lens 2 and about
+4.6 cm below the axis. The red rays, bent at lens 2, pass through the same point.}
+
+\solve{\textbf{(a)} Measured on the diagram: the final image is about 49 cm to the right
+of the second lens, inverted, and about 4.6 cm tall.
+
+\textbf{(b)} Lens 1, with $s_1=15$ cm and $f_1=40$ cm:
+\[
+\frac{1}{s_1'}=\frac{1}{40\text{ cm}}-\frac{1}{15\text{ cm}}=-\frac{1}{24\text{ cm}}
+\;\Rightarrow\; s_1'=-24\text{ cm},
+\qquad m_1=-\frac{s_1'}{s_1}=+1.6 .
+\]
+Image 1 is 24 cm to the left of lens 1, so it is $s_2=24\text{ cm}+10\text{ cm}=34$ cm from
+lens 2. With $f_2=20$ cm:
+\[
+\frac{1}{s_2'}=\frac{1}{20\text{ cm}}-\frac{1}{34\text{ cm}}=\frac{14}{680\text{ cm}}
+\;\Rightarrow\; s_2'=48.6\text{ cm},
+\qquad m_2=-\frac{s_2'}{s_2}=-\frac{48.6}{34}=-1.43 .
+\]
+The total magnification is $M=m_1m_2=(1.6)(-1.43)=-2.29$, so
+$h'=Mh=(-2.29)(2.0\text{ cm})=-4.6$ cm.
+The final image is \boxed{49\text{ cm to the right of the second lens, inverted, }4.6\text{ cm tall}}
+(and real).}
+
+\review{Ray tracing and calculation agree. Lens 1 acts as a magnifying glass, and lens 2 forms a real, inverted image of its enlarged virtual image.}
+
+%============================================================
+\problem{35.2}{4}{A converging lens with a focal length of 40 cm and a diverging lens with
+a focal length of $-40$ cm are 160 cm apart. A 2.0-cm-tall object is 60 cm in front of the
+converging lens.
+(a) Use ray tracing to find the position and height of the final image. Do this accurately
+using a ruler or paper with a grid, then make measurements on your diagram.
+(b) Calculate the image position and height. Compare with your ray-tracing answers in
+part a.}
+
+\model{Thin lenses, paraxial rays, one lens at a time.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[x=0.064cm,y=0.33cm]
+\draw[axis] (-68,0) -- (182,0);
+\draw[lens] (0,-7) -- (0,4); \node[above] at (0,4) {\small lens 1};
+\draw[dlens] (160,-7) -- (160,4); \node[above] at (160,4) {\small lens 2};
+\fill (40,0) circle (1.6pt) node[above] {\small $F_1$};
+\fill (-40,0) circle (1.6pt) node[above] {\small $F_1$};
+\fill (120,0) circle (1.6pt) node[above] {\small $F_2$};
+\draw[obj] (-60,0) -- (-60,2); \node[below] at (-60,0) {\small object};
+\draw[img] (120,0) -- (120,-4); \node[left] at (120,-4.5) {\small image 1};
+\draw[img] (140,0) -- (140,-2); \node[above] at (142,0) {\small final};
+% lens 1 rays (red), continued through lens 2
+\draw[ray] (-60,2) -- (0,2) -- (160,-6) -- (180,-10);
+\draw[ray] (-60,2) -- (-40,0) -- (0,-4) -- (160,-4) -- (180,-6);
+\draw[back] (160,-6) -- (140,-2);
+\draw[back] (160,-4) -- (120,0);
+% lens 2 centre ray (blue)
+\draw[con] (120,-4) -- (180,2);
+\draw[<->] (0,-8.2) -- (120,-8.2); \node[below] at (60,-8.2) {\small 120 cm};
+\draw[<->] (140,2.2) -- (160,2.2); \node[above] at (148,2.2) {\small 20 cm};
+\end{tikzpicture}
+\end{center}
+Heights are drawn about 5 times larger than distances.
+
+\textbf{Lens 1 (red).} From the tip of the object, the ray parallel to the axis bends
+through the far $F_1$, and the ray through the near $F_1$ leaves parallel to the axis.
+They cross 120 cm to the right of lens 1, 4.0 cm below the axis: image 1, real and
+inverted.
+
+\textbf{Lens 2.} Image 1 is 40 cm in front of the diverging lens, and the rays carry on
+from it. The red ray that is parallel to the axis bends away as if it came from the near
+focal point $F_2$ (dashed). The blue ray from the tip of image 1 through the centre of
+lens 2 goes straight. The dashed line and the blue ray cross 20 cm to the left of lens 2,
+2.0 cm below the axis. The other red ray, bent at lens 2, also points back to that spot.}
+
+\solve{\textbf{(a)} Measured on the diagram: the final image is 20 cm to the left of the
+diverging lens (140 cm from the converging lens), inverted, and 2.0 cm tall.
+
+\textbf{(b)} Lens 1, with $s_1=60$ cm and $f_1=40$ cm:
+\[
+\frac{1}{s_1'}=\frac{1}{40\text{ cm}}-\frac{1}{60\text{ cm}}=\frac{1}{120\text{ cm}}
+\;\Rightarrow\; s_1'=120\text{ cm},
+\qquad m_1=-\frac{120}{60}=-2.0 .
+\]
+Image 1 is $s_2=160\text{ cm}-120\text{ cm}=40$ cm in front of lens 2. With $f_2=-40$ cm:
+\[
+\frac{1}{s_2'}=\frac{1}{-40\text{ cm}}-\frac{1}{40\text{ cm}}=-\frac{1}{20\text{ cm}}
+\;\Rightarrow\; s_2'=-20\text{ cm},
+\qquad m_2=-\frac{-20}{40}=+0.50 .
+\]
+The total magnification is $M=m_1m_2=(-2.0)(0.50)=-1.0$, so $h'=-2.0$ cm.
+The final image is \boxed{20\text{ cm to the left of the diverging lens, inverted, }2.0\text{ cm tall}}
+(and virtual).}
+
+\review{Ray tracing and calculation agree. A diverging lens always makes a virtual,
+upright, reduced image of a real object. Here its object (image 1) was already inverted,
+so the final image is inverted compared with the original object and happens to be the
+same size.}
+
+%============================================================
+\problem{35.3}{4}{A 2.0-cm-tall object is 20 cm to the left of a lens with a focal length
+of 10 cm. A second lens with a focal length of 15 cm is 30 cm to the right of the first
+lens.
+(a) Use ray tracing to find the position and height of the final image. Do this accurately
+using a ruler or paper with a grid, then make measurements on your diagram.
+(b) Calculate the image position and height. Compare with your ray-tracing answers in
+part a.}
+
+\model{Thin lenses, paraxial rays, one lens at a time.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[x=0.2cm,y=0.4cm]
+\draw[axis] (-25,0) -- (52,0);
+\draw[lens] (0,-6.8) -- (0,4); \node[above] at (0,4) {\small lens 1};
+\draw[lens] (30,-6.8) -- (30,4); \node[above] at (30,4) {\small lens 2};
+\fill (10,0) circle (1.6pt) node[above] {\small $F_1$};
+\fill (-10,0) circle (1.6pt) node[above] {\small $F_1$};
+\fill (45,0) circle (1.6pt) node[below] {\small $F_2$};
+\fill (15,0) circle (1.6pt) node[above] {\small $F_2$};
+\draw[obj] (-20,0) -- (-20,2); \node[below] at (-20,0) {\small object};
+\draw[img] (20,0) -- (20,-2); \node[above] at (21.5,0) {\small image 1};
+\draw[img] (-0.6,0) -- (-0.6,-6); \node[left] at (-0.8,-5.2) {\small final image};
+% lens 1 rays (red), continued through lens 2
+\draw[ray] (-20,2) -- (0,2) -- (30,-4) -- (50,-2.667);
+\draw[ray] (-20,2) -- (-10,0) -- (0,-2) -- (30,-2) -- (50,0.667);
+\draw[back] (30,-4) -- (0,-6);
+\draw[back] (30,-2) -- (0,-6);
+% lens 2 centre ray (blue)
+\draw[con] (20,-2) -- (50,4);
+\draw[conback] (20,-2) -- (0,-6);
+\draw[<->] (0,-7.6) -- (30,-7.6); \node[below] at (15,-7.6) {\small 30 cm};
+\end{tikzpicture}
+\end{center}
+Heights are drawn 2 times larger than distances.
+
+\textbf{Lens 1 (red).} The ray parallel to the axis bends through the far $F_1$, and the
+ray through the near $F_1$ leaves parallel to the axis. They cross 20 cm to the right of
+lens 1, 2.0 cm below the axis: image 1, real, inverted, and the same size as the object.
+
+\textbf{Lens 2.} Image 1 is 10 cm in front of lens 2, inside its 15 cm focal length. The
+red ray parallel to the axis bends through the far $F_2$. The blue ray from the tip of
+image 1 through the centre of lens 2 goes straight. After lens 2 the rays spread apart,
+so extend them backward (dashed): they meet 30 cm to the left of lens 2, 6.0 cm below the
+axis. That point lies in the plane of lens 1.}
+
+\solve{\textbf{(a)} Measured on the diagram: the final image is 30 cm to the left of the
+second lens (at the position of the first lens), inverted, and 6.0 cm tall.
+
+\textbf{(b)} Lens 1, with $s_1=20$ cm and $f_1=10$ cm:
+\[
+\frac{1}{s_1'}=\frac{1}{10\text{ cm}}-\frac{1}{20\text{ cm}}=\frac{1}{20\text{ cm}}
+\;\Rightarrow\; s_1'=20\text{ cm},
+\qquad m_1=-\frac{20}{20}=-1.0 .
+\]
+Image 1 is $s_2=30\text{ cm}-20\text{ cm}=10$ cm in front of lens 2. With $f_2=15$ cm:
+\[
+\frac{1}{s_2'}=\frac{1}{15\text{ cm}}-\frac{1}{10\text{ cm}}=-\frac{1}{30\text{ cm}}
+\;\Rightarrow\; s_2'=-30\text{ cm},
+\qquad m_2=-\frac{-30}{10}=+3.0 .
+\]
+The total magnification is $M=m_1m_2=(-1.0)(3.0)=-3.0$, so
+$h'=(-3.0)(2.0\text{ cm})=-6.0$ cm.
+The final image is \boxed{30\text{ cm to the left of the second lens, inverted, }6.0\text{ cm tall}}
+(and virtual).}
+
+\review{Ray tracing and calculation agree. This is the layout of a simple microscope or
+telescope eyepiece: the first lens makes a real image, and the second lens is used as a
+magnifier on it, giving an enlarged virtual image that stays inverted.}
+
+\end{document}

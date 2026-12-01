@@ -1,0 +1,269 @@
+\documentclass[11pt]{article}
+\usepackage{hw-solutions-common}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings,angles,quotes}
+
+\begin{document}
+
+\hwsolhead{Written HW 10}{Problem statements from Knight, \emph{Physics for Scientists and
+Engineers} (5th ed., Global Edition), Chapter 34. Indices of refraction from Knight's
+Table 34.1: $n_{\text{air}}=1.00$, $n_{\text{water}}=1.33$, $n_{\text{glass}}=1.50$.}
+
+%============================================================
+\problem{34.10}{3}{A 1.0-cm-thick layer of water stands on a horizontal slab of glass.
+A light ray in the air is incident on the water $60^\circ$ from the normal. What is the
+ray's direction of travel in the glass?}
+
+\model{Use the ray model of light and apply Snell's law, $n_1\sin\theta_1=n_2\sin\theta_2$,
+at each of the two boundaries. Both boundaries are horizontal, so they share the same
+(vertical) normal, and the angle the ray leaves the first boundary with is exactly the angle
+it reaches the second one with.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[scale=1.25]
+\fill[blue!10] (-2.4,0) rectangle (3.0,-1.2);
+\fill[gray!18] (-2.4,-1.2) rectangle (3.0,-2.6);
+\draw (-2.4,0) -- (3.0,0); \draw (-2.4,-1.2) -- (3.0,-1.2);
+\node[right] at (3.0,0.35) {air, $n=1.00$};
+\node[right] at (3.0,-0.6) {water, $n=1.33$};
+\node[right] at (3.0,-1.9) {glass, $n=1.50$};
+\draw[dashed] (0,1.1) -- (0,-1.2);
+\draw[dashed] (1.028,0) -- (1.028,-2.5);
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-1.386,0.8) -- (-0.69,0.4);
+\draw[very thick, red!70!black] (-0.69,0.4) -- (0,0) -- (1.028,-1.2);
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (1.028,-1.2) -- (1.837,-2.343);
+\draw (0,0.6) arc[start angle=90, end angle=150, radius=0.6];
+\node at (-0.25,0.85) {\small $60^\circ$};
+\draw (0,-0.65) arc[start angle=-90, end angle=-49.4, radius=0.65];
+\node at (0.25,-0.85) {\small $\theta_w$};
+\draw (1.028,-1.95) arc[start angle=-90, end angle=-54.7, radius=0.75];
+\node at (1.3,-2.15) {\small $\theta_g$};
+\draw[<->] (-2.2,0) -- (-2.2,-1.2); \node[right] at (-2.2,-0.6) {\small 1.0 cm};
+\end{tikzpicture}
+\end{center}
+The normals (dashed) are vertical at both boundaries, so the angle of refraction in the water,
+$\theta_w$, is also the angle of incidence at the water--glass boundary.}
+
+\solve{At the air--water boundary,
+\[
+n_{\text{air}}\sin 60^\circ=n_{\text{water}}\sin\theta_w
+\;\Rightarrow\;
+\theta_w=\sin^{-1}\!\left(\frac{(1.00)\sin 60^\circ}{1.33}\right)=\sin^{-1}(0.651)=40.6^\circ.
+\]
+At the water--glass boundary,
+\[
+n_{\text{water}}\sin\theta_w=n_{\text{glass}}\sin\theta_g
+\;\Rightarrow\;
+\theta_g=\sin^{-1}\!\left(\frac{(1.33)\sin 40.6^\circ}{1.50}\right)=\sin^{-1}(0.577)=35.3^\circ.
+\]
+So in the glass the ray travels \boxed{35^\circ\text{ from the normal}} (that is, $35^\circ$
+from vertical, or $55^\circ$ below the horizontal), still heading the same way sideways.}
+
+\review{Notice that $n_{\text{water}}\sin\theta_w$ appears in both equations, so the water
+drops out entirely: $n_{\text{air}}\sin 60^\circ=n_{\text{glass}}\sin\theta_g$ directly, giving
+the same $35^\circ$. With parallel boundaries the middle layer changes where the ray goes, not
+the final direction, and its 1.0 cm thickness never enters. The ray bends toward the normal at
+each step, as it should going into a higher index each time.}
+
+%============================================================
+\problem{34.11}{3}{A laser beam in air is incident on a liquid at an angle of $53^\circ$
+with respect to the normal. The laser beam's angle in the liquid is $35^\circ$. What is the
+liquid's index of refraction?}
+
+\model{Represent the beam as a single ray and apply Snell's law at the air--liquid boundary.
+Both angles are measured from the normal, which is what Snell's law needs.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[scale=1.25]
+\fill[blue!10] (-2.2,0) rectangle (2.2,-1.6);
+\draw (-2.2,0) -- (2.2,0);
+\node[right] at (2.2,0.35) {air, $n=1.00$};
+\node[right] at (2.2,-0.8) {liquid, $n=?$};
+\draw[dashed] (0,1.5) -- (0,-1.6);
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-1.198,0.903) -- (-0.6,0.45);
+\draw[very thick, red!70!black] (-0.6,0.45) -- (0,0);
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (0,0) -- (0.86,-1.23);
+\draw (0,0.7) arc[start angle=90, end angle=143, radius=0.7];
+\node at (-0.3,0.95) {\small $53^\circ$};
+\draw (0,-0.75) arc[start angle=-90, end angle=-55, radius=0.75];
+\node at (0.25,-0.97) {\small $35^\circ$};
+\end{tikzpicture}
+\end{center}}
+
+\solve{
+\[
+n_{\text{air}}\sin\theta_{\text{air}}=n_{\text{liq}}\sin\theta_{\text{liq}}
+\;\Rightarrow\;
+n_{\text{liq}}=\frac{n_{\text{air}}\sin 53^\circ}{\sin 35^\circ}=\frac{(1.00)(0.799)}{0.574}
+=\boxed{1.39}.
+\]}
+
+\review{The beam bends toward the normal ($35^\circ<53^\circ$), so the liquid must have a
+larger index than air, and it does. An index near 1.4 is typical of real liquids: a bit more
+than water (1.33), close to many oils (about 1.46). With angles given to two significant figures,
+$n\approx1.4$ is the honest precision.}
+
+%============================================================
+\problem{34.13}{3}{The glass core of an optical fiber has an index of refraction 1.60. The
+index of refraction of the cladding is 1.48. What is the maximum angle a light ray can make
+with the wall of the core if it is to remain inside the fiber?}
+
+\model{The light stays in the core by total internal reflection at the core--cladding wall.
+That happens when the angle of incidence (measured from the normal to the wall) is at least the
+critical angle, $\sin\theta_c=n_{\text{cladding}}/n_{\text{core}}$. The question asks for the angle
+measured from the \emph{wall}, which is $90^\circ$ minus the angle from the normal.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[scale=1.15]
+\fill[gray!14] (0,1.2) rectangle (6.2,1.75); \fill[gray!14] (0,-0.55) rectangle (6.2,0);
+\fill[blue!10] (0,0) rectangle (6.2,1.2);
+\draw (0,0) -- (6.2,0); \draw (0,1.2) -- (6.2,1.2);
+\node[right] at (6.2,0.6) {core, $n=1.60$};
+\node[right] at (6.2,1.5) {cladding, $n=1.48$};
+\node[right] at (6.2,-0.3) {cladding};
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (0,0) -- (1.46,0.6);
+\draw[very thick, red!70!black] (1.46,0.6) -- (2.93,1.2);
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (2.93,1.2) -- (4.4,0.6);
+\draw[very thick, red!70!black] (4.4,0.6) -- (5.86,0);
+\draw[dashed] (2.93,1.2) -- (2.93,0.1);
+\draw (2.93,0.6) arc[start angle=-90, end angle=-157.7, radius=0.6];
+\node at (2.55,0.25) {\small $\theta_c$};
+\draw (0.9,0) arc[start angle=0, end angle=22.3, radius=0.9];
+\node at (1.15,0.18) {\small $\alpha$};
+\end{tikzpicture}
+\end{center}
+$\alpha$ is the ray's angle with the wall; the dashed line is the normal where it hits the
+wall. The two angles add to $90^\circ$.}
+
+\solve{The critical angle at the core--cladding boundary is
+\[
+\theta_c=\sin^{-1}\!\left(\frac{n_{\text{cladding}}}{n_{\text{core}}}\right)
+=\sin^{-1}\!\left(\frac{1.48}{1.60}\right)=\sin^{-1}(0.925)=67.7^\circ.
+\]
+A ray is trapped if its angle of incidence is $67.7^\circ$ or more, so its angle with the wall
+can be at most
+\[
+\alpha_{\max}=90^\circ-67.7^\circ=\boxed{22.3^\circ}.
+\]}
+
+\review{Total internal reflection is possible only because the light goes from higher index
+(core) toward lower index (cladding). Because the two indices are close, $\theta_c$ is large, so
+only rays traveling fairly close to the fiber's axis (within about $22^\circ$ of the wall) are
+guided; steeper ones leak into the cladding.}
+
+%============================================================
+\problem{34.14}{4}{An underwater diver sees the sun $50^\circ$ above horizontal. How high is
+the sun above the horizon to a fisherman in a boat above the diver?}
+
+\model{Use the ray model of light; the sun is so far away that its rays arrive parallel, so the
+fisherman sees it in the same direction as the ray that strikes the water above the diver. Apply
+Snell's law at the water surface, being careful that Snell's law uses angles from the
+\emph{normal} (vertical), while the problem gives and asks for angles above the
+\emph{horizontal}.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[scale=1.25]
+\fill[blue!10] (-4.2,0) rectangle (1.2,-2.4);
+\draw (-4.2,0) -- (1.2,0);
+\node[right] at (1.2,0.35) {air};
+\node[right] at (1.2,-0.6) {water};
+\draw[dashed] (-1.678,1.4) -- (-1.678,-2.2);
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-3.557,1.143) -- (-2.62,0.57);
+\draw[very thick, red!70!black] (-2.62,0.57) -- (-1.678,0);
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-1.678,0) -- (-0.84,-1.0);
+\draw[very thick, red!70!black] (-0.84,-1.0) -- (0,-2);
+\fill (0,-2) circle (2pt); \node[below] at (0,-2.05) {diver};
+\draw (-0.7,-2) -- (0.6,-2);
+\draw (-0.55,-2) arc[start angle=180, end angle=130, radius=0.55];
+\node at (-0.7,-1.7) {\small $50^\circ$};
+\draw (-1.678,-0.75) arc[start angle=-90, end angle=-50, radius=0.75];
+\node at (-1.45,-1.0) {\small $40^\circ$};
+\draw (-1.678,0.75) arc[start angle=90, end angle=148.7, radius=0.75];
+\node at (-2.0,1.0) {\small $\theta_{\text{air}}$};
+\draw (-2.7,0) arc[start angle=180, end angle=148.7, radius=1.02];
+\node at (-3.05,0.22) {\small $\phi$};
+\end{tikzpicture}
+\end{center}
+The ray reaching the diver is $50^\circ$ above horizontal, so it makes $90^\circ-50^\circ=40^\circ$
+with the vertical normal in the water. The sun's height seen from the air is
+$\phi=90^\circ-\theta_{\text{air}}$.}
+
+\solve{Snell's law at the surface:
+\[
+n_{\text{air}}\sin\theta_{\text{air}}=n_{\text{water}}\sin\theta_{\text{water}}
+\;\Rightarrow\;
+\theta_{\text{air}}=\sin^{-1}\!\left(\frac{(1.33)\sin 40^\circ}{1.00}\right)
+=\sin^{-1}(0.855)=58.7^\circ,
+\]
+measured from the vertical.
+The height above the horizon is
+\[
+\phi=90^\circ-58.7^\circ=31.3^\circ\approx\boxed{31^\circ\text{ above the horizon}}.
+\]}
+
+\review{The ray bends toward the normal as it enters the water, so the diver sees the sun
+\emph{higher} ($50^\circ$) than it really is ($31^\circ$). That matches what divers notice: the
+whole sky above the water is squeezed into a cone within about $49^\circ$ of straight up (the
+critical angle for water, $\sin^{-1}(1/1.33)$), so things near the horizon look much higher from
+underwater. The fisherman being right above the diver doesn't change anything: the sun is so
+far away that its direction is the same for both.}
+
+%============================================================
+\problem{34.16}{5}{\textbf{Figure EX34.16} shows a transparent hemisphere with radius $R$ and
+index of refraction $n$. What is the maximum distance $d$ for which a light ray parallel to the
+axis refracts out through the curved surface?}
+
+\model{Assume the hemisphere is in air. The ray enters the flat face along the normal, so it
+does not bend there. At the curved surface the normal is along the radius, so the angle of
+incidence depends on how far off the axis the ray is. The ray gets out only if that angle is
+smaller than the critical angle; at the largest $d$ it exactly equals the critical angle,
+$\sin\theta_c=n_{\text{air}}/n=1/n$.}
+
+\visualize{
+\begin{center}
+\begin{tikzpicture}[scale=1.35]
+\fill[blue!10] (0,2) arc[start angle=90, end angle=-90, radius=2] -- cycle;
+\draw (0,2) arc[start angle=90, end angle=-90, radius=2] -- cycle;
+\draw (-2.0,0) -- (2.6,0); \node[right] at (2.6,0) {axis};
+\draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-2.0,1.333) -- (-0.9,1.333);
+\draw[very thick, red!70!black] (-0.9,1.333) -- (1.491,1.333);
+\draw[dashed] (0,0) -- (2.13,1.905);
+\fill (1.491,1.333) circle (1.4pt);
+\draw (0.55,0) arc[start angle=0, end angle=41.8, radius=0.55];
+\node at (0.78,0.25) {\small $\theta$};
+\draw (1.11,1.333) arc[start angle=180, end angle=221.8, radius=0.38];
+\node at (0.95,1.13) {\small $\theta$};
+\node[above left] at (0.9,0.78) {$R$};
+\draw[<->] (-1.2,0) -- (-1.2,1.333); \node[left] at (-1.2,0.67) {$d$};
+\node at (0.55,-0.9) {$n$};
+\end{tikzpicture}
+\end{center}
+The dashed radius is the normal to the curved surface where the ray reaches it. It makes an
+angle $\theta$ with the axis, and because the ray is parallel to the axis, the ray meets that
+normal at the same angle $\theta$ (alternate angles). In the right triangle formed by the radius
+$R$ (hypotenuse) and the height $d$ (opposite side), $\sin\theta=d/R$.}
+
+\solve{The ray refracts out only if $\theta<\theta_c$. The limit is $\theta=\theta_c$:
+\[
+\sin\theta_c=\frac{n_{\text{air}}}{n}=\frac{1}{n}
+\qquad\text{and}\qquad
+\sin\theta=\frac{d}{R}.
+\]
+Setting them equal at the limit,
+\[
+\frac{d_{\max}}{R}=\frac{1}{n}\;\Rightarrow\;\boxed{d_{\max}=\frac{R}{n}}.
+\]
+Any ray with $d<R/n$ refracts out through the curved surface; rays farther from the axis are
+totally internally reflected.}
+
+\review{The answer scales correctly: a bigger hemisphere lets rays through farther from the
+axis (proportional to $R$), and a higher index makes the critical angle smaller, so fewer rays
+escape ($\propto 1/n$). Limits check too: if $n\to1$ (no difference from air), $d_{\max}\to R$,
+the whole face, since nothing would be reflected. For glass, $n=1.50$, only rays within
+$R/1.5=0.67R$ of the axis get out.}
+
+\end{document}
