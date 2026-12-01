@@ -1,7 +1,7 @@
 // drills/engine/scene.js: draws a level's picture into an SVG. Levels describe pictures as plain lists of shapes in
 // "math" coordinates (x to the right, y up, 1 = one grid square), so the level code never touches the page.
 //
-// Shapes: { t: 'grid' | 'axes' | 'arrow' | 'line' | 'arc' | 'circle' | 'poly' | 'label' | 'corner', ... } (see draw()).
+// Shapes: { t: 'grid' | 'axes' | 'arrow' | 'line' | 'curve' | 'arc' | 'circle' | 'poly' | 'label' | 'corner', ... } (see draw()).
 // Labels use a tiny markup: {v:A} a vector (italic, arrow over it), {i:A} italic, {s:x} italic subscript, other text plain.
 
 export const S = 34; // pixels per grid square in the SVG's own units
@@ -129,6 +129,7 @@ function draw(g, s) {
       if (s.label) gg.append(labelEl(add(at, dirv((s.a0 + s.a1) / 2), s.r + (s.lr ?? 0.55)), s.label, s.c));
       g.append(gg); break;
     }
+    case 'curve': g.append(el('polyline', { points: s.pts.map(pt).join(' '), class: 'ln ' + (s.c || ''), 'stroke-dasharray': s.dash ? '5 4' : null })); break;
     case 'circle': g.append(el('circle', { cx: px(s.at)[0], cy: px(s.at)[1], r: f(s.r * S), class: 'shape ' + (s.c || ''), 'stroke-dasharray': s.dash ? '6 6' : null })); break;
     case 'poly': g.append(el('polygon', { points: s.pts.map(pt).join(' '), class: 'shape ' + (s.c || '') })); break;
     case 'label': g.append(labelEl(s.at, s.s, s.c, s.anchor)); break;

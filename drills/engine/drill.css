@@ -105,3 +105,20 @@ sub { font-size: .72em; }
 /* medals: bronze 3, silver 4, gold 5 in a row */
 .streak i.at-bronze { box-shadow: 0 0 0 2px #b0763a; } .streak i.at-silver { box-shadow: 0 0 0 2px #8f9aa6; } .streak i.at-gold { box-shadow: 0 0 0 2px #c9a227; }
 .medal-bronze .lvn, .badge.medal-bronze { background: #b0763a; color: #fff; } .medal-silver .lvn, .badge.medal-silver { background: #8f9aa6; color: #fff; } .medal-gold .lvn, .badge.medal-gold { background: #c9a227; color: #fff; }
+/* questions with no picture, picture choices (tiles) and graphs (used by the astronomy drills) */
+.qbody.nofig { grid-template-columns: minmax(0, 640px); }
+.choices.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choices.tiles .opt { align-items: flex-start; padding: 8px; font-size: 16px; }
+.choices.tiles .opt > span { flex: 1; }
+@media (max-width: 420px) { .choices.tiles { grid-template-columns: minmax(0, 1fr); } }
+.tile { display: block; width: 100%; height: auto; color: var(--ink); }
+.tile .tl { font: 600 13px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--mute); }
+.tile .tn { font: 700 15px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--ink); }
+.tile .tax { stroke: var(--mute); stroke-width: 1.6; fill: none; } .tile .taxh { fill: var(--mute); }
+.tile .tcurve { stroke: var(--acc); stroke-width: 3; fill: none; stroke-linecap: round; }
+.ratio { white-space: nowrap; }
+.pic .ln.plot { stroke: var(--acc); stroke-width: 3.2; stroke-linecap: round; } .pic .ln.plot.ans { stroke: var(--good); }
+.pic .ln.tick { stroke: var(--mute); stroke-width: 1.4; }
+.pic .shape.dot { fill: var(--acc); stroke: var(--bg); stroke-width: 2; } .pic .shape.dot.ans { fill: var(--good); }
+.pic .lbl.tickl { fill: var(--mute); font-weight: 500; font-size: 15px; }
+.pic .lbl.axt { fill: var(--ink); font-weight: 600; font-size: 16px; }

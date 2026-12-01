@@ -75,14 +75,14 @@ export function mountDrill(drill) {
     const side = h('div', { class: 'side' }, h('div', { class: 'answer', id: 'answer' }), h('div', { class: 'actions' },
       h('button', { type: 'submit', class: 'btn primary', id: 'check' }, 'Check'),
       h('button', { type: 'button', class: 'btn', id: 'next', hidden: true }, 'Next question')), fb, live);
-    form.append(h('div', { class: 'qbody' }, fig, side));
+    form.append(h('div', { class: 'qbody' + (q.scene ? '' : ' nofig') }, q.scene ? fig : null, side));
     form.querySelector('#next').onclick = next;
     card.replaceChildren(
       h('h2', {}, h('span', { class: 'n' }, String(i + 1)), lv.title),
       h('p', { class: 'intro', html: lv.intro }), dots(i), form);
 
-    const scene = makeScene(svg, q.view);
-    scene.draw(q.scene);
+    const scene = q.scene ? makeScene(svg, q.view) : null; // a question may have no picture
+    scene?.draw(q.scene);
     const ans = form.querySelector('#answer');
     if (q.input.type === 'arrows') {
       input = mountArrows(scene, q.input.slots, { live, onSubmit: () => form.requestSubmit(), describe: (s, v) => (v ? `${s.aria || 'Arrow'} drawn.` : `${s.aria || 'Arrow'} removed.`) });
@@ -92,7 +92,7 @@ export function mountDrill(drill) {
         : 'Drag from the dot to draw the arrow. Drag again to change it.'),
       h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, then use the arrow keys (Shift for bigger steps); Enter checks.'));
     } else if (q.input.type === 'choice') {
-      const fs = h('fieldset', { class: 'choices' }, h('legend', { class: 'sr' }, 'Choose one'));
+      const fs = h('fieldset', { class: 'choices' + (q.input.tiles ? ' tiles' : '') }, h('legend', { class: 'sr' }, 'Choose one'));
       q.input.options.forEach((o, k) => fs.append(h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'pick', value: k }), h('span', { html: o }))));
       ans.append(fs);
       input = { value: () => { const r = fs.querySelector('input:checked'); return r ? +r.value : null; }, lock() { fs.querySelectorAll('input').forEach((x) => { x.disabled = true; }); }, focus() { fs.querySelector('input')?.focus(); } };
@@ -100,10 +100,10 @@ export function mountDrill(drill) {
       const box = h('div', { class: 'nums' });
       for (const f of q.input.fields) {
         box.append(h('label', { class: 'num' }, h('span', { class: 'nl', html: f.label }),
-          h('input', { type: 'text', name: f.id, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 8, 'aria-label': f.id === 'x' ? 'x-component' : 'y-component' }),
+          h('input', { type: 'text', name: f.id, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 8, 'aria-label': f.aria || (f.id === 'x' ? 'x-component' : 'y-component') }),
           h('span', { class: 'nu' }, f.unit)));
       }
-      ans.append(box, h('p', { class: 'hint small' }, 'Type - for a minus sign.'));
+      ans.append(box, h('p', { class: 'hint small' }, q.input.hint || 'Type - for a minus sign.'));
       input = { value: () => Object.fromEntries(q.input.fields.map((f) => [f.id, box.querySelector(`input[name="${f.id}"]`).value])),
         lock() { box.querySelectorAll('input').forEach((x) => { x.readOnly = true; }); }, focus() { box.querySelector('input')?.focus(); } };
     }
@@ -128,7 +128,7 @@ export function mountDrill(drill) {
     } else if (q.input.type === 'numbers') {
       document.querySelectorAll('.nums input').forEach((x) => x.classList.add(res.right ? 'right' : 'wrong'));
     }
-    if (!res.right && res.reveal) input.scene.draw(res.reveal, 'reveal');
+    if (!res.right && res.reveal && input.scene) input.scene.draw(res.reveal, 'reveal');
     const streakRow = document.querySelector('.streak');
     streakRow.replaceWith(dots(i));
     fb.className = 'fb ' + (res.right ? 'good' : 'bad');
