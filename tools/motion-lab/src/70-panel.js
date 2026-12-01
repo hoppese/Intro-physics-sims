@@ -1,7 +1,7 @@
 // =====================================================================
 // Panel -- the page around the canvas: the activities, each one's settings
 // (targets to match, the two cars, the pieces of a program, the motion-diagram
-// cases, the toss games), the worked numbers (when and where the cars meet; each piece's Δx and
+// cases, the toss and launch games), the worked numbers (when and where the cars meet; each piece's Δx and
 // final v_x; the signs of v_x and a_x), the clock and toolbar, the throttle, and
 // the overlays. It reads the Sim and calls back into the app; it never changes the
 // physics itself.
@@ -21,13 +21,14 @@ class Panel {
     cars: 'Each car keeps its acceleration, except that a braking car (aₓ opposite to vₓ) slows to a stop and stays there: nothing pushes it backward. A car starting from rest with aₓ ≠ 0 speeds up. Where the x–t graphs cross, the cars meet.',
     program: 'Build the motion from pieces: of constant acceleration (in each, vₓ changes by aₓ Δt, the area under a–t), or of constant velocity (in each, x changes by vₓ Δt, the area under v–t). The other graphs follow.',
     diagram: 'A dot every 0.5 s: dots far apart mean fast. When vₓ and aₓ have the same sign it speeds up; opposite signs, it slows down. At a turning point vₓ = 0, but aₓ is not.',
-    toss: 'Straight up and down, no air resistance: y up from the ground, so the acceleration is −g the whole time: on the way up, at the top and on the way down. In a game, your first toss at a target is the scored one; after that, practice as much as you like or take a new target.' };
+    toss: 'Straight up and down, no air resistance: y up from the ground, so the acceleration is −g the whole time: on the way up, at the top and on the way down. In a game, your first toss at a target is the scored one; after that, practice as much as you like or take a new target.',
+    launch: 'Two motions at once, no air resistance. Across: nothing pushes, so vₓ never changes (aₓ = 0). Up and down: a_y = −g the whole time, just as for a ball tossed straight up. The strobe dots are equal times apart. In a game, your first launch at a target is the scored one; after that, practice as much as you like or take a new target.' };
   static TEX = { x: 'x', v: 'v_x', a: 'a_x' };
 
   constructor(app) { this.app = app; }
   get sim() { return this.app.sim; }
   get ui() { return this.app.state; }
-  all() { return { ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.toss(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
+  all() { return { ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.toss(), ...this.launch(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
 
   header() { const app = this.app, st = this.ui;
     const row = (a) => "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;color:#dbe6ef;background:" + (a ? 'rgba(191,138,30,0.36)' : 'transparent') + ';border:none;border-radius:7px;padding:8px 9px;cursor:pointer;text-align:left;';
@@ -47,7 +48,7 @@ class Panel {
         onClick: () => { it.pick(); app.setState({ openMenu: null }); app.refresh(); } })) }; }
   activities() { const app = this.app, s = this.sim, full = s.mode === 'match' ? Panel.NOTES.match[s.task] : Panel.NOTES[s.mode];
     return { actMenu: this.menu('act', Sim.ACTIVITIES.map(([k, label, icon]) => ({ key: k, label, icon, pick: () => s.choose(k) })), s.mode),
-      isMatch: s.mode === 'match', isCars: s.mode === 'cars', isProgram: s.mode === 'program', isDiagram: s.mode === 'diagram', isToss: s.mode === 'toss',
+      isMatch: s.mode === 'match', isCars: s.mode === 'cars', isProgram: s.mode === 'program', isDiagram: s.mode === 'diagram', isToss: s.mode === 'toss', isLaunch: s.mode === 'launch',
       note: full, noteFull: full }; }
 
   // a number field with its slider: spec { label, tex, unit, min, max, step }, the value, what to call on a change; `id` keeps a half-typed draft
@@ -148,8 +149,51 @@ class Panel {
       tossDetail: sc ? say(sc) : '', tossPractice: last ? 'Practice: ' + (last.hit ? 'hit. ' : 'miss. ') + say(last) : sc ? 'Practice freely, or take a new target.' : '',
       tossTally: T.tally.n ? 'Scored so far: ' + T.tally.hits + ' of ' + T.tally.n + ' hit' : '', onNewTarget: app.run(() => s.newTarget()), newStyle: UI.act() }; }
 
+
+  // ---- launch a ball: the games ----
+  launch() { const app = this.app, s = this.sim, none = { lnGameChips: [], lnGChips: [], lnKindChips: [], lnTask: '', lnHint: '', lnIsFree: false, lnIsAim: false, lnIsRace: false, lnIsGame: false, lnEntryChips: [], lnFields: [], lnFacts: [], lnGiven: [],
+      lnGuess: '', onLnGuess: () => {}, onLnGo: () => {}, lnBtn: '', lnBtnStyle: '', lnMsg: '', lnPickChips: [], lnScore: '', lnScoreStyle: '', lnVerdict: '', lnDetail: '', lnPractice: '', lnTally: '', onLnNew: () => {}, lnNewStyle: '' };
+    if (s.mode !== 'launch') return none;
+    const L = s.launch, game = L.game, tg = L.tgt, free = game === 'free', race = game === 'race', wall = game === 'target' && tg.kind === 'wall', n2 = (x) => Fmt.num(x, 2);
+    const gChips = Toss.GS.map(([k, label, val]) => ({ label: label + ' ' + val, title: 'g = ' + val + ' m/s²', style: UI.chip(Math.abs(L.g - val) < 1e-9), onClick: app.run(() => s.lnG(val)) }));
+    if (!Toss.GS.some((q) => Math.abs(q[2] - L.g) < 1e-9)) gChips.push({ label: 'g = ' + Fmt.num(L.g, 3), title: 'g set by the link', style: UI.chip(true), onClick: () => {} });
+    const how = (b, side) => (b.v === 0 ? 'dropped' : 'launched ' + (side === 'L' ? 'to the left' : 'to the right') + ' at ' + Fmt.num(b.v, 2) + ' m/s' + (b.deg === 0 ? ', horizontally' : ', ' + Fmt.num(Math.abs(b.deg), 1) + '° ' + (b.deg > 0 ? 'above' : 'below') + ' the horizontal'));
+    const task = free ? 'Set the launch height and the launch velocity (as a speed and an angle, or as its x and y parts), then ▶ Launch.'
+      : game === 'cliff' ? 'The ball leaves the top of the cliff moving horizontally. What launch speed lands it in the bucket on the ground below?'
+      : wall ? 'The launcher on the ground fires at the angle θ above the horizontal. A basket hangs on a wall a distance D away, at height h. What launch speed drops the ball into the basket?'
+      : game === 'target' ? 'The launcher on the ground fires at the angle θ above the horizontal. What launch speed lands the ball in the bucket a distance D away?'
+      : 'Two balls leave the top of the tower at the same moment. The left one is ' + how(tg.L, 'L') + '; the right one is ' + how(tg.R, 'R') + '. Which one lands first?';
+    const hint = free ? '\\text{In flight, } v_x \\text{ never changes and } a_y = -g.' : game === 'cliff' ? '\\text{The fall alone sets the time in the air.}' : wall ? '\\text{The horizontal velocity never changes.}'
+      : game === 'target' ? '\\text{Split the launch velocity into its } x \\text{ and } y \\text{ parts.}' : '\\text{Think about each ball’s vertical motion.}';
+    const G = { tex: 'g', val: Fmt.num(L.g, 3) + ' m/s²' }, given = free ? [] : game === 'cliff' ? [{ tex: 'H', val: n2(tg.H) + ' m' }, { tex: 'D', val: n2(tg.D) + ' m' }, G]
+      : game === 'target' ? [{ tex: '\\theta', val: Fmt.num(tg.angle, 1) + '°' }, { tex: 'D', val: n2(tg.D) + ' m' }, ...(wall ? [{ tex: 'h', val: n2(tg.h) + ' m' }] : []), G] : [{ tex: 'H', val: n2(tg.H) + ' m' }, G];
+    // the result: the scored try (once the ball has got there), then any practice
+    const sc = L.scored && L.scored.seen ? L.scored : null, last = L.last && L.last.seen ? L.last : null, cm = (e) => (Math.abs(e) < 0.995 ? Fmt.num(Math.abs(e) * 100, 1) + ' cm' : Fmt.m(Math.abs(e)));
+    const say = (r) => (race ? 'You said ' + Renderer.PICK[r.pick] + '. ' + Renderer.raceSays(r) : Math.abs(r.err) < 0.005 ? (wall ? 'Right into the basket, at ' + Fmt.m(r.y) + '.' : 'Dead centre: it landed ' + Fmt.m(r.x) + ' out.') : r.short ? 'It came down ' + Fmt.m(tg.D - r.x) + ' short of the wall.'
+      : wall ? 'It reached the wall at ' + Fmt.m(r.y) + ', ' + cm(r.err) + (r.err > 0 ? ' above' : ' below') + ' the basket.' : 'It landed ' + Fmt.m(r.x) + ' out, ' + cm(r.err) + (r.err > 0 ? ' past' : ' short of') + ' the bucket’s centre.');
+    const run = s.lnRun(), b = run.bodies[0], done = free && !run.still && s.reached >= run.T - 1e-9, fv = (x, f) => (done ? f(x) : Fmt.none);
+    const facts = free ? [{ tex: 't_{\\text{air}}', val: fv(run.T, Fmt.time) }, { tex: '\\text{range}', val: fv(run.still ? 0 : b.at(run.T).x, Fmt.m) }, { tex: 'y_{\\text{top}}', val: fv(Proj.top(L.H, L.vy, L.g), Fmt.m) }] : [];
+    // (the tally counts a scored try only once its result shows, so it cannot give the result away early)
+    const wait = L.scored && !L.scored.seen ? 1 : 0, tn = L.tally.n - wait, th = L.tally.hits - (wait && L.scored.hit ? 1 : 0);
+    const keys = free ? ['H'].concat(L.entry === 'polar' ? ['speed', 'angle'] : ['vx', 'vy']) : [];
+    return { ...none, lnGameChips: Sim.LGAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.lnGame(k)) })), lnGChips: gChips,
+      lnKindChips: game === 'target' ? [['ground', 'Bucket on the ground'], ['wall', 'Basket on a wall']].map(([k, label]) => ({ label, style: UI.chip(tg.kind === k), onClick: app.run(() => s.lnKind(k)) })) : [],
+      lnTask: task, lnHint: hint, lnIsFree: free, lnIsAim: !free && !race, lnIsRace: race, lnIsGame: !free, lnGiven: given,
+      lnEntryChips: free ? [['polar', 'Speed and angle'], ['parts', 'x and y parts']].map(([k, label]) => ({ label, style: UI.chip(L.entry === k), onClick: app.run(() => s.lnEntry(k)) })) : [],
+      lnFields: keys.map((k) => { const q = Sim.SPECS.launch.find((x) => x.key === k); return this.field(q, L[k], (v) => s.lnFree(k, v), 'ln' + k); }), lnFacts: facts,
+      lnGuess: L.guess, onLnGuess: (e) => { s.lnGuess(e.target.value); app.refresh(); }, onLnGo: app.run(() => s.lnGo()), lnBtn: race ? '▶ Go' : '▶ Launch', lnBtnStyle: UI.act('go').replace('padding:4px 11px', 'padding:4px 13px'), lnMsg: L.msg,
+      lnPickChips: race ? [['L', 'Left one first'], ['R', 'Right one first'], ['same', 'Together']].map(([k, label]) => ({ label, style: UI.chip(L.pick === k), onClick: app.run(() => s.lnPick(k)) })) : [],
+      lnScore: sc ? sc.pct + ' %' : '–', lnScoreStyle: "font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:" + (sc ? (sc.hit ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
+      lnVerdict: sc ? (race ? (sc.hit ? 'Right!' : 'Not this time') + ' (scored answer)' : (sc.hit ? 'Hit!' : 'Miss') + ' (scored try, ±20 cm)') : L.scored ? 'Watch…' : 'Your first ' + (race ? 'answer' : 'launch') + ' is scored',
+      lnDetail: sc ? say(sc) : '', lnPractice: last ? 'Practice: ' + (last.hit ? (race ? 'right. ' : 'hit. ') : (race ? 'not this time. ' : 'miss. ')) + say(last) : sc ? 'Practice freely, or take a new target.' : '',
+      lnTally: tn ? 'Scored so far: ' + th + ' of ' + tn + (race ? ' right' : ' hit') : '', onLnNew: app.run(() => s.lnNew()), lnNewStyle: UI.act() }; }
+
   // ---- the moment shown ----
   now() { const s = this.sim, rows = [];
+    if (s.mode === 'launch') { if (s.waiting) return { nowRows: [], nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: 'Nothing launched yet.' }; const B = s.bodies();
+      for (const b of B) { const q = b.at(s.t), c = B.length > 1 ? b.key : '', sub = (l, k) => (c ? l + '_{' + k + ',' + c + '}' : l + '_' + k);
+        rows.push({ tex: c ? 'x_' + c : 'x', val: Fmt.m(q.x) }, { tex: sub('v', 'x'), val: Fmt.vel(q.vx) }, { tex: sub('a', 'x'), val: Fmt.acc(q.ax) }, { tex: c ? 'y_' + c : 'y', val: Fmt.m(q.y) }, { tex: sub('v', 'y'), val: Fmt.vel(q.vy) }, { tex: sub('a', 'y'), val: Fmt.acc(q.ay) }); }
+      return { nowRows: rows, nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: '' }; }
     if (s.mode === 'toss') { const B = s.bodies(); for (const b of B) { const q = b.at(s.t), c = B.length > 1 ? b.key : '';
         rows.push({ tex: c ? 'y_' + c : 'y', val: Fmt.m(q.x) }, { tex: c ? 'v_{y,' + c + '}' : 'v_y', val: Fmt.vel(q.v) }, { tex: c ? 'a_{y,' + c + '}' : 'a_y', val: s.hideA ? '?' : Fmt.acc(q.a) }); }
       return { nowRows: rows, nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: '' }; }
@@ -163,7 +207,10 @@ class Panel {
         { label: '↺', title: s.driving ? 'Back to the start: a new try' : 'Back to the start', style: UI.sq, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.sq, onClick: app.run(() => s.step()) },
         { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
       timeStr: 't = ' + Fmt.time(s.t),
-      showChips: [['hints', 'Slope & area', 'The tangent to x–t (its slope is vₓ) and the area under v–t (Δx) and a–t (Δvₓ), up to the moment shown'], ['dots', 'Motion diagram', 'A dot where it was every so often'], ['arrows', 'v and a arrows', 'The velocity (white) and acceleration (magenta) arrows on the track'], ['nums', 'Values', 'The numbers on the track: x, and the size of each arrow (off: just the symbols vₓ, aₓ)']]
+      showChips: s.mode === 'launch' ? [{ label: 'x, y graphs', title: 'On: the x–t and y–t graphs. Off: the vₓ–t and v_y–t graphs', style: UI.chip(s.launch.graphs === 'x'), onClick: app.run(() => s.lnGraphs(s.launch.graphs === 'x' ? 'v' : 'x')) }]
+        .concat([['dots', 'Strobe dots', 'A dot where the ball was at equal steps of time, with its shadows on the ground and on the height scale'], ['arrows', 'Arrows', 'The two parts of the velocity, vₓ (blue) and v_y (green), as arrows on the ball'], ['nums', 'Values', 'The numbers on the picture (off: just the symbols)']]
+          .map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })))
+        : [['hints', 'Slope & area', 'The tangent to x–t (its slope is vₓ) and the area under v–t (Δx) and a–t (Δvₓ), up to the moment shown'], ['dots', 'Motion diagram', 'A dot where it was every so often'], ['arrows', 'v and a arrows', 'The velocity (white) and acceleration (magenta) arrows on the track'], ['nums', 'Values', 'The numbers on the track: x, and the size of each arrow (off: just the symbols vₓ, aₓ)']]
         .map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })) }; }
 
   share() { const app = this.app, st = this.ui;
@@ -171,6 +218,12 @@ class Panel {
       copyBtnStyle: "min-width:86px;flex:none;font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:9px 15px;border-radius:8px;cursor:pointer;border:1px solid " + (st.shareCopied ? '#2f8f56' : 'rgba(224,184,90,0.5)') + ';background:' + (st.shareCopied ? '#2f8f56' : 'rgba(191,138,30,0.3)') + ';color:#fff;', selectAll: (e) => e.target.select() }; }
 
   info() { const app = this.app;
+    if (this.sim.mode === 'launch') return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
+      { expr: 'a_x = 0, \\quad a_y = -g', desc: 'no air resistance: nothing pushes sideways, and gravity pulls straight down (g = 9.8 m/s² on Earth)' },
+      { expr: 'v_{0x} = v_0 \\cos\\theta, \\quad v_{0y} = v_0 \\sin\\theta', desc: 'the launch velocity split into its parts (θ above the horizontal)' },
+      { expr: 'v_x = v_{0x}, \\quad x = x_0 + v_{0x} t', desc: 'across: steady, so the strobe dots are evenly spaced across' },
+      { expr: 'v_y = v_{0y} - g t', desc: 'up and down: v_y falls steadily, exactly as for a ball tossed straight up' },
+      { expr: 'y = y_0 + v_{0y} t - \\tfrac12 g t^2', desc: 'the height; the path is a parabola' }] };
     if (this.sim.mode === 'toss') return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
       { expr: 'a_y = -g', desc: 'free fall, y up: the same on the way up, at the top and on the way down (g = 9.8 m/s² on Earth)' },
       { expr: 'v_y = v_{0y} - g t', desc: 'the velocity falls steadily: the v–t graph is a straight line of slope −g' },
@@ -198,6 +251,10 @@ class Panel {
 //   ?activity=diagram&case=<key>  or   &start=&velocity=&accel=
 //   ?activity=toss&game=free|shelf|meet|planet&seed=&g=&h=&H=      (free also &start=&velocity=: y0 and v0y)
 //      h: the shelf's height above the hand, or the meeting height above the ground; H: the roof (meet); g: free, shelf, meet.
+//   ?activity=launch&game=free|cliff|target|race&H=&D=&h=&angle=&speed=&g=&seed=
+//      free: H the launch height, speed and angle the launch; cliff: H the cliff, D the bucket; target: D, angle, and h (a
+//      basket on a wall at that height; no h, a bucket on the ground); race: H the tower, and speed and angle the right
+//      ball's launch (the left one dropped; without them, a random pair from the seed).
 //      A value that is missing, not a number or out of range is chosen at random (from the seed) instead. ----
 const Link = {
   url(sim) { const q = new URLSearchParams(); q.set('activity', sim.mode);
@@ -208,6 +265,11 @@ const Link = {
     if (sim.mode === 'toss') { const T = sim.toss; q.set('game', T.game); if (T.game !== 'planet') q.set('g', T.g);
       if (T.game === 'free') { q.set('start', T.y0); q.set('velocity', T.v0); } else q.set('seed', T.seed);
       if (T.game === 'shelf') q.set('h', T.tgt.h); if (T.game === 'meet') { q.set('H', T.tgt.H); q.set('h', T.tgt.h); } }
+    if (sim.mode === 'launch') { const L = sim.launch, t = L.tgt, r4 = (x) => Math.round(x * 1e4) / 1e4; q.set('game', L.game); q.set('g', L.g);
+      if (L.game === 'free') { q.set('H', L.H); q.set('speed', r4(L.speed)); q.set('angle', r4(L.angle)); } else q.set('seed', L.seed);
+      if (L.game === 'cliff') { q.set('H', t.H); q.set('D', t.D); }
+      if (L.game === 'target') { q.set('D', t.D); q.set('angle', t.angle); if (t.kind === 'wall') q.set('h', t.h); }
+      if (L.game === 'race' && L.want) for (const k of ['H', 'speed', 'angle']) if (L.want[k] != null) q.set(k, L.want[k]); }
     if (!sim.show.nums) q.set('values', '0');
     let base = ''; try { base = location.origin + location.pathname; } catch (e) {} return base + '?' + q.toString(); },
   apply(sim, search) { let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } if (q.get('values') === '0') sim.show.nums = false; const k = q.get('activity'); if (!k || !sim.choose(k)) return false; const has = (n) => q.get(n) != null && q.get(n) !== '';
@@ -225,5 +287,16 @@ const Link = {
       if (game === 'meet') { if (H >= 3 && H <= 80) want.H = H; if (h >= 0.1 && h <= (want.H != null ? want.H : 60) - 0.1) want.h = h; }
       sim.setGame(game, want);
       if (game === 'free') { if (has('start')) sim.setFree('y0', q.get('start')); if (has('velocity')) sim.setFree('v0', q.get('velocity')); } }
+    if (k === 'launch') { const L = sim.launch, num = (n) => (has(n) ? Number(q.get(n)) : NaN), game = Sim.LGAMES.some((x) => x[0] === q.get('game')) ? q.get('game') : 'free', inn = (x, a, b) => x >= a && x <= b;
+      const seed = num('seed'); if (Number.isInteger(seed) && seed >= 0 && seed < 2147483647) L.seed = seed;
+      const gv = num('g'); if (inn(gv, Sim.SPECS.g.min, Sim.SPECS.g.max)) L.g = Math.round(gv * 1e6) / 1e6;
+      const want = {}, H = num('H'), D = num('D'), h = num('h'), an = num('angle'), sp = num('speed'); let kind = 'ground';
+      if (game === 'cliff') { if (inn(H, 1, 60)) want.H = H; if (inn(D, 1, 80)) want.D = D; }
+      if (game === 'target') { if (has('h')) kind = 'wall'; if (inn(D, 2, 60)) want.D = D; if (inn(an, kind === 'wall' ? 20 : 10, kind === 'wall' ? 75 : 80)) want.angle = an;
+        // (a basket out of reach of that angle and distance is put at a random height instead)
+        if (kind === 'wall' && inn(h, 0.3, 30) && !(want.D != null && want.angle != null && want.D * Math.tan(want.angle * Proj.RAD) - h <= 0.3)) want.h = h; }
+      if (game === 'race') { if (inn(H, 1, 60)) want.H = H; if (sp > 0 && sp <= 40) want.speed = sp; if (inn(an, -45, 45)) want.angle = an; }
+      sim.lnGame(game, Object.keys(want).length ? want : null, kind);
+      if (game === 'free') { for (const [n, key] of [['H', 'H'], ['speed', 'speed'], ['angle', 'angle']]) if (has(n)) sim.lnFree(key, q.get(n)); } }
     sim.reset(); return true; },
 };

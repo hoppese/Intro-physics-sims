@@ -145,3 +145,66 @@ const Toss = {
       return null; }
     return null; },
 };
+
+// ---- projectiles, for the Launch activity: x across, y up from the ground; a_x = 0 and a_y = −g, no air resistance ----
+//   comps, land, top         the launch velocity's parts, when a ball lands, its highest point
+//   cliff, ground, wall      the three aimed checks: { hit, err, pct } as Toss.grade, plus where it ended (x or y) and when (at)
+//   race                     which of two balls (from the same height H) lands first: 'L', 'R' or 'same'
+//   answer, fair, target     a game's exact answer; whether that answer worked to 3 significant figures hits; a random
+//                            target from a seed (the same seed and `want`, the same target)
+const Proj = {
+  TOL: 0.2,                                                   // m: a hit lands within 20 cm of the bucket's centre, or reaches the wall within 20 cm of the basket
+  RAD: Math.PI / 180,
+  comps: (v, deg) => ({ vx: v * Math.cos(deg * Proj.RAD), vy: v * Math.sin(deg * Proj.RAD) }),
+  polar: (vx, vy) => ({ v: Math.hypot(vx, vy), deg: Math.hypot(vx, vy) < 1e-12 ? 0 : Math.atan2(vy, vx) / Proj.RAD }),
+  land: (y0, vy, g) => Toss.down(y0, vy, g, 0),               // the later root of y0 + v0y t − ½ g t² = 0
+  top: (y0, vy, g) => Toss.peak(y0, vy, g),
+  fallT: (H, g) => Math.sqrt(2 * H / g),
+  cliffV: (H, D, g) => D / Math.sqrt(2 * H / g),              // the fall sets the time; v_x has to cover D in it
+  rangeV: (D, deg, g) => Math.sqrt(g * D / Math.sin(2 * deg * Proj.RAD)),
+  // through height h at distance D, launched from the ground at deg: D tanθ − h = g D² / (2 v² cos²θ)
+  wallV(D, h, deg, g) { const c = Math.cos(deg * Proj.RAD), rise = D * Math.tan(deg * Proj.RAD) - h; return rise > 0 ? D / c * Math.sqrt(g / (2 * rise)) : NaN; },
+  cliff(H, D, v, g) { const t = Proj.fallT(H, g), x = v * t; return { ...Toss.grade(x - D, Proj.TOL), x, at: t }; },
+  ground(D, deg, v, g) { const { vx, vy } = Proj.comps(v, deg), t = 2 * vy / g, x = vx * t; return { ...Toss.grade(x - D, Proj.TOL), x, at: t }; },
+  // (a ball that comes down before it gets to the wall lands short of it)
+  wall(D, h, deg, v, g) { const { vx, vy } = Proj.comps(v, deg), tl = 2 * vy / g, t = D / vx, y = vy * t - 0.5 * g * t * t;
+    if (!(y >= 0) || vx * tl < D) return { hit: false, err: NaN, pct: 0, short: true, x: vx * tl, at: tl };
+    return { ...Toss.grade(y - h, Proj.TOL), y, at: t }; },
+  // a race's two balls: L leaves the tower's left edge (x = 0) toward −x, R its right edge (x = W) toward +x; each { v, deg }
+  ball(side, b, W) { const c = Proj.comps(b.v, b.deg); return { x0: side === 'L' ? 0 : W, vx: side === 'L' ? -c.vx : c.vx, vy: c.vy }; },
+  race(T, g) { const tL = Proj.land(T.H, Proj.comps(T.L.v, T.L.deg).vy, g), tR = Proj.land(T.H, Proj.comps(T.R.v, T.R.deg).vy, g);
+    return { tL, tR, answer: Math.abs(tL - tR) < 1e-6 ? 'same' : tL < tR ? 'L' : 'R' }; },
+  answer(game, T, g) { return game === 'cliff' ? Proj.cliffV(T.H, T.D, g) : game === 'target' ? (T.kind === 'wall' ? Proj.wallV(T.D, T.h, T.angle, g) : Proj.rangeV(T.D, T.angle, g)) : game === 'race' ? Proj.race(T, g).answer : NaN; },
+  check(game, T, v, g) { return game === 'cliff' ? Proj.cliff(T.H, T.D, v, g) : T.kind === 'wall' ? Proj.wall(T.D, T.h, T.angle, v, g) : Proj.ground(T.D, T.angle, v, g); },
+  fair(game, T, g) { const v = Proj.answer(game, T, g); return isFinite(v) && Proj.check(game, T, Number(v.toPrecision(3)), g).hit; },
+  // `want` fixes any part of a target (H, D, h, angle; for a race speed and angle, the right ball's launch, with the left one
+  // dropped); `kind` is 'ground' or 'wall' for Hit the target. Every try draws the same eight numbers, so a target depends
+  // only on (seed, want). Nothing a student is given looks made to come out even, and no answer (a speed, a time) is a
+  // whole number or 1.
+  target(game, seed, g, want, kind) { want = want || {}; const r = Toss.rng(((seed >>> 0) * 31 + ({ cliff: 11, target: 12, race: 13 }[game] || 0)) >>> 0), R = Toss.round, E = Toss.even, n1 = Toss.near1;
+    const pick = (k, x) => (want[k] != null ? want[k] : x), all = (ks) => ks.every((k) => want[k] != null);
+    for (let k = 0; k < 800; k++) { const u = [r(), r(), r(), r(), r(), r(), r(), r()];
+      if (game === 'cliff') { const H = pick('H', R(4 + 32 * u[0], 1)), D = pick('D', R(6 + 22 * u[1], 2)), T = { H, D };
+        if (all(['H', 'D'])) return T; if ((want.H == null && E(H, 0)) || (want.D == null && E(D, 1))) continue;
+        const v = Proj.cliffV(H, D, g); if (v > 40 || v < 1.5 || n1(v) || n1(Proj.fallT(H, g)) || !Proj.fair(game, T, g)) continue; return T; }
+      if (game === 'target' && kind !== 'wall') { const angle = pick('angle', 25 + Math.floor(41 * u[0])), D = pick('D', R(6 + 12 * u[1], 2)), T = { kind: 'ground', D, angle };
+        if (all(['D', 'angle'])) return T; if ((want.angle == null && angle % 5 === 0) || (want.D == null && E(D, 1))) continue;
+        const v = Proj.rangeV(D, angle, g); if (!(v < 40) || n1(v) || n1(2 * Proj.comps(v, angle).vy / g) || !Proj.fair(game, T, g)) continue; return T; }
+      if (game === 'target') { const angle = pick('angle', 35 + Math.floor(36 * u[0])), D = pick('D', R(5 + 9 * u[1], 2)), top = D * Math.tan(angle * Proj.RAD);
+        // (h under half of D tanθ: the ball is on its way down when it gets to the wall, so it drops into the basket)
+        const h = pick('h', R(Math.max(1.2, top * (0.15 + 0.27 * u[2])), 2)), T = { kind: 'wall', D, angle, h };
+        if (all(['D', 'angle', 'h'])) return top - h > 0.3 ? T : null;
+        if ((want.angle == null && angle % 5 === 0) || (want.D == null && E(D, 1)) || (want.h == null && (E(h, 1) || h > 12 || h > 0.45 * top))) continue;
+        const v = Proj.wallV(D, h, angle, g); if (!(top - h > 1 && top - h < 16) || !(v < 40) || n1(v) || !Proj.fair(game, T, g)) continue; return T; }
+      if (game === 'race') { const H = pick('H', R(6 + 30 * u[0], 1)), W = R(Math.max(2, Math.min(4, 0.12 * H)), 1), set = want.speed != null || want.angle != null; if (want.H == null && E(H, 0)) continue;
+        const sp = (x) => R(2.5 + 9 * x, 1); let L, Rb;
+        if (set) { L = { v: 0, deg: 0 }; Rb = { v: pick('speed', sp(u[1])), deg: pick('angle', 0) }; }
+        else if (u[2] < 0.4) { L = { v: 0, deg: 0 }; Rb = { v: sp(u[1]), deg: 0 }; }                                 // one dropped, one launched horizontally
+        else if (u[2] < 0.75) { L = { v: sp(u[3] * 0.45), deg: 0 }; Rb = { v: sp(0.55 + u[1] * 0.45), deg: 0 }; }     // both horizontal, at different speeds
+        else { const tilt = (u[5] < 0.5 ? 1 : -1) * (11 + Math.floor(14 * u[6])); L = { v: u[3] < 0.5 ? 0 : sp(u[3] * 0.45), deg: 0 }; Rb = { v: sp(u[1]), deg: tilt }; }   // one aimed a little up or down
+        if (!set && u[4] < 0.5) [L, Rb] = [Rb, L];                                                                    // (either side)
+        if (!set && ((L.v > 0 && E(L.v, 0)) || (Rb.v > 0 && E(Rb.v, 0)))) continue;
+        const T = { H, W, L, R: Rb }, res = Proj.race(T, g); if (!set && res.answer !== 'same' && Math.abs(res.tL - res.tR) < 0.25) continue; return T; }
+      return null; }
+    return null; },
+};

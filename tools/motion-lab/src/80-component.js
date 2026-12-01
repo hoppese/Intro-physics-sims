@@ -50,6 +50,7 @@ class Component extends DCLogic {
   local(e) { const r = this.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   what(p) { const s = this.sim, R = this.renderer, G = R.graphs;
     if (s.mode === 'toss') { if (p.x < R.sw) return null; }
+    else if (s.mode === 'launch') { if (p.y < (R.sh || 0) + 10) return null; }
     else if (p.y < Renderer.TRK) return s.driving && (!s.rec.length || s.playing) ? 'cart' : null;
     const row = G.rowAt(p.y); if (!row || p.x < G.area.x0 - 6 || p.x > G.area.x1 + 6) return null;
     if (s.sketching && !s.checked && row.k === s.sketchOf) return 'pen'; return s.canSeek ? 'scrub' : null; }
@@ -64,6 +65,7 @@ class Component extends DCLogic {
   onKeyDown = (e) => { const tag = (e.target && e.target.tagName) || '', key = e.key, s = this.sim;
     if (this.overlayOpen) { if (key === 'Escape') this.setState({ showShare: false, showInfo: false, showBug: false }); return; }
     if (tag === 'INPUT' && e.target.dataset && e.target.dataset.tossGuess && key === 'Enter') { e.preventDefault(); s.setGuess(e.target.value); s.tossIt(); this.refresh(); return; }      // (Enter in the answer box tosses)
+    if (tag === 'INPUT' && e.target.dataset && e.target.dataset.lnGuess && key === 'Enter') { e.preventDefault(); s.lnGuess(e.target.value); s.lnGo(); this.refresh(); return; }       // (or launches)
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); s.toggle(); this.refresh(); }
