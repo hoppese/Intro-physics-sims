@@ -102,3 +102,6 @@ sub { font-size: .72em; }
 .pic .start { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
 .pic .keystop { fill: transparent; stroke: none; outline: none; }
 .pic .keystop:focus-visible { stroke: var(--acc); stroke-width: 3; stroke-dasharray: 4 3; }
+/* medals: bronze 3, silver 4, gold 5 in a row */
+.streak i.at-bronze { box-shadow: 0 0 0 2px #b0763a; } .streak i.at-silver { box-shadow: 0 0 0 2px #8f9aa6; } .streak i.at-gold { box-shadow: 0 0 0 2px #c9a227; }
+.medal-bronze .lvn, .badge.medal-bronze { background: #b0763a; color: #fff; } .medal-silver .lvn, .badge.medal-silver { background: #8f9aa6; color: #fff; } .medal-gold .lvn, .badge.medal-gold { background: #c9a227; color: #fff; }

@@ -8,11 +8,23 @@
 // Progress, saved after every answer:
 //   { v: 1, cur: level index on screen, lv: [[streak, best, mastered 0/1, asked, lastKey], ...] }
 // A level is mastered by `need` right in a row; a miss sets the streak back to 0 and never takes mastery away.
+//
+// Medals (Seth, 2026-11-30): credit comes from the BEST streak a learner has ever reached on a level, so it is never lost:
+//   bronze = 3 in a row (80% of the level's credit), silver = 4 in a row (90%), gold = 5 in a row (100%).
+// One counter, each medal a step beyond the last. A drill may set its own `medals` (same shape, lowest first), and
+// `base`: credit a level is worth before any medal (0 by default; an optional, play-if-you-like drill can use it).
+// The next level opens at the first medal, so nobody is stuck behind a gold.
 import { seeded } from './rand.js';
 
 export const NEED = 5;
+export const MEDALS = [{ id: 'bronze', name: 'Bronze', streak: 3, credit: 0.8 }, { id: 'silver', name: 'Silver', streak: 4, credit: 0.9 }, { id: 'gold', name: 'Gold', streak: 5, credit: 1 }];
+export const medalsOf = (drill) => (drill && drill.medals) || MEDALS;
+/** The best medal reached on level i, or null. */
+export const medal = (st, drill, i) => { const best = st.lv[i][1]; return [...medalsOf(drill)].reverse().find((m) => best >= m.streak) || null; };
+/** The medal after the one held (null at the top). */
+export const nextMedal = (st, drill, i) => { const best = st.lv[i][1]; return medalsOf(drill).find((m) => best < m.streak) || null; };
 export const MAX = 100;
-const needOf = (level) => level.need || NEED;
+const needOf = (level, drill) => level.need || medalsOf(drill)[medalsOf(drill).length - 1].streak || NEED;
 
 export function freshState(drill) {
   return { v: 1, cur: 0, lv: drill.levels.map(() => [0, 0, 0, 0, '']) };
@@ -28,20 +40,23 @@ export function restore(saved, drill) {
     const n = (x) => (Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     return [n(r[0]), n(r[1]), r[2] ? 1 : 0, n(r[3]), typeof r[4] === 'string' ? r[4].slice(0, 80) : ''];
   });
-  st.cur = Number.isInteger(saved.cur) && saved.cur >= 0 && saved.cur < st.lv.length && isUnlocked(st, saved.cur) ? saved.cur : firstOpen(st);
+  st.cur = Number.isInteger(saved.cur) && saved.cur >= 0 && saved.cur < st.lv.length && isUnlocked(st, saved.cur, drill) ? saved.cur : firstOpen(st);
   return st;
 }
 
 export const level = (st, i) => { const [streak, best, mastered, asked, lastKey] = st.lv[i]; return { streak, best, mastered: !!mastered, asked, lastKey }; };
-export const isUnlocked = (st, i) => st.lv.slice(0, i).every((r) => r[2]);
+export const isUnlocked = (st, i, drill) => st.lv.slice(0, i).every((r) => r[2] || r[1] >= medalsOf(drill)[0].streak);
 /** The first level not yet mastered (or the last level once all are). */
 export const firstOpen = (st) => { const i = st.lv.findIndex((r) => !r[2]); return i < 0 ? st.lv.length - 1 : i; };
 export const masteredCount = (st) => st.lv.filter((r) => r[2]).length;
 export const allMastered = (st) => st.lv.every((r) => r[2]);
 
-/** What Moodle gets: levels mastered out of all levels, scaled to 100 (3 levels: 0, 33, 67, 100). */
-export function score(st) {
-  return { raw: Math.round((MAX * masteredCount(st)) / st.lv.length), max: MAX, done: allMastered(st) };
+/** What Moodle gets: the medal credit of each level, averaged and scaled to 100. Complete once every level has a medal. */
+export function score(st, drill) {
+  const base = (drill && drill.base) || 0;
+  const credit = st.lv.map((r, i) => { const m = medal(st, drill, i); return m ? m.credit : base; });
+  const raw = Math.round((MAX * credit.reduce((x, y) => x + y, 0)) / st.lv.length);
+  return { raw, max: MAX, done: st.lv.every((r, i) => !!medal(st, drill, i)) };
 }
 
 /** Count one answer on level i. Returns { streak, masteredNow } (masteredNow is true only the moment mastery is reached). */
@@ -49,11 +64,13 @@ export function record(st, drill, i, right, key) {
   const r = st.lv[i];
   r[3] += 1;
   r[4] = key ?? r[4];
+  const before = medal(st, drill, i);
   r[0] = right ? r[0] + 1 : 0;
   r[1] = Math.max(r[1], r[0]);
-  const masteredNow = !r[2] && r[0] >= needOf(drill.levels[i]);
+  const masteredNow = !r[2] && r[0] >= needOf(drill.levels[i], drill);
   if (masteredNow) r[2] = 1;
-  return { streak: r[0], masteredNow };
+  const after = medal(st, drill, i);
+  return { streak: r[0], masteredNow, medalNow: after && after !== before ? after : null };
 }
 
 /** The question on screen for level i: always the same for the same learner and count, never the same as the last one. */

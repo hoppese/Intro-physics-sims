@@ -28,34 +28,34 @@ export function mountDrill(drill) {
 
   function save() {
     lms.save(st);
-    const sc = S.score(st);
+    const sc = S.score(st, drill);
     lms.report(sc.raw, sc.max, sc.done);
     paintHeader();
   }
   function paintHeader() {
-    const m = S.masteredCount(st), n = drill.levels.length;
-    $('#score').textContent = `${m} of ${n} levels mastered`;
-    $('#scorebar i').style.width = `${(100 * m) / n}%`;
+    const sc = S.score(st, drill);
+    $('#score').textContent = `${sc.raw}% of the credit`;
+    $('#scorebar i').style.width = `${sc.raw}%`;
     paintLevels();
   }
 
   function paintLevels() {
     const nav = $('#levels');
     nav.replaceChildren(...drill.levels.map((lv, i) => {
-      const L = S.level(st, i), open = S.isUnlocked(st, i), cur = i === st.cur;
-      const state = L.mastered ? 'Mastered' : open ? (cur ? 'Working on it' : 'Open') : `Locked: master level ${i} first`;
-      return h('button', { type: 'button', class: `lvbtn${cur ? ' cur' : ''}${L.mastered ? ' done' : ''}`, disabled: !open, 'aria-current': cur ? 'step' : null,
+      const L = S.level(st, i), open = S.isUnlocked(st, i, drill), cur = i === st.cur, md = S.medal(st, drill, i);
+      const state = md ? `${md.name} (${Math.round(md.credit * 100)}%)` : open ? (cur ? 'Working on it' : 'Open') : `Locked: earn a medal on level ${i} first`;
+      return h('button', { type: 'button', class: `lvbtn${cur ? ' cur' : ''}${md ? ' done medal-' + md.id : ''}`, disabled: !open, 'aria-current': cur ? 'step' : null,
         onclick: () => { if (i !== st.cur) { st.cur = i; lms.save(st); show(); } } },
-        h('span', { class: 'lvn' }, L.mastered ? '✓' : String(i + 1)), h('span', { class: 'lvt' }, h('b', {}, lv.title), h('small', {}, state)));
+        h('span', { class: 'lvn' }, String(i + 1)), h('span', { class: 'lvt' }, h('b', {}, lv.title), h('small', {}, state)));
     }));
   }
 
   function dots(i) {
-    const need = S.needFor(drill.levels[i]), L = S.level(st, i);
+    const need = S.needFor(drill.levels[i], drill), L = S.level(st, i), ms = S.medalsOf(drill), md = S.medal(st, drill, i), nx = S.nextMedal(st, drill, i);
     const row = h('div', { class: 'streak', role: 'img', 'aria-label': `Streak: ${Math.min(L.streak, need)} of ${need} right in a row. Best so far: ${L.best}.` });
-    for (let k = 0; k < need; k++) row.append(h('i', { class: k < L.streak ? 'on' : '' }));
+    for (let k = 0; k < need; k++) { const at = ms.find((m) => m.streak === k + 1); row.append(h('i', { class: (k < L.streak ? 'on' : '') + (at ? ' at-' + at.id : ''), title: at ? `${at.name}: ${at.streak} in a row` : null })); }
     row.append(h('span', { class: 'streaktxt' }, `${Math.min(L.streak, need)} of ${need} in a row`, h('span', { class: 'best' }, ` · best so far ${L.best}`)));
-    if (L.mastered) row.append(h('span', { class: 'badge' }, 'Mastered: extra tries are practice'));
+    row.append(h('span', { class: 'badge' + (md ? ' medal-' + md.id : '') }, md ? `${md.name} earned` + (nx ? `: ${nx.streak} in a row for ${nx.name.toLowerCase()}` : ': extra tries are practice') : `${ms.map((m) => `${m.streak} in a row = ${m.name.toLowerCase()}`).join(', ')}`));
     return row;
   }
 
@@ -133,13 +133,19 @@ export function mountDrill(drill) {
     streakRow.replaceWith(dots(i));
     fb.className = 'fb ' + (res.right ? 'good' : 'bad');
     fb.replaceChildren();
-    const need = S.needFor(lv);
-    if (res.right) {
+    const need = S.needFor(lv, drill);
+    if (res.right && rec.medalNow && !rec.masteredNow) {
+      const nx = S.nextMedal(st, drill, i), nextLevel = i + 1 < drill.levels.length && !S.medal(st, drill, i + 1) ? i + 1 : null;
+      fb.append(h('b', {}, 'Right. '), h('span', { html: res.reason || '' }),
+        h('p', { class: 'win' }, h('b', {}, `${rec.streak} in a row: ${rec.medalNow.name.toLowerCase()}!`), ` That is ${Math.round(rec.medalNow.credit * 100)}% of this level's credit, and it is yours to keep.` + (nx ? ` Keep the streak going for ${nx.name.toLowerCase()} (${nx.streak} in a row).` : '')));
+      $('#check').hidden = true; const btn = $('#next'); btn.hidden = false; btn.textContent = nx ? `Keep going for ${nx.name.toLowerCase()}` : 'Next question'; btn.focus();
+      if (nextLevel != null) fb.append(h('p', {}, h('button', { type: 'button', class: 'btn', onclick: () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); } }, `Or go on to level ${nextLevel + 1}`)));
+    } else if (res.right) {
       fb.append(h('b', {}, 'Right. '), h('span', { html: res.reason || '' }));
       if (rec.masteredNow) {
         const last = i === drill.levels.length - 1 || S.allMastered(st);
-        fb.append(h('p', { class: 'win' }, h('b', {}, `${need} in a row: level ${i + 1} mastered!`),
-          last && S.allMastered(st) ? ' You have mastered every level. Your credit is saved; you can keep practicing any level.' : ' The next level is open.'));
+        fb.append(h('p', { class: 'win' }, h('b', {}, `${need} in a row: gold on level ${i + 1}!`),
+          last && S.allMastered(st) ? ' You have gold on every level. Your credit is saved; you can keep practicing any level.' : ' Full credit for this level.'));
         const nextLevel = S.allMastered(st) ? null : S.firstOpen(st);
         const btn = $('#next');
         if (nextLevel != null && nextLevel !== i) {
@@ -153,7 +159,7 @@ export function mountDrill(drill) {
         timer = setTimeout(() => { next(); if (hadFocus) focusFirst(); }, NEXT_DELAY);
       }
     } else {
-      fb.append(h('b', {}, 'Not this time: your streak starts again. '), h('span', { html: res.reason || '' }));
+      fb.append(h('b', {}, 'Not this time: your streak starts again' + (S.medal(st, drill, i) ? ' (you keep your medal). ' : '. ')), h('span', { html: res.reason || '' }));
       if (res.reveal) fb.append(h('p', { class: 'key' }, h('i', { class: 'sw ans' }), ' the right answer', q.input.type === 'arrows' ? [h('i', { class: 'sw me' }), ' your answer'] : null));
       $('#check').hidden = true; const btn = $('#next'); btn.hidden = false; btn.focus();
     }
