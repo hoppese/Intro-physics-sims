@@ -1,7 +1,7 @@
 // =====================================================================
 // Panel -- the page around the canvas: the activities, each one's settings
 // (targets to match, the two cars, the pieces of a program, the motion-diagram
-// cases), the worked numbers (when and where the cars meet; each piece's Δx and
+// cases, the toss games), the worked numbers (when and where the cars meet; each piece's Δx and
 // final v_x; the signs of v_x and a_x), the clock and toolbar, the throttle, and
 // the overlays. It reads the Sim and calls back into the app; it never changes the
 // physics itself.
@@ -20,13 +20,14 @@ class Panel {
       sketch: 'Watch the cart move (▶ Run; drag along the graphs to replay any moment), then draw its graph by pressing and dragging on the graph marked for it. Check shows the real graph and how close you were.' },
     cars: 'Each car keeps its acceleration, except that a braking car (aₓ opposite to vₓ) slows to a stop and stays there: nothing pushes it backward. A car starting from rest with aₓ ≠ 0 speeds up. Where the x–t graphs cross, the cars meet.',
     program: 'Build the motion from pieces: of constant acceleration (in each, vₓ changes by aₓ Δt, the area under a–t), or of constant velocity (in each, x changes by vₓ Δt, the area under v–t). The other graphs follow.',
-    diagram: 'A dot every 0.5 s: dots far apart mean fast. When vₓ and aₓ have the same sign it speeds up; opposite signs, it slows down. At a turning point vₓ = 0, but aₓ is not.' };
+    diagram: 'A dot every 0.5 s: dots far apart mean fast. When vₓ and aₓ have the same sign it speeds up; opposite signs, it slows down. At a turning point vₓ = 0, but aₓ is not.',
+    toss: 'Straight up and down, no air resistance: y up from the ground, so the acceleration is −g the whole time: on the way up, at the top and on the way down. In a game, your first toss at a target is the scored one; after that, practice as much as you like or take a new target.' };
   static TEX = { x: 'x', v: 'v_x', a: 'a_x' };
 
   constructor(app) { this.app = app; }
   get sim() { return this.app.sim; }
   get ui() { return this.app.state; }
-  all() { return { ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
+  all() { return { ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.toss(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
 
   header() { const app = this.app, st = this.ui;
     const row = (a) => "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;color:#dbe6ef;background:" + (a ? 'rgba(191,138,30,0.36)' : 'transparent') + ';border:none;border-radius:7px;padding:8px 9px;cursor:pointer;text-align:left;';
@@ -46,7 +47,7 @@ class Panel {
         onClick: () => { it.pick(); app.setState({ openMenu: null }); app.refresh(); } })) }; }
   activities() { const app = this.app, s = this.sim, full = s.mode === 'match' ? Panel.NOTES.match[s.task] : Panel.NOTES[s.mode];
     return { actMenu: this.menu('act', Sim.ACTIVITIES.map(([k, label, icon]) => ({ key: k, label, icon, pick: () => s.choose(k) })), s.mode),
-      isMatch: s.mode === 'match', isCars: s.mode === 'cars', isProgram: s.mode === 'program', isDiagram: s.mode === 'diagram',
+      isMatch: s.mode === 'match', isCars: s.mode === 'cars', isProgram: s.mode === 'program', isDiagram: s.mode === 'diagram', isToss: s.mode === 'toss',
       note: full, noteFull: full }; }
 
   // a number field with its slider: spec { label, tex, unit, min, max, step }, the value, what to call on a change; `id` keeps a half-typed draft
@@ -120,8 +121,38 @@ class Panel {
       signRows: [{ tex: '\\text{sign of } v_x', val: sg(st.v) }, { tex: '\\text{sign of } a_x', val: sg(st.a) }], signHow: how, signWhy: Math.abs(st.v) < 1e-9 || Math.abs(st.a) < 1e-9 ? '' : st.v * st.a > 0 ? 'same signs: speeding up' : 'opposite signs: slowing down',
       turnNote: tp ? 'Turns round at t = ' + Fmt.time(tp.t) + ', x = ' + Fmt.m(tp.x) + ': there vₓ = 0, but aₓ is not.' : '' }; }
 
+  // ---- toss a ball: the games ----
+  toss() { const app = this.app, s = this.sim, none = { tossGameChips: [], tossGChips: [], tossTask: '', tossHint: '', tossIsFree: false, tossFields: [], tossFacts: [], tossAsks: false, tossAsk: { tex: '', unit: '' }, tossGuess: '', onGuess: () => {}, onToss: () => {}, tossBtn: '', tossBtnStyle: '', tossMsg: '',
+      tossHasResult: false, tossScore: '', tossScoreStyle: '', tossVerdict: '', tossDetail: '', tossPractice: '', tossTally: '', tossIsGame: false, onNewTarget: () => {}, newStyle: '' };
+    if (s.mode !== 'toss') return none;
+    const T = s.toss, game = T.game, g = s.tossG, tg = T.tgt, free = game === 'free', planet = game === 'planet';
+    const gChips = Toss.GS.map(([k, label, val]) => ({ label: label + ' ' + val, title: 'g = ' + val + ' m/s²', style: UI.chip(Math.abs(T.g - val) < 1e-9), onClick: app.run(() => s.setG(val)) }));
+    if (!Toss.GS.some((q) => Math.abs(q[2] - T.g) < 1e-9)) gChips.push({ label: 'g = ' + Fmt.num(T.g, 3), title: 'g set by the link', style: UI.chip(true), onClick: () => {} });
+    const task = free ? 'Set where it starts and its launch velocity (negative throws it down), then ▲ Toss.'
+      : game === 'shelf' ? 'A shelf is ' + Fmt.m(tg.h) + ' above your hand. Toss the ball straight up so that its highest point is exactly at the shelf.'
+      : game === 'meet' ? 'Ball A is dropped from the ' + Fmt.m(tg.H) + ' roof just as you toss ball B up from the ground. Toss B so they meet ' + Fmt.m(tg.h) + ' above the ground.'
+      : 'This ball was tossed straight up on a planet whose g is a mystery. Read the graphs (drag along them to read values), then type g.';
+    const hint = game === 'shelf' ? '\\text{At the top, } v_y = 0.' : game === 'meet' ? '\\text{Both balls fall with the same } a_y = -g.' : planet ? '\\text{On the way up and down, } a_y \\text{ is the same.}' : '';
+    // the result: the scored try (once the ball has got there), then any practice
+    const sc = T.scored && T.scored.seen ? T.scored : null, last = T.last && T.last.seen ? T.last : null, cm = (e) => (Math.abs(e) < 0.995 ? Fmt.num(Math.abs(e) * 100, 1) + ' cm' : Fmt.m(Math.abs(e)));
+    const say = (r) => (r.never ? 'B never reaches A: A lands first.' : planet ? 'g = ' + Fmt.acc(r.g) + '; your ' + Fmt.num(r.guess, 3) + ' is ' + Fmt.num(Math.abs(r.err) * 100, 1) + ' % ' + (r.err > 0 ? 'high' : 'low') + '.'
+      : game === 'shelf' ? 'Its top: ' + Fmt.m(r.peak) + ' above the hand, ' + cm(r.err) + (r.err > 0 ? ' too high.' : ' too low.') : 'They met at ' + Fmt.m(r.y) + ', ' + cm(r.err) + (r.err > 0 ? ' above' : ' below') + ' the mark.');
+    const tol = game === 'shelf' ? '±3 cm' : game === 'meet' ? '±5 cm' : '±3 %';
+    const run = s.tossRun(), b = run.bodies[0], facts = free && !run.still ? [{ tex: 'y_{\\text{top}}', val: Fmt.m(Toss.peak(b.y0, b.v0, g)) }, { tex: 't_{\\text{air}}', val: Fmt.time(run.T) }] : [];
+    return { ...none, tossGameChips: Sim.GAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.setGame(k)) })), tossGChips: planet ? [] : gChips,
+      tossTask: task, tossHint: hint, tossIsFree: free, tossIsGame: !free, tossFields: free ? Sim.SPECS.toss.map((q) => this.field(q, T[q.key], (v) => s.setFree(q.key, v), 'toss' + q.key)) : [], tossFacts: facts,
+      tossAsks: !free, tossAsk: planet ? { tex: 'g', unit: 'm/s²' } : { tex: game === 'meet' ? 'v_{0y,B}' : 'v_{0y}', unit: 'm/s' }, tossGuess: T.guess, onGuess: (e) => { s.setGuess(e.target.value); app.refresh(); },
+      onToss: app.run(() => s.tossIt()), tossBtn: planet ? '✓ Check' : '▲ Toss', tossBtnStyle: UI.act('go').replace('padding:4px 11px', 'padding:4px 13px'), tossMsg: T.msg,
+      tossHasResult: !free, tossScore: sc ? sc.pct + ' %' : '–', tossScoreStyle: "font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:" + (sc ? (sc.hit ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
+      tossVerdict: sc ? (sc.hit ? 'Hit!' : 'Miss') + ' (scored try, ' + tol + ')' : T.scored ? 'Watch…' : 'Your first ' + (planet ? 'answer' : 'toss') + ' is scored',
+      tossDetail: sc ? say(sc) : '', tossPractice: last ? 'Practice: ' + (last.hit ? 'hit. ' : 'miss. ') + say(last) : sc ? 'Practice freely, or take a new target.' : '',
+      tossTally: T.tally.n ? 'Scored so far: ' + T.tally.hits + ' of ' + T.tally.n + ' hit' : '', onNewTarget: app.run(() => s.newTarget()), newStyle: UI.act() }; }
+
   // ---- the moment shown ----
   now() { const s = this.sim, rows = [];
+    if (s.mode === 'toss') { const B = s.bodies(); for (const b of B) { const q = b.at(s.t), c = B.length > 1 ? b.key : '';
+        rows.push({ tex: c ? 'y_' + c : 'y', val: Fmt.m(q.x) }, { tex: c ? 'v_{y,' + c + '}' : 'v_y', val: Fmt.vel(q.v) }, { tex: c ? 'a_{y,' + c + '}' : 'a_y', val: s.hideA ? '?' : Fmt.acc(q.a) }); }
+      return { nowRows: rows, nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: '' }; }
     if (!s.veiled) for (const b of s.bodies()) { const q = b.at(s.t), c = s.mode === 'cars' ? b.key : '';
       rows.push({ tex: c ? 'x_' + c : 'x', val: Fmt.m(q.x) }, { tex: c ? 'v_{x,' + c + '}' : 'v_x', val: Fmt.vel(q.v) }, { tex: c ? 'a_{x,' + c + '}' : 'a_x', val: Fmt.acc(q.a) }); }
     return { nowRows: rows, nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: s.veiled ? 'Hidden until you check your sketch.' : '' }; }
@@ -140,6 +171,11 @@ class Panel {
       copyBtnStyle: "min-width:86px;flex:none;font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:9px 15px;border-radius:8px;cursor:pointer;border:1px solid " + (st.shareCopied ? '#2f8f56' : 'rgba(224,184,90,0.5)') + ';background:' + (st.shareCopied ? '#2f8f56' : 'rgba(191,138,30,0.3)') + ';color:#fff;', selectAll: (e) => e.target.select() }; }
 
   info() { const app = this.app;
+    if (this.sim.mode === 'toss') return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
+      { expr: 'a_y = -g', desc: 'free fall, y up: the same on the way up, at the top and on the way down (g = 9.8 m/s² on Earth)' },
+      { expr: 'v_y = v_{0y} - g t', desc: 'the velocity falls steadily: the v–t graph is a straight line of slope −g' },
+      { expr: 'y = y_0 + v_{0y} t - \\tfrac12 g t^2', desc: 'the height: the y–t graph is a parabola, opening downward' },
+      { expr: 'v_y^2 = v_{0y}^2 - 2 g \Delta y', desc: 'without the time' }] };
     return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
       { expr: 'v_x = \\dfrac{\\Delta x}{\\Delta t}', desc: 'velocity: the slope of the x–t graph (the slope of the tangent, for the velocity at one moment)' },
       { expr: 'a_x = \\dfrac{\\Delta v_x}{\\Delta t}', desc: 'acceleration: the slope of the v–t graph' },
@@ -159,13 +195,19 @@ class Panel {
 //   ?activity=match&task=drive|sketch&target=<key>&sketch=x|v
 //   ?activity=cars&preset=<key>   or   &startA=&velocityA=&accelA=&startB=&velocityB=&accelB=&time=
 //   ?activity=program&build=acceleration|velocity&start=&velocity=&pieces=2:4,0:5,-2.5:3.2      (aₓ:Δt, or vₓ:Δt, for each piece)
-//   ?activity=diagram&case=<key>  or   &start=&velocity=&accel= ----
+//   ?activity=diagram&case=<key>  or   &start=&velocity=&accel=
+//   ?activity=toss&game=free|shelf|meet|planet&seed=&g=&h=&H=      (free also &start=&velocity=: y0 and v0y)
+//      h: the shelf's height above the hand, or the meeting height above the ground; H: the roof (meet); g: free, shelf, meet.
+//      A value that is missing, not a number or out of range is chosen at random (from the seed) instead. ----
 const Link = {
   url(sim) { const q = new URLSearchParams(); q.set('activity', sim.mode);
     if (sim.mode === 'match') { q.set('task', sim.task); q.set('target', sim.targetKey); if (sim.task === 'sketch') q.set('sketch', sim.sketchOf); }
     if (sim.mode === 'cars') { if (sim.carsKey) q.set('preset', sim.carsKey); else { for (const k of ['A', 'B']) { const c = sim.cars[k]; q.set('start' + k, c.x0); q.set('velocity' + k, c.v0); q.set('accel' + k, c.a); } q.set('time', sim.cars.time); } }
     if (sim.mode === 'program') { const v = sim.byVel; q.set('build', v ? 'velocity' : 'acceleration'); q.set('start', sim.prog.x0); if (!v) q.set('velocity', sim.prog.v0); q.set('pieces', sim.pieces.map((p) => (v ? p.v : p.a) + ':' + p.d).join(',')); }
     if (sim.mode === 'diagram') { if (sim.caseKey) q.set('case', sim.caseKey); else { q.set('start', sim.diag.x0); q.set('velocity', sim.diag.v0); q.set('accel', sim.diag.a); } }
+    if (sim.mode === 'toss') { const T = sim.toss; q.set('game', T.game); if (T.game !== 'planet') q.set('g', T.g);
+      if (T.game === 'free') { q.set('start', T.y0); q.set('velocity', T.v0); } else q.set('seed', T.seed);
+      if (T.game === 'shelf') q.set('h', T.tgt.h); if (T.game === 'meet') { q.set('H', T.tgt.H); q.set('h', T.tgt.h); } }
     if (!sim.show.nums) q.set('values', '0');
     let base = ''; try { base = location.origin + location.pathname; } catch (e) {} return base + '?' + q.toString(); },
   apply(sim, search) { let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } if (q.get('values') === '0') sim.show.nums = false; const k = q.get('activity'); if (!k || !sim.choose(k)) return false; const has = (n) => q.get(n) != null && q.get(n) !== '';
@@ -175,5 +217,13 @@ const Link = {
         if (P.length) { const list = P.map(() => ({ [key]: 0, d: 1 })); if (sim.byVel) sim.prog.vpieces = list; else sim.prog.pieces = list; P.forEach(([a, d], i) => { sim.setPiece(i, key, a); sim.setPiece(i, 'd', d); }); } }
       if (has('start')) sim.setProg('x0', q.get('start')); if (has('velocity')) sim.setProg('v0', q.get('velocity')); }
     if (k === 'diagram') { if (has('case')) sim.setCase(q.get('case')); for (const [n, key] of [['start', 'x0'], ['velocity', 'v0'], ['accel', 'a']]) if (has(n)) sim.setDiag(key, q.get(n)); }
+    if (k === 'toss') { const T = sim.toss, num = (n) => (has(n) ? Number(q.get(n)) : NaN), game = Sim.GAMES.some((x) => x[0] === q.get('game')) ? q.get('game') : 'free';
+      const seed = num('seed'); if (Number.isInteger(seed) && seed >= 0 && seed < 2147483647) T.seed = seed;
+      const gv = num('g'); if (game !== 'planet' && gv >= Sim.SPECS.g.min && gv <= Sim.SPECS.g.max) T.g = Math.round(gv * 1e6) / 1e6;
+      const want = {}, h = num('h'), H = num('H');
+      if (game === 'shelf' && h >= 0.1 && h <= 30) want.h = h;
+      if (game === 'meet') { if (H >= 3 && H <= 80) want.H = H; if (h >= 0.1 && h <= (want.H != null ? want.H : 60) - 0.1) want.h = h; }
+      sim.setGame(game, want);
+      if (game === 'free') { if (has('start')) sim.setFree('y0', q.get('start')); if (has('velocity')) sim.setFree('v0', q.get('velocity')); } }
     sim.reset(); return true; },
 };

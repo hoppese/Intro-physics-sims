@@ -175,6 +175,47 @@
         </div>
       </sc-if>
 
+      <sc-if value="{{ isToss }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;flex-wrap:wrap;gap:5px;"><sc-for list="{{ tossGameChips }}" as="tc" hint-placeholder-count="4"><button sc-camel-on-click="{{ tc.onClick }}" style="{{ tc.style }}">{{ tc.label }}</button></sc-for></div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><sc-for list="{{ tossGChips }}" as="gc" hint-placeholder-count="3"><button sc-camel-on-click="{{ gc.onClick }}" title="{{ gc.title }}" style="{{ gc.style }}">{{ gc.label }}</button></sc-for></div>
+          <div style="font-size:12.5px;line-height:1.4;color:#2a3038;">{{ tossTask }}</div>
+          <x-formula data-tex="{{ tossHint }}" style="font-size:12px;color:#8a6310;"></x-formula>
+          <sc-if value="{{ tossIsFree }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:7px 10px;display:flex;flex-direction:column;gap:5px;">
+              <sc-for list="{{ tossFields }}" as="f" hint-placeholder-count="2">
+                <div style="display:grid;grid-template-columns:minmax(96px,auto) minmax(50px,1fr) 56px 32px;align-items:center;gap:6px;">
+                  <span title="{{ f.label }}" style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">{{ f.label }} <x-formula data-tex="{{ f.tex }}" style="font-size:13px;color:#3a414a;"></x-formula></span>
+                  <input type="range" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-input="{{ f.onSlide }}" style="width:100%;accent-color:#bf8a1e;">
+                  <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.text }}" sc-camel-on-input="{{ f.onType }}" sc-camel-on-change="{{ f.onCommit }}" style="width:100%;height:24px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
+                  <span style="font-size:10.5px;color:#b89a5a;font-family:'JetBrains Mono',monospace;">{{ f.unit }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;">
+              <button sc-camel-on-click="{{ onToss }}" style="{{ tossBtnStyle }}">{{ tossBtn }}</button>
+              <sc-for list="{{ tossFacts }}" as="kv" hint-placeholder-count="2"><span style="display:flex;align-items:baseline;gap:5px;"><x-formula data-tex="{{ kv.tex }}" style="font-size:12.5px;color:#3a414a;"></x-formula><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#2a3038;">{{ kv.val }}</span></span></sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ tossIsGame }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <x-formula data-tex="{{ tossAsk.tex }}" style="font-size:14px;color:#3a414a;"></x-formula><span style="font-size:13px;color:#525a63;">=</span>
+              <input type="number" step="any" data-toss-guess="1" value="{{ tossGuess }}" sc-camel-on-input="{{ onGuess }}" placeholder="?" title="Type your answer, then press the button (or Enter)" style="width:80px;height:26px;box-sizing:border-box;border:1px solid #bf8a1e;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
+              <span style="font-size:10.5px;color:#b89a5a;font-family:'JetBrains Mono',monospace;">{{ tossAsk.unit }}</span>
+              <span style="flex:1;"></span>
+              <button sc-camel-on-click="{{ onToss }}" style="{{ tossBtnStyle }}">{{ tossBtn }}</button>
+            </div>
+            <div style="font-size:11.5px;color:#93343c;">{{ tossMsg }}</div>
+            <div style="display:flex;flex-direction:column;gap:3px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:6px 11px;">
+              <div style="display:flex;align-items:baseline;gap:10px;"><span style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;">Score</span><span style="{{ tossScoreStyle }}">{{ tossScore }}</span><span style="font-size:12px;color:#525a63;font-weight:600;">{{ tossVerdict }}</span></div>
+              <div style="font-size:11.5px;line-height:1.35;color:#2a3038;">{{ tossDetail }}</div>
+              <div style="font-size:11px;line-height:1.35;color:#8a929b;">{{ tossPractice }}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;"><button sc-camel-on-click="{{ onNewTarget }}" style="{{ newStyle }}">↻ New target</button><span style="font-size:11px;color:#8a929b;">{{ tossTally }}</span></div>
+          </sc-if>
+        </div>
+      </sc-if>
+
       <div style="border-top:1px solid #e8ebee;padding-top:7px;">
         <div style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-bottom:4px;">{{ nowHead }}</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px 10px;">
@@ -217,7 +258,8 @@
               <li style="margin-bottom:6px;"><b>Match the graph</b>: drive a cart in front of a motion sensor so its x–t or v–t graph follows a target, or watch a motion and sketch its graph.</li>
               <li style="margin-bottom:6px;"><b>Two cars, one road</b>: each with its own start, velocity and acceleration. A braking car (aₓ opposite to vₓ) slows to a stop and stays there: nothing pushes it backward. Where the x–t graphs cross, the cars meet.</li>
               <li style="margin-bottom:6px;"><b>Program the motion</b>: build the a–t graph (or the v–t graph) from pieces; the other graphs follow. Where velocity pieces meet, vₓ jumps at once: the a–t graph marks it with a spike, since no finite acceleration does that.</li>
-              <li><b>Motion diagram</b>: a dot every 0.5 s, with velocity arrows, and the signs that say whether it speeds up or slows down. The models are ideal; cars are drawn larger than life on a long road.</li>
+              <li style="margin-bottom:6px;"><b>Motion diagram</b>: a dot every 0.5 s, with velocity arrows, and the signs that say whether it speeds up or slows down. The models are ideal; cars are drawn larger than life on a long road.</li>
+              <li><b>Toss a ball</b>: free fall straight up and down (y up from the ground, no air resistance) on Earth, the Moon or Mars. Games: reach the shelf, meet in the air, and find a mystery planet’s g from the graphs. Your first try at each target is the scored one.</li>
             </ul>
           </div>
           <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">

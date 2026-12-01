@@ -49,7 +49,8 @@ class Component extends DCLogic {
   // ---- pointer: on the track, drag the cart; on the graph being sketched, draw; elsewhere on the graphs, scrub ----
   local(e) { const r = this.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   what(p) { const s = this.sim, R = this.renderer, G = R.graphs;
-    if (p.y < Renderer.TRK) return s.driving && (!s.rec.length || s.playing) ? 'cart' : null;
+    if (s.mode === 'toss') { if (p.x < R.sw) return null; }
+    else if (p.y < Renderer.TRK) return s.driving && (!s.rec.length || s.playing) ? 'cart' : null;
     const row = G.rowAt(p.y); if (!row || p.x < G.area.x0 - 6 || p.x > G.area.x1 + 6) return null;
     if (s.sketching && !s.checked && row.k === s.sketchOf) return 'pen'; return s.canSeek ? 'scrub' : null; }
   onDown = (e) => { if (e.button !== 0 || !this.canvas) return; const p = this.local(e), w = this.what(p), s = this.sim, G = this.renderer.graphs; if (!w) return; e.preventDefault(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -62,6 +63,7 @@ class Component extends DCLogic {
   get overlayOpen() { const s = this.state; return s.showShare || s.showInfo || s.showBug; }
   onKeyDown = (e) => { const tag = (e.target && e.target.tagName) || '', key = e.key, s = this.sim;
     if (this.overlayOpen) { if (key === 'Escape') this.setState({ showShare: false, showInfo: false, showBug: false }); return; }
+    if (tag === 'INPUT' && e.target.dataset && e.target.dataset.tossGuess && key === 'Enter') { e.preventDefault(); s.setGuess(e.target.value); s.tossIt(); this.refresh(); return; }      // (Enter in the answer box tosses)
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); s.toggle(); this.refresh(); }

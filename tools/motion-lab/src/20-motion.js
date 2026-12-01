@@ -104,3 +104,44 @@ class Driver {
       if (x < TRACK.lo || x > TRACK.hi) { x = clamp(x, TRACK.lo, TRACK.hi); this.cmd = 0; } this.x = x; this.v = this.cmd; }
     const k = 1 - Math.exp(-h / Driver.TAU); this.a += ((this.v - v0) / h - this.a) * k; if (Math.abs(this.a) < 1e-9) this.a = 0; }
 }
+
+// ---- free fall, for the Toss activity: y up from the ground, a_y = −g, no air resistance ----
+//   peak, down            the highest point, and when it comes down through a height
+//   shelf, meet, planet   the three games' checks: { hit, err, pct } (100 % for a hit, 90 % just outside, 0 at ten times the tolerance)
+//   target                a game's random target from a seed (the same seed, the same target); `want` fixes any part of it
+const Toss = {
+  HAND: 1.5,                                      // m: the hand's height above the ground
+  TOL: { shelf: 0.03, meet: 0.05, planet: 0.03 }, // m, m, and a fraction of g
+  GS: [['earth', 'Earth', 9.8], ['moon', 'Moon', 1.6], ['mars', 'Mars', 3.7]],
+  peak: (y0, v0, g) => (v0 > 0 ? y0 + v0 * v0 / (2 * g) : y0),
+  // when it comes down through height y: the later root of y0 + v0 t − ½ g t² = y (NaN if it never gets there)
+  down(y0, v0, g, y) { const D = v0 * v0 + 2 * g * (y0 - y); return D < 0 ? NaN : (v0 + Math.sqrt(D)) / g; },
+  dropT: (H, g) => Math.sqrt(2 * H / g),
+  shelfV0: (h, g) => Math.sqrt(2 * g * h),                    // v_y = 0 exactly h above the hand
+  meetT: (H, v0) => H / v0,                                   // the gap H closes at v0: both fall with the same g
+  meetY: (H, v0, g) => H - 0.5 * g * (H / v0) ** 2,
+  meetV0: (H, h, g) => H / Math.sqrt(2 * (H - h) / g),
+  grade(err, tol) { const a = Math.abs(err), hit = a <= tol + 1e-9; return { hit, err, pct: hit ? 100 : Math.round(90 * clamp(1 - (a - tol) / (9 * tol), 0, 1)) }; },
+  shelf(h, v0, g) { const peak = v0 * v0 / (2 * g); return { ...Toss.grade(peak - h, Toss.TOL.shelf), peak, at: v0 / g }; },
+  meet(H, h, v0, g) { const t = H / v0, tA = Toss.dropT(H, g);
+    if (t > tA) return { hit: false, err: NaN, pct: 0, never: true, t, tA, at: tA };
+    const y = H - 0.5 * g * t * t; return { ...Toss.grade(y - h, Toss.TOL.meet), t, y, tA, at: t }; },
+  planet(g, guess) { return { ...Toss.grade((guess - g) / g, Toss.TOL.planet), guess, g }; },
+  // a small seeded generator (mulberry32)
+  rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
+  // (a number a student is given or works out should not look made to come out even)
+  round: (x, d) => Math.round(x * 10 ** d) / 10 ** d,
+  even: (x, d) => Math.abs(x * 10 ** d - Math.round(x * 10 ** d)) < 1e-6,     // x has at most d decimals
+  near1: (x) => Math.abs(x - Math.round(x)) < 0.02 || Math.abs(x - 1) < 0.05,
+  target(game, seed, g, want) { want = want || {}; const r = Toss.rng(((seed >>> 0) * 31 + ({ shelf: 1, meet: 2, planet: 3 }[game] || 0)) >>> 0), R = Toss.round;
+    for (let k = 0; k < 500; k++) {
+      if (game === 'shelf') { const h = want.h != null ? want.h : R(1.2 + 4.8 * r(), 2); if (want.h == null && (Toss.even(h, 1) || Toss.near1(Toss.shelfV0(h, g)))) continue; return { h }; }
+      if (game === 'meet') { let H = want.H, h = want.h;
+        if (H == null) { const lo = Math.max(14, h != null ? h * 1.4 : 0), hi = Math.max(lo + 4, Math.min(60, h != null ? h * 3 : 40)); H = R(lo + (hi - lo) * r(), 1); if (Toss.even(H, 0)) continue; }
+        if (h == null) { h = R(H * (0.25 + 0.5 * r()), 2); if (Toss.even(h, 1)) continue; }
+        if (!(h > 0 && h < H)) return null; if (want.h == null && want.H == null && Toss.near1(Toss.meetV0(H, h, g))) continue; return { H, h }; }
+      if (game === 'planet') { const gp = R(2 + 23 * r(), 2); if (Toss.even(gp, 1) || [1.6, 3.7, 9.8, 10].some((q) => Math.abs(gp - q) < 0.3)) continue;
+        const v0 = R(gp * (1.1 + 1.4 * r()), 1); if (Toss.even(v0, 0)) continue; return { g: gp, v0 }; }
+      return null; }
+    return null; },
+};

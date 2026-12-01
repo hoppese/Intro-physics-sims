@@ -8,6 +8,8 @@
 //   match/sketch  the sketch (violet); every real curve hidden until Check
 //   cars          car A (red) and car B (blue), with the meetings marked
 //   program/diag  the one car; a turning point (v_x = 0, a_x ≠ 0) is marked
+//   toss          y, v_y, a_y of the ball (or balls A and B); nothing before the first toss of a target; on the
+//                 mystery planet the a–t graph stays hidden until the student has answered
 // Slope & area (a toggle): the tangent to x–t at the moment shown, with its slope v_x,
 // and the area under v–t (Δx) and under a–t (Δv_x) from 0 to that moment.
 // =====================================================================
@@ -15,6 +17,7 @@ class Graphs {
   static C = { panel: '#121c28', grid: 'rgba(255,255,255,0.06)', zero: 'rgba(255,255,255,0.28)', text: '#8fa1b3', ink: '#dfe7ef', cursor: '#f0c860', future: 0.3, pos: 'rgba(120,214,150,0.22)', neg: 'rgba(240,120,120,0.22)' };
   static M = { l: 56, r: 12, b: 20, gap: 7 };
   static ROWS = [{ k: 'x', l: 'x', s: '', unit: 'm' }, { k: 'v', l: 'v', s: 'x', unit: 'm/s' }, { k: 'a', l: 'a', s: 'x', unit: 'm/s²' }];
+  static ROWS_Y = [{ k: 'x', l: 'y', s: '', unit: 'm' }, { k: 'v', l: 'v', s: 'y', unit: 'm/s' }, { k: 'a', l: 'a', s: 'y', unit: 'm/s²' }];      // (toss: vertical, the data still under x, v, a)
   static FIXED = { x: [0, 5], v: [-1, 1], a: [-0.6, 0.6] };      // the ranges for the 5 m track
 
   static step(span, n) { const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
@@ -26,10 +29,10 @@ class Graphs {
     const ranges = this.ranges(sim);
     // (room along the top of each graph for its read-outs, so no curve runs under them)
     const room = sim.mode === 'match' ? 0 : Math.min(0.35, 22 / Math.max(30, hh - 22));
-    this.area = { x0, x1, T }; this.rows = Graphs.ROWS.map((R, k) => { const [lo, hi] = ranges[R.k]; return { ...R, y0: top + k * (hh + M.gap), y1: top + k * (hh + M.gap) + hh, lo, hi: hi + (hi - lo) * room }; }); }
+    this.area = { x0, x1, T }; this.rows = (sim.mode === 'toss' ? Graphs.ROWS_Y : Graphs.ROWS).map((R, k) => { const [lo, hi] = ranges[R.k]; return { ...R, y0: top + k * (hh + M.gap), y1: top + k * (hh + M.gap) + hh, lo, hi: hi + (hi - lo) * room }; }); }
   ranges(sim) { if (sim.mode === 'match') return Graphs.FIXED;
     const out = { x: [], v: [], a: [] }, T = sim.T; for (const b of sim.bodies()) for (let i = 0; i <= 240; i++) { const s = b.at(i / 240 * T); out.x.push(s.x); out.v.push(s.v); out.a.push(s.a); }
-    return { x: Graphs.range(out.x), v: Graphs.range(out.v), a: Graphs.range(out.a) }; }
+    return { x: Graphs.range(out.x), v: Graphs.range(out.v), a: sim.hideA ? [-1, 1] : Graphs.range(out.a) }; }
   tx(t) { const a = this.area; return a.x0 + (a.x1 - a.x0) * t / a.T; }
   ty(row, v) { return row.y1 - (v - row.lo) / (row.hi - row.lo) * (row.y1 - row.y0); }
   timeAt(px) { const a = this.area; if (!a) return null; return clamp((px - a.x0) / (a.x1 - a.x0) * a.T, 0, a.T); }
@@ -98,7 +101,8 @@ class Graphs {
       const sk = []; for (let i = 0; i < Sim.N; i++) sk.push([i / (Sim.N - 1) * T, sim.sketch[i]]); out[sim.sketchOf].push({ pts: sk, col: C.sketch, lw: 2.4, name: 'sketch', all: true, now: null });
       if (sim.checked) for (const k of ['x', 'v', 'a']) out[k].push({ pts: Graphs.withJumps(sample((s) => m.at(Math.min(s, T - 1e-9))[k], T), m, k), col: k === sim.sketchOf ? C.target : C.one, dash: k === sim.sketchOf ? [6, 4] : null, lw: 2, now: m.at(Math.min(t, T - 1e-9))[k], name: k === sim.sketchOf ? 'actual' : '', all: true });
       return out; }
-    for (const b of sim.bodies()) for (const k of ['x', 'v', 'a']) out[k].push({ pts: Graphs.withJumps(sample((s) => b.at(s)[k], Math.max(sim.reached, t)), b.motion, k), col: b.col, lw: 2, now: b.at(t)[k], name: sim.mode === 'cars' ? b.key : '', upto: t });
+    if (sim.waiting) return out;
+    const B = sim.bodies(); for (const b of B) for (const k of ['x', 'v', 'a']) { if (k === 'a' && sim.hideA) continue; out[k].push({ pts: Graphs.withJumps(sample((s) => b.at(s)[k], Math.max(sim.reached, t)), b.motion, k), col: b.col, lw: 2, now: b.at(t)[k], name: B.length > 1 ? b.key : '', upto: t }); }
     return out; }
   // (a velocity jump, or a change of acceleration, drawn as the vertical step it is, not a slant)
   static jumpPts(m, k) { const P = []; if (!m || k === 'x') return P; for (const q of m.knots) { if (q.t <= 0) continue; P.push([q.t - 1e-6, m.at(q.t - 1e-6)[k]], [q.t + 1e-6, m.at(q.t + 1e-6)[k]]); } return P; }
@@ -126,6 +130,8 @@ class Graphs {
   // ---- the read-outs along the top of each graph: the symbol and its value at the moment shown ----
   readouts(sim, row, curves) { const g = this.g; let x = this.area.x0 + 6; const y = row.y0 + 10, items = curves.filter((c) => c.now != null && isFinite(c.now));
     if (sim.veiled && row.k !== sim.sketchOf) { this.label(x, y, [{ t: 'hidden until you check your sketch', f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
+    if (sim.waiting) { if (row.k === 'x') this.label(x, y, [{ t: 'Nothing yet: type the launch velocity, then ▲ Toss', f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
+    if (sim.hideA && row.k === 'a') { this.label(x, y, [{ t: 'a–t hidden until you answer', f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
     if (sim.veiled) { if (sim.sketchCoverage > 0) return; this.label(x, y, [{ t: 'Sketch the ' + (row.k === 'x' ? 'x' : 'v') + '–t graph here: press and drag across', f: '600 11px ' + Renderer.SANS, col: Sim.COL.sketch }]); return; }
     for (const c of items) { const runs = [];
       if (c.name && (c.name !== 'cart' || items.length > 1)) runs.push({ t: (c.name === 'cart' ? 'your cart' : c.name) + ' ', f: '600 10.5px ' + Renderer.SANS, col: c.col });
@@ -136,16 +142,16 @@ class Graphs {
 
   // ---- slope & area, for the first body ----
   first(sim) { const b = sim.bodies()[0]; return b; }
-  hintFill(sim, row) { if (row.k === 'x') return; const g = this.g, b = this.first(sim), t = sim.t; if (t <= 0) return; if (row.k === 'a' && (sim.mode === 'match' || Graphs.hasJumps(b.motion, t))) return;
+  hintFill(sim, row) { if (row.k === 'x' || sim.waiting || (row.k === 'a' && sim.hideA)) return; const g = this.g, b = this.first(sim), t = sim.t; if (t <= 0) return; if (row.k === 'a' && (sim.mode === 'match' || Graphs.hasJumps(b.motion, t))) return;
     const n = 160, z = this.ty(row, 0); for (const sign of [1, -1]) { g.beginPath(); g.moveTo(this.tx(0), z); for (let i = 0; i <= n; i++) { const s = i / n * t, v = b.at(s)[row.k]; g.lineTo(this.tx(s), this.ty(row, sign > 0 ? Math.max(0, v) : Math.min(0, v))); } g.lineTo(this.tx(t), z); g.closePath(); g.fillStyle = sign > 0 ? Graphs.C.pos : Graphs.C.neg; g.fill(); } }
-  hintLines(sim) { const g = this.g, b = this.first(sim), t = sim.t, s = b.at(t), T = sim.T, [rx, rv, ra] = this.rows, right = this.area.x1 - 6;
+  hintLines(sim) { if (sim.waiting) return; const q = sim.mode === 'toss' ? 'y' : 'x', g = this.g, b = this.first(sim), t = sim.t, s = b.at(t), T = sim.T, [rx, rv, ra] = this.rows, right = this.area.x1 - 6;
     // the tangent to x–t: slope v_x
     const dt = 0.14 * T, p0 = [Math.max(0, t - dt), s.x - s.v * Math.min(dt, t)], p1 = [Math.min(T, t + dt), s.x + s.v * Math.min(dt, T - t)];
     g.save(); g.beginPath(); g.rect(this.area.x0, rx.y0, this.area.x1 - this.area.x0, rx.y1 - rx.y0); g.clip(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(this.tx(p0[0]), this.ty(rx, p0[1])); g.lineTo(this.tx(p1[0]), this.ty(rx, p1[1])); g.stroke(); g.restore();
     const sub = (l, s2) => [{ t: l, f: 'italic 600 12px ' + Renderer.SERIF, col: '#ffffff' }, { t: s2, f: 'italic 600 9px ' + Renderer.SERIF, col: '#ffffff', dy: 4 }], mono = (x) => ({ t: x, f: '600 11px ' + Renderer.MONO, col: '#ffffff' }), word = (x) => ({ t: x, f: '600 11px ' + Renderer.SANS, col: '#cfd9e3' });
     const yb = (r) => r.y1 - 10;
-    this.label(right, yb(rx), [word('slope = '), ...sub('v', 'x'), mono(' = ' + Fmt.short(s.v) + ' m/s')], 'right');
-    const x0 = b.at(0), dx = sim.driving ? Graphs.trap(sim.rec, 'v', t) : s.x - x0.x; this.label(right, yb(rv), [word('area = Δ'), { t: 'x', f: 'italic 600 12px ' + Renderer.SERIF, col: '#ffffff' }, mono(' = ' + Fmt.short(dx) + ' m')], 'right');
-    if (sim.mode !== 'match' && !Graphs.hasJumps(b.motion, t)) this.label(right, yb(ra), [word('area = Δ'), ...sub('v', 'x'), mono(' = ' + Fmt.short(s.v - x0.v) + ' m/s')], 'right'); }
+    this.label(right, yb(rx), [word('slope = '), ...sub('v', q), mono(' = ' + Fmt.short(s.v) + ' m/s')], 'right');
+    const x0 = b.at(0), dx = sim.driving ? Graphs.trap(sim.rec, 'v', t) : s.x - x0.x; this.label(right, yb(rv), [word('area = Δ'), { t: q, f: 'italic 600 12px ' + Renderer.SERIF, col: '#ffffff' }, mono(' = ' + Fmt.short(dx) + ' m')], 'right');
+    if (sim.mode !== 'match' && !sim.hideA && !Graphs.hasJumps(b.motion, t)) this.label(right, yb(ra), [word('area = Δ'), ...sub('v', q), mono(' = ' + Fmt.short(s.v - x0.v) + ' m/s')], 'right'); }
   static trap(R, k, t) { let s = 0; for (let i = 1; i < R.length && R[i - 1].t < t; i++) { const t1 = Math.min(R[i].t, t), f = (t1 - R[i - 1].t) / (R[i].t - R[i - 1].t || 1), v1 = R[i - 1][k] + (R[i][k] - R[i - 1][k]) * f; s += 0.5 * (R[i - 1][k] + v1) * (t1 - R[i - 1].t); } return s; }
 }

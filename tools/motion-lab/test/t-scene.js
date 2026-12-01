@@ -1,6 +1,6 @@
 // The picture and the panel: every activity, task, target, preset and toggle draws without error at two sizes, while
 // running and after; the labels never cover each other; the share link round-trips; it loads paused.
-const L = require('./load.js'), { Sim, Renderer, Panel, Link, TARGETS, ok, near, done } = L;
+const L = require('./load.js'), { Sim, Renderer, Panel, Link, TARGETS, Toss, Fmt, ok, near, done } = L;
 let font = 12; const grad = { addColorStop() {} };
 const g = new Proxy({}, { get: (t, k) => k === 'measureText' ? (s) => ({ width: String(s).length * font * 0.6 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]),
   set: (t, k, v) => { if (k === 'font') { const m = String(v).match(/(\d+(\.\d+)?)px/); if (m) font = parseFloat(m[1]); } t[k] = v; return true; } });
@@ -74,9 +74,43 @@ const round = (a) => { const url = Link.url(a), b = new Sim(); Link.apply(b, url
 { const s = new Sim(); s.choose('cars'); s.setCars('bus'); const p = new Panel(app(s, {})).all(); ok(p.meetLines.length === 2 && p.meetLines.every((l) => /^t = /.test(l.tex)), 'folded working: just the two answers');
   ok(/Show/.test(p.workLabel), 'and a Show the working button'); ok(p.carsMenu.items.length === Sim.CARS.length && p.carsMenu.label === 'Catch the bus (twice)', 'the setups menu');
   p.carsMenu.items[0].onClick(); ok(s.carsKey === 'chase', 'picking from the menu sets it up');
-  const q = new Panel(app(s, {})).all(); ok(q.actMenu.items.length === 4 && q.actMenu.label === 'Two cars, one road', 'the activity menu'); q.actMenu.items[2].onClick(); ok(s.mode === 'program', '... picks an activity');
+  const q = new Panel(app(s, {})).all(); ok(q.actMenu.items.length === Sim.ACTIVITIES.length && q.actMenu.label === 'Two cars, one road', 'the activity menu'); q.actMenu.items[2].onClick(); ok(s.mode === 'program', '... picks an activity');
   s.choose('match'); const r = new Panel(app(s, {})).all(); ok(r.targetMenu.items.length === TARGETS.length && r.targetMenu.tag.includes('★'), 'the targets menu, with stars');
   s.choose('diagram'); const d = new Panel(app(s, {})).all(); ok(d.caseMenu.items.length === Sim.CASES.length && d.caseMenu.label === 'Turning round', 'the cases menu'); }
 // number boxes get an ASCII minus (a number input shows nothing for '−')
 { const s = new Sim(); s.choose('diagram'); const f = new Panel(app(s)).all().diagFields.find((x) => x.tex === 'a_x'); ok(f.text === '-1.6', 'a negative setting shows in its number box (' + f.text + ')'); }
+
+// ---- toss: every game draws, waiting, running and after, on each world, values on and off; nothing gives the answer away ----
+{ const tossed = (game, want, guess, g) => { const s = new Sim(); s.choose('toss'); s.toss.seed = 321; if (g) s.toss.g = g; s.setGame(game, want); if (guess != null) { s.setGuess(String(guess)); s.tossIt(); s.pause(); s.seek(0); } return s; };
+  for (const g of [9.8, 1.6, 3.7]) { runThrough(tossed('free', null, null, g), 'toss free g ' + g); const sh = tossed('shelf', null, null, g); look(sh, 'shelf waiting g ' + g);
+    runThrough(tossed('shelf', null, Toss.shelfV0(sh.toss.tgt.h, g), g), 'shelf hit g ' + g); runThrough(tossed('shelf', null, 3.3, g), 'shelf miss g ' + g);
+    const me = tossed('meet', null, null, g); look(me, 'meet waiting g ' + g); runThrough(tossed('meet', null, Toss.meetV0(me.toss.tgt.H, me.toss.tgt.h, g), g), 'meet hit g ' + g); runThrough(tossed('meet', null, 4.1, g), 'meet never g ' + g); runThrough(tossed('meet', null, 40, g), 'meet fast g ' + g); }
+  for (const seed of [1, 2, 3, 77]) { const s = new Sim(); s.choose('toss'); s.toss.seed = seed; s.setGame('planet'); runThrough(s, 'planet ' + seed); s.setGuess('5'); s.tossIt(); runThrough(s, 'planet answered ' + seed); }
+  { const s = new Sim(); s.choose('toss'); s.setFree('y0', 50); s.setFree('v0', -30); runThrough(s, 'free from 50 m, thrown down'); s.setFree('y0', 0); s.setFree('v0', 30); s.setG(1.6); runThrough(s, 'free, 30 m/s on the Moon'); s.setFree('v0', -3); look(s, 'free, never leaves the ground'); }
+  // waiting: no curves on the graphs, and no number in the panel or the status that is the answer
+  { const s = tossed('shelf', { h: 2.37 }); const p = new Panel(app(s)).all(), v = Fmt.short(Toss.shelfV0(2.37, 9.8)); const C = r.graphs.curves(s); ok(!C.x.length && !C.v.length && !C.a.length, 'shelf waiting: nothing on the graphs');
+    ok(!JSON.stringify(p).includes(v) && !Renderer.statusText(s).t.includes(v), 'shelf waiting: the answer ' + v + ' m/s is nowhere in the panel or status'); ok(p.tossVerdict.includes('first') && p.tossScore === '–', 'shelf waiting: "your first toss is scored"');
+    ok(/2\.37 m above your hand/.test(p.tossTask), 'the task names the shelf height'); ok(/v_y = 0/.test(p.tossHint), 'the hint: at the top v_y = 0'); }
+  { const s = tossed('meet', { H: 23.6, h: 9.42 }); const p = new Panel(app(s)).all(), v = Fmt.short(Toss.meetV0(23.6, 9.42, 9.8)), t = Fmt.short(Math.sqrt(2 * (23.6 - 9.42) / 9.8));
+    ok(!JSON.stringify(p).includes(v) && !JSON.stringify(p).includes(' ' + t + ' '), 'meet waiting: neither v0 (' + v + ') nor the meeting time is shown'); ok(/23\.6 m roof/.test(p.tossTask) && /9\.42 m above the ground/.test(p.tossTask), 'meet: the task names H and h'); }
+  // after a scored toss: the panel shows the result; a miss says how far off
+  { const s = tossed('shelf', { h: 2.37 }, Toss.shelfV0(2.37 + 0.12, 9.8)); s.seek(s.T); const p = new Panel(app(s)).all(); ok(p.tossScore !== '100 %' && /Miss/.test(p.tossVerdict) && /12 cm too high/.test(p.tossDetail), 'shelf miss: ' + p.tossVerdict + ' / ' + p.tossDetail); }
+  { const s = tossed('meet', { H: 23.6, h: 9.42 }, 6); s.seek(s.T); const p = new Panel(app(s)).all(); ok(/never reaches A/.test(p.tossDetail) && /never reaches A/.test(Renderer.statusText(s).t), 'meet: too slow says B never reaches A'); }
+  // planet: a_y hidden everywhere until the answer
+  { const s = tossed('planet'); s.seek(1); const p = new Panel(app(s)).all(), gs = Fmt.short(s.toss.tgt.g); ok(p.nowRows.find((q) => q.tex === 'a_y').val === '?', 'planet: the panel’s a_y is ?'); ok(!r.graphs.curves(s).a.length, 'planet: no a–t curve');
+    const said = []; const was = r.say; r.say = function (runs, ...a) { said.push(runs.map((x) => x.t).join('')); return was.call(this, runs, ...a); }; r.draw(g, s, 700, 520); r.say = was;
+    ok(!said.some((t) => /^a/.test(t) || t.includes(gs)), 'planet: no a_y arrow or g on the canvas'); ok(!JSON.stringify(p).includes(gs + ' m/s²'), 'planet: g is not in the panel');
+    s.setGuess(String(s.toss.tgt.g * 1.1)); s.tossIt(); const q = new Panel(app(s)).all(); ok(/Miss/.test(q.tossVerdict) && /10 % high/.test(q.tossDetail) && q.nowRows.find((x) => x.tex === 'a_y').val !== '?', 'planet: a 10 % miss, then a_y shows'); }
+  // the link: game, h, H, g and seed come back; nonsense is random instead
+  { const rt = (a) => { const url = Link.url(a), b = new Sim(); Link.apply(b, url.slice(url.indexOf('?'))); return b; };
+    const a = tossed('meet', { H: 31.4, h: 12.07 }); a.setG(3.7); const b = rt(a); ok(b.mode === 'toss' && b.toss.game === 'meet' && b.toss.tgt.H === 31.4 && b.toss.tgt.h === 12.07 && b.toss.g === 3.7, 'share: a meet target comes back');
+    const c = new Sim(); Link.apply(c, '?activity=toss&game=shelf&h=2.83&seed=5'); ok(c.toss.game === 'shelf' && c.toss.tgt.h === 2.83 && c.toss.seed === 5 && c.toss.g === 9.8, 'link: ?game=shelf&h=2.83&seed=5');
+    const d1 = new Sim(), d2 = new Sim(); Link.apply(d1, '?activity=toss&game=shelf&seed=812'); Link.apply(d2, '?activity=toss&game=shelf&seed=812'); ok(d1.toss.tgt.h === d2.toss.tgt.h, 'link: the same seed, the same random shelf');
+    const p1 = new Sim(), p2 = new Sim(); Link.apply(p1, '?activity=toss&game=planet&seed=31'); Link.apply(p2, '?activity=toss&game=planet&seed=31&g=9.8'); ok(p1.toss.tgt.g === p2.toss.tgt.g && p1.tossG === p1.toss.tgt.g, 'link: planet by seed; g= is ignored there');
+    const e = new Sim(); Link.apply(e, '?activity=toss&game=shelf&h=banana&g=-4&seed=x'); ok(e.toss.game === 'shelf' && e.toss.tgt.h >= 1.2 && e.toss.g === 9.8, 'link: nonsense h and g fall back');
+    const f = new Sim(); Link.apply(f, '?activity=toss&game=meet&H=20&h=25'); ok(f.toss.tgt.H === 20 && f.toss.tgt.h < 20, 'link: a meeting above the roof is random instead (' + f.toss.tgt.h + ')');
+    const k = new Sim(); Link.apply(k, '?activity=toss&game=nonsense'); ok(k.mode === 'toss' && k.toss.game === 'free', 'link: an unknown game is the free toss');
+    const fr = new Sim(); Link.apply(fr, '?activity=toss&game=free&start=12.5&velocity=-4&g=1.6'); ok(fr.toss.y0 === 12.5 && fr.toss.v0 === -4 && fr.toss.g === 1.6, 'link: a free toss'); ok(rt(fr).toss.v0 === -4, 'share: a free toss comes back'); }
+  { const s = tossed('shelf'); const p = new Panel(app(s, {})).all(); ok(p.tossGameChips.length === 4 && p.tossGChips.length === 3, 'toss: four games, three worlds'); p.tossGameChips[3].onClick(); ok(s.toss.game === 'planet', 'a game chip picks it');
+    s.setGame('free'); const q = new Panel(app(s)).all(); ok(q.tossFields.length === 2 && q.tossFacts.length === 2 && q.tossFields[1].text === '8.4', 'free: y0 and v0, with the top and the time in the air'); } }
 done('scene');

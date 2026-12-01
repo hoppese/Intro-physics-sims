@@ -6,13 +6,17 @@
 //   cars     two cars on one road, each with its own x0, v0x and ax: when and where they meet
 //   program  build the a–t graph piece by piece; v–t and x–t follow
 //   diagram  a motion diagram and the signs of v_x and a_x (speeding up, slowing down, turning round)
+//   toss     free fall beside a wall, y up from the ground: a free toss, and three games (reach the shelf,
+//            meet in the air, the mystery planet's g). Each game is "predict first": the first toss (or
+//            answer) for a target is the scored one; after that, practice freely or take a new target.
 // bodies() gives what moves, each with at(t) -> { x, v, a }. The clock runs from 0 to T and stops; a
 // change of setting puts it back to zero. Loads paused.
 // =====================================================================
 class Sim {
-  static ACTIVITIES = [['match', 'Match the graph', '≈'], ['cars', 'Two cars, one road', '⇄'], ['program', 'Program the motion', '▤'], ['diagram', 'Motion diagram', '⋯']];
+  static ACTIVITIES = [['match', 'Match the graph', '≈'], ['cars', 'Two cars, one road', '⇄'], ['program', 'Program the motion', '▤'], ['diagram', 'Motion diagram', '⋯'], ['toss', 'Toss a ball (free fall)', '↥']];
   static SPEEDS = [0.25, 0.5, 1];
-  static COL = { A: '#e2685f', B: '#5aa8f0', one: '#9fe6b8', target: '#f0c860', sketch: '#c9a3ff' };
+  static COL = { A: '#e2685f', B: '#5aa8f0', one: '#9fe6b8', target: '#f0c860', sketch: '#c9a3ff', ball: '#f2a65a' };
+  static GAMES = [['free', 'Free toss'], ['shelf', 'Reach the shelf'], ['meet', 'Meet in the air'], ['planet', 'Mystery planet']];
   static CARS = [
     { key: 'chase', name: 'Police chase', note: 'A police car (A) starts from rest just as a speeder (B) passes 30 m ahead of it.', A: { x0: 0, v0: 0, a: 2.5 }, B: { x0: 30, v0: 20, a: 0 }, time: 20 },
     { key: 'toward', name: 'Toward each other', note: 'Two cars 300 m apart drive toward each other at steady speeds. B’s velocity is negative: it moves toward −x.', A: { x0: 0, v0: 15, a: 0 }, B: { x0: 300, v0: -10, a: 0 }, time: 16 },
@@ -39,17 +43,20 @@ class Sim {
     piece: [{ key: 'a', tex: 'a_x', unit: 'm/s²', min: -5, max: 5, step: 0.1 }, { key: 'd', tex: '\\Delta t', unit: 's', min: 0.5, max: 20, step: 0.1 }],
     vpiece: [{ key: 'v', tex: 'v_x', unit: 'm/s', min: -20, max: 20, step: 0.5 }, { key: 'd', tex: '\\Delta t', unit: 's', min: 0.5, max: 20, step: 0.1 }],
     diag: [{ key: 'x0', label: 'Start', tex: 'x_0', unit: 'm', min: -20, max: 20, step: 0.5 }, { key: 'v0', label: 'Velocity', tex: 'v_{0x}', unit: 'm/s', min: -10, max: 10, step: 0.1 }, { key: 'a', label: 'Acceleration', tex: 'a_x', unit: 'm/s²', min: -5, max: 5, step: 0.1 }],
+    toss: [{ key: 'y0', label: 'Launch height', tex: 'y_0', unit: 'm', min: 0, max: 50, step: 0.1 }, { key: 'v0', label: 'Launch velocity', tex: 'v_{0y}', unit: 'm/s', min: -30, max: 30, step: 0.1 }],
+    g: { min: 0.5, max: 30 },
   };
 
   constructor() { this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
     this.cars = null; this.useCars(Sim.CARS[0]); this.prog = { build: 'a', x0: 0, v0: 0, pieces: Sim.PROGRAM.map((p) => ({ ...p })), vpieces: Sim.VPROGRAM.map((p) => ({ ...p })) }; this.diag = null; this.useCase(Sim.CASES.find((c) => c.key === 'turn'));
+    this.toss = { game: 'free', g: 9.8, y0: 1.5, v0: 8.4, seed: 1 + Math.floor(Math.random() * 999999), tgt: null, guess: '', launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } };
     this.playing = false; this.speed = 1; this.show = { hints: false, dots: false, arrows: true, nums: true }; this.driver = new Driver(1); this.rev = 0; this.dirty = true; this.reset(); }
   bump() { this.rev++; this.dirty = true; }
   static fix(spec, v) { if (v === '' || v == null) return null; v = Number(v); if (!isFinite(v)) return null; return Math.round(clamp(v, spec.min, spec.max) * 1e6) / 1e6 || 0; }
 
   // ---- what is chosen ----
   get target() { return target(this.targetKey); }
-  choose(k) { if (!Sim.ACTIVITIES.some((a) => a[0] === k)) return false; this.mode = k; this.show.dots = k === 'diagram'; this.reset(); return true; }
+  choose(k) { if (!Sim.ACTIVITIES.some((a) => a[0] === k)) return false; this.mode = k; this.show.dots = k === 'diagram'; if (k === 'toss' && this.toss.game !== 'free' && !this.toss.tgt) this.newTarget(true); this.reset(); return true; }
   setTask(k) { if (k !== 'drive' && k !== 'sketch') return false; this.task = k; this.reset(); return true; }
   setTarget(k) { if (!target(k)) return false; this.targetKey = k; if (this.task === 'drive') this.sketchOf = this.target.kind === 'x' ? 'v' : 'x'; this.reset(); return true; }
   setSketchOf(k) { if (k !== 'x' && k !== 'v') return false; this.sketchOf = k; this.reset(); return true; }
@@ -73,13 +80,15 @@ class Sim {
   // ---- what moves ----
   get driving() { return this.mode === 'match' && this.task === 'drive'; }
   get sketching() { return this.mode === 'match' && this.task === 'sketch'; }
-  get T() { return this.mode === 'match' ? this.target.T : this.mode === 'cars' ? this.cars.time : this.mode === 'program' ? this.motion().T : 5; }
+  get T() { return this.mode === 'match' ? this.target.T : this.mode === 'cars' ? this.cars.time : this.mode === 'program' ? this.motion().T : this.mode === 'toss' ? this.tossRun().T : 5; }
   // one Motion per body (not for a driven cart, which has no formula)
-  motion(which) { if (this.mode === 'cars') return Car.motion(this.cars[which || 'A'], this.cars.time);
+  motion(which) { if (this.mode === 'toss') { const B = this.tossRun().bodies; return (B.find((b) => b.key === which) || B[B.length - 1]).motion; }
+    if (this.mode === 'cars') return Car.motion(this.cars[which || 'A'], this.cars.time);
     if (this.mode === 'program') return this.byVel ? new Motion(this.prog.x0, this.prog.vpieces[0].v, this.prog.vpieces.map((p) => ({ a: 0, d: p.d, v: p.v }))) : new Motion(this.prog.x0, this.prog.v0, this.prog.pieces);
     if (this.mode === 'diagram') return new Motion(this.diag.x0, this.diag.v0, [{ a: this.diag.a, d: 5 }]);
     return this.target.motion; }
   bodies() { const C = Sim.COL;
+    if (this.mode === 'toss') return this.tossRun().bodies;
     if (this.mode === 'cars') return ['A', 'B'].map((k) => { const m = this.motion(k); return { key: k, name: k, col: C[k], at: (t) => m.at(t), motion: m }; });
     if (this.driving) return [{ key: 'cart', name: 'cart', col: C.one, at: (t) => this.recAt(t) }];
     const m = this.motion(); return [{ key: this.mode === 'match' ? 'cart' : 'car', name: '', col: C.one, at: (t) => m.at(t), motion: m }]; }
@@ -93,9 +102,9 @@ class Sim {
     this.playing = true; this.bump(); }
   pause() { if (!this.playing) return; this.playing = false; this.bump(); }
   toggle() { if (this.playing) this.pause(); else this.play(); }
-  step() { this.playing = false; if (this.driving) { this.advanceDrive(1 / 30); } else { this.t = Math.min(this.T, this.t + 1 / 30); this.reached = Math.max(this.reached, this.t); } this.bump(); }
+  step() { this.playing = false; if (this.driving) { this.advanceDrive(1 / 30); } else { this.t = Math.min(this.T, this.t + 1 / 30); this.reached = Math.max(this.reached, this.t); } this.tossSee(); this.bump(); }
   tick(dt) { if (!this.playing) return false; dt = Math.min(dt, 0.1) * this.speed;
-    if (this.driving) this.advanceDrive(dt); else { this.t = Math.min(this.T, this.t + dt); this.reached = Math.max(this.reached, this.t); }
+    if (this.driving) this.advanceDrive(dt); else { this.t = Math.min(this.T, this.t + dt); this.reached = Math.max(this.reached, this.t); this.tossSee(); }
     if (this.t >= this.T - 1e-9) { this.t = this.T; this.playing = false; this.finish(); }
     this.dirty = true; return true; }
   advanceDrive(dt) { const n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n, d = this.driver;
@@ -109,7 +118,7 @@ class Sim {
     let lo = 0, hi = R.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (R[m].t <= t) lo = m; else hi = m; } const a = R[lo], b = R[hi], k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
     return { x: a.x + (b.x - a.x) * k, v: a.v + (b.v - a.v) * k, a: a.a + (b.a - a.a) * k }; }
   // move the clock to t (dragging along the graphs): anywhere already played
-  seek(t) { this.playing = false; this.t = clamp(t, 0, this.driving ? this.recEnd : this.T); this.reached = Math.max(this.reached, this.t); this.bump(); }
+  seek(t) { this.playing = false; this.t = clamp(t, 0, this.driving ? this.recEnd : this.T); this.reached = Math.max(this.reached, this.t); this.tossSee(); this.bump(); }
   get canSeek() { return this.driving ? this.rec.length > 1 && !this.playing : true; }
 
   // ---- the driven cart ----
@@ -144,6 +153,55 @@ class Sim {
   get veiled() { return this.sketching && !this.checked; }
 
   snapshot() { const r = (x) => Math.round(x * 1000) / 1000, B = this.bodies();
+    if (this.mode === 'toss') { const T = this.toss, sc = T.scored && T.scored.seen ? T.scored : null;
+      return { activity: 'toss', game: T.game, t: r(this.t), g: this.hideA ? null : this.tossG, target: T.tgt && T.game !== 'planet' ? { ...T.tgt } : null,
+        bodies: B.map((b) => { const s = b.at(this.t), o = { name: b.key, y: r(s.x), vy: r(s.v) }; if (!this.hideA) o.ay = r(s.a); return o; }), score: sc ? sc.pct : null, hit: sc ? sc.hit : null }; }
     return { activity: this.mode, task: this.mode === 'match' ? this.task : '', target: this.mode === 'match' ? this.targetKey : '', t: r(this.t),
       bodies: this.veiled ? [] : B.map((b) => { const s = b.at(this.t); return { name: b.key, x: r(s.x), vx: r(s.v), ax: r(s.a) }; }), score: this.result && isFinite(this.result.pct) ? this.result.pct : null }; }
+
+  // ---- toss a ball: free fall beside a wall ----
+  get tossG() { const T = this.toss; return T.game === 'planet' && T.tgt ? T.tgt.g : T.g; }
+  // waiting for the first toss of a shelf or meet target (the ball sits in the hand; nothing to graph yet)
+  get waiting() { return this.mode === 'toss' && (this.toss.game === 'shelf' || this.toss.game === 'meet') && !this.toss.launch; }
+  // the mystery planet's a–t graph (and every other a_y) stays hidden until the student has answered
+  get hideA() { return this.mode === 'toss' && this.toss.game === 'planet' && !this.toss.scored; }
+  setGame(k, want) { if (!Sim.GAMES.some((x) => x[0] === k)) return false; this.toss.game = k; this.newTarget(true, want); return true; }
+  setG(v) { v = Number(v); const L = Sim.SPECS.g; if (!isFinite(v) || v < L.min || v > L.max) return false; const T = this.toss; T.g = Math.round(v * 1e6) / 1e6;
+    if (T.game === 'shelf' || T.game === 'meet') { T.launch = null; T.scored = null; T.last = null; T.msg = ''; }      // (a new g is a new problem, with the same target)
+    this.reset(); return true; }
+  setFree(key, v) { const s = Sim.SPECS.toss.find((q) => q.key === key); if (!s) return false; v = Sim.fix(s, v); if (v == null) return false; this.toss[key] = v; this.reset(); return true; }
+  setGuess(text) { this.toss.guess = String(text == null ? '' : text); this.toss.msg = ''; this.dirty = true; }
+  // a new target: random from the seed (the next seed, unless `keep`), or as `want` sets it; the scored try starts again
+  newTarget(keep, want) { const T = this.toss; if (!keep) T.seed = (T.seed + 1) % 2147483647;
+    T.tgt = T.game === 'free' ? null : Toss.target(T.game, T.seed, T.g, want) || Toss.target(T.game, T.seed, T.g);
+    T.guess = ''; T.scored = null; T.last = null; T.msg = ''; T.launch = T.game === 'planet' ? { v0: T.tgt.v0 } : null; this.reset(); return true; }
+  // what moves: { T, bodies }. Free: from y0 until it lands. Shelf: from the hand, caught back there. Meet: A dropped from the
+  // roof, B tossed from the ground, until A lands (B, if it lands first, then lies still). Planet: from the hand until it lands.
+  tossRun() { if (this._run && this._runRev === this.rev) return this._run; const T = this.toss, g = this.tossG, C = Sim.COL, H0 = Toss.HAND;
+    const ball = (key, name, col, y0, v0, pieces) => { const m = new Motion(y0, v0, pieces); return { key, name, col, motion: m, at: (t) => m.at(t), y0, v0 }; };
+    let out;
+    if (T.game === 'free') { const tl = Toss.down(T.y0, T.v0, g, 0);
+      out = tl > 1e-6 ? { T: tl, bodies: [ball('ball', '', C.ball, T.y0, T.v0, [{ a: -g, d: tl }])] } : { T: 1, still: true, bodies: [ball('ball', '', C.ball, T.y0, 0, [{ a: 0, d: 1 }])] }; }
+    else if (T.game === 'shelf') { const v = T.launch ? T.launch.v0 : 0, tc = 2 * v / g;
+      out = v > 0 ? { T: tc, bodies: [ball('ball', '', C.ball, H0, v, [{ a: -g, d: tc }])] } : { T: 3, bodies: [ball('ball', '', C.ball, H0, 0, [{ a: 0, d: 3 }])] }; }
+    else if (T.game === 'meet') { const H = T.tgt.H, tA = Toss.dropT(H, g), v = T.launch ? T.launch.v0 : 0;
+      if (!(v > 0)) out = { T: 3, bodies: [ball('A', 'A', C.A, H, 0, [{ a: 0, d: 3 }]), ball('B', 'B', C.B, 0, 0, [{ a: 0, d: 3 }])] };
+      else { const tB = 2 * v / g; out = { T: tA, bodies: [ball('A', 'A', C.A, H, 0, [{ a: -g, d: tA }]), ball('B', 'B', C.B, 0, v, tB < tA - 1e-9 ? [{ a: -g, d: tB }, { a: 0, d: tA - tB, v: 0 }] : [{ a: -g, d: tA }])] }; } }
+    else { const v = T.tgt.v0, tl = Toss.down(H0, v, g, 0); out = { T: tl, bodies: [ball('ball', '', C.ball, H0, v, [{ a: -g, d: tl }])] }; }
+    this._run = out; this._runRev = this.rev; return out; }
+  // Toss (or, on the mystery planet, check the answer). The first try at a target is scored; later ones are practice.
+  tossIt() { const T = this.toss; if (this.mode !== 'toss') return false; T.msg = '';
+    if (T.game === 'free') { this.reset(); this.play(); return true; }
+    const v = parseFloat(String(T.guess).replace('−', '-'));
+    if (!isFinite(v)) { T.msg = T.game === 'planet' ? 'Type your value of g first.' : 'Type the launch velocity first.'; this.bump(); return false; }
+    if (v <= 0) { T.msg = T.game === 'planet' ? 'g is the size of the acceleration: a positive number.' : 'Toss it upward: the launch velocity must be positive.'; this.bump(); return false; }
+    if (v > 200) { T.msg = 'That is far too big: try again.'; this.bump(); return false; }
+    let res;
+    if (T.game === 'planet') { res = Toss.planet(T.tgt.g, v); res.seen = true; }
+    else { res = T.game === 'shelf' ? Toss.shelf(T.tgt.h, v, this.tossG) : Toss.meet(T.tgt.H, T.tgt.h, v, this.tossG); res.v0 = v; T.launch = { v0: v, res }; }
+    if (!T.scored) { res.scored = true; T.scored = res; T.tally.n++; if (res.hit) T.tally.hits++; } else T.last = res;
+    if (T.game === 'planet') { this.bump(); return true; }
+    this.reset(); this.play(); return true; }
+  // a toss's result shows once the ball has got there (the top, or the meeting)
+  tossSee() { const L = this.mode === 'toss' && this.toss.launch; if (L && L.res && !L.res.seen && this.reached >= L.res.at - 1e-6) { L.res.seen = true; this.bump(); } }
 }

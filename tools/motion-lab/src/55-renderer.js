@@ -4,7 +4,9 @@
 // their velocity (white) and acceleration (magenta) arrows; the motion diagram
 // (a dot every so often, and in the Motion-diagram activity each dot's velocity
 // arrow); where two cars meet; a status line. Every label is placed in its own row,
-// so none covers another (the scene test checks).
+// so none covers another (the scene test checks). Toss is drawn standing up: a wall
+// with a height scale down the left, the ball (or balls A and B) beside it, and the
+// graphs to the right, under the status line.
 // =====================================================================
 class Renderer {
   static MONO = "'JetBrains Mono', monospace"; static SERIF = "'Source Serif 4', serif"; static SANS = "'Source Sans 3', sans-serif";
@@ -17,6 +19,8 @@ class Renderer {
 
   draw(g, sim, W, H) { this.g = g; this.sim = sim; this.W = W; this.H = H; this.boxes = [];
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, Renderer.C.bg0); bg.addColorStop(1, Renderer.C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    if (sim.mode === 'toss') { const sw = this.sw = this.sceneW(W); this.tossScene(sim); g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sw + 0.5, 0); g.lineTo(sw + 0.5, H); g.stroke();
+      this.status(sim); this.graphs.draw(g, sim, { x0: sw, x1: W, y0: 40, y1: H }, this); return; }
     this.track(sim);
     g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, Renderer.TRK + 0.5); g.lineTo(W, Renderer.TRK + 0.5); g.stroke();
     this.graphs.draw(g, sim, { x0: 0, x1: W, y0: Renderer.TRK + 10, y1: H }, this); }
@@ -165,11 +169,86 @@ class Renderer {
   meetings(sim) { const m = sim.meeting, g = this.g, R = Renderer.ROW2; if (!m) return; m.times.forEach((t, i) => { if (t > sim.T + 1e-9 || t > Math.max(sim.t, 1e-9) + 1e-9) return; const x = this.px(m.xs[i]);
     g.save(); g.strokeStyle = 'rgba(240,200,96,0.85)'; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, R.roadTop - 2); g.lineTo(x, R.roadBot + 2); g.stroke(); g.restore(); this.dot({ x, y: R.roadMid }, 4, Renderer.C.gold, '#0f1722'); }); }
 
+  // ---- toss: a vertical scene down the left (a wall with a height scale, the ground, the ball or balls), the graphs beside it ----
+  static SKY = { earth: '#2a3f57', moon: '#1d2128', mars: '#4a2c24', planet: '#33264d' };
+  static GROUND = { earth: ['#4d6b3c', '#2e4224'], moon: ['#7d8288', '#4b4f55'], mars: ['#a0573a', '#5e2f1f'], planet: ['#6a4f8a', '#3b2b52'] };
+  sceneW(W) { return Math.round(clamp(W * 0.33, 150, 250)); }
+  tossWorld(sim) { const T = sim.toss, g = sim.tossG; return T.game === 'planet' ? 'planet' : Math.abs(g - 1.6) < 1e-9 ? 'moon' : Math.abs(g - 3.7) < 1e-9 ? 'mars' : 'earth'; }
+  // the heights the picture must hold (m): the motion, the wall, and the marks the game draws
+  tossTop(sim) { const T = sim.toss, run = sim.tossRun(); let top = 2;
+    for (const b of run.bodies) for (let i = 0; i <= 200; i++) top = Math.max(top, b.at(i / 200 * run.T).x);
+    if (T.game === 'free') top = Math.max(top, T.y0); if (T.game === 'shelf') top = Math.max(top, Toss.HAND + T.tgt.h + 0.6); if (T.game === 'meet') top = Math.max(top, T.tgt.H);
+    return top * 1.08; }
+  tossScene(sim) { const g = this.g, H = this.H, sw = this.sw, T = sim.toss, world = this.tossWorld(sim), G0 = H - 26, top = 40, ymax = this.tossTop(sim), k = (G0 - top) / ymax;
+    const py = (y) => G0 - y * k; this.py = py;
+    // sky, ground
+    const sky = g.createLinearGradient(0, 0, 0, G0); sky.addColorStop(0, Renderer.SKY[world]); sky.addColorStop(1, '#101a26'); g.fillStyle = sky; g.fillRect(0, 0, sw, G0);
+    const gr = Renderer.GROUND[world], gg = g.createLinearGradient(0, G0, 0, H); gg.addColorStop(0, gr[0]); gg.addColorStop(1, gr[1]); g.fillStyle = gg; g.fillRect(0, G0, sw, H - G0);
+    g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, G0 + 0.5); g.lineTo(sw, G0 + 0.5); g.stroke();
+    // the wall (a building, its roof at the height the game needs), the ball's column beside it
+    const wx0 = 34, wx1 = Math.round(wx0 + (sw - wx0) * 0.38), bx = Math.round(wx1 + (sw - wx1) * 0.36); this.bx = bx;
+    const hw = T.game === 'meet' ? T.tgt.H : T.game === 'free' ? Math.max(T.y0, ymax * 0.3) : ymax * 0.86, wy = py(hw);
+    g.save(); const wg = g.createLinearGradient(wx0, 0, wx1, 0); wg.addColorStop(0, '#5b6876'); wg.addColorStop(1, '#3e4955'); g.fillStyle = wg; g.fillRect(wx0, wy, wx1 - wx0, G0 - wy);
+    g.fillStyle = 'rgba(255,255,255,0.05)'; for (let y = wy + 8; y < G0 - 8; y += 16) for (let x = wx0 + 7; x < wx1 - 9; x += 14) g.fillRect(x, y, 6, 8);
+    g.strokeStyle = 'rgba(5,9,14,0.6)'; g.strokeRect(wx0 + 0.5, wy + 0.5, wx1 - wx0 - 1, G0 - wy - 1); g.fillStyle = '#8794a1'; g.fillRect(wx0 - 2, wy - 3, wx1 - wx0 + 4, 4); g.restore();
+    // the height scale up the left edge
+    const step = Graphs.step(ymax, Math.max(3, Math.round((G0 - top) / 46))); g.font = '500 10px ' + Renderer.MONO; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (let y = 0; y <= ymax + 1e-9; y += step / 2) { const p = Math.round(py(y)) + 0.5, major = Math.abs(y / step - Math.round(y / step)) < 1e-6;
+      g.strokeStyle = major ? 'rgba(220,230,240,0.7)' : 'rgba(200,212,224,0.35)'; g.beginPath(); g.moveTo(30 - (major ? 6 : 3), p); g.lineTo(30, p); g.stroke();
+      if (major && p > top - 4) { g.fillStyle = '#a9b8c6'; g.fillText(Fmt.num(y, step < 1 ? 1 : 0), 22, p); } }
+    g.strokeStyle = 'rgba(200,212,224,0.45)'; g.beginPath(); g.moveTo(30.5, G0); g.lineTo(30.5, top - 8); g.stroke();
+    g.textAlign = 'left'; g.fillStyle = '#8fa1b3'; g.font = 'italic 500 10px ' + Renderer.SANS; g.fillText('y (m)', 4, top - 22);
+    const lo = 4, hi = sw - 4, plate = (t, col) => [{ t, f: '600 10.5px ' + Renderer.SANS, col: col || '#cfd9e3' }], mono = (t, col) => ({ t, f: '600 10.5px ' + Renderer.MONO, col: col || '#dfe7ef' });
+    const ledge = (y, x1, col) => { const p = py(y); this.solid([{ x: wx1, y: p - 4 }, { x: x1, y: p - 4 }, { x: x1, y: p + 1 }, { x: wx1, y: p + 1 }], Renderer.rgb(col || '#9aa6b2'), { dv: { x: 3, y: -2.5 }, bevel: false }); };
+    const goal = (y, x0, x1) => { const p = Math.round(py(y)) + 0.5; g.save(); g.strokeStyle = 'rgba(240,200,96,0.9)'; g.lineWidth = 1.4; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x0, p); g.lineTo(x1, p); g.stroke(); g.restore(); };
+    const hand = (y, x) => { const p = py(y); g.save(); g.fillStyle = '#d9a77c'; g.strokeStyle = 'rgba(5,9,14,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 9, p - 1); g.quadraticCurveTo(x, p + 7, x + 9, p - 1); g.lineTo(x + 7, p + 4); g.quadraticCurveTo(x, p + 10, x - 7, p + 4); g.closePath(); g.fill(); g.stroke(); g.restore(); };
+    const run = sim.tossRun(), B = run.bodies, shown = Math.max(sim.reached, sim.t);
+    // the game's marks: the shelf, the meeting height, the launch ledge, the hand
+    if (T.game === 'shelf') { const ys = Toss.HAND + T.tgt.h; ledge(ys, bx - 10, '#b48a5a'); goal(ys, bx - 10, Math.min(sw - 6, bx + 26)); hand(Toss.HAND, bx);
+      const at = [[wx0 + 2, py(ys) - 13, 'left'], [wx0 + 2, py(ys) + 13, 'left']], hv = sim.show.nums ? ' ' + Fmt.short(T.tgt.h) + ' m' : '';
+      if (!(hv && this.place([...plate('shelf', '#f0c860'), mono(hv + ' above hand', '#f0c860')], at, lo, hi)) && !(hv && this.place([...plate('shelf', '#f0c860'), mono(hv, '#f0c860')], at, lo, hi))) this.place(plate('shelf', '#f0c860'), at, lo, hi); }
+    if (T.game === 'meet') { const ym = T.tgt.h, p = py(ym); goal(ym, wx1, Math.min(sw - 6, bx + 30)); g.save(); g.fillStyle = '#f0c860'; g.beginPath(); g.moveTo(wx1 - 1, p - 6); g.lineTo(wx1 + 9, p); g.lineTo(wx1 - 1, p + 6); g.closePath(); g.fill(); g.restore();
+      this.place([...plate('meet here', '#f0c860'), ...(sim.show.nums ? [mono(' ' + Fmt.short(ym) + ' m', '#f0c860')] : [])], [[wx0 + 2, p - 13, 'left'], [wx0 + 2, p + 13, 'left']], lo, hi);
+      this.place([...plate('roof'), ...(sim.show.nums ? [mono(' ' + Fmt.short(T.tgt.H) + ' m')] : [])], [[wx0, wy - 14, 'left'], [wx0, wy + 12, 'left']], lo, hi); }
+    if (T.game === 'free' && T.y0 > 0.05) { ledge(T.y0, bx - 10); }
+    if (T.game === 'free' || T.game === 'planet') hand(T.game === 'free' ? T.y0 : Toss.HAND, bx);
+    // each ball's highest point, once it has been there; a toss's meeting, once it has happened
+    const xs = (b) => (B.length > 1 ? (b.key === 'A' ? bx - 9 : bx + 9) : bx);
+    for (const b of B) { if (!(b.v0 > 0) || sim.waiting) continue; const tp = b.v0 / sim.tossG; if (tp > run.T + 1e-9 || shown < tp - 1e-9) continue; const yp = b.at(tp).x, p = py(yp);
+      g.save(); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(xs(b) - 14, Math.round(p) + 0.5); g.lineTo(xs(b) + 14, Math.round(p) + 0.5); g.stroke(); g.restore();
+      const spots = [[xs(b) + 16, p, 'left'], [xs(b) - 16, p, 'right'], [xs(b) + 16, p - 15, 'left'], [xs(b) - 16, p - 15, 'right'], [xs(b) - 16, p + 15, 'right']];
+      if (!(sim.show.nums && this.place([...plate('top'), mono(' ' + Fmt.short(yp) + ' m')], spots, lo, hi))) this.place(plate('top'), spots, lo, hi); }
+    if (T.game === 'meet' && T.launch && T.launch.res && T.launch.res.seen) { const r = T.launch.res;
+      if (!r.never) { const p = py(r.y); g.save(); g.shadowColor = 'rgba(240,200,96,0.8)'; g.shadowBlur = 8; this.dot({ x: bx, y: p }, 5, Renderer.C.gold, '#0f1722'); g.restore();
+        this.place([...plate('met'), ...(sim.show.nums ? [mono(' ' + Fmt.short(r.y) + ' m')] : [])], [[bx + 18, p, 'left'], [bx - 18, p, 'right'], [bx + 18, p + 15, 'left']], lo, hi); }
+      else this.place(plate('A landed first', '#f0c860'), [[bx, G0 - 14, 'center'], [wx0, G0 - 14, 'left']], lo, hi); }
+    // the motion diagram: where each ball was every so often (the way down a little to the right)
+    if (sim.show.dots && !sim.waiting) { const dt = Graphs.step(run.T, 12); for (const b of B) for (let t = 0; t <= sim.t + 1e-9; t += dt) { const s = b.at(t), x = xs(b) + (s.v < -1e-9 && b.v0 > 0 ? 5 : 0); this.dot({ x, y: py(s.x) }, 3, G.alpha(b.col, 0.75), 'rgba(6,10,16,0.7)'); } }
+    // the balls, their arrows, their names
+    for (const b of B) { const s = b.at(sim.t), x = xs(b), p = py(s.x) - 7;
+      const bg = g.createRadialGradient(x - 2.5, p - 2.5, 0.5, x, p, 7); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.35, b.col); bg.addColorStop(1, G.dark(b.col, 0.45)); this.shade(x, G0 + 2, 9, 2.5); this.dot({ x, y: p }, 7, bg, 'rgba(6,10,16,0.85)');
+      if (b.name) this.place([{ t: b.name, f: '700 12px ' + Renderer.SANS, col: b.col }], b.key === 'A' ? [[x - 11, p, 'right'], [x - 11, p - 14, 'right']] : [[x + 11, p, 'left'], [x + 11, p + 14, 'left']], lo, hi);
+      if (sim.show.arrows && !sim.waiting) this.tossArrows(sim, b, s, x, p, run, lo, hi); } }
+  // v_y (white) and a_y (magenta) as upright arrows beside a ball; on the mystery planet a_y waits for the answer
+  tossArrows(sim, b, s, x, p, run, lo, hi) { const span = (this.H - 80) * 0.16; let vm = 1e-6; for (const q of run.bodies) vm = Math.max(vm, Math.abs(q.v0), Math.abs(q.at(run.T).v));
+    const side = b.key === 'A' ? -1 : 1;
+    for (const [q, col, dx, len] of [['v', Renderer.C.v, 14, s.v / vm * span], ['a', Renderer.C.a, 25, s.a / sim.tossG * span * 0.6]]) { if (q === 'a' && sim.hideA) continue;
+      const ax = x + side * dx; if (Math.abs(len) >= 3) { const g = this.g; g.save(); g.translate(ax, p); g.rotate(-Math.PI / 2); this.fat(0, 0, len, col); g.restore(); } else this.dot({ x: ax, y: p }, 2.5, col);
+      const tip = p - len, runs = Renderer.sym(q, 'y', col, sim.show.nums ? ' = ' + Fmt.short(s[q]) + ' ' + (q === 'v' ? 'm/s' : 'm/s²') : ''), al = side > 0 ? 'left' : 'right';
+      if (!this.place(runs, [[ax + side * 6, tip, al], [ax + side * 6, tip + (len > 0 ? 14 : -14), al], [ax - side * 6, tip, side > 0 ? 'right' : 'left']], lo, hi)) this.place(Renderer.sym(q, 'y', col), [[ax + side * 6, tip, al], [ax - side * 6, tip, side > 0 ? 'right' : 'left']], lo, hi); } }
+  // a label at the first spot (x, y, align) that stays inside lo..hi across and covers no label already placed; none free: left out
+  place(runs, spots, lo, hi) { const w = this.width(runs);
+    for (const [x, y, al] of spots) { const x0 = al === 'left' ? x : al === 'right' ? x - w : x - w / 2; if (x0 < lo || x0 + w > hi) continue;
+      const b = { x0: x0 - 2, y0: y - 8, x1: x0 + w + 2, y1: y + 8 }; if (this.boxes.some((o) => Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0) > 0.5 && Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0) > 0.5)) continue;
+      return this.say(runs, x0, y, 'left'); }
+    return null; }
+
   // ---- the status line along the bottom of the strip ----
-  status(sim) { const text = Renderer.statusText(sim); if (!text) return; const y = (sim.mode === 'cars' ? Renderer.ROW2 : Renderer.ROW1).status, g = this.g;
-    g.font = '600 11.5px ' + Renderer.SANS; let s = text.t; while (g.measureText(s).width > this.W - 24 && s.length > 8) s = s.slice(0, -2); if (s !== text.t) s = s.slice(0, -1) + '…';
-    this.say([{ t: s, f: '600 11.5px ' + Renderer.SANS, col: text.col || '#cfd9e3' }], 10, y, 'left'); }
+  status(sim) { const text = Renderer.statusText(sim); if (!text) return; const toss = sim.mode === 'toss', y = toss ? 15 : (sim.mode === 'cars' ? Renderer.ROW2 : Renderer.ROW1).status, g = this.g, x = toss ? this.sw + 10 : 10;
+    g.font = '600 11.5px ' + Renderer.SANS; let s = text.t; while (g.measureText(s).width > this.W - x - 14 && s.length > 8) s = s.slice(0, -2); if (s !== text.t) s = s.slice(0, -1) + '…';
+    this.say([{ t: s, f: '600 11.5px ' + Renderer.SANS, col: text.col || '#cfd9e3' }], x, y, 'left'); }
   static statusText(sim) { const T = sim.T;
+    if (sim.mode === 'toss') return Renderer.tossText(sim);
     if (sim.driving) { const k = sim.target.kind === 'x' ? 'x–t' : 'v–t';
       if (sim.result) return { t: 'Score ' + sim.result.pct + ' %: ' + verdict(sim.result.pct) + '. ▶ Run tries again.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
       if (sim.playing) { const s = sim.liveScore; return { t: 'Make your green ' + k + ' line follow the gold dashed target' + (s ? ': ' + s.pct + ' % so far' : ''), col: '#f0c860' }; }
@@ -187,6 +266,18 @@ class Renderer {
       if (sim.byVel) return { t: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + (m.jumps.length ? '. Between pieces vₓ jumps at once: the a–t graph marks each jump with a spike.' : '.') };
       return { t: head + 'aₓ = ' + Fmt.acc(k.a) + ' for ' + Fmt.time(k.d) + (Math.abs(k.a) < 1e-9 ? ' (steady velocity)' : '') + '.' }; }
     return null; }
+  static tossText(sim) { const T = sim.toss, r = T.launch && T.launch.res, good = '#8fe0aa', warn = '#f0c860';
+    if (T.game === 'free') { const run = sim.tossRun(); if (run.still) return { t: 'It is already on the ground: give it a launch height or an upward velocity.' };
+      return sim.t >= run.T - 1e-9 ? { t: 'Landed after ' + Fmt.time(run.T) + ' in the air.' } : sim.t > 0 ? null : { t: 'Set the launch, then ▲ Toss (or ▶ Run).' }; }
+    if (T.game === 'planet') { const sc = T.scored; if (!sc) return { t: sim.t > 0 ? 'Drag along the graphs to read values, then type g.' : '▶ Run to watch the toss; then read the graphs and type g.' };
+      return { t: 'g here is ' + Fmt.acc(T.tgt.g) + (sc.hit ? ': your answer is within 3 %.' : ': your scored answer was ' + Fmt.num(Math.abs(sc.err) * 100, 1) + ' % off.'), col: sc.hit ? good : warn }; }
+    if (sim.waiting) return { t: T.game === 'shelf' ? 'Type the launch velocity that just reaches the shelf, then ▲ Toss.' : 'Type B’s launch velocity, then ▲ Toss: A drops at the same moment.' };
+    if (!r || !r.seen) return { t: T.game === 'shelf' ? 'Watch the top of its flight…' : 'Watch where they meet…' };
+    const tag = r.scored ? '' : 'Practice: ';
+    if (r.never) return { t: tag + 'B never reaches A: A lands first. Toss B faster.', col: warn };
+    const cm = Math.abs(r.err) < 0.995 ? Fmt.num(Math.abs(r.err) * 100, 1) + ' cm' : Fmt.m(Math.abs(r.err));
+    if (T.game === 'shelf') return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'its top is ' + cm + (r.err > 0 ? ' above' : ' below') + ' the shelf.', col: r.hit ? good : warn };
+    return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'they meet ' + cm + (r.err > 0 ? ' above' : ' below') + ' the mark.', col: r.hit ? good : warn }; }
 }
 
 // ---- colour helpers ----

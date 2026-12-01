@@ -1,5 +1,5 @@
 // The kinematics: the formulas, the piecewise motions, the meeting of two cars, the score, the driven cart.
-const { Kin, Motion, Car, meet, TARGETS, target, score, Driver, Sim, TRACK, ok, near, done } = require('./load.js');
+const { Kin, Motion, Car, meet, TARGETS, target, score, Driver, Toss, Sim, TRACK, ok, near, done } = require('./load.js');
 
 // constant acceleration: the formulas agree with a fine step-by-step integration
 for (const [x0, v0, a] of [[0, 0, 2.5], [30, 20, 0], [12, -3.6, 0.7], [1, 3.2, -1.6]]) { let x = x0, v = v0; const h = 1e-4;
@@ -94,4 +94,53 @@ for (const T of TARGETS) { const k = T.kind, perfect = []; for (let i = 0; i <= 
   ok(s.addPiece() && s.pieces[3].v === 0 && s.prog.pieces.length === 3, 'adding a piece adds a velocity piece, leaving the acceleration list alone');
   s.setPiece(0, 'v', 2.5); near(s.motion().at(4).x, 10, 1e-9, 'editing a velocity piece');
   s.setBuild('a'); near(s.motion().end.x, 68.8, 1e-9, 'switching back finds the acceleration program as it was'); }
+
+// ---- toss: free fall, y up, a_y = −g ----
+{ const g = 9.8, m = new Motion(1.5, 8.4, [{ a: -g, d: Toss.down(1.5, 8.4, g, 0) }]); near(Toss.peak(1.5, 8.4, g), 1.5 + 8.4 * 8.4 / 19.6, 1e-12, 'peak = y0 + v0²/2g');
+  near(m.at(8.4 / g).v, 0, 1e-12, 'v_y = 0 at t = v0/g'); near(m.at(8.4 / g).x, Toss.peak(1.5, 8.4, g), 1e-12, 'and that is the peak'); near(m.end.x, 0, 1e-9, 'down(…, 0) is when it lands');
+  near(Toss.down(20, -5, g, 0), (-5 + Math.sqrt(25 + 2 * g * 20)) / g, 1e-12, 'thrown down from 20 m'); ok(isNaN(Toss.down(0, 3, g, 5)), 'never reaches 5 m at 3 m/s');
+  for (const t of [0.3, 1.1, 2]) near(m.at(t).a, -g, 1e-12, 'a_y = −g at t = ' + t + ' (up, top, down alike)'); }
+// shelf: v0 = √(2gh) reaches the shelf exactly; the ±3 cm tolerance, and the score falling off outside it
+for (const [h, g] of [[2.37, 9.8], [4.61, 1.6], [3.18, 3.7], [0.73, 9.8]]) { const v = Toss.shelfV0(h, g), r = Toss.shelf(h, v, g); ok(r.hit && r.pct === 100 && Math.abs(r.err) < 1e-12, 'shelf ' + h + ' m, g ' + g + ': v0 = √(2gh) hits dead on');
+  near(r.at, v / g, 1e-12, '... its top is at t = v0/g'); const m = new Motion(Toss.HAND, v, [{ a: -g, d: 2 * v / g }]); near(m.at(v / g).x - Toss.HAND, h, 1e-12, '... the motion agrees'); }
+{ const h = 2.37, g = 9.8, at = (dy) => Math.sqrt(2 * g * (h + dy)); ok(Toss.shelf(h, at(0.029), g).hit, '2.9 cm high: a hit'); ok(Toss.shelf(h, at(-0.029), g).hit, '2.9 cm low: a hit');
+  const miss = Toss.shelf(h, at(0.031), g); ok(!miss.hit && miss.pct === 90, '3.1 cm high: a miss, 90 % (' + miss.pct + ')'); ok(Toss.shelf(h, at(-0.5), g).pct === 0, '50 cm low: 0 %');
+  const mid = Toss.shelf(h, at(0.165), g); ok(!mid.hit && mid.pct === 45, 'half way out to 30 cm: 45 % (' + mid.pct + ')'); }
+// meet: they meet at t = H/v0 whatever g is; the height H − ½g t²; ±5 cm; B too slow never reaches A before A lands
+for (const g of [9.8, 1.6, 3.7]) { const H = 23.6, v = 13.7, t = Toss.meetT(H, v), A = new Motion(H, 0, [{ a: -g, d: 9 }]), B = new Motion(0, v, [{ a: -g, d: 9 }]);
+  near(A.at(t).x, B.at(t).x, 1e-9, 'g ' + g + ': A and B at the same height at t = H/v0'); near(A.at(t).x, Toss.meetY(H, v, g), 1e-9, '... at H − ½g(H/v0)²'); }
+{ const H = 23.6, h = 9.42, g = 9.8, v = Toss.meetV0(H, h, g), r = Toss.meet(H, h, v, g); ok(r.hit && Math.abs(r.y - h) < 1e-9, 'meetV0 makes them meet at the mark');
+  ok(Toss.meet(H, h, H / (Math.sqrt(2 * (H - h - 0.048) / g)), g).hit, '4.8 cm high: a hit'); ok(!Toss.meet(H, h, H / (Math.sqrt(2 * (H - h + 0.052) / g)), g).hit, '5.2 cm low: a miss');
+  const slow = Toss.meet(H, h, 0.95 * Math.sqrt(g * H / 2), g); ok(slow.never && !slow.hit && slow.pct === 0, 'B slower than √(gH/2): never meets A in the air');
+  ok(!Toss.meet(H, h, 1.05 * Math.sqrt(g * H / 2), g).never, 'just faster: they meet (low down)'); near(Toss.meetT(H, v), H / v, 0, 't = H/v0'); }
+// planet: within 3 %
+{ ok(Toss.planet(7.37, 7.37 * 1.029).hit, '2.9 % high: correct'); ok(Toss.planet(7.37, 7.37 * 0.971).hit, '2.9 % low: correct'); ok(!Toss.planet(7.37, 7.37 * 1.035).hit, '3.5 % high: not'); ok(!Toss.planet(7.37, 9.8).hit, 'Earth’s g: not'); }
+// random targets: reproducible from the seed, different seeds differ, never suspiciously round
+{ for (const game of ['shelf', 'meet', 'planet']) { const a = Toss.target(game, 4242, 9.8), b = Toss.target(game, 4242, 9.8); ok(JSON.stringify(a) === JSON.stringify(b), game + ': the same seed, the same target');
+    const seen = new Set(); for (let s = 1; s <= 300; s++) seen.add(JSON.stringify(Toss.target(game, s, 9.8))); ok(seen.size > 150, game + ': 300 seeds give ' + seen.size + ' different targets'); }
+  let bad = []; for (let s = 1; s <= 400; s++) for (const g of [9.8, 1.6, 3.7]) {
+    const sh = Toss.target('shelf', s, g); if (Toss.even(sh.h, 1) || sh.h < 1.2 || sh.h > 6 || Toss.near1(Toss.shelfV0(sh.h, g))) bad.push(['shelf', s, g, sh]);
+    const me = Toss.target('meet', s, g); if (Toss.even(me.H, 0) || Toss.even(me.h, 1) || !(me.h > 0.2 * me.H && me.h < 0.8 * me.H) || Toss.near1(Toss.meetV0(me.H, me.h, g))) bad.push(['meet', s, g, me]); }
+  for (let s = 1; s <= 400; s++) { const p = Toss.target('planet', s, 9.8); if (!(p.g > 2 && p.g < 25) || Toss.even(p.g, 1) || Math.abs(p.g - 10) < 0.3 || Math.abs(p.g - 1) < 0.3 || Toss.even(p.v0, 0) || p.v0 <= 0) bad.push(['planet', s, p]); }
+  ok(!bad.length, 'targets: none round, all in range ' + JSON.stringify(bad.slice(0, 3)));
+  const w = Toss.target('meet', 7, 9.8, { h: 11.37 }); ok(w.h === 11.37 && w.H > 11.37, 'meet: a fixed h gets a roof above it (' + w.H + ')'); ok(Toss.target('shelf', 7, 9.8, { h: 3 }).h === 3, 'shelf: a fixed h is used as given'); }
+// the game in the Sim: nothing moves before the first toss; the first toss is scored, the rest practice; a new target starts again
+{ const s = new Sim(); s.choose('toss'); s.toss.seed = 99; s.setGame('shelf'); const h = s.toss.tgt.h; ok(s.waiting && !s.toss.launch, 'shelf: waiting for a toss');
+  s.setGuess('abc'); ok(!s.tossIt() && /Type/.test(s.toss.msg), 'not a number: asks for one'); s.setGuess('-3'); ok(!s.tossIt() && /upward/.test(s.toss.msg), 'negative: asks for upward');
+  const v = Toss.shelfV0(h, 9.8); s.setGuess(String(v)); ok(s.tossIt() && s.playing, 'a toss runs'); ok(s.toss.scored && !s.toss.scored.seen, 'the scored result waits until the ball gets to the top');
+  for (let i = 0; i < 600 && s.playing; i++) s.tick(1 / 60); ok(s.toss.scored.seen && s.toss.scored.hit && s.toss.tally.n === 1 && s.toss.tally.hits === 1, 'the analytic v0 is a scored hit');
+  near(s.T, 2 * v / 9.8, 1e-9, 'caught back in the hand at 2v0/g'); near(s.bodies()[0].at(s.T).x, Toss.HAND, 1e-9, '... at hand height');
+  s.setGuess(String(v + 1)); s.tossIt(); for (let i = 0; i < 600 && s.playing; i++) s.tick(1 / 60); ok(s.toss.scored.hit && s.toss.last && !s.toss.last.hit && s.toss.tally.n === 1, 'a second toss is practice: the score stands');
+  s.newTarget(); ok(s.toss.seed === 100 && !s.toss.scored && !s.toss.launch && s.waiting && s.toss.tgt.h !== h, 'New target: the next seed, a fresh scored try');
+  s.setGuess('3'); s.tossIt(); s.setG(1.6); ok(!s.toss.scored && s.waiting && s.toss.tally.n === 2, 'changing g: a new problem (the earlier try still counted)'); }
+{ const s = new Sim(); s.choose('toss'); s.setGame('meet', { H: 23.6, h: 9.42 }); const v = Toss.meetV0(23.6, 9.42, 9.8); s.setGuess(String(v)); s.tossIt();
+  const [A, B] = s.bodies(); near(A.at(23.6 / v).x, 9.42, 1e-9, 'meet in the Sim: A at the mark at H/v0'); near(B.at(23.6 / v).x, 9.42, 1e-9, '... and B'); near(s.T, Toss.dropT(23.6, 9.8), 1e-12, 'the run ends when A lands');
+  s.seek(23.6 / v + 0.01); ok(s.toss.scored.seen && s.toss.scored.hit, 'scrubbing past the meeting shows the scored hit');
+  const t = new Sim(); t.choose('toss'); t.setGame('meet', { H: 23.6, h: 9.42 }); t.setGuess('8'); t.tossIt(); const Bt = t.bodies()[1]; ok(t.toss.scored.never, 'B at 8 m/s never meets A');
+  near(Bt.at(t.T).x, 0, 1e-9, 'B lands first and lies on the ground'); near(Bt.at(t.T).v, 0, 1e-12, '... at rest'); }
+{ const s = new Sim(); s.choose('toss'); s.setGame('planet'); const P = s.toss.tgt; ok(s.hideA && !s.waiting && s.toss.launch, 'planet: a toss to watch, a_y hidden'); ok(s.snapshot().g == null && s.snapshot().bodies.every((b) => !('ay' in b)), 'planet: the page reports no g or a_y');
+  near(s.bodies()[0].at(0.3).a, -P.g, 1e-12, 'the planet’s a_y is its −g'); near(s.T, Toss.down(Toss.HAND, P.v0, P.g, 0), 1e-12, 'from the hand to the ground');
+  s.setGuess(String(P.g * 1.02)); ok(s.tossIt() && s.toss.scored.hit && !s.hideA, 'an answer 2 % off is correct, and a_y shows'); ok(s.snapshot().g === P.g, 'then g is reported'); }
+{ const s = new Sim(); s.choose('toss'); s.setFree('y0', 0); s.setFree('v0', -2); ok(s.tossRun().still, 'free: on the ground, thrown down: it stays put'); s.setFree('v0', 9.3); near(s.T, 2 * 9.3 / 9.8, 1e-12, 'free from the ground: in the air 2v0/g');
+  s.setFree('v0', 99); ok(s.toss.v0 === 30, 'free: the launch velocity is clamped'); }
 done('kin');
