@@ -1,0 +1,166 @@
+// drills/engine/ui.js: the page for any streak drill. Shows the levels, the streak dots, one question at a time, and the
+// feedback; saves progress after every answer and reports levels mastered to Moodle (SCORM 1.2).
+import { connect } from './scorm.js';
+import { makeScene } from './scene.js';
+import { mountArrows } from './arrow.js';
+import * as S from './streak.js';
+
+const NEXT_DELAY = 1400; // ms a right answer stays on screen before the next question
+
+export function mountDrill(drill) {
+  const lms = connect('drill-' + drill.id);
+  const st = S.restore(lms.load(), drill);
+  const $ = (s) => document.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'html') e.innerHTML = v; else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); }
+    for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    return e;
+  };
+
+  document.title = drill.title;
+  $('#title').textContent = drill.title;
+  $('#lmsnote').textContent = lms.inLMS
+    ? 'Your progress is saved in Moodle after every answer.'
+    : 'Not opened from Moodle: your progress is saved in this browser only, and no grade is recorded.';
+
+  let q = null, phase = 'ask', input = null, timer = 0;
+
+  function save() {
+    lms.save(st);
+    const sc = S.score(st);
+    lms.report(sc.raw, sc.max, sc.done);
+    paintHeader();
+  }
+  function paintHeader() {
+    const m = S.masteredCount(st), n = drill.levels.length;
+    $('#score').textContent = `${m} of ${n} levels mastered`;
+    $('#scorebar i').style.width = `${(100 * m) / n}%`;
+    paintLevels();
+  }
+
+  function paintLevels() {
+    const nav = $('#levels');
+    nav.replaceChildren(...drill.levels.map((lv, i) => {
+      const L = S.level(st, i), open = S.isUnlocked(st, i), cur = i === st.cur;
+      const state = L.mastered ? 'Mastered' : open ? (cur ? 'Working on it' : 'Open') : `Locked: master level ${i} first`;
+      return h('button', { type: 'button', class: `lvbtn${cur ? ' cur' : ''}${L.mastered ? ' done' : ''}`, disabled: !open, 'aria-current': cur ? 'step' : null,
+        onclick: () => { if (i !== st.cur) { st.cur = i; lms.save(st); show(); } } },
+        h('span', { class: 'lvn' }, L.mastered ? '✓' : String(i + 1)), h('span', { class: 'lvt' }, h('b', {}, lv.title), h('small', {}, state)));
+    }));
+  }
+
+  function dots(i) {
+    const need = S.needFor(drill.levels[i]), L = S.level(st, i);
+    const row = h('div', { class: 'streak', role: 'img', 'aria-label': `Streak: ${Math.min(L.streak, need)} of ${need} right in a row. Best so far: ${L.best}.` });
+    for (let k = 0; k < need; k++) row.append(h('i', { class: k < L.streak ? 'on' : '' }));
+    row.append(h('span', { class: 'streaktxt' }, `${Math.min(L.streak, need)} of ${need} in a row`, h('span', { class: 'best' }, ` · best so far ${L.best}`)));
+    if (L.mastered) row.append(h('span', { class: 'badge' }, 'Mastered: extra tries are practice'));
+    return row;
+  }
+
+  function show() {
+    clearTimeout(timer);
+    const i = st.cur, lv = drill.levels[i];
+    q = S.questionFor(drill, st, i, lms.learnerId);
+    phase = 'ask';
+    const card = $('#card');
+    const form = h('form', { class: 'qform', novalidate: true, onsubmit: (e) => { e.preventDefault(); if (phase === 'ask') check(); else next(); } });
+    const fb = h('div', { class: 'fb', id: 'fb', 'aria-live': 'polite' });
+    const live = h('p', { class: 'sr', 'aria-live': 'polite' });
+    form.append(h('p', { class: 'prompt', html: q.prompt }));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'pic'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'The picture for this question');
+    const fig = h('figure', { class: 'fig' }, svg);
+    const side = h('div', { class: 'side' }, h('div', { class: 'answer', id: 'answer' }), h('div', { class: 'actions' },
+      h('button', { type: 'submit', class: 'btn primary', id: 'check' }, 'Check'),
+      h('button', { type: 'button', class: 'btn', id: 'next', hidden: true }, 'Next question')), fb, live);
+    form.append(h('div', { class: 'qbody' }, fig, side));
+    form.querySelector('#next').onclick = next;
+    card.replaceChildren(
+      h('h2', {}, h('span', { class: 'n' }, String(i + 1)), lv.title),
+      h('p', { class: 'intro', html: lv.intro }), dots(i), form);
+
+    const scene = makeScene(svg, q.view);
+    scene.draw(q.scene);
+    const ans = form.querySelector('#answer');
+    if (q.input.type === 'arrows') {
+      input = mountArrows(scene, q.input.slots, { live, onSubmit: () => form.requestSubmit(), describe: (s, v) => (v ? `${s.aria || 'Arrow'} drawn.` : `${s.aria || 'Arrow'} removed.`) });
+      fig.classList.add('drawable');
+      ans.append(h('p', { class: 'hint' }, q.input.slots.length > 1
+        ? 'Drag from the dot along one axis, then along the other, to draw each arrow. Drag an arrow\'s tip to change it.'
+        : 'Drag from the dot to draw the arrow. Drag again to change it.'),
+      h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, then use the arrow keys (Shift for bigger steps); Enter checks.'));
+    } else if (q.input.type === 'choice') {
+      const fs = h('fieldset', { class: 'choices' }, h('legend', { class: 'sr' }, 'Choose one'));
+      q.input.options.forEach((o, k) => fs.append(h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'pick', value: k }), h('span', { html: o }))));
+      ans.append(fs);
+      input = { value: () => { const r = fs.querySelector('input:checked'); return r ? +r.value : null; }, lock() { fs.querySelectorAll('input').forEach((x) => { x.disabled = true; }); }, focus() { fs.querySelector('input')?.focus(); } };
+    } else if (q.input.type === 'numbers') {
+      const box = h('div', { class: 'nums' });
+      for (const f of q.input.fields) {
+        box.append(h('label', { class: 'num' }, h('span', { class: 'nl', html: f.label }),
+          h('input', { type: 'text', name: f.id, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 8, 'aria-label': f.id === 'x' ? 'x-component' : 'y-component' }),
+          h('span', { class: 'nu' }, f.unit)));
+      }
+      ans.append(box, h('p', { class: 'hint small' }, 'Type - for a minus sign.'));
+      input = { value: () => Object.fromEntries(q.input.fields.map((f) => [f.id, box.querySelector(`input[name="${f.id}"]`).value])),
+        lock() { box.querySelectorAll('input').forEach((x) => { x.readOnly = true; }); }, focus() { box.querySelector('input')?.focus(); } };
+    }
+    input.scene = scene;
+    paintHeader();
+  }
+
+  function check() {
+    const i = st.cur, lv = drill.levels[i], fb = $('#fb');
+    const a = input.value();
+    const res = lv.check(q, a);
+    if (res.incomplete) { fb.className = 'fb'; fb.textContent = res.incomplete; return; }
+    phase = 'done';
+    input.lock();
+    const rec = S.record(st, drill, i, res.right, q.key);
+    save();
+    // mark the picked option / typed boxes
+    if (q.input.type === 'choice') {
+      const labels = document.querySelectorAll('.choices .opt');
+      labels[q.answer]?.classList.add('right');
+      if (!res.right && a != null) labels[a]?.classList.add('wrong');
+    } else if (q.input.type === 'numbers') {
+      document.querySelectorAll('.nums input').forEach((x) => x.classList.add(res.right ? 'right' : 'wrong'));
+    }
+    if (!res.right && res.reveal) input.scene.draw(res.reveal, 'reveal');
+    const streakRow = document.querySelector('.streak');
+    streakRow.replaceWith(dots(i));
+    fb.className = 'fb ' + (res.right ? 'good' : 'bad');
+    fb.replaceChildren();
+    const need = S.needFor(lv);
+    if (res.right) {
+      fb.append(h('b', {}, 'Right. '), h('span', { html: res.reason || '' }));
+      if (rec.masteredNow) {
+        const last = i === drill.levels.length - 1 || S.allMastered(st);
+        fb.append(h('p', { class: 'win' }, h('b', {}, `${need} in a row: level ${i + 1} mastered!`),
+          last && S.allMastered(st) ? ' You have mastered every level. Your credit is saved; you can keep practicing any level.' : ' The next level is open.'));
+        const nextLevel = S.allMastered(st) ? null : S.firstOpen(st);
+        const btn = $('#next');
+        if (nextLevel != null && nextLevel !== i) {
+          btn.textContent = `Go on to level ${nextLevel + 1}`;
+          btn.onclick = () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); };
+        } else btn.textContent = 'Keep practicing';
+        btn.hidden = false; $('#check').hidden = true; btn.focus();
+      } else {
+        $('#check').hidden = true; const btn = $('#next'); btn.hidden = false;
+        const hadFocus = document.activeElement && document.activeElement !== document.body;
+        timer = setTimeout(() => { next(); if (hadFocus) focusFirst(); }, NEXT_DELAY);
+      }
+    } else {
+      fb.append(h('b', {}, 'Not this time: your streak starts again. '), h('span', { html: res.reason || '' }));
+      if (res.reveal) fb.append(h('p', { class: 'key' }, h('i', { class: 'sw ans' }), ' the right answer', q.input.type === 'arrows' ? [h('i', { class: 'sw me' }), ' your answer'] : null));
+      $('#check').hidden = true; const btn = $('#next'); btn.hidden = false; btn.focus();
+    }
+  }
+  function focusFirst() { input?.focus?.(); }
+  function next() { clearTimeout(timer); show(); }
+
+  show();
+  save();
+}

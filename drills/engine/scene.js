@@ -1,0 +1,142 @@
+// drills/engine/scene.js: draws a level's picture into an SVG. Levels describe pictures as plain lists of shapes in
+// "math" coordinates (x to the right, y up, 1 = one grid square), so the level code never touches the page.
+//
+// Shapes: { t: 'grid' | 'axes' | 'arrow' | 'line' | 'arc' | 'circle' | 'poly' | 'label' | 'corner', ... } (see draw()).
+// Labels use a tiny markup: {v:A} a vector (italic, arrow over it), {i:A} italic, {s:x} italic subscript, other text plain.
+
+export const S = 34; // pixels per grid square in the SVG's own units
+const NS = 'http://www.w3.org/2000/svg';
+const px = ([x, y]) => [x * S, -y * S];
+const f = (n) => Math.round(n * 10) / 10;
+const el = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
+
+export function makeScene(svg, view) {
+  const [x0, y0, x1, y1] = view;
+  svg.setAttribute('viewBox', `${f(x0 * S)} ${f(-y1 * S)} ${f((x1 - x0) * S)} ${f((y1 - y0) * S)}`);
+  svg.replaceChildren();
+  const layers = {};
+  for (const name of ['base', 'reveal', 'input', 'keys']) svg.append(layers[name] = el('g', { class: 'ly-' + name }));
+  return {
+    svg, layers,
+    /** pointer event -> math coordinates */
+    fromEvent(ev) {
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const m = svg.getScreenCTM(); if (!m) return [0, 0];
+      const p = pt.matrixTransform(m.inverse());
+      return [p.x / S, -p.y / S];
+    },
+    draw(shapes, layer = 'base') { const g = layers[layer]; for (const s of shapes) draw(g, s); fixVectors(g); },
+    clear(layer) { layers[layer].replaceChildren(); },
+  };
+}
+
+/** One arrow as SVG: a shaft and a solid head (no markers, so the head always matches the colour). */
+export function arrowEl(from, to, cls, width = 3) {
+  const [ax, ay] = px(from), [bx, by] = px(to);
+  const L = Math.hypot(bx - ax, by - ay), g = el('g', { class: 'arrow ' + (cls || '') });
+  if (L < 1) return g;
+  const ux = (bx - ax) / L, uy = (by - ay) / L, hl = Math.min(14 + width, L * 0.6), hw = 5.5 + width;
+  const sx = bx - ux * hl * 0.85, sy = by - uy * hl * 0.85;
+  g.append(el('line', { x1: f(ax), y1: f(ay), x2: f(sx), y2: f(sy), 'stroke-width': width }));
+  g.append(el('polygon', { points: [[bx, by], [bx - ux * hl - uy * hw, by - uy * hl + ux * hw], [bx - ux * hl + uy * hw, by - uy * hl - ux * hw]].map((p) => p.map(f).join(',')).join(' ') }));
+  return g;
+}
+
+/** A label with the tiny markup, centerd (or anchored) at a math point. */
+export function labelEl(at, text, cls = '', anchor = 'middle') {
+  const [x, y] = px(at);
+  const t = el('text', { x: f(x), y: f(y + 5), class: 'lbl ' + cls, 'text-anchor': anchor });
+  const vecs = []; let idx = 0, sub = false;
+  for (const m of String(text).matchAll(/\{(v|i|s):([^}]*)\}|([^{]+)/g)) {
+    const [, kind, inner, plain] = m;
+    const sp = el('tspan');
+    if (plain != null) { sp.textContent = plain; } else { sp.textContent = inner; if (kind !== 's') sp.setAttribute('font-style', 'italic'); }
+    if (kind === 's') { sp.setAttribute('font-style', 'italic'); sp.setAttribute('dy', '5'); sp.setAttribute('font-size', '0.75em'); sub = true; }
+    else if (sub) { sp.setAttribute('dy', '-5'); sub = false; }
+    if (kind === 'v') vecs.push(idx);
+    idx += (plain ?? inner).length;
+    t.append(sp);
+  }
+  if (vecs.length) t.dataset.vecs = vecs.join(',');
+  return t;
+}
+
+// Arrows over vector letters need the letters' real positions, so they are added once the text is on the page.
+function fixVectors(g) {
+  for (const t of g.querySelectorAll('text[data-vecs]')) {
+    if (!t.isConnected || !t.getExtentOfChar) continue;
+    for (const i of t.dataset.vecs.split(',').map(Number)) {
+      let b; try { b = t.getExtentOfChar(i); } catch { continue; }
+      const x0 = b.x + 1.5, x1 = b.x + b.width + 1.5, y = b.y + 1;
+      const a = el('path', { d: `M${f(x0)} ${f(y)}H${f(x1)}M${f(x1 - 4)} ${f(y - 3)}L${f(x1)} ${f(y)}L${f(x1 - 4)} ${f(y + 3)}`, class: 'vecbar ' + (t.getAttribute('class') || '') });
+      t.after(a);
+    }
+    delete t.dataset.vecs;
+  }
+}
+
+const pt = (p) => px(p).map(f).join(',');
+const dirv = (a) => [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
+const add = (p, v, k = 1) => [p[0] + v[0] * k, p[1] + v[1] * k];
+
+function draw(g, s) {
+  switch (s.t) {
+    case 'grid': {
+      const gg = el('g', { class: 'grid' });
+      for (let x = Math.ceil(s.x0); x <= s.x1; x++) gg.append(el('line', { x1: x * S, y1: -s.y0 * S, x2: x * S, y2: -s.y1 * S }));
+      for (let y = Math.ceil(s.y0); y <= s.y1; y++) gg.append(el('line', { x1: s.x0 * S, y1: -y * S, x2: s.x1 * S, y2: -y * S }));
+      g.append(gg); break;
+    }
+    case 'axes': {
+      // axes through `at`, turned by `angle`; `len` is how far each half reaches; names label the + ends (and − ends if `both`)
+      const at = s.at || [0, 0], a = s.angle || 0, L = s.len || 6, names = s.names || ['x', 'y'];
+      const gg = el('g', { class: 'axes ' + (s.c || '') });
+      [0, 90].forEach((off, k) => {
+        const u = dirv(a + off);
+        const hiPos = s.hi === '+' + names[k], hiNeg = s.hi === '−' + names[k];
+        gg.append(el('line', { x1: px(add(at, u, -L))[0], y1: px(add(at, u, -L))[1], x2: px(at)[0], y2: px(at)[1], class: hiNeg ? 'hi' : s.dashNeg ? 'neg' : '' }));
+        gg.append(arrowEl(at, add(at, u, L), hiPos ? 'axis hi' : 'axis', hiPos ? 2.6 : 1.6));
+        gg.append(labelEl(add(at, u, L + 0.55), s.plus ? `+{i:${names[k]}}` : `{i:${names[k]}}`, hiPos ? 'axl hi' : 'axl'));
+        if (s.both) gg.append(labelEl(add(at, u, -L - 0.55), `−{i:${names[k]}}`, hiNeg ? 'axl hi' : 'axl'));
+      });
+      g.append(gg); break;
+    }
+    case 'arrow': {
+      const a = arrowEl(s.from, s.to, s.c, s.w || 3);
+      if (s.dash) a.querySelector('line')?.setAttribute('stroke-dasharray', '6 5');
+      g.append(a);
+      if (s.label) {
+        const d = [s.to[0] - s.from[0], s.to[1] - s.from[1]], L = Math.hypot(...d) || 1;
+        const side = s.side ?? 1, off = s.off ?? 0.6;
+        const n = [(-d[1] / L) * side, (d[0] / L) * side];
+        const base = s.lpos === 'tip' ? add(s.to, d, 0.45 / L) : add(s.from, d, s.lpos ?? 0.55);
+        g.append(labelEl(add(base, n, s.lpos === 'tip' ? 0 : off), s.label, s.c, s.anchor));
+      }
+      break;
+    }
+    case 'line': g.append(el('line', { x1: px(s.from)[0], y1: px(s.from)[1], x2: px(s.to)[0], y2: px(s.to)[1], class: 'ln ' + (s.c || ''), 'stroke-dasharray': s.dash ? '5 4' : null })); break;
+    case 'arc': {
+      // from angle a0 to a1 (degrees, counterclockwise from +x) at radius r; head: arrowhead at the a1 end
+      const at = s.at || [0, 0], p0 = add(at, dirv(s.a0), s.r), p1 = add(at, dirv(s.a1), s.r);
+      const sweep = s.a1 > s.a0 ? 0 : 1, big = Math.abs(s.a1 - s.a0) > 180 ? 1 : 0;
+      const [x0, y0] = px(p0), [x1, y1] = px(p1);
+      const gg = el('g', { class: 'arc ' + (s.c || '') });
+      gg.append(el('path', { d: `M${f(x0)} ${f(y0)}A${f(s.r * S)} ${f(s.r * S)} 0 ${big} ${sweep} ${f(x1)} ${f(y1)}` }));
+      if (s.head) {
+        const sgn = s.a1 > s.a0 ? 1 : -1, tang = dirv(s.a1 + 90 * sgn), tip = add(p1, tang, 0.12);
+        gg.append(arrowEl(add(tip, tang, -0.55), tip, 'archead', 2.2));
+      }
+      if (s.label) gg.append(labelEl(add(at, dirv((s.a0 + s.a1) / 2), s.r + (s.lr ?? 0.55)), s.label, s.c));
+      g.append(gg); break;
+    }
+    case 'circle': g.append(el('circle', { cx: px(s.at)[0], cy: px(s.at)[1], r: f(s.r * S), class: 'shape ' + (s.c || ''), 'stroke-dasharray': s.dash ? '6 6' : null })); break;
+    case 'poly': g.append(el('polygon', { points: s.pts.map(pt).join(' '), class: 'shape ' + (s.c || '') })); break;
+    case 'label': g.append(labelEl(s.at, s.s, s.c, s.anchor)); break;
+    case 'corner': {
+      // a small square marking a right angle at `at`, between directions u and v (degrees)
+      const k = s.size || 0.45, a = add(s.at, dirv(s.u), k), b = add(a, dirv(s.v), k), c = add(s.at, dirv(s.v), k);
+      g.append(el('polyline', { points: [a, b, c].map(pt).join(' '), class: 'ln corner ' + (s.c || '') })); break;
+    }
+    default: break;
+  }
+}
