@@ -39,7 +39,6 @@ serve step needed to run one — open the file, or serve the folder statically.
 ### Mechanics & motion
 | Sim | What it shows |
 |---|---|
-| [Motion Diagram — x, v, a](motion-diagram/) | Position, velocity, and acceleration graphs, and how each is the slope of the one before. |
 | [Drop & Toss — Free Fall](drop-and-toss/) | Free fall under gravity alone: 9.8 m/s of downward speed gained each second, however the object is launched. |
 | [Relative Velocity — Boat & River](relative-velocity/) | Velocities add as vectors; a boat's heading combines with the current to set its path over ground. |
 | [Center of Mass](center-of-mass/) | The mass-weighted average position, and how heavier objects pull it toward themselves. |
