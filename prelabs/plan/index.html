@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- prelabs/plan: the Physics 1 lab plan, a page to share with colleagues. Also kept as a Claude artifact; this file is the copy on the web. -->
+<title>Physics 1 Lab Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a plan to share with a colleague
+   IDEA a curriculum map: skills down the semester, introduced, practised, assessed
+   PICTURE the lab-by-skill matrix itself, coloured cells reading as ribbons of practice
+   COLOUR white, black ink, signal red for gaps, one green scale for I / P / A
+   TYPE Archivo expanded 800 + Archivo
+   LAYOUT title and the finding on top; the matrix full width; then lab details and structural problems in two columns */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1110);--ink:light-dark(#111,#ecefec);--mute:light-dark(#5b605d,#a2a9a4);--line:light-dark(#e3e6e4,#272b29);--i:light-dark(#d7efe0,#1d3b29);--p:light-dark(#7cc796,#2f7a4b);--a:light-dark(#17623a,#7fe0a2);--aink:light-dark(#fff,#0f1110);--red:light-dark(#d1202f,#ff5b67);--soft:light-dark(#f5f6f5,#171a18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,4.6vw,48px)/1.05 Archivo,sans-serif;font-stretch:112%;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font:800 23px/1.2 Archivo,sans-serif;font-stretch:112%;margin:0 0 8px}
+h3{font-size:16.5px;margin:0 0 2px}
+p{margin:0 0 10px;max-width:72ch}
+.lede{font-size:18.5px;max-width:66ch}
+.mute{color:var(--mute);font-size:14.5px}
+a{color:var(--a);font-weight:700;text-underline-offset:2px}a:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.scroll{overflow-x:auto;margin-top:14px;border-top:3px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{font-size:13px;font-weight:700;line-height:1.2;vertical-align:bottom}
+thead th.g{width:64px;text-align:center}
+th.lab{min-width:210px;font-size:15px}
+th.lab small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+td.c{text-align:center;padding:4px}
+.m{display:inline-grid;place-items:center;width:30px;height:26px;border-radius:5px;font-weight:700;font-size:13px}
+.m.I{background:var(--i)}.m.P{background:var(--p);color:var(--aink)}.m.A{background:var(--a);color:var(--aink)}
+tr.gap th.lab{color:var(--red)}
+tr.gap td{background:color-mix(in srgb,var(--red) 6%,transparent)}
+tr.new th.lab{color:var(--a)}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:14px;align-items:center}
+.key span{display:inline-flex;gap:6px;align-items:center}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px 28px;margin-top:12px}
+.goals div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px}
+.goals b.k{font-weight:800;color:var(--a)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px)}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.issues{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
+.issues li{padding-left:14px;border-left:3px solid var(--red)}
+.issues li.ok{border-left-color:var(--p)}
+.alt{background:var(--soft)}
+.eng{font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.eng.low{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.eng.mid{background:var(--line)}
+.eng.high{background:var(--p);color:var(--aink)}
+table.plan td{vertical-align:top;font-size:15px;padding:9px 8px}
+table.plan td:first-child{font-weight:800;white-space:nowrap}
+table.plan small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
+table.plan th{font-size:13px}
+table.plan td:nth-child(2){min-width:220px}
+table.plan td.f1{border-left:6px solid var(--i)}table.plan td.f2{border-left:6px solid var(--p)}table.plan td.f3{border-left:6px solid var(--a)}
+span.have,span.new{display:inline-block;font-size:12px;font-weight:700;padding:0 6px;border-radius:4px;margin-right:4px}
+span.have{background:var(--i)}span.new{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+@media(max-width:700px){table.plan{min-width:760px}}
+@media(max-width:600px){th,td{padding:6px 3px}th.lab{min-width:160px}thead th.g{width:44px}.m{width:26px}}
+
+/* the one table: the proposed semester against the skills, each row opening to show what it replaces */
+#sem th.lab{min-width:250px;cursor:pointer}
+#sem tbody tr.row{cursor:pointer}
+#sem tbody tr.row:hover th.lab b{text-decoration:underline;text-underline-offset:3px}
+#sem td.n{font-weight:800;white-space:nowrap;width:44px}
+#sem tr.isnew>*{background:color-mix(in srgb,var(--p) 13%,transparent)}
+#sem tr.alt2>*{background:var(--soft)}
+#sem tr.grp td{font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-top:18px;border-bottom:2px solid var(--ink)}
+.tog{font:inherit;border:0;background:none;color:inherit;padding:0;margin-right:6px;cursor:pointer;display:inline-block;width:16px;transition:transform .15s}
+.tog[aria-expanded=true]{transform:rotate(90deg)}
+.tog:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:3px}
+@media(prefers-reduced-motion:reduce){.tog{transition:none}}
+.tag{font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.tag.new{background:var(--p);color:var(--aink)}.tag.kept{background:var(--line)}.tag.alt{border:1px solid var(--mute);color:var(--mute)}.tag.open{border:1px solid var(--red);color:var(--red)}
+#sem tr.more>td{padding:4px 8px 16px 56px;border-bottom:1px solid var(--line)}
+.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px 28px;font-size:15px}
+.det h4{margin:0 0 2px;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.det p{margin:0;max-width:none;line-height:1.45}
+.det .was{border-left:3px solid var(--red);padding-left:10px}
+.bar2{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;margin-top:10px}
+.btn2{font:inherit;font-weight:700;font-size:14px;padding:5px 12px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.btn2:hover{border-color:var(--a)}.btn2:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media(max-width:820px){#sem{min-width:860px}#sem tr.more>td{padding-left:12px}}
+</style>
+</head>
+<body>
+
+
+<div class="band"><div class="in">
+  <h1>Physics 1 labs: the plan</h1>
+  <p class="lede">A proposed semester of eleven labs, ordered by the <b>skills</b> they teach (the manual’s rule: lab skills, not lecture content). Fitting builds slowly: students move lines by hand and watch the residuals before LINEST finds the minimum for them. Most labs are filmed on students’ own phones.</p>
+</div></div>
+
+<div class="band"><div class="in">
+  <h2>The proposed semester</h2>
+  <p class="mute">One row for each lab, marked against the nine skills. Shaded rows are new. Click a row to see what students do, what it replaces in the Fall 2024 manual, how lines are fitted, and the pre-lab video.</p>
+  <div class="bar2">
+    <div class="key">
+      <span><i class="m I">I</i> introduced</span><span><i class="m P">P</i> practised</span><span><i class="m A">A</i> assessed on its own</span>
+    </div>
+    <button class="btn2" id="all" type="button" aria-pressed="false">Open every row</button>
+  </div>
+  <div class="scroll"><table id="sem" aria-label="The proposed labs against the skill goals"></table></div>
+  <div class="goals" id="goals"></div>
+</div></div>
+
+<div class="band alt"><div class="in cols">
+  <section>
+    <h2>How fitting builds</h2>
+    <ul class="issues">
+      <li class="ok"><h3>Labs 1–3: by hand</h3><p>Students drag the line (slope only in lab 1, then slope and intercept) and watch the residuals and their sum of squares change, as in the planetarium notebook. They feel what “best” means, and how far the slope can move before the fit gets visibly worse: a first, honest sense of the slope’s uncertainty.</p></li>
+      <li class="ok"><h3>Lab 4: LINEST takes over</h3><p>The Hooke’s-law pre-lab has them drag first, then run LINEST and see it land on their minimum. From then on LINEST is the tool, and its uncertainty is the number they report.</p></li>
+      <li class="ok"><h3>The fit-by-hand page</h3><p>A spreadsheet beside a graph: students move the slope and intercept and watch the residuals and their sum of squares. It never shows the best line. <a href="https://hoppese.github.io/Intro-physics-sims/prelabs/pi-walk/" target="_blank" rel="noopener">Try it with Lab 1’s example data</a>.</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>How uncertainty builds</h2>
+    <ul class="issues">
+      <li class="ok"><h3>Relative uncertainty from Lab 1</h3><p>Every result is also stated as a percent: “my value is good to 2%”. No calculus anywhere.</p></li>
+      <li class="ok"><h3>Three shortcuts, and only three</h3><p>Multiplying by a number: the percent uncertainty stays the same. Taking an inverse: the percent uncertainty stays the same (Lab 4: k is 1 over the slope). Adding a constant: the uncertainty itself, with its units, stays the same.</p></li>
+      <li class="ok"><h3>Everything else: the spreadsheet method</h3><p>Change one input by its uncertainty and see how far the answer moves. This is how propagation is taught, and students can always fall back on it.</p></li>
+      <li class="ok"><h3>What students need to know</h3><p>1. One reading: the uncertainty is the standard deviation of repeated readings, or what the instrument can resolve if they cannot repeat.<br>2. An average of N readings: the standard error, the standard deviation over √N.<br>3. Never report less than the instrument can resolve.<br>4. If two results disagree by more than their uncertainties allow, look for a systematic error.</p></li>
+    </ul>
+  </section>
+</div></div>
+
+<div class="band"><div class="in">
+  <h2>What this changes, and what is still open</h2>
+  <div class="cols">
+    <ul class="issues">
+      <li class="ok"><h3>The skill order is kept</h3><p>One measurement, then statistics, then propagation and comparison, then straight-line fits, then power laws, then designing your own. Every new lab does the skill job of the lab it replaces.</p></li>
+      <li class="ok"><h3>One incline lab, not two</h3><p>Incline 1 stays for linearization. Incline 2 goes: with Work and energy it made three labs in a row that measured the friction in the iOLab’s wheels.</p></li>
+      <li class="ok"><h3>Two-dimensional motion and a camera</h3><p>The watermelon toss, the rolling race and the pool table are filmed. That adds 2D motion, calibration as a skill, and an instrument students already own.</p></li>
+    </ul>
+    <ul class="issues">
+      <li><h3>Open: Lab 2</h3><p>The instrument set-up lab is gone. Either a reaction-time lab takes its place (statistics practice, and the phone as a timer), or nothing does and a rotation lab is added later. Click Lab 2 in the table for both.</p></li>
+      <li><h3>Open: where rotation goes</h3><p>The rolling race covers energy with rotation. The spinning spring and the dropped ring (at the bottom of the table) cover circular motion and angular momentum, but there are only eleven weeks. One of them could take the place of Fluids, or of the second week of the student-designed experiment.</p></li>
+      <li><h3>Open: numbering</h3><p>The manual’s chapters and the schedule disagree now (fluids is chapter 9 and week 11). The new manual should be numbered by week.</p></li>
+      <li><h3>Open: goals stated as skills</h3><p>Each lab should name its skill goal first. Fluids currently lists “gain intuition for buoyant forces”, a content goal.</p></li>
+    </ul>
+  </div>
+</div></div>
+
+<script>
+{
+  const G = [
+    ['M', 'Measuring', 'a best value and its uncertainty from one instrument; sources of error'],
+    ['S', 'Statistics', 'repeated measurements: mean, standard deviation, histogram'],
+    ['U', 'Propagation', 'carrying uncertainty through a formula (the spreadsheet method)'],
+    ['C', 'Comparing', 'do two values agree? overlap of ranges, which way they differ'],
+    ['D', 'Display', 'clear tables and graphs, labelled, with units'],
+    ['L', 'Line fits', 'by hand first, then LINEST: slope and intercept with uncertainties'],
+    ['P', 'Power laws', 'linearizing with logs to find an exponent'],
+    ['E', 'Explaining', 'why theory and data differ: systematic error, hypotheses'],
+    ['X', 'Designing', 'asking a question and building the experiment to answer it'],
+  ];
+  const PI = 'https://hoppese.github.io/Intro-physics-sims/prelabs/pi-walk/', HOOKE = 'https://hoppese.github.io/Intro-physics-sims/prelabs/demo/', MOTION = 'https://motion-video-lab-26.web.app';
+  const link = (u, t) => '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>';
+  // n, name, one line, kind (new | kept | alt), marks, {does, was, fit, video, try}
+  const L = [
+    ['1', 'Measuring π on foot', 'the circular sidewalk', 'new', {M:'I',S:'I',D:'I',C:'I',E:'I',L:'I'}, {
+      does: 'Count steps around the circular sidewalk and across it. π is the ratio, so step length cancels. Class histogram, then everyone’s circumference against diameter: the slope is π. The lesson: averaging beats random error, not systematic error (the edge of the path, shorter steps on a curve).',
+      was: 'Lab 1, Measurement and uncertainty: measure the iOLab’s length and a stack of coins; class histogram.',
+      fit: 'By hand: move the slope and the intercept and watch the residuals and their sum of squares.',
+      video: '<span class="new">to make</span> histograms and spread; fitting by hand',
+      go: link(PI, 'Try the data analysis') + ' (example data)' }],
+    ['2', 'Open: how fast are you?', 'reaction time, or a rotation lab later', 'open', {M:'P',S:'P',D:'P',C:'P'}, {
+      does: 'Not decided. Option A: reaction time. Catch a dropped ruler twenty times; the distance it falls gives the time. Histogram, standard deviation, standard error; then time a dropped ball by hand and by the phone’s sound timer, and see the reaction time appear as a systematic error. Option B: no lab here; every lab moves up a week, and the spinning spring (rotation) takes the week that opens up late in the semester.',
+      was: 'Lab 2, Introduction to the iOLab, is dropped: no lab spent on setting up and calibrating instruments. The iOLab set-up becomes a short pre-lab video before the incline lab, the first time it is used.',
+      fit: 'None.',
+      video: '<span class="have">have</span> iOLab set-up and calibration (Cameron), moved to before Lab 5; <span class="new">to make</span> the phone’s timers (phyphox)' }],
+    ['3', 'The big swings', 'the 10, 15 and 20 ft swings', 'new', {S:'P',U:'I',C:'P',E:'P',M:'P',L:'P'}, {
+      does: 'Predict T = 2π√(L/g), then time ten swings on each swing. The same rider with and without a loaded backpack (never compare body weights); small and large angles; a phone in the pocket as a second timer. Explain the few-percent gap: length to the rider’s centre of mass, amplitude, the chain’s mass.',
+      was: 'Lab 3, Pendulum: predict the period, time it by stopwatch and by iOLab, compare.',
+      fit: 'By hand: slope and intercept of T² against L, residuals shown.',
+      video: '<span class="have">have</span> propagation; <span class="new">to make</span> comparing two values' }],
+    ['4', 'Hooke’s law', 'springs, and LINEST', 'kept', {L:'P',U:'P',C:'P',D:'P'}, {
+      does: 'Find k from the line of stretch against force. The pre-lab builds the spreadsheet they will use, checked step by step: LINEST finds the minimum they have been hunting for by hand, and gives the slope’s uncertainty. k is 1 over the slope, with the same percent uncertainty.',
+      was: 'Lab 4, Hooke’s law, kept; the pre-lab is new.',
+      fit: 'By hand first, then LINEST; compare the two.',
+      video: '<span class="have">have</span> LINEST and graphing',
+      go: link(HOOKE, 'Try the pre-lab') + ' (a demo that stands in for Moodle)' }],
+    ['5', 'The incline', 'acceleration down a slope', 'kept', {P:'I',L:'P',C:'P',E:'P'}, {
+      does: 'Find the exponent in x = k tⁿ from a log-log fit; compare the acceleration with g sin θ.',
+      was: 'Lab 5, Incline 1, kept. Lab 6, Incline 2 (friction from downhill and uphill runs), is dropped.',
+      fit: 'LINEST on logs.',
+      video: '<span class="have">have</span> linearization with logarithms; iOLab wheel data; data into Sheets' }],
+    ['6', 'The watermelon toss', 'projectile motion, filmed', 'new', {M:'P',U:'P',D:'P',P:'P',C:'P',E:'P',L:'P'}, {
+      does: 'Toss a watermelon off a roof beside a wall of known size and film it on phones. Calibrate the camera on the wall, mark the melon frame by frame, and correct a systematic error (the melon is in front of the wall). Predict the landing point and the 2 in the t² term before the data.',
+      was: 'Takes Incline 2’s week. Projectile motion is an empty chapter in the manual.',
+      fit: 'By hand first: three sliders for the starting height, the starting velocity and g, so students know what they are aiming for. The curve gives the top of the arc, which is the starting point for LINEST on logs (slope 2, intercept log ½g). The two values of g are compared.',
+      video: '<span class="new">to make</span> filming for analysis; the app',
+      go: link(MOTION, 'Open the Motion Video Lab') + ' (first version)<br>' + link('https://hoppese.github.io/Intro-physics-sims/prelabs/toss-fit/', 'Try fitting the curve by hand') + ' (example data)' }],
+    ['7', 'The rolling race', 'energy, with rotation', 'new', {P:'P',L:'P',C:'P',E:'P',U:'P',D:'P'}, {
+      does: 'Predict the winner, then race solid and hollow cylinders and frozen and liquid soup cans down tracks of different shapes, filmed. Energy conservation as a prediction: the final speed gives the moment of inertia compared with mr².',
+      was: 'Lab 7, Work and energy: push the iOLab on a level table; friction again, from energy.',
+      fit: 'LINEST, v² against the height dropped.',
+      video: '<span class="new">to make</span> energy with rotation' }],
+    ['8', 'Pool-table collisions', 'momentum in two dimensions', 'new', {D:'P',C:'P',E:'P',U:'P',L:'P'}, {
+      does: 'A phone overhead films two balls colliding. Vectors from data: total momentum just after impact, and again after both balls have settled into rolling.',
+      was: 'Lab 8, Momentum and impulse: bump the iOLab into a wall; the area under the force curve predicts the change in speed.',
+      fit: 'LINEST for each ball’s velocity.',
+      video: '<span class="new">to make</span> momentum in 2D from video' }],
+    ['9–10', 'Student-designed experiment', 'their choice', 'kept', {X:'A',M:'A',U:'A',C:'A',D:'A',E:'A'}, {
+      does: 'Two weeks: their own question, two sources of uncertainty, a comparison. Phones and the video lab are now allowed as instruments.',
+      was: 'Labs 9–10, kept.',
+      fit: 'Their choice.',
+      video: '<span class="have">have</span> what we want for self-designed experiments' }],
+    ['11', 'Fluids', 'buoyancy, Archimedes', 'kept', {P:'P',C:'P',E:'P',L:'P'}, {
+      does: 'Push on water on a scale; the buoyancy of floating and sinking objects; linearize.',
+      was: 'Lab 11, Fluids, kept.',
+      fit: 'LINEST.',
+      video: '<span class="have">have</span> (check)' }],
+    ['', 'Lab final', 'individual practical on the skills', 'kept', {M:'A',S:'A',U:'A',C:'A',D:'A',L:'A',P:'A'}, null],
+    'Not in the eleven: alternates',
+    ['alt', 'The spinning spring', 'circular motion', 'alt', {L:'P',C:'P',U:'P',E:'P'}, {
+      does: 'A mass on a spring on the rotating table: kΔr = mω²r, with k from their own Hooke’s-law lab as the prediction. A phone on the table reads ω from its gyroscope.',
+      was: 'Angular momentum is an empty chapter in the manual.',
+      fit: 'LINEST, the spring force against ω²r.', video: '<span class="new">to make</span>' }],
+    ['alt', 'The dropped ring', 'angular momentum', 'alt', {M:'P',C:'P',U:'P',E:'P'}, {
+      does: 'Drop a ring onto the spinning table over a centring pin. ω before and after from the phone: angular momentum is kept, kinetic energy is not, and the fraction lost is predictable.',
+      was: 'Angular momentum is an empty chapter in the manual.',
+      fit: 'None: two values compared.', video: '<span class="new">to make</span>' }],
+    ['alt', 'Pool-table friction', 'sliding to rolling', 'alt', {P:'P',C:'P',E:'P',D:'P'}, {
+      does: 'Film a ball struck without spin: it slides, then rolls, and ends at 5⁄7 of its starting speed whatever the friction.',
+      was: 'A second use of the pool table and the overhead phone.',
+      fit: 'LINEST on each stretch of the motion.', video: '<span class="new">to make</span>' }],
+  ];
+  const TAG = { new: 'New', kept: 'Kept', alt: 'Alternate', open: 'Open' };
+  document.getElementById('goals').innerHTML = G.map(([k, t, d]) => '<div><b class="k">' + k + '</b><span><b>' + t + ':</b> ' + d + '</span></div>').join('');
+  const cols = G.length + 3;
+  let h = '<thead><tr><th></th><th>Lab</th>' + G.map(([k, t]) => '<th class="g" title="' + t + '">' + k + '<br><span style="font-weight:400;color:var(--mute)">' + t + '</span></th>').join('') + '<th></th></tr></thead><tbody>';
+  L.forEach((r, i) => {
+    if (typeof r === 'string') { h += '<tr class="grp"><td colspan="' + cols + '">' + r + '</td></tr>'; return; }
+    const [n, name, sub, kind, mk, d] = r;
+    h += '<tr class="row ' + (kind === 'new' ? 'isnew' : kind === 'alt' ? 'alt2' : '') + '" data-i="' + i + '"><td class="n">' + (n === 'alt' ? '' : n) + '</td><th class="lab" scope="row">' +
+      (d ? '<button class="tog" type="button" aria-expanded="false" aria-controls="more' + i + '" aria-label="Show details for ' + name + '">▸</button>' : '<span class="tog"></span>') +
+      '<b>' + name + '</b><small style="padding-left:22px">' + sub + '</small></th>' +
+      G.map(([k]) => '<td class="c">' + (mk[k] ? '<i class="m ' + mk[k] + '">' + mk[k] + '</i>' : '') + '</td>').join('') +
+      '<td><span class="tag ' + kind + '">' + TAG[kind] + '</span></td></tr>';
+    if (d) h += '<tr class="more" id="more' + i + '" hidden><td colspan="' + cols + '"><div class="det">' +
+      '<div><h4>What students do</h4><p>' + d.does + '</p></div>' +
+      '<div class="was"><h4>' + (kind === 'new' ? 'What it replaces' : kind === 'alt' ? 'Where it would fit' : 'In the Fall 2024 manual') + '</h4><p>' + d.was + '</p></div>' +
+      '<div><h4>How lines are fitted</h4><p>' + d.fit + '</p><h4 style="margin-top:8px">Pre-lab video</h4><p>' + d.video + '</p></div>' +
+      (d.go ? '<div><h4>See it</h4><p>' + d.go + '</p></div>' : '') + '</div></td></tr>';
+  });
+  const T = document.getElementById('sem'); T.innerHTML = h + '</tbody>';
+  const set = (row, open) => { const b = row.querySelector('button.tog'); if (!b) return; b.setAttribute('aria-expanded', open); document.getElementById(b.getAttribute('aria-controls')).hidden = !open; };
+  T.addEventListener('click', (e) => { if (e.target.closest('a')) return; const row = e.target.closest('tr.row'); if (!row) return; const b = row.querySelector('button.tog'); if (b) set(row, b.getAttribute('aria-expanded') !== 'true'); });
+  const all = document.getElementById('all');
+  all.onclick = () => { const open = all.getAttribute('aria-pressed') !== 'true'; all.setAttribute('aria-pressed', open); all.textContent = open ? 'Close every row' : 'Open every row'; T.querySelectorAll('tr.row').forEach((r) => set(r, open)); };
+  set(T.querySelector('tr.row'), true);
+}
+</script>
+</body>
+</html>
