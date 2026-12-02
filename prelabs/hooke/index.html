@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-lab</title>
+<link rel="stylesheet" href="../engine/prelab.css">
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Pre-lab</h1>
+  <div class="scorebox"><div id="scorebar" class="bar"><i></i></div><span id="score"></span></div>
+  <p class="note" id="lmsnote"></p>
+</header>
+<main>
+  <section>
+    <h2><span class="n">1</span> Predict</h2>
+    <p>Answer before you build anything. You get two tries at each: a point for the first, half a point for the second.</p>
+    <div id="questions"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span> Build the spreadsheet you will use in lab</h2>
+    <p>These are readings from a spring like the one you will use: the mass hanging on it, and where its end sits on a ruler. Everyone gets a slightly different spring. Do each step below, then press <b>Check this step</b>. A step only counts when it is built from formulas that refer to the cells: the check also runs your formulas on two other springs.</p>
+    <details class="how"><summary>How this spreadsheet works</summary>
+      <ul>
+        <li>It works like Google Sheets. Click a cell and type; start a formula with <b>=</b>; <b>Enter</b> or <b>Tab</b> to finish. Double-click (or Enter) to change a cell.</li>
+        <li>While writing a formula, <b>click a cell</b> or use the <b>arrow keys</b> to point at it; <b>Shift+click</b>, Shift+arrows or a drag gives a range like D4:D10.</li>
+        <li>Start typing a function name and press <b>Tab</b> to take the suggestion. <b>F4</b> adds $ signs ($B$4 stays put when you fill).</li>
+        <li><b>Fill down:</b> drag the small square at the corner of the cell down, or select the cells and press ⌘/Ctrl+D. Undo with ⌘/Ctrl+Z.</li>
+        <li>Grey cells are the given data and labels.</li>
+      </ul>
+    </details>
+    <div class="work">
+      <div id="sheet"></div>
+      <figure class="chartbox"><svg id="chart" viewBox="0 0 420 260" role="img" aria-label="Stretch against force, with your LINEST line"></svg><figcaption>Stretch against force, and your LINEST line once it works.</figcaption></figure>
+    </div>
+    <ol id="tasks" class="tasks"></ol>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span> <span id="rtitle"></span></h2>
+    <p id="rask"></p>
+    <div class="report">
+      <label>k = <input id="rk" inputmode="decimal" size="8" aria-label="k"></label>
+      <label>± <input id="ru" inputmode="decimal" size="8" aria-label="uncertainty in k"></label>
+      <label><select id="runit" aria-label="unit"><option value="">unit…</option><option>N</option><option>N/m</option><option>m/N</option><option>N·m</option><option>kg/s²·m</option></select></label>
+      <button type="button" class="btn" id="rcheck">Check</button>
+    </div>
+    <p class="fb" id="reportfb" aria-live="polite"></p>
+  </section>
+
+  <section>
+    <h2><span class="n">4</span> Take your spreadsheet to lab</h2>
+    <p>Bring this sheet into Google Sheets. In lab, type your own masses and readings over the given ones: every formula recalculates, LINEST included.</p>
+    <p><button type="button" class="btn primary" id="copy">Copy for Google Sheets</button> <button type="button" class="btn" id="csv">Download CSV</button></p>
+    <p class="fb" id="copyfb" aria-live="polite"></p>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
