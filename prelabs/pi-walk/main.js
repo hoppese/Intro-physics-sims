@@ -41,10 +41,10 @@ function draw() {
   const pts = points();
   const top = (v) => { const t = nice(1.05 * v / 5); return [t, t * Math.ceil(1.05 * v / t)]; };
   const [xt, xmax] = top(Math.max(10, ...pts.map((p) => p[0]))), [yt, ymax] = top(Math.max(10, ...pts.map((p) => p[1])));
-  const brange = nice(0.4 * ymax); bEl.min = -brange; bEl.max = brange; bEl.step = bN.step = brange / 100;
+  const brange = nice(0.4 * ymax); bEl.min = -brange; bEl.max = brange; bEl.step = brange / 200;
   const s = JSON.stringify(pts); if (s !== sig) { sig = s; best = Infinity; }   // new data: forget the old best
   if (hold.checked) b = 0;
-  bEl.disabled = bN.disabled = hold.checked;
+  bEl.disabled = bN.disabled = hold.checked; document.querySelectorAll('.nud button[data-n=b]').forEach((x) => { x.disabled = hold.checked; });
   mEl.value = m; bEl.value = b; if (document.activeElement !== mN) mN.value = fmt(m); if (document.activeElement !== bN) bN.value = fmt(b, 1);
 
   // the main graph: C against D, from the origin so that the intercept can be seen
@@ -89,6 +89,7 @@ const grid = mountGrid($('#sheet'), sheet, { editable: (r, c) => !sheet.locked.h
 } });
 mEl.oninput = () => setLine(+mEl.value, null); bEl.oninput = () => setLine(null, +bEl.value);
 mN.onchange = () => setLine(+mN.value, null); bN.onchange = () => setLine(null, +bN.value);
+document.querySelectorAll('.nud button').forEach((x) => { x.onclick = () => { const d = +x.dataset.d; if (x.dataset.n === 'm') setLine(Math.round((m + d) * 100) / 100, null); else setLine(null, Math.round((b + d) * 10) / 10); }; });
 hold.onchange = () => setLine(null, hold.checked ? 0 : b);
 hold.checked = false;                                             // Seth: the intercept is free unless they choose to hold it
 draw();

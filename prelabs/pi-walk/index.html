@@ -17,10 +17,13 @@
 .cap { fill: var(--mute); font-size: 13px; } .tk { fill: var(--mute); font-size: 11px; }
 .pt { fill: var(--acc); } .fit { stroke: var(--good); stroke-width: 2.2; } .res { stroke: var(--bad); stroke-width: 2; }
 .zero { stroke: var(--good); stroke-width: 1.6; }
-.ctl { display: grid; grid-template-columns: 96px minmax(0, 1fr) 84px; gap: 4px 10px; align-items: center; }
+.ctl { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
 .ctl label { font-weight: 600; }
 .ctl input[type=range] { width: 100%; accent-color: var(--good); }
-.ctl input[type=number] { font: inherit; width: 100%; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.nud { display: flex; gap: 4px; align-items: center; }
+.nud button { font: inherit; font-weight: 700; width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.nud button:hover { border-color: var(--good); } .nud button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .nud button:disabled { opacity: .4; cursor: default; }
+.ctl input[type=number] { font: inherit; width: 76px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
 .hold { grid-column: 1 / -1; font-size: 14.5px; }
 .ssq { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .ssq b { font-size: 22px; }
@@ -52,8 +55,9 @@
         <svg id="plot" viewBox="0 0 480 300" role="img" aria-label="Steps around against steps across, with your line"></svg>
         <svg id="resid" viewBox="0 0 480 130" role="img" aria-label="Residuals: each point minus the line"></svg>
         <div class="ctl">
-          <label for="m">Slope</label><input id="m" type="range" min="0" max="6" step="0.01"><input id="mn" type="number" step="0.01" aria-label="Slope">
-          <label for="b">Intercept</label><input id="b" type="range" step="0.5"><input id="bn" type="number" step="0.5" aria-label="Intercept, in steps">
+          <label for="m">Slope</label><input id="m" type="range" min="0" max="6" step="0.01"><span class="nud"><button type="button" data-n="m" data-d="-0.01" aria-label="Slope down by 0.01">−</button><input id="mn" type="number" step="0.01" aria-label="Slope"><button type="button" data-n="m" data-d="0.01" aria-label="Slope up by 0.01">+</button></span>
+          <label for="b">Intercept</label><input id="b" type="range" step="0.5"><span class="nud"><button type="button" data-n="b" data-d="-0.1" aria-label="Intercept down by 0.1">−</button><input id="bn" type="number" step="0.1" aria-label="Intercept, in steps"><button type="button" data-n="b" data-d="0.1" aria-label="Intercept up by 0.1">+</button></span>
+          <p class="hold" style="margin:0;color:var(--mute)">The − and + buttons move the slope by 0.01 and the intercept by 0.1.</p>
           <label class="hold"><input id="hold" type="checkbox"> Hold the intercept at 0 (optional: the line must go through the origin)</label>
         </div>
         <div class="eq" id="eq"></div>
