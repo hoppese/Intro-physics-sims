@@ -72,7 +72,17 @@
       <li>Go round again, with the − and + buttons, until the sum of squares is as low as you can get it. Changing g undoes some of what v₀ did, so each needs touching up after the other.</li>
       <li>Look at the residual graph. A good curve leaves points scattered above and below zero with no pattern. A smile or a frown means the bend is wrong.</li>
       <li>Write down g. How far can you move it, re-adjusting the other two each time, before the fit is clearly worse?</li>
-      <li>Compare your g with 9.81 m/s². If yours is too big, think about where the melon was compared with the wall.</li>
+    </ol>
+  </section>
+  <section>
+    <h2><span class="n">4</span> Then: the log fit, now that you know what to aim for</h2>
+    <p>Your curve tells you where the top of the arc is, which is the starting point the log fit needs.</p>
+    <ol class="todo">
+      <li>In E1 work out the time at the top of the arc: the starting velocity over g, =B2/B3.</li>
+      <li>In E2 work out the height at the top: =B1+B2^2/(2*B3).</li>
+      <li>In your own spreadsheet, for each frame after the top, make two columns: the time since the top (t minus E1) and the distance fallen from the top (E2 minus y).</li>
+      <li>Take the log of both columns and use LINEST, as in Lab 5. From the top, the distance fallen is ½ g times the time squared, so you are aiming for a slope of 2 and an intercept of log(½ g).</li>
+      <li>Do the two values of g agree within their uncertainties? Compare both with 9.81 m/s². If yours are too big, think about where the melon was compared with the wall.</li>
     </ol>
   </section>
 </main>

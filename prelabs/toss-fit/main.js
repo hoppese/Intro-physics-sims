@@ -7,7 +7,7 @@ import { mountGrid } from '../engine/grid.js';
 
 const ROWS = 40, FIRST = 6;                                       // data starts in row 7
 const EXAMPLE = [[0.0, 5.99], [0.1, 6.28], [0.2, 6.44], [0.3, 6.51], [0.4, 6.47], [0.5, 6.37], [0.6, 6.18], [0.7, 5.85], [0.8, 5.45], [0.9, 4.91], [1.0, 4.30], [1.1, 3.59], [1.2, 2.74], [1.3, 1.89], [1.4, 0.88]];
-const KEY = 'toss-fit-1';
+const KEY = 'toss-fit-2';
 const $ = (s) => document.querySelector(s);
 // the three numbers of the curve: cell, symbol, unit, slider range and step, starting value (deliberately off)
 const PARS = [
@@ -17,7 +17,7 @@ const PARS = [
 ];
 
 const sheet = new Sheet(ROWS, 5);
-const labels = { A1: 'Starting height y₀ (m)', A2: 'Starting velocity v₀ (m/s)', A3: 'g (m/s²)', A4: 'Sum of squares', A6: 't (s)', B6: 'y (m)', C6: 'Curve predicts', D6: 'Residual', E6: 'Residual²' };
+const labels = { A1: 'Starting height y₀ (m)', A2: 'Starting velocity v₀ (m/s)', A3: 'g (m/s²)', A4: 'Sum of squares', D1: 'Top of the arc: time (s)', D2: 'Top of the arc: height (m)', A6: 't (s)', B6: 'y (m)', C6: 'Curve predicts', D6: 'Residual', E6: 'Residual²' };
 for (const [a, t] of Object.entries(labels)) sheet.setA(a, t);
 for (const k of sheet.cells.keys()) sheet.locked.add(k);
 EXAMPLE.forEach(([t, y], i) => { const r = FIRST + i, n = r + 1; sheet.set(r, 0, String(t)); sheet.set(r, 1, String(y)); sheet.set(r, 2, `=$B$1+$B$2*A${n}-0.5*$B$3*A${n}^2`); sheet.set(r, 3, `=B${n}-C${n}`); sheet.set(r, 4, `=D${n}^2`); });
