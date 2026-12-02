@@ -31,6 +31,7 @@ export function tidyFormula(text) {
   return out + ')'.repeat(Math.max(0, open));
 }
 
+const SHOW_HINT = false;   // Seth, 2026-12-02: the box of arguments that appeared after Tab covered the cell being typed in; off
 export function mountGrid(host, sheet, { editable = () => true, onChange = () => {} } = {}) {
   host.classList.add('ss');
   host.innerHTML = `<div class="ss-bar"><span class="ss-name">A1</span><span class="ss-fxlabel">fx</span><input class="ss-fx" type="text" spellcheck="false" autocomplete="off" aria-label="Formula bar"><button type="button" class="ss-fill" title="Fill down (⌘/Ctrl+D)">Fill down</button></div>
@@ -165,7 +166,7 @@ export function mountGrid(host, sheet, { editable = () => true, onChange = () =>
   }
   acEl.addEventListener('pointerdown', (e) => { const it = e.target.closest('.ss-acitem'); if (it && ac) { e.preventDefault(); takeAc(+it.dataset.i); } });
   function showHint() {
-    const inp = cur(); hintEl.hidden = true; if (!inp || !inp.value.startsWith('=')) return;
+    const inp = cur(); hintEl.hidden = true; if (!SHOW_HINT || !inp || !inp.value.startsWith('=')) return;
     const before = inp.value.slice(0, caret()); let depth = 0, comma = 0;
     for (let i = before.length - 1; i >= 0; i--) {
       const ch = before[i];
