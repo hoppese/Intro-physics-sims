@@ -22,8 +22,8 @@ export function variants(d, seedText) { return [d, makeData(seedText + '/check',
 export const LAYOUT = {
   given: { A1: 'g (m/s²)', A3: 'Mass (g)', B3: 'Position (cm)', C3: 'Stretch (cm)', D3: 'Stretch (m)', E3: 'Force (N)',
     G3: 'LINEST', H3: 'slope', I3: 'intercept', G4: 'value', G5: 'uncertainty', G6: 'R² | s_y', G7: '(ignore)', G8: '(ignore)',
-    G10: 'k (N/m)', G11: 'uncertainty in k (N/m)', G12: 'stretch for 500 g (cm)' },
-  editable: ['C4:E10', 'H4:I8', 'H10:H12', 'A12:E24', 'F1:F24', 'C1:I2', 'G13:I24'],
+    G10: 'k (N/m)', G11: 'relative uncertainty in slope', G12: 'uncertainty in k (N/m)', G13: 'stretch for 500 g (cm)' },
+  editable: ['C4:E10', 'H4:I8', 'H10:H13', 'A12:E24', 'F1:F24', 'C1:I2', 'G14:I24'],
 };
 export function buildSheet(d, studentCells = {}) {
   const s = new Sheet(24, 9);
@@ -99,17 +99,18 @@ export const TASKS = [
       return '';
     }) },
   { id: 't5', title: 'From the slope to k, and a prediction', pts: 2,
-    ask: 'The slope is stretch per newton, so k is 1 over the slope. In H10 work out k from H4. Taking an inverse does not change the percent uncertainty, so k has the same percent uncertainty as the slope. In H11 work out the uncertainty in k: k times the slope’s relative uncertainty, =H10*H5/H4. In H12 predict the stretch, in cm, for a 500 g mass, using $B$1 and your k.',
+    ask: 'The slope is stretch per newton, so k is 1 over the slope. In H10 work out k from H4. In H11 work out the relative uncertainty in the slope: its uncertainty over its value, =H5/H4 (0.012 means 1.2%). Taking an inverse does not change the relative uncertainty, so k has the same one: in H12 work out the uncertainty in k, =H10*H11. In H13 predict the stretch, in cm, for a 500 g mass, using $B$1 and your k.',
     check: (student, d, seedText) => overVariants(student, d, seedText, (s, e) => {
-      const fit = fitOf(s, e) || e.fits[0], slope = fit[0][0], k = 1 / slope, uk = fit[1][0] / slope ** 2;
+      const fit = fitOf(s, e) || e.fits[0], slope = fit[0][0], k = 1 / slope, rel = fit[1][0] / slope, uk = k * rel;
       if (!s.isFormula(9, 7) || !near(v(s, 'H10'), k)) return near(v(s, 'H10'), slope) ? 'H10 is the slope itself; k is 1 divided by the slope.' : 'H10 should be a formula that gives k = 1 / slope (the slope is in H4).';
-      if (!s.isFormula(10, 7) || !near(v(s, 'H11'), uk)) return 'H11: k has the same percent uncertainty as the slope, so its uncertainty is k times the slope’s relative uncertainty: =H10*H5/H4.';
-      if (!s.isFormula(11, 7)) return 'H12 needs a formula.';
+      if (!s.isFormula(10, 7) || !near(v(s, 'H11'), rel)) return near(v(s, 'H11'), rel * 100) ? 'H11: leave it as a fraction (0.012, not 1.2), so that you can multiply by it.' : 'H11: the relative uncertainty in the slope is its uncertainty over its value: =H5/H4.';
+      if (!s.isFormula(11, 7) || !near(v(s, 'H12'), uk)) return 'H12: k has the same relative uncertainty as the slope, so its uncertainty is k times that: =H10*H11.';
+      if (!s.isFormula(12, 7)) return 'H13 needs a formula.';
       const F = 0.5 * e.force[1] / (MASSES[1] / 1000);
       const ok = [F / k * 100, (slope * F + fit[0][1]) * 100];
-      if (ok.some((w) => near(v(s, 'H12'), w))) return '';
-      if (ok.some((w) => near(v(s, 'H12'), w / 100))) return 'That is the stretch in metres: H12 asks for centimetres.';
-      return 'H12: the stretch is the force for 0.500 kg divided by k (or use the slope and intercept of your line). Use $B$1 for g.';
+      if (ok.some((w) => near(v(s, 'H13'), w))) return '';
+      if (ok.some((w) => near(v(s, 'H13'), w / 100))) return 'That is the stretch in metres: H13 asks for centimetres.';
+      return 'H13: the stretch is the force for 0.500 kg divided by k (or use the slope and intercept of your line). Use $B$1 for g.';
     }) },
 ];
 
@@ -117,13 +118,13 @@ export const REPORT = { id: 'r1', title: 'Report your spring constant', pts: 2,
   ask: 'Write k the way it goes in a lab report: best value ± uncertainty, with the unit. Round the uncertainty to one significant figure (two if its first digit is 1), then round k to the same decimal place. For example, 23.4567 ± 0.2843 N/m is reported as 23.5 ± 0.3 N/m.' };
 const decimals = (t) => (String(t).split('.')[1] || '').length;
 export function checkReport(ans, student, d) {
-  const s = buildSheet(d, student), k = v(s, 'H10'), uk = v(s, 'H11');
-  if (typeof k !== 'number' || typeof uk !== 'number') return { ok: false, why: 'Finish step 5 first (k and its uncertainty in H10 and H11).' };
+  const s = buildSheet(d, student), k = v(s, 'H10'), uk = v(s, 'H12');
+  if (typeof k !== 'number' || typeof uk !== 'number') return { ok: false, why: 'Finish step 5 first (k in H10 and its uncertainty in H12).' };
   const kt = String(ans.k ?? '').trim(), ut = String(ans.u ?? '').trim();
   if (!isFinite(+kt) || !isFinite(+ut) || kt === '' || ut === '') return { ok: false, why: 'Type a number in each box.' };
   const sig = (x, n) => +x.toPrecision(n), first = +uk.toExponential(0)[0];
   const okU = [sig(uk, 1), sig(uk, 2)].some((w) => Math.abs(+ut - w) < 1e-9 * Math.max(1, w)) && (first === 1 || Math.abs(+ut - sig(uk, 1)) < 1e-9 * Math.max(1, uk));
-  if (!okU) return { ok: false, why: `Round your uncertainty (H11) to one significant figure${first === 1 ? ' or two, since it starts with a 1' : ''}.` };
+  if (!okU) return { ok: false, why: `Round your uncertainty (H12) to one significant figure${first === 1 ? ' or two, since it starts with a 1' : ''}.` };
   const dp = decimals(ut);
   if (decimals(kt) !== dp || Math.abs(+kt - +k.toFixed(dp)) > 1e-9 * Math.max(1, k)) return { ok: false, why: `Round k (H10) to the same decimal place as the uncertainty: ${dp} decimal place${dp === 1 ? '' : 's'}.` };
   if (ans.unit !== 'N/m') return { ok: false, why: 'Check the unit: k is force per stretch.' };
