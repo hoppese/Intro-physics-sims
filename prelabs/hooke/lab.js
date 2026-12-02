@@ -99,11 +99,11 @@ export const TASKS = [
       return '';
     }) },
   { id: 't5', title: 'From the slope to k, and a prediction', pts: 2,
-    ask: 'The slope is stretch per newton, so k = 1 ÷ slope. In H10 work out k from H4. In H11 work out its uncertainty: it is the slope’s uncertainty divided by the slope squared, H5 ÷ H4². In H12 predict the stretch, in cm, for a 500 g mass, using $B$1 and your k.',
+    ask: 'The slope is stretch per newton, so k is 1 over the slope. In H10 work out k from H4. Taking an inverse does not change the percent uncertainty, so k has the same percent uncertainty as the slope. In H11 work out the uncertainty in k: k times the slope’s relative uncertainty, =H10*H5/H4. In H12 predict the stretch, in cm, for a 500 g mass, using $B$1 and your k.',
     check: (student, d, seedText) => overVariants(student, d, seedText, (s, e) => {
       const fit = fitOf(s, e) || e.fits[0], slope = fit[0][0], k = 1 / slope, uk = fit[1][0] / slope ** 2;
-      if (!s.isFormula(9, 7) || !near(v(s, 'H10'), k)) return near(v(s, 'H10'), slope) ? 'H10 is the slope itself; k is 1 divided by the slope.' : 'H10 should be a formula that gives k = 1 ÷ slope (the slope is in H4).';
-      if (!s.isFormula(10, 7) || !near(v(s, 'H11'), uk)) return 'H11: the uncertainty in k is the slope’s uncertainty (H5) divided by the slope squared (H4^2).';
+      if (!s.isFormula(9, 7) || !near(v(s, 'H10'), k)) return near(v(s, 'H10'), slope) ? 'H10 is the slope itself; k is 1 divided by the slope.' : 'H10 should be a formula that gives k = 1 / slope (the slope is in H4).';
+      if (!s.isFormula(10, 7) || !near(v(s, 'H11'), uk)) return 'H11: k has the same percent uncertainty as the slope, so its uncertainty is k times the slope’s relative uncertainty: =H10*H5/H4.';
       if (!s.isFormula(11, 7)) return 'H12 needs a formula.';
       const F = 0.5 * e.force[1] / (MASSES[1] / 1000);
       const ok = [F / k * 100, (slope * F + fit[0][1]) * 100];
