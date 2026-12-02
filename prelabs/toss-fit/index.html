@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lab 6: fitting a curve by hand</title>
+<link rel="stylesheet" href="../engine/prelab.css">
+<style>
+/* prelabs/toss-fit: fitting y(t) for the watermelon toss by hand. A spreadsheet beside a graph; the student moves the
+   curve y = y0 + v0 t - (1/2) g t^2 with three sliders and watches the residuals and their sum of squares. No best fit
+   is ever shown. */
+.fitwork { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .fitwork { grid-template-columns: minmax(0, 1fr); } }
+.panel { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--soft); display: grid; gap: 10px; }
+.panel svg { width: 100%; height: auto; display: block; }
+.ax { stroke: var(--mute); stroke-width: 1.2; } .gr { stroke: var(--line); stroke-width: 1; }
+.cap { fill: var(--mute); font-size: 13px; } .tk { fill: var(--mute); font-size: 11px; }
+.pt { fill: var(--acc); } .fit { stroke: var(--good); stroke-width: 2.2; } .res { stroke: var(--bad); stroke-width: 2; }
+.zero { stroke: var(--good); stroke-width: 1.6; }
+.ctl { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.ctl label { font-weight: 600; }
+.ctl input[type=range] { width: 100%; accent-color: var(--good); }
+.nud { display: flex; gap: 4px; align-items: center; }
+.nud button { font: inherit; font-weight: 700; width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.nud button:hover { border-color: var(--good); } .nud button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .nud button:disabled { opacity: .4; cursor: default; }
+.ctl input[type=number] { font: inherit; width: 76px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hold { grid-column: 1 / -1; font-size: 14.5px; }
+.ssq { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.ssq b { font-size: 22px; }
+.ssq span { color: var(--mute); font-size: 14.5px; }
+.eq { font-size: 17px; font-variant-numeric: tabular-nums; }
+.todo { max-width: 75ch; padding-left: 22px; } .todo li { margin-bottom: 6px; }
+.ss-grid td { min-width: 82px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Lab 6: the watermelon toss</h1>
+  <p class="note">Fitting a curve by hand. Example data is filled in: paste your own t and y columns from the Motion Video Lab.</p>
+</header>
+<main>
+  <section>
+    <h2><span class="n">1</span> The data</h2>
+    <p>The height of the melon, y, in each frame, and the time of the frame, t. If the only force is gravity, the curve is</p>
+    <p class="eq">y = y₀ + v₀ t − ½ g t²</p>
+    <p>Three numbers set the curve: where it starts (y₀), how fast it is rising at the start (v₀), and how strongly it bends (g).</p>
+  </section>
+  <section>
+    <h2><span class="n">2</span> Move the curve until it fits</h2>
+    <div class="fitwork">
+      <div>
+        <div id="sheet"></div>
+        <p class="note" style="margin-top:8px">It works like Google Sheets: type over the white cells, or paste your columns. Columns C to E are ordinary formulas (click one to read it). The sliders write y₀, v₀ and g into B1, B2 and B3.</p>
+      </div>
+      <div class="panel">
+        <svg id="plot" viewBox="0 0 480 300" role="img" aria-label="Height against time, with your curve"></svg>
+        <svg id="resid" viewBox="0 0 480 130" role="img" aria-label="Residuals: each point minus the curve"></svg>
+        <div class="ctl" id="ctl"></div>
+        <p class="hold" style="margin:0;color:var(--mute);font-size:14.5px">The − and + buttons move each number by 0.01.</p>
+        <div class="eq" id="eq"></div>
+        <div class="ssq" aria-live="polite"><div>Sum of squared residuals: <b id="ssq"></b></div><span id="best"></span></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2><span class="n">3</span> What to do</h2>
+    <ol class="todo">
+      <li>Set <b>y₀</b> so that the curve starts on your first point.</li>
+      <li>Set <b>v₀</b> so that the curve leaves that point in the right direction: watch the first few points.</li>
+      <li>Set <b>g</b> so that the curve bends to meet the last points.</li>
+      <li>Go round again, with the − and + buttons, until the sum of squares is as low as you can get it. Changing g undoes some of what v₀ did, so each needs touching up after the other.</li>
+      <li>Look at the residual graph. A good curve leaves points scattered above and below zero with no pattern. A smile or a frown means the bend is wrong.</li>
+      <li>Write down g. How far can you move it, re-adjusting the other two each time, before the fit is clearly worse?</li>
+      <li>Compare your g with 9.81 m/s². If yours is too big, think about where the melon was compared with the wall.</li>
+    </ol>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
