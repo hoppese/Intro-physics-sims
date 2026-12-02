@@ -21,7 +21,7 @@ export function variants(d, seedText) { return [d, makeData(seedText + '/check',
 
 export const LAYOUT = {
   given: { A1: 'g (m/s²)', A3: 'Mass (g)', B3: 'Position (cm)', C3: 'Stretch (cm)', D3: 'Stretch (m)', E3: 'Force (N)',
-    G3: 'LINEST', H3: 'slope', I3: 'intercept', G4: 'value', G5: 'uncertainty', G6: 'R² | s_y', G7: 'F | df', G8: 'SS_reg | SS_resid',
+    G3: 'LINEST', H3: 'slope', I3: 'intercept', G4: 'value', G5: 'uncertainty', G6: 'R² | s_y', G7: '(ignore)', G8: '(ignore)',
     G10: 'k (N/m)', G11: 'uncertainty in k (N/m)', G12: 'stretch for 500 g (cm)' },
   editable: ['C4:E10', 'H4:I8', 'H10:H12', 'A12:E24', 'F1:F24', 'C1:I2', 'G13:I24'],
 };

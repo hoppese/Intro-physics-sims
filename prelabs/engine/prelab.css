@@ -76,6 +76,7 @@ p { max-width: 75ch; margin: 0 0 10px; }
 .ss-acitem span { color: var(--mute); font-size: 12.5px; }
 .ss-acitem.on { background: var(--acc-soft); }
 .ss-hint { position: absolute; z-index: 7; max-width: 520px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.18); padding: 6px 10px; font-size: 13px; display: grid; gap: 2px; }
+.ss [hidden] { display: none !important; }   /* the hint has display: grid, which would otherwise beat the hidden attribute and leave it on the screen */
 .ss-hint code { font: 13px ui-monospace, Menlo, monospace; } .ss-hint b { color: var(--acc); }
 .ss-hint span { color: var(--mute); }
 .ss-tip { margin-top: 6px; font-size: 14px; color: var(--bad); }
