@@ -90,5 +90,5 @@ const grid = mountGrid($('#sheet'), sheet, { editable: (r, c) => !sheet.locked.h
 mEl.oninput = () => setLine(+mEl.value, null); bEl.oninput = () => setLine(null, +bEl.value);
 mN.onchange = () => setLine(+mN.value, null); bN.onchange = () => setLine(null, +bN.value);
 hold.onchange = () => setLine(null, hold.checked ? 0 : b);
-hold.checked = b === 0;
+hold.checked = false;                                             // Seth: the intercept is free unless they choose to hold it
 draw();
