@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lab 1: fitting a line by hand</title>
+<link rel="stylesheet" href="../engine/prelab.css">
+<style>
+/* prelabs/pi-walk: the data analysis for Lab 1 (measuring pi on foot). A spreadsheet beside a graph; the student moves
+   the line with two sliders and watches the residuals and their sum of squares. No best fit is ever shown. */
+.fitwork { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .fitwork { grid-template-columns: minmax(0, 1fr); } }
+.panel { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--soft); display: grid; gap: 10px; }
+.panel svg { width: 100%; height: auto; display: block; }
+.ax { stroke: var(--mute); stroke-width: 1.2; } .gr { stroke: var(--line); stroke-width: 1; }
+.cap { fill: var(--mute); font-size: 13px; } .tk { fill: var(--mute); font-size: 11px; }
+.pt { fill: var(--acc); } .fit { stroke: var(--good); stroke-width: 2.2; } .res { stroke: var(--bad); stroke-width: 2; }
+.zero { stroke: var(--good); stroke-width: 1.6; }
+.ctl { display: grid; grid-template-columns: 96px minmax(0, 1fr) 84px; gap: 4px 10px; align-items: center; }
+.ctl label { font-weight: 600; }
+.ctl input[type=range] { width: 100%; accent-color: var(--good); }
+.ctl input[type=number] { font: inherit; width: 100%; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hold { grid-column: 1 / -1; font-size: 14.5px; }
+.ssq { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.ssq b { font-size: 22px; }
+.ssq span { color: var(--mute); font-size: 14.5px; }
+.eq { font-size: 17px; font-variant-numeric: tabular-nums; }
+.todo { max-width: 75ch; padding-left: 22px; } .todo li { margin-bottom: 6px; }
+.ss-grid td { min-width: 82px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Lab 1: measuring π on foot</h1>
+  <p class="note">Fitting a line by hand. Example data is filled in: replace it with your class’s.</p>
+</header>
+<main>
+  <section>
+    <h2><span class="n">1</span> The data</h2>
+    <p>Each walker counted their steps straight across the circle (the diameter, D) and around it (the circumference, C). People’s steps are different lengths, so the points spread out along a line.</p>
+    <p>If C = πD, the line goes through the origin and its slope is π.</p>
+  </section>
+  <section>
+    <h2><span class="n">2</span> Move the line until it fits</h2>
+    <div class="fitwork">
+      <div>
+        <div id="sheet"></div>
+        <p class="note" style="margin-top:8px">It works like Google Sheets: type over the white cells, or paste your columns from Sheets. Columns D to F are ordinary formulas (click one to read it). The sliders write the slope and intercept into B1 and B2.</p>
+      </div>
+      <div class="panel">
+        <svg id="plot" viewBox="0 0 480 300" role="img" aria-label="Steps around against steps across, with your line"></svg>
+        <svg id="resid" viewBox="0 0 480 130" role="img" aria-label="Residuals: each point minus the line"></svg>
+        <div class="ctl">
+          <label for="m">Slope</label><input id="m" type="range" min="0" max="6" step="0.01"><input id="mn" type="number" step="0.01" aria-label="Slope">
+          <label for="b">Intercept</label><input id="b" type="range" step="0.5"><input id="bn" type="number" step="0.5" aria-label="Intercept, in steps">
+          <label class="hold"><input id="hold" type="checkbox"> Hold the intercept at 0 (the line must go through the origin)</label>
+        </div>
+        <div class="eq" id="eq"></div>
+        <div class="ssq" aria-live="polite"><div>Sum of squared residuals: <b id="ssq"></b></div><span id="best"></span></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2><span class="n">3</span> What to do</h2>
+    <ol class="todo">
+      <li>Tick <b>Hold the intercept at 0</b>. Move the slope until the red sticks (the residuals) are as short as you can make them. Write down the slope and the sum of squares.</li>
+      <li>How far can you move the slope before the fit is clearly worse? That range is your uncertainty in the slope.</li>
+      <li>Untick the box and move both sliders. Does the sum of squares get much smaller? Is your intercept different from 0 by more than you can explain?</li>
+      <li>Look at the residual graph. A good line leaves points scattered above and below zero with no pattern.</li>
+      <li>Compare your slope with π. Do they agree within your uncertainty?</li>
+    </ol>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
