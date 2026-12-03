@@ -2511,8 +2511,10 @@
      "topic": "Interference + diffraction",
      "reading": "33.1–2",
      "video": {
-      "none": 1,
-      "note": "Crash Course #31 Diffraction & Interference, or record"
+      "id": "F6dZjuw1KUo",
+      "st": "ok",
+      "mins": 14.4,
+      "own": false
      },
      "plan": {
       "lec": "Double-slit interference; single-slit diffraction; the role of λ.",
