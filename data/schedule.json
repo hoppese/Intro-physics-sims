@@ -2580,8 +2580,10 @@
      "topic": "EM waves + polarization",
      "reading": "31.5, 31.7",
      "video": {
-      "none": 1,
-      "note": "Crash Course #32 Light as a Wave, or record"
+      "id": "HH58VmUbOKM",
+      "st": "ok",
+      "mins": 14.5,
+      "own": false
      },
      "plan": {
       "lec": "EM wave structure & the wave equation; Malus’s law for polarizers.",
