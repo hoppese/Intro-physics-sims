@@ -2588,9 +2588,7 @@
       "exp": "Polarization sim — rotate polarizers, watch intensity follow cos².",
       "prac": "Multi-polarizer intensity problems."
      },
-     "calc": "Show a sinusoidal field satisfies ∂²y/∂x²=(1/v²)∂²y/∂t².",
-     "alg": "Connect c=fλ and the EM-wave picture qualitatively; focus on Malus’s law.",
-     "split": true,
+     "split": false,
      "due": [
       {
        "kind": "KO",
