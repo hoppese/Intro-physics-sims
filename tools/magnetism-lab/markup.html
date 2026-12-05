@@ -1,0 +1,275 @@
+<div style="display:flex;gap:14px;align-items:flex-start;font-family:'Source Sans 3',system-ui,sans-serif;">
+<div data-bench-card="1" style="width:918px;max-width:100%;min-width:0;background:#fff;border:1px solid #dde1e5;border-radius:14px;overflow:hidden;position:relative;color:#23262b;">
+
+  <div style="background:#15212e;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#7a5cc7;flex:none;"></span>
+        <div>
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:15.5px;">Magnetism Lab</div>
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#c9bdf0;">{{ variantNote }}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><button sc-camel-on-click="{{ onToggleValues }}" title="{{ valuesTitle }}" style="{{ valuesStyle }}">{{ valuesLabel }}</button><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+        <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
+        <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
+          <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="5">
+            <button sc-camel-on-click="{{ mi.onClick }}" style="{{ mi.rowStyle }}"><span style="width:18px;text-align:center;flex:none;">{{ mi.icon }}</span><span style="flex:1;text-align:left;">{{ mi.label }}</span></button>
+          </sc-for>
+        </div>
+      </sc-if></div></div>
+    </div>
+
+  <div style="display:flex;gap:0;align-items:stretch;flex-wrap:wrap;">
+
+    <div style="padding:11px 14px 12px;flex:1 1 470px;min-width:min(330px,100%);align-self:flex-start;">
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px;">
+        <sc-if value="{{ canAdd }}" hint-placeholder-val="{{ true }}"><div style="position:relative;">
+          <button sc-camel-on-click="{{ onToggleAdd }}" style="{{ addBtnStyle }}">+ Add <span style="font-size:9px;">▾</span></button>
+          <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
+            <div sc-camel-on-click="{{ onCloseAdd }}" style="position:fixed;inset:0;z-index:39;"></div>
+            <div style="position:absolute;top:32px;left:0;z-index:40;background:#fff;border:1px solid #d3d8dd;border-radius:10px;padding:5px 7px 7px;box-shadow:0 10px 28px rgba(0,0,0,0.18);display:grid;grid-template-columns:auto auto auto;column-gap:6px;row-gap:0;white-space:nowrap;">
+              <sc-for list="{{ addItems }}" as="it" hint-placeholder-count="14">
+                <sc-if value="{{ it.header }}" hint-placeholder-val="{{ false }}"><div style="{{ it.rowStyle }}">{{ it.label }}</div></sc-if>
+                <sc-if value="{{ it.isBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ it.onClick }}" title="{{ it.title }}" style="{{ it.rowStyle }}"><span style="{{ it.iconStyle }}"></span><span>{{ it.label }}</span></button></sc-if>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div></sc-if>
+        <sc-if value="{{ showPresets }}" hint-placeholder-val="{{ true }}"><div style="position:relative;">
+          <button sc-camel-on-click="{{ onTogglePresets }}" style="{{ presetBtnStyle }}">Presets <span style="font-size:9px;">▾</span></button>
+          <sc-if value="{{ presetsOpen }}" hint-placeholder-val="{{ false }}">
+            <div sc-camel-on-click="{{ onClosePresets }}" style="position:fixed;inset:0;z-index:39;"></div>
+            <div style="position:absolute;top:32px;left:0;z-index:40;background:#fff;border:1px solid #d3d8dd;border-radius:10px;padding:6px;min-width:230px;box-shadow:0 10px 28px rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:0;white-space:nowrap;">
+              <sc-for list="{{ presetItems }}" as="pr" hint-placeholder-count="16"><button sc-camel-on-click="{{ pr.onClick }}" title="{{ pr.title }}" style="{{ pr.rowStyle }}">{{ pr.label }}</button></sc-for>
+            </div>
+          </sc-if>
+        </div></sc-if>
+        <sc-if value="{{ hasRun }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;gap:5px;align-items:center;"><button sc-camel-on-click="{{ onRun }}" title="{{ runTitle }}" style="{{ runStyle }}">{{ runLabel }}</button><button sc-camel-on-click="{{ onResetRun }}" title="Back to the start of the run" style="{{ resetRunStyle }}">↺</button></span></sc-if>
+        <button sc-camel-on-click="{{ onNew }}" title="{{ newTitle }}" style="font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;">{{ newLabel }}</button>
+        <span style="flex:1;"></span>
+        <span style="display:inline-flex;gap:7px;flex:none;">
+          <button sc-camel-on-click="{{ onUndo }}" title="Undo (Ctrl/⌘ + Z)" style="{{ undoStyle }}">↶</button>
+          <button sc-camel-on-click="{{ onRedo }}" title="Redo (Shift + Ctrl/⌘ + Z)" style="{{ redoStyle }}">↷</button>
+        </span>
+      </div>
+
+      <div style="position:relative;user-select:none;-webkit-user-select:none;">
+        <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;max-width:100%;min-width:0;height:auto;aspect-ratio:560/400;border-radius:10px;cursor:default;touch-action:none;"></canvas>
+        <div style="position:absolute;top:8px;left:8px;right:146px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;">
+          <div style="display:flex;gap:4px;pointer-events:auto;"><button sc-camel-on-click="{{ onToggleSnap }}" title="{{ snapTitle }}" style="{{ snapStyle }}">{{ snapLabel }}</button><span style="width:4px;"></span><sc-for list="{{ modeBtns }}" as="mb" hint-placeholder-count="2"><button sc-camel-on-click="{{ mb.onClick }}" title="{{ mb.title }}" style="{{ mb.style }}">{{ mb.label }}</button></sc-for></div>
+          <sc-if value="{{ is3d }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:4px;flex-wrap:wrap;max-width:300px;pointer-events:auto;"><sc-for list="{{ camBtns }}" as="cb" hint-placeholder-count="4"><button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for></div></sc-if>
+        </div>
+        <div style="position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:3px;">
+          <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3"><button sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button></sc-for>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#b7c2cd;min-width:32px;text-align:center;">{{ zoomPct }}</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin-top:8px;">
+        <span style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-right:2px;">Show</span>
+        <sc-for list="{{ layerChips }}" as="lc" hint-placeholder-count="10"><button sc-camel-on-click="{{ lc.onClick }}" title="{{ lc.title }}" style="{{ lc.style }}">{{ lc.label }}</button></sc-for>
+      </div>
+      <sc-if value="{{ is3d }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;color:#7a838c;margin-top:5px;line-height:1.35;">{{ hint3d }}</div></sc-if>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin-top:5px;min-height:22px;">
+        <span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">{{ sliceText }}</span><sc-for list="{{ sliceBtns }}" as="sb" hint-placeholder-count="3"><button sc-camel-on-click="{{ sb.onClick }}" title="{{ sb.title }}" style="{{ sb.style }}">{{ sb.label }}</button></sc-for><span style="width:10px;"></span>
+        <sc-if value="{{ hasLinesDensity }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">Lines:</span><sc-for list="{{ densityChips }}" as="dc" hint-placeholder-count="3"><button sc-camel-on-click="{{ dc.onClick }}" title="{{ dc.title }}" style="{{ dc.style }}">{{ dc.label }}</button></sc-for><span style="width:10px;"></span></sc-if><sc-if value="{{ hasRate }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">Speed:</span><sc-for list="{{ rateChips }}" as="rc" hint-placeholder-count="5"><button sc-camel-on-click="{{ rc.onClick }}" title="{{ rc.title }}" style="{{ rc.style }}">{{ rc.label }}</button></sc-for></sc-if>
+      </div>
+    </div>
+
+    <div style="flex:0 1 300px;border-left:1px solid #e8ebee;padding:11px 13px;display:flex;flex-direction:column;min-width:280px;">
+      <sc-if value="{{ hasNotice }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#eef6f6;border:1px solid #cfe5e6;border-radius:10px;padding:8px 10px;margin-bottom:9px;font-size:12px;line-height:1.45;color:#2b4d50;"><b style="font-weight:700;">Notice:</b> {{ noticeText }}</div>
+      </sc-if>
+      <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+        <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:8px 10px;margin-bottom:9px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="display:flex;align-items:baseline;gap:7px;min-width:0;"><span title="{{ selNote }}" style="font-size:13px;font-weight:700;color:#3a414a;cursor:help;">{{ selKind }} <span style="font-size:11px;font-weight:600;color:#9aa2ab;">ⓘ</span></span><span style="font-size:12px;font-weight:700;color:#6b737c;">{{ selLabel }}</span></div>
+            <sc-if value="{{ canDelete }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onDelete }}" title="Remove it (Delete)" style="font-size:11px;font-weight:600;color:#a8323f;background:#fbe9eb;border:1px solid #f0c8ce;border-radius:7px;padding:4px 9px;cursor:pointer;">Delete</button></sc-if>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;margin-top:6px;">
+            <sc-for list="{{ selFields }}" as="f" hint-placeholder-count="3">
+              <label style="display:block;min-width:0;">
+                <span style="display:block;font-size:10px;font-weight:600;color:#6b737c;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ f.label }}</span>
+                <span style="display:flex;align-items:center;gap:3px;">
+                  <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-on-blur="{{ f.onBlur }}" style="flex:1;min-width:0;width:100%;height:23px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#1f5f64;background:#fff;outline:none;">
+                  <span style="font-size:10.5px;color:#6f9a9d;font-family:'JetBrains Mono',monospace;flex:none;">{{ f.unit }}</span>
+                </span>
+              </label>
+            </sc-for>
+          </div>
+          <sc-if value="{{ hasChips }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;margin-top:6px;">
+              <sc-for list="{{ selChips }}" as="c" hint-placeholder-count="4">
+                <sc-if value="{{ c.isHead }}" hint-placeholder-val="{{ false }}"><div style="{{ c.style }}">{{ c.label }}</div></sc-if>
+                <sc-if value="{{ c.isChip }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ c.onClick }}" title="{{ c.title }}" style="{{ c.style }}">{{ c.label }}</button></sc-if>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ hasRead }}" hint-placeholder-val="{{ false }}">
+            <div style="border-top:1px solid #e4e8ec;margin-top:6px;padding-top:4px;display:flex;flex-direction:column;gap:1px;">
+              <sc-for list="{{ readRows }}" as="rr" hint-placeholder-count="4">
+                <div title="{{ rr.title }}" style="display:flex;align-items:baseline;gap:5px;white-space:nowrap;line-height:1.35;min-width:0;">
+                  <x-formula data-tex="{{ rr.tex }}" style="{{ rr.col }}"></x-formula>
+                  <span style="color:#aab2b9;">=</span>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#2a3038;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;">{{ rr.val }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{ noSel }}" hint-placeholder-val="{{ true }}">
+        <div style="background:#f6f8fa;border:1px dashed #dfe4e9;border-radius:10px;padding:8px 10px;margin-bottom:9px;font-size:11.5px;line-height:1.5;color:#7a838c;">{{ noSelText }}</div>
+      </sc-if>
+
+      <div style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-bottom:5px;">On the bench</div>
+      <sc-if value="{{ hasParts }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          <sc-for list="{{ partItems }}" as="pi" hint-placeholder-count="3"><button sc-camel-on-click="{{ pi.onSelect }}" style="{{ pi.style }}"><span style="{{ pi.dot }}"></span><span>{{ pi.label }}</span><span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#8a929b;">{{ pi.val }}</span></button></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ noParts }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#8a929b;">Nothing yet.</div></sc-if>
+
+      <div style="flex:1;min-height:6px;"></div>
+      <div style="height:1px;background:#eceef0;margin:8px 0 6px;"></div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+        <div style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;">Status</div>
+        <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#9aa2ab;">{{ statusText }}</div>
+      </div>
+      <div style="font-size:12px;line-height:1.45;color:#525a63;margin-top:3px;">{{ summaryText }}</div>
+    </div>
+  </div>
+
+  <sc-if value="{{ showShare }}" hint-placeholder-val="{{ false }}">
+    <div sc-camel-on-click="{{ onCloseShare }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:32;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
+      <div sc-camel-on-click="{{ stop }}" style="max-width:448px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.94);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px 22px;cursor:default;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;">
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:17px;color:#fff;">Share this bench</div>
+          <button sc-camel-on-click="{{ onCloseShare }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
+        </div>
+        <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-bottom:14px;">This link opens the bench exactly as it is set up now: every wire, magnet and particle, the view, and which layers are on.</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:13px;">
+          <input readonly="" value="{{ shareUrl }}" sc-camel-on-focus="{{ selectAll }}" style="flex:1;min-width:0;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;">
+          <button sc-camel-on-click="{{ onCopyShare }}" style="{{ copyBtnStyle }}">{{ copyLabel }}</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px;color:#d7e0e8;">
+          <input type="checkbox" checked="{{ shareHide }}" sc-camel-on-change="{{ onToggleShareHide }}" style="width:15px;height:15px;accent-color:#7a5cc7;cursor:pointer;">
+          <span>Open with the numbers hidden (Values off), so students predict first</span>
+        </label>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showInfo }}" hint-placeholder-val="{{ false }}">
+    <div sc-camel-on-click="{{ onCloseInfo }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;cursor:pointer;">
+      <div sc-camel-on-click="{{ stop }}" style="max-width:860px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.9);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:18px 24px;max-height:100%;overflow:auto;box-sizing:border-box;cursor:default;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.28) transparent;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:19px;color:#fff;">Magnetism Lab</div>
+          <div style="display:flex;align-items:center;gap:6px;"><button sc-camel-on-click="{{ onShowAbout }}" style="{{ infoTabA }}">About and formulas</button><button sc-camel-on-click="{{ onShowExample }}" style="{{ infoTabB }}">Worked example</button>
+          <button sc-camel-on-click="{{ onCloseInfo }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button></div>
+        </div>
+                <sc-if value="{{ notExample }}" hint-placeholder-val="{{ true }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 24px;">
+          <div style="padding-right:18px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c9bdf0;margin:0 0 8px;">What this shows</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:5px;">Magnetic fields are three-dimensional, so this bench is too. <b>3D</b> shows everything in space; <b>2D</b> shows the page, a flat slice through it, as a textbook draws it: a current or a field along your line of sight is a <b>⊙</b> (out of the page, toward you) or a <b>⊗</b> (into the page).</li>
+              <li style="margin-bottom:5px;">The sources: a <b>long wire</b>, a <b>wire segment</b>, a <b>loop</b> or square coil, a <b>solenoid</b>, a <b>bar magnet</b> (a magnetised cylinder: the same field as a short solenoid) or a point dipole, a <b>moving charge</b>, and a <b>uniform field</b>. Each field is worked out exactly (the segment by adding up its Biot–Savart pieces, which can be done in closed form), anywhere in space: on a loop’s or solenoid’s axis and off it.</li>
+              <li style="margin-bottom:5px;"><b>Field lines</b> never start or stop: they close round wires, and run through loops, solenoids and magnets (inside a magnet from S to N). In 2D a line can still end where B turns out of the page; there it ends with ⊙ or ⊗. Closer lines mean a stronger field; the arrows and numbers give the values.</li>
+              <li><b>Particles</b> (protons, electrons, alpha particles, ions) feel <x-formula>\vec{F} = q(\vec{E} + \vec{v}\times\vec{B})</x-formula> and move when you press <b>▶ Run</b>, slowed down so you can watch (the clock shows the real time). Their own fields are left out.</li>
+            </ul>
+          </div>
+          <div style="padding:0 18px;border-left:1px solid rgba(255,255,255,0.12);">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c9bdf0;margin:0 0 8px;">How to use</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:5px;"><b>+ Add</b> puts currents, magnets, fields, particles, the field point <b>P</b> or an <b>Amperian loop</b> on the bench. <b>Presets</b> loads a classic set-up with one thing to notice.</li>
+              <li style="margin-bottom:5px;"><b>Drag</b> anything; gold handles resize, turn or aim things. Click something to see its values on the right and type new ones (directions: the six chips, or an angle in the page and a tilt out of it).</li>
+              <li style="margin-bottom:5px;"><b>Right hand</b> shows the right-hand rule for the selected part: for a current, thumb along I and the fingers curl with B; for a force or torque, fingers along the first vector, curled toward the second, and the thumb gives the cross product. <b>Forces</b> draws <x-formula>q\vec{v}\times\vec{B}</x-formula>, <x-formula>I\vec{L}\times\vec{B}</x-formula> and <x-formula>\vec{\tau} = \vec{m}\times\vec{B}</x-formula>.</li>
+              <li style="margin-bottom:5px;">In <b>3D</b>, drag empty space to turn the view; a part moves in its own level, and its gold ↕ handle (or Shift + drag) lifts it. <b>Slice</b> moves the page up or down.</li>
+              <li><b>Values</b> hides every number, to predict first. Keys: arrows nudge 0.5 cm (Shift: 0.1 cm), Space runs or pauses, Delete removes, Ctrl/⌘ + Z undoes, Esc lets go.</li>
+            </ul>
+          </div>
+          <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:12px;padding-top:12px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c9bdf0;margin:0 0 10px;">Relevant relationships</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 26px;">
+              <sc-for list="{{ infoFormulas }}" as="fm" hint-placeholder-count="13">
+                <div style="margin-bottom:6px;">
+                  <x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">{{ fm.expr }}</x-formula>
+                  <div style="font-size:11.5px;color:#b7c2cd;margin-top:2px;">{{ fm.desc }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <details style="margin-top:8px;background:rgba(150,110,220,0.14);border:1px solid rgba(170,130,235,0.45);border-radius:10px;padding:7px 12px;">
+              <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#d4c2ff;"><span style="display:inline-block;background:#8a6fd1;color:#fff;border-radius:5px;padding:0 6px;margin-right:6px;font-family:'Source Serif 4',serif;">∫</span>Calculus: where the formulas come from</summary>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 26px;margin-top:8px;">
+                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\vec{B} = \dfrac{\mu_0}{4\pi}\int \dfrac{I\,d\vec{l}\times\widehat{r}}{r^2}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">Biot–Savart: add up the fields of every tiny piece dl of the circuit</div></div>
+                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">B_\text{axis} = \dfrac{\mu_0 I}{4\pi}\oint \dfrac{R\,dl}{(R^2+z^2)^{3/2}} = \dfrac{\mu_0 I R^2}{2\,(R^2+z^2)^{3/2}}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">on a loop’s axis every piece adds the same amount along the axis; off the axis the integral needs elliptic integrals (the lab uses them)</div></div>
+                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\oint \vec{B}\cdot d\vec{l} = \mu_0 I_\text{enc}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">Ampère’s law; the lab adds B·Δl over 720 pieces of the loop</div></div>
+                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\vec{F} = \int I\,d\vec{l}\times\vec{B},\quad \vec{\tau} = \oint \vec{r}\times(I\,d\vec{l}\times\vec{B})</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">the force and torque on a wire or coil where B is not uniform (the lab adds these up piece by piece)</div></div>
+              </div>
+            </details>
+          </div>
+          <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:12px;padding-top:12px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c9bdf0;margin:0 0 9px;">Learn more</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 26px;">
+              <div>
+                <div style="font-size:11px;color:#9fb0bf;margin:0 0 4px;">OpenStax <em>College&nbsp;Physics</em>: algebra</div>
+                <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;">
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/22-3-magnetic-fields-and-magnetic-field-lines" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">22.3 Magnetic Fields and Magnetic Field Lines</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/22-4-magnetic-field-strength-force-on-a-moving-charge-in-a-magnetic-field" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">22.4 Force on a Moving Charge in a Magnetic Field</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/22-5-force-on-a-moving-charge-in-a-magnetic-field-examples-and-applications" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">22.5 Examples and Applications</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/22-7-magnetic-force-on-a-current-carrying-conductor" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">22.7 Force on a Current-Carrying Conductor</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/22-8-torque-on-a-current-loop-motors-and-meters" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">22.8 Torque on a Current Loop: Motors and Meters</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/22-9-magnetic-fields-produced-by-currents-amperes-law" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">22.9 Fields Produced by Currents: Ampère’s Law</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/22-10-magnetic-force-between-two-parallel-conductors" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">22.10 Force between Two Parallel Conductors</a></li>
+                </ul>
+              </div>
+              <div>
+                <div style="font-size:11px;color:#9fb0bf;margin:0 0 4px;">OpenStax <em>University&nbsp;Physics</em> Vol 2: calculus</div>
+                <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;">
+                  <li><a href="https://openstax.org/books/university-physics-volume-2/pages/11-3-motion-of-a-charged-particle-in-a-magnetic-field" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">11.3 Motion of a Charged Particle in a Magnetic Field</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-2/pages/11-5-force-and-torque-on-a-current-loop" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">11.5 Force and Torque on a Current Loop</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-2/pages/12-1-the-biot-savart-law" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">12.1 The Biot–Savart Law</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-2/pages/12-3-magnetic-force-between-two-parallel-currents" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">12.3 Force between Two Parallel Currents</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-2/pages/12-4-magnetic-field-of-a-current-loop" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">12.4 Magnetic Field of a Current Loop</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-2/pages/12-5-amperes-law" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">12.5 Ampère’s Law</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-2/pages/12-6-solenoids-and-toroids" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">12.6 Solenoids and Toroids</a></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        </sc-if>
+        <sc-if value="{{ showExample }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:13px;line-height:1.6;color:#d7e0e8;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c9bdf0;margin:0 0 6px;">Worked example: two parallel wires</div>
+            <div style="margin-bottom:8px;">Two long wires run straight out of the page: <x-formula>I_1 = 4.0\ \text{A}</x-formula> at <x-formula>x = -2.5\ \text{cm}</x-formula> and <x-formula>I_2 = 6.0\ \text{A}</x-formula> at <x-formula>x = +2.5\ \text{cm}</x-formula>, so <x-formula>d = 5.0\ \text{cm}</x-formula>. Find (a) the field half-way between them, (b) where between them the field is zero, and (c) the force on each metre of wire 2.</div>
+            <div style="margin-bottom:6px;"><b>(a) Each wire’s field at the middle</b> (<x-formula>r = 0.025\ \text{m}</x-formula> from each): <x-formula>B_1 = \dfrac{\mu_0 I_1}{2\pi r} = \dfrac{(4\pi\times10^{-7})(4.0)}{2\pi\,(0.025)} = 3.20\times10^{-5}\ \text{T}</x-formula>. Right hand, thumb out of the page: the fingers curl counter-clockwise, so to the right of wire 1 <x-formula>\vec{B}_1</x-formula> points up the page (+y). Likewise <x-formula>B_2 = \dfrac{(4\pi\times10^{-7})(6.0)}{2\pi\,(0.025)} = 4.80\times10^{-5}\ \text{T}</x-formula>, and to the left of wire 2 it points down (−y).<br>Adding as vectors: <x-formula>\vec{B} = \langle 0,\ 3.20\times10^{-5} - 4.80\times10^{-5},\ 0\rangle = \langle 0,\ -1.60\times10^{-5},\ 0\rangle\ \text{T}</x-formula>: <x-formula>16.0\ \mu\text{T}</x-formula>, down the page.</div>
+            <div style="margin-bottom:6px;"><b>(b) Where B = 0.</b> Between the wires the two fields point opposite ways, so they cancel where they are the same size: <x-formula>\dfrac{\mu_0 I_1}{2\pi x} = \dfrac{\mu_0 I_2}{2\pi (d - x)}</x-formula>, so <x-formula>x = \dfrac{I_1 d}{I_1 + I_2} = \dfrac{(4.0)(5.0\ \text{cm})}{10.0} = 2.0\ \text{cm}</x-formula> from wire 1: at <x-formula>x = -0.5\ \text{cm}</x-formula>, nearer the smaller current.</div>
+            <div style="margin-bottom:6px;"><b>(c) The force.</b> Wire 2 sits in wire 1’s field, <x-formula>B_1 = \dfrac{\mu_0 I_1}{2\pi d}</x-formula>, pointing up the page there. <x-formula>\dfrac{F}{L} = I_2 B_1 = \dfrac{\mu_0 I_1 I_2}{2\pi d} = \dfrac{(4\pi\times10^{-7})(4.0)(6.0)}{2\pi\,(0.050)} = 9.60\times10^{-5}\ \text{N/m}</x-formula>. Direction: <x-formula>\vec{F} = I_2\vec{L}\times\vec{B}_1</x-formula> with <x-formula>\vec{L}</x-formula> out of the page and <x-formula>\vec{B}_1</x-formula> up: fingers out of the page, curled toward up, thumb points left, toward wire 1. Same-way currents attract.</div>
+            <div style="margin-bottom:10px;"><b>Notice:</b> the zero is not half-way, and the field half-way points the way the bigger current’s field does. Wire 1 is pulled toward wire 2 just as hard (Newton’s third law).</div>
+            <button sc-camel-on-click="{{ onTryExample }}" style="font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(170,150,235,0.5);background:rgba(107,85,184,0.35);color:#fff;">Set it up on the bench</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showBug }}" hint-placeholder-val="{{ false }}">
+    <div sc-camel-on-click="{{ onCloseBug }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
+      <div sc-camel-on-click="{{ stopBug }}" style="max-width:460px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.96);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:20px 22px;cursor:default;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;">
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:17px;color:#fff;">Report a problem</div>
+          <button sc-camel-on-click="{{ onCloseBug }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
+        </div>
+        <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-bottom:12px;">Say what looks wrong or confusing. The current bench and your browser are attached automatically.</div>
+        <textarea sc-camel-on-input="{{ onBugText }}" rows="4" placeholder="What happened? What did you expect?" style="width:100%;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;font-size:13px;line-height:1.5;color:#eef2f6;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;resize:vertical;margin-bottom:9px;"></textarea>
+        <input sc-camel-on-input="{{ onBugEmail }}" placeholder="Email (optional, for a reply)" style="width:100%;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;font-size:12.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:8px 11px;outline:none;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button sc-camel-on-click="{{ onSubmitBug }}" style="{{ bugBtnStyle }}">{{ bugBtnLabel }}</button>
+          <div style="font-size:12px;line-height:1.4;color:{{ bugMsgColor }};">{{ bugMsg }}</div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</div>
