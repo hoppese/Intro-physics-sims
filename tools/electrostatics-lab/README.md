@@ -111,3 +111,18 @@ cavity, right angles at metal, plates, uniform field, cap), `t-presets` (every p
 derived value exactly 1), `t-bench` (building by hand, drags and handles, absorption into metal, panel and renderer in
 every state, Values off hides every number, no label over another at five canvas sizes, drag frame time),
 `t-protocol` (parameters, the goal test, summary, messages, links).
+
+## The 3D view (`56-renderer3d.js`, `Cam` in `50-view-history.js`)
+
+2D / 3D pills on the canvas switch views of the same scene (2D is the default and unchanged). In 3D the page (z = 0) is
+a translucent floor carrying the slice's field lines, equipotentials and colours; charges, P and the voltmeter's leads
+can sit off the page (`z`, typed in their card or dragged) with dashed drop lines to the page; rods are tubes, rings
+3D rings, plates translucent walls (a 12 cm piece of their 4 m depth), conductors and insulators their rounded bodies,
+the Gaussian surface a wire sphere. Vectors (positions, separation and unit vector, forces with parts and tip to tail,
+E at P with parts) are G3 cone arrows; the selected point and the net E / F at the selected thing get dashed x, y, z
+legs. "3D lines" adds true field lines in space (`Lines3D`: 2 per nC, seeded on a Fibonacci sphere, so their density
+follows |E|). Camera: drag empty space to orbit, wheel / pinch to zoom, buttons Home, From above (the 2D picture),
+Along x, Along y. Drag scheme: a charge, P or lead moves in its own plane (parallel to the page through its z);
+its gold ↕ handle, or Shift + drag, changes z. Links carry `z` (charges, P), `az`/`bz` (leads) and
+`view: { mode, az, el, zoom }`; links without them load on the page in 2D. The state summary adds `z`, `view.mode`,
+and each vector's `z` and `elevation`. `test/t-3d.js` checks it.

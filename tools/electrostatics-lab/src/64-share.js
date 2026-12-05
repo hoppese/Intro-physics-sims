@@ -32,26 +32,27 @@ class Task {
 // The state summary: small, plain JSON, SI units, rounded to 6 significant figures; ids never change between messages.
 const Summary = {
   r: (x) => (typeof x === 'number' ? (isFinite(x) ? Number(x.toPrecision(6)) : null) : x),
-  vec(v) { return { x: Summary.r(v.x), y: Summary.r(v.y), mag: Summary.r(Math.hypot(v.x, v.y)), angle: Summary.r(Math.atan2(v.y, v.x) * 180 / Math.PI) }; },
+  // (angle: in the page, from +x; elevation: above the page, for a vector with a z part)
+  vec(v) { const z = v.z || 0, o = { x: Summary.r(v.x), y: Summary.r(v.y), z: Summary.r(z), mag: Summary.r(Math.hypot(v.x, v.y, z)), angle: Summary.r(Math.atan2(v.y, v.x) * 180 / Math.PI) }; if (z) o.elevation = Summary.r(Math.atan2(z, Math.hypot(v.x, v.y)) * 180 / Math.PI); return o; },
   state(b) { const sc = b.scene, f = b.field, r = Summary.r, parts = [], derived = { forces: {}, conductors: {} };
     for (const p of sc.parts) { const o = { kind: p.kind, id: p.id, label: sc.label(p) };
-      if (p.kind === 'charge') Object.assign(o, { x: r(p.x), y: r(p.y), q: r(p.q) });
-      else if (p.kind === 'probe') Object.assign(o, { x: r(p.x), y: r(p.y), q0: r(p.q0) });
-      else if (p.kind === 'volt') Object.assign(o, { A: { x: r(p.ax), y: r(p.ay) }, B: { x: r(p.bx), y: r(p.by) } });
+      if (p.kind === 'charge') Object.assign(o, { x: r(p.x), y: r(p.y), z: r(p.z || 0), q: r(p.q) });
+      else if (p.kind === 'probe') Object.assign(o, { x: r(p.x), y: r(p.y), z: r(p.z || 0), q0: r(p.q0) });
+      else if (p.kind === 'volt') Object.assign(o, { A: { x: r(p.ax), y: r(p.ay), z: r(p.az) }, B: { x: r(p.bx), y: r(p.by), z: r(p.bz) } });
       else if (p.kind === 'rod') Object.assign(o, { x: r(p.x), y: r(p.y), L: r(p.L), angle: r(p.ang), Q: r(p.Q) });
       else if (p.kind === 'ring') Object.assign(o, { x: r(p.x), y: r(p.y), R: r(p.R), axisAngle: r(p.ang), Q: r(p.Q) });
       else if (p.kind === 'plates') Object.assign(o, { x: r(p.x), y: r(p.y), L: r(p.L), d: p.n === 2 ? r(p.d) : null, sigma: r(p.sigma), plates: p.n, fieldAngle: r(p.ang) });
       else if (p.kind === 'uniform') Object.assign(o, { E: r(p.E), angle: r(p.ang) });
       else if (p.isBody) Object.assign(o, { x: r(p.x), y: r(p.y), size: r(p.R), shape: p.shape }, p.kind === 'conductor' ? { Q: r(p.Q), cavity: !!p.cav, grounded: !!p.ground } : p.kind === 'insulator' ? { Q: r(p.Q) } : {});
       parts.push(o); }
-    const P = sc.probe; if (P) { const fa = b.fieldAt(P.x, P.y), E = fa.E, V0 = f.V(P.x, P.y); derived.P = { E: Summary.vec(E), V: r(V0), F: Summary.vec(V.mul(E, P.q0)), inMetal: fa.inMetal,
+    const P = sc.probe; if (P) { const fa = b.fieldAt(P.x, P.y, P.z), E = fa.E, V0 = f.V(P.x, P.y, P.z); derived.P = { E: Summary.vec(E), V: r(V0), F: Summary.vec(V.mul(E, P.q0)), inMetal: fa.inMetal,
       parts: fa.parts.map((c) => ({ id: c.id, E: Summary.vec(c.E) })) }; }
     for (const c of sc.charges) { const F = f.forceOn(c.id); if (F) derived.forces[c.id] = { net: Summary.vec(F.net), parts: F.parts.map((x) => ({ from: x.id, F: Summary.vec(x.F) })) }; }
     const U = f.energy(); derived.energy = { pairs: r(U.pairs), withSpreadCharge: U.ext == null ? null : r(U.pairs + U.ext), note: U.cond ? 'not counting the energy of induced charge on conductors' : '' };
-    const vm = sc.volt; if (vm) { const VA = f.V(vm.ax, vm.ay), VB = f.V(vm.bx, vm.by), q0 = P ? P.q0 : null; derived.voltmeter = { VA: r(VA), VB: r(VB), dV: r(VB - VA), W: q0 == null ? null : r(q0 * (VB - VA)) }; }
+    const vm = sc.volt; if (vm) { const VA = f.V(vm.ax, vm.ay, vm.az), VB = f.V(vm.bx, vm.by, vm.bz), q0 = P ? P.q0 : null; derived.voltmeter = { VA: r(VA), VB: r(VB), dV: r(VB - VA), W: q0 == null ? null : r(q0 * (VB - VA)) }; }
     for (const c of f.conds) derived.conductors[c.id] = { V: r(c.V), Q: r(c.Qnet), Qouter: r(c.wallQ[0]), Qcavity: c.wallQ.length > 1 ? r(c.wallQ[1]) : null };
     const g = sc.ofKind('gauss')[0]; if (g) { const phi = f.flux(g), q = f.enclosed(g); derived.gauss = { id: g.id, flux: r(phi), Qenc: r(q), QencOverEps0: r(q / PHYS.EPS0) }; }
-    const changed = [...b.changedIds].filter((id) => id); return { parts, derived, run: { running: false, t: 0, ended: false }, changed: { ids: changed, count: changed.length }, unit: sc.opts.unit, values: b.values }; },
+    const changed = [...b.changedIds].filter((id) => id); return { parts, derived, view: { mode: sc.opts.mode || '2d' }, run: { running: false, t: 0, ended: false }, changed: { ids: changed, count: changed.length }, unit: sc.opts.unit, values: b.values }; },
 };
 
 // postMessage between the bench and the page around it

@@ -24,7 +24,7 @@ class Field {
 
   build() { const sc = this.scene; this.pts = []; this.rods = []; this.rings = []; this.plates = []; this.uni = { x: 0, y: 0 }; this.bodies = []; this.conds = [];
     for (const p of sc.parts) {
-      if (p.kind === 'charge') this.pts.push({ x: p.x, y: p.y, q: p.q, id: p.id });
+      if (p.kind === 'charge') this.pts.push({ x: p.x, y: p.y, z: p.z || 0, q: p.q, id: p.id });
       else if (p.kind === 'rod') { const [a, b] = p.ends, u = V.polar(p.ang); this.rods.push({ a, b, u, L: p.L, lam: p.Q / p.L, Q: p.Q, id: p.id }); }
       else if (p.kind === 'ring') { this.rings.push({ c: { x: p.x, y: p.y }, a: p.axis, R: p.R, Q: p.Q, id: p.id }); }
       else if (p.kind === 'plates') for (const pl of p.plates) this.plates.push({ c: pl.c, u: pl.u, nrm: pl.nrm, a: p.L / 2, h: Plates.DEPTH / 2, s: pl.s, L: p.L, id: p.id });
@@ -143,7 +143,7 @@ class Field {
   // ---------------------------------------------------------------------------------------------
   // the total field at (x, y, z) into o (a 3-array); `skip` leaves out one part (by id); withCond=false leaves out the conductors
   Esum(x, y, z, o, skip, withCond) { o[0] = 0; o[1] = 0; o[2] = 0;
-    for (const p of this.pts) if (p.id !== skip) Field.ePoint(p.q, p.x, p.y, 0, x, y, z, o);
+    for (const p of this.pts) if (p.id !== skip) Field.ePoint(p.q, p.x, p.y, p.z, x, y, z, o);
     for (const r of this.rods) if (r.id !== skip) Field.eRod(r, x, y, z, o);
     for (const g of this.rings) if (g.id !== skip) Field.eRing(g, x, y, z, o);
     for (const p of this.plates) if (p.id !== skip) Field.ePlate(p, x, y, z, o);
@@ -154,7 +154,7 @@ class Field {
   condE(c, x, y, z, o) { Field.ePan(this.cpan.subarray(c.i0 * 5, c.i1 * 5), this.cpanInfo, c.i0, x, y, z, o); }
   condParts(x, y, z, o, skip) { for (const c of this.conds) if (c.id !== skip) this.condE(c, x, y, z, o); }
   Vsum(x, y, z, withCond, skip) { let v = 0;
-    for (const p of this.pts) if (p.id !== skip) { const r = Math.sqrt((x - p.x) ** 2 + (y - p.y) ** 2 + z * z); v += r > 0 ? PHYS.K * p.q / r : Infinity * Math.sign(p.q); }
+    for (const p of this.pts) if (p.id !== skip) { const r = Math.sqrt((x - p.x) ** 2 + (y - p.y) ** 2 + (z - p.z) ** 2); v += r > 0 ? PHYS.K * p.q / r : Infinity * Math.sign(p.q); }
     for (const r of this.rods) if (r.id !== skip) v += Field.vRod(r, x, y, z);
     for (const g of this.rings) if (g.id !== skip) v += Field.vRing(g, x, y, z);
     for (const p of this.plates) if (p.id !== skip) v += Field.vPlate(p, x, y, z);
@@ -165,33 +165,36 @@ class Field {
 
   // ---- in the page ----
   // the conductor (and which of its regions) at a point of the page, or null
-  metalAt(x, y) { for (const c of this.conds) { const r = Shape.region(c.part, x, y); if (r === 'material') return c; } return null; }
-  E(x, y, skip) { const c = this.metalAt(x, y); if (c && c.id !== skip) return { x: 0, y: 0, inMetal: true }; const o = this._o || (this._o = new Float64Array(3)); this.Esum(x, y, 0, o, skip); return { x: o[0], y: o[1] }; }
-  V(x, y) { const c = this.metalAt(x, y); if (c) return c.V; return this.Vsum(x, y, 0); }
+  metalAt(x, y, z) { for (const c of this.conds) { const r = z ? Field.region3(c.part, x, y, z) : Shape.region(c.part, x, y); if (r === 'material') return c; } return null; }
+  // the region of a body at a point in space (the inflated body, its cavity the same shape scaled)
+  static region3(b, x, y, z) { const dx = x - b.x, dy = y - b.y, r = Shape.r(b, Math.atan2(dy, dx)), d2 = dx * dx + dy * dy + z * z; if (d2 > r * r) return 'outside'; if (b.cav && d2 < b.cav * b.cav * r * r) return 'cavity'; return 'material'; }
+  // the field (with its z part) and potential anywhere; z defaults to the page
+  E(x, y, skip, z) { z = z || 0; const c = this.metalAt(x, y, z); if (c && c.id !== skip) return { x: 0, y: 0, z: 0, inMetal: true }; const o = this._o || (this._o = new Float64Array(3)); this.Esum(x, y, z, o, skip); return { x: o[0], y: o[1], z: Math.abs(o[2]) < 1e-12 * (Math.abs(o[0]) + Math.abs(o[1])) ? 0 : o[2] }; }
+  V(x, y, z) { z = z || 0; const c = this.metalAt(x, y, z); if (c) return c.V; return this.Vsum(x, y, z); }
   // a fast in-page field for drawing: o gets [Ex, Ey]; returns the squared distance to the nearest point charge (for step control)
   Ef(x, y, o) { const t = this._t || (this._t = new Float64Array(3)); this.Esum(x, y, 0, t); o[0] = t[0]; o[1] = t[1]; let d = Infinity; for (const p of this.pts) d = Math.min(d, (x - p.x) ** 2 + (y - p.y) ** 2); return d; }
 
   // each source's part of the field at (x, y): [{ id, E }] (a conductor's part is its induced charge's field)
-  contributions(x, y, skip) { const out = [], o = new Float64Array(3);
+  contributions(x, y, skip, z) { z = z || 0; const out = [], o = new Float64Array(3);
     for (const part of this.scene.parts) { if (part.id === skip || !['charge', 'rod', 'ring', 'plates', 'uniform', 'insulator', 'conductor'].includes(part.kind)) continue; o[0] = o[1] = o[2] = 0;
-      if (part.kind === 'charge') Field.ePoint(part.q, part.x, part.y, 0, x, y, 0, o);
-      else if (part.kind === 'rod') { for (const r of this.rods) if (r.id === part.id) Field.eRod(r, x, y, 0, o); }
-      else if (part.kind === 'ring') { for (const g of this.rings) if (g.id === part.id) Field.eRing(g, x, y, 0, o); }
-      else if (part.kind === 'plates') { for (const p of this.plates) if (p.id === part.id) Field.ePlate(p, x, y, 0, o); }
+      if (part.kind === 'charge') Field.ePoint(part.q, part.x, part.y, part.z || 0, x, y, z, o);
+      else if (part.kind === 'rod') { for (const r of this.rods) if (r.id === part.id) Field.eRod(r, x, y, z, o); }
+      else if (part.kind === 'ring') { for (const g of this.rings) if (g.id === part.id) Field.eRing(g, x, y, z, o); }
+      else if (part.kind === 'plates') { for (const p of this.plates) if (p.id === part.id) Field.ePlate(p, x, y, z, o); }
       else if (part.kind === 'uniform') { o[0] = this.uni.x; o[1] = this.uni.y; }
-      else if (part.kind === 'insulator') { for (const b of this.bodies) if (b.id === part.id) Field.ePairs(b.arr, x, y, 0, o); }
-      else if (part.kind === 'conductor') { const c = this.conds.find((k) => k.id === part.id); if (c) this.condE(c, x, y, 0, o); }
-      out.push({ id: part.id, E: { x: o[0], y: o[1] } }); }
+      else if (part.kind === 'insulator') { for (const b of this.bodies) if (b.id === part.id) Field.ePairs(b.arr, x, y, z, o); }
+      else if (part.kind === 'conductor') { const c = this.conds.find((k) => k.id === part.id); if (c) this.condE(c, x, y, z, o); }
+      out.push({ id: part.id, E: { x: o[0], y: o[1], z: Math.abs(o[2]) < 1e-12 * (Math.abs(o[0]) + Math.abs(o[1])) ? 0 : o[2] } }); }
     return out; }
 
   // the force on each point charge: its parts (from every other source) and their sum
-  forceOn(id) { const p = this.scene.get(id); if (!p || p.kind !== 'charge') return null; const parts = this.contributions(p.x, p.y, id).map((c) => ({ id: c.id, F: V.mul(c.E, p.q) }));
-    const net = parts.reduce((s, c) => V.add(s, c.F), { x: 0, y: 0 }); return { parts, net }; }
+  forceOn(id) { const p = this.scene.get(id); if (!p || p.kind !== 'charge') return null; const parts = this.contributions(p.x, p.y, id, p.z || 0).map((c) => ({ id: c.id, F: V.mul(c.E, p.q) }));
+    const net = parts.reduce((s, c) => V.add(s, c.F), { x: 0, y: 0, z: 0 }); return { parts, net }; }
   // energy of the point charges: the sum over pairs; plus each charge's energy in the field of the spread-out charge and uniform field
-  energy() { const P = this.pts; let pairs = 0; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const r = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y); pairs += r > 0 ? PHYS.K * P[i].q * P[j].q / r : Infinity; }
+  energy() { const P = this.pts; let pairs = 0; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const r = Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y, P[i].z - P[j].z); pairs += r > 0 ? PHYS.K * P[i].q * P[j].q / r : Infinity; }
     let ext = 0; const others = this.rods.length || this.rings.length || this.plates.length || this.bodies.length || this.uniId;
-    if (others) for (const p of P) { let v = 0; for (const r of this.rods) v += Field.vRod(r, p.x, p.y, 0); for (const g of this.rings) v += Field.vRing(g, p.x, p.y, 0); for (const pl of this.plates) v += Field.vPlate(pl, p.x, p.y, 0);
-      for (const b of this.bodies) v += Field.vPairs(b.arr, p.x, p.y, 0); v -= this.uni.x * p.x + this.uni.y * p.y; ext += p.q * v; }
+    if (others) for (const p of P) { let v = 0; for (const r of this.rods) v += Field.vRod(r, p.x, p.y, p.z); for (const g of this.rings) v += Field.vRing(g, p.x, p.y, p.z); for (const pl of this.plates) v += Field.vPlate(pl, p.x, p.y, p.z);
+      for (const b of this.bodies) v += Field.vPairs(b.arr, p.x, p.y, p.z); v -= this.uni.x * p.x + this.uni.y * p.y; ext += p.q * v; }
     return { pairs, ext: others ? ext : null, cond: this.conds.length > 0 }; }
 
   // ---- Gauss: flux through the inflated closed surface of body g, and the charge it encloses ----
@@ -200,7 +203,7 @@ class Field {
     for (const p of pans) { this.Esum(p.x, p.y, p.z, o); phi += 2 * (o[0] * p.nx + o[1] * p.ny + o[2] * p.nz) * p.A; }
     return phi; }
   enclosed(g) { let q = 0; const ins = (x, y, z) => Field.inside3(g, x, y, z);
-    for (const p of this.pts) if (ins(p.x, p.y, 0)) q += p.q;
+    for (const p of this.pts) if (ins(p.x, p.y, p.z)) q += p.q;
     for (const r of this.rods) { const n = 400; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; if (ins(r.a.x + (r.b.x - r.a.x) * t, r.a.y + (r.b.y - r.a.y) * t, 0)) q += r.Q / n; } }
     for (const g2 of this.rings) { const n = 720, b = V.polar(Math.atan2(g2.a.y, g2.a.x) * 180 / Math.PI + 90); for (let i = 0; i < n; i++) { const f = (i + 0.5) / n * 2 * Math.PI; if (ins(g2.c.x + g2.R * Math.cos(f) * b.x, g2.c.y + g2.R * Math.cos(f) * b.y, g2.R * Math.sin(f))) q += g2.Q / n; } }
     const zmax = Shape.rmax(g) * 1.01;

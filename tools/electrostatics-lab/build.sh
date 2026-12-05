@@ -5,7 +5,7 @@
 # A failing check stops the build: the bundle is left as it was.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
-for t in physics lines presets bench protocol; do
+for t in physics lines presets bench protocol 3d; do
   if log="$(node "$here/test/t-$t.js" 2>&1)"; then echo "$log" | tail -1
   else echo "$log" | tail -25; echo "t-$t failed: bundle NOT rebuilt"; exit 1; fi
 done

@@ -40,11 +40,11 @@ class Part {
   static reg(C) { Part.KINDS[C.kind] = C; return C; }
   constructor(o) { Object.assign(this, this.constructor.defaults(), o || {}); this.tidy(); }
   get kind() { return this.constructor.kind; }
-  get pos() { return { x: this.x, y: this.y }; }
-  move(dx, dy) { this.x += dx; this.y += dy; this.tidy(); }
+  get pos() { return { x: this.x, y: this.y, z: this.z || 0 }; }
+  move(dx, dy, dz) { this.x += dx; this.y += dy; if (dz && this.z != null) this.z += dz; this.tidy(); }
   // keep every number inside the range its control allows (a bad link cannot open a state the controls could not reach)
   tidy() { for (const f of this.fieldSpecs('µC')) if (typeof this[f.key] === 'number') { const s = f.scale || 1; this[f.key] = clamp(this[f.key], f.min / s, f.max / s); }
-    if (this.x != null) { this.x = clamp(+this.x || 0, -1, 1); this.y = clamp(+this.y || 0, -1, 1); } }
+    if (this.x != null) { this.x = clamp(+this.x || 0, -1, 1); this.y = clamp(+this.y || 0, -1, 1); } if (this.z != null) this.z = clamp(+this.z || 0, -1, 1); }
   toJSON() { const o = { k: this.kind, id: this.id }; for (const k of this.constructor.keys) o[k] = R6(this[k]); return o; }
   static from(o) { const C = o && Part.KINDS[o.k]; if (!C) return null; const clean = {}; for (const k of C.keys) if (o[k] != null) clean[k] = typeof C.defaults()[k] === 'number' ? Number(o[k]) : o[k];
     for (const k of Object.keys(clean)) if (typeof clean[k] === 'number' && !isFinite(clean[k])) delete clean[k];
@@ -53,32 +53,34 @@ class Part {
   fieldSpecs() { return []; }
   choices() { return []; }
   static qScale(unit) { return unit === 'µC' ? 1e6 : 1e9; }
+  // the position boxes; z (out of the page) only in the 3D view or when it is not 0
+  static xyz(withZ) { const b = (k) => ({ key: k, label: k, unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }); return withZ ? [b('x'), b('y'), b('z')] : [b('x'), b('y')]; }
   get isBody() { return false; }
 }
 
 class Charge extends Part {
-  static kind = 'charge'; static keys = ['x', 'y', 'q'];
-  static defaults() { return { x: 0, y: 0, q: 3e-9 }; }
-  fieldSpecs(unit) { const s = Part.qScale(unit); return [{ key: 'q', label: 'q', unit, scale: s, min: -50, max: 50, step: 0.5 }, { key: 'x', label: 'x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }]; }
+  static kind = 'charge'; static keys = ['x', 'y', 'z', 'q'];
+  static defaults() { return { x: 0, y: 0, z: 0, q: 3e-9 }; }
+  fieldSpecs(unit, d3) { const s = Part.qScale(unit); return [{ key: 'q', label: 'q', unit, scale: s, min: -50, max: 50, step: 0.5 }, ...Part.xyz(d3 || this.z)]; }
 }
 Part.reg(Charge);
 
 class Probe extends Part {
-  static kind = 'probe'; static keys = ['x', 'y', 'q0'];
-  static defaults() { return { x: 0, y: 0.05, q0: 1e-9 }; }
-  fieldSpecs(unit) { const s = Part.qScale(unit); return [{ key: 'q0', label: 'test charge q₀', unit, scale: s, min: -10, max: 10, step: 0.1 }, { key: 'x', label: 'x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }]; }
+  static kind = 'probe'; static keys = ['x', 'y', 'z', 'q0'];
+  static defaults() { return { x: 0, y: 0.05, z: 0, q0: 1e-9 }; }
+  fieldSpecs(unit, d3) { const s = Part.qScale(unit); return [{ key: 'q0', label: 'test charge q₀', unit, scale: s, min: -10, max: 10, step: 0.1 }, ...Part.xyz(d3 || this.z)]; }
 }
 Part.reg(Probe);
 
 class Voltmeter extends Part {
-  static kind = 'volt'; static keys = ['ax', 'ay', 'bx', 'by'];
-  static defaults() { return { ax: -0.04, ay: -0.06, bx: 0.04, by: -0.06 }; }
-  get pos() { return { x: (this.ax + this.bx) / 2, y: (this.ay + this.by) / 2 }; }
-  get A() { return { x: this.ax, y: this.ay }; } get B() { return { x: this.bx, y: this.by }; }
-  move(dx, dy) { this.ax += dx; this.ay += dy; this.bx += dx; this.by += dy; this.tidy(); }
+  static kind = 'volt'; static keys = ['ax', 'ay', 'az', 'bx', 'by', 'bz'];
+  static defaults() { return { ax: -0.04, ay: -0.06, az: 0, bx: 0.04, by: -0.06, bz: 0 }; }
+  get pos() { return { x: (this.ax + this.bx) / 2, y: (this.ay + this.by) / 2, z: (this.az + this.bz) / 2 }; }
+  get A() { return { x: this.ax, y: this.ay, z: this.az }; } get B() { return { x: this.bx, y: this.by, z: this.bz }; }
+  move(dx, dy, dz) { this.ax += dx; this.ay += dy; this.bx += dx; this.by += dy; if (dz) { this.az += dz; this.bz += dz; } this.tidy(); }
   tidy() { for (const k of this.constructor.keys) this[k] = clamp(+this[k] || 0, -1, 1); }
-  fieldSpecs() { return [{ key: 'ax', label: 'A: x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'ay', label: 'A: y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 },
-    { key: 'bx', label: 'B: x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'by', label: 'B: y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }]; }
+  fieldSpecs(unit, d3) { const b = (k, l) => ({ key: k, label: l, unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }), z = d3 || this.az || this.bz;
+    return z ? [b('ax', 'A: x'), b('ay', 'A: y'), b('az', 'A: z'), b('bx', 'B: x'), b('by', 'B: y'), b('bz', 'B: z')] : [b('ax', 'A: x'), b('ay', 'A: y'), b('bx', 'B: x'), b('by', 'B: y')]; }
 }
 Part.reg(Voltmeter);
 

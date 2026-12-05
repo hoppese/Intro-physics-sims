@@ -10,13 +10,15 @@ const PHYS = {
 };
 
 const V = {
-  add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y }),
-  sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y }),
-  mul: (a, k) => ({ x: a.x * k, y: a.y * k }),
-  dot: (a, b) => a.x * b.x + a.y * b.y,
-  len: (a) => Math.hypot(a.x, a.y),
-  dist: (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
-  unit: (a) => { const l = Math.hypot(a.x, a.y) || 1; return { x: a.x / l, y: a.y / l }; },
+  // (z is optional everywhere: a vector without one lies in the page)
+  add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: (a.z || 0) + (b.z || 0) }),
+  sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: (a.z || 0) - (b.z || 0) }),
+  mul: (a, k) => ({ x: a.x * k, y: a.y * k, z: (a.z || 0) * k }),
+  dot: (a, b) => a.x * b.x + a.y * b.y + (a.z || 0) * (b.z || 0),
+  cross: (a, b) => ({ x: a.y * (b.z || 0) - (a.z || 0) * b.y, y: (a.z || 0) * b.x - a.x * (b.z || 0), z: a.x * b.y - a.y * b.x }),
+  len: (a) => Math.hypot(a.x, a.y, a.z || 0),
+  dist: (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)),
+  unit: (a) => { const l = Math.hypot(a.x, a.y, a.z || 0) || 1; return { x: a.x / l, y: a.y / l, z: (a.z || 0) / l }; },
   polar(deg, r) { const t = deg * Math.PI / 180, k = r == null ? 1 : r, fix = (v) => (Math.abs(v) < 1e-15 ? 0 : Math.abs(Math.abs(v) - 1) < 1e-15 ? Math.sign(v) : v);
     return { x: fix(Math.cos(t)) * k, y: fix(Math.sin(t)) * k }; },
   // distance from p to the segment a-b, and where along it (0..1) the nearest point is
@@ -47,10 +49,10 @@ const Fmt = {
   // a value with its unit; anything tinier than `zero` (absolute) reads "0 unit"
   q(x, unit, zero) { if (!isFinite(x)) return Fmt.none; if (Math.abs(x) < (zero || 0)) return '0 ' + unit; const s = Fmt.sci(x); return (s === '0' || s === Fmt.MINUS + '0' ? '0' : s) + ' ' + unit; },
   // a vector ⟨x, y, 0⟩ with one shared power of ten outside the brackets
-  vec(v, unit, zero) { if (!isFinite(v.x) || !isFinite(v.y)) return Fmt.none + ' ' + unit; const big = Math.max(Math.abs(v.x), Math.abs(v.y));
+  vec(v, unit, zero) { const vz = v.z || 0; if (!isFinite(v.x) || !isFinite(v.y) || !isFinite(vz)) return Fmt.none + ' ' + unit; const big = Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(vz));
     if (big < (zero || 1e-300)) return '⟨ 0, 0, 0 ⟩ ' + unit;
     const e = big >= 0.01 && big < 9999.5 ? 0 : Math.floor(Math.log10(big)), k = Math.pow(10, e), c = (a) => { const r = a / k; if (Math.abs(r) < 5e-4 * (big / k)) return '0'; const d = Math.max(0, 2 - Math.floor(Math.log10(big / k))); return Fmt.fix(r, Math.min(d, 3)); };
-    return '⟨ ' + c(v.x) + ', ' + c(v.y) + ', 0 ⟩' + (e ? ' ×10' + Fmt.sup(e) : '') + ' ' + unit; },
+    return '⟨ ' + c(v.x) + ', ' + c(v.y) + ', ' + (vz ? c(vz) : '0') + ' ⟩' + (e ? ' ×10' + Fmt.sup(e) : '') + ' ' + unit; },
   cm(m, d) { return Fmt.fix(m * 100, d == null ? 1 : d) + ' cm'; },
   deg(x, d) { return Fmt.fix(x, d == null ? 0 : d) + '°'; },
   HIDDEN: '•••',

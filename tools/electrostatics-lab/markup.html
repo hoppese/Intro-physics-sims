@@ -55,7 +55,10 @@
 
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
         <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;max-width:100%;min-width:0;height:auto;aspect-ratio:560/400;border-radius:10px;cursor:default;touch-action:none;"></canvas>
-        <div style="position:absolute;top:8px;left:8px;display:flex;gap:4px;"><button sc-camel-on-click="{{ onToggleSnap }}" title="{{ snapTitle }}" style="{{ snapStyle }}">{{ snapLabel }}</button></div>
+        <div style="position:absolute;top:8px;left:8px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;">
+          <div style="display:flex;gap:4px;"><button sc-camel-on-click="{{ onToggleSnap }}" title="{{ snapTitle }}" style="{{ snapStyle }}">{{ snapLabel }}</button><span style="width:4px;"></span><sc-for list="{{ modeBtns }}" as="mb" hint-placeholder-count="2"><button sc-camel-on-click="{{ mb.onClick }}" title="{{ mb.title }}" style="{{ mb.style }}">{{ mb.label }}</button></sc-for></div>
+          <sc-if value="{{ is3d }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:4px;flex-wrap:wrap;max-width:300px;"><sc-for list="{{ camBtns }}" as="cb" hint-placeholder-count="4"><button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for></div></sc-if>
+        </div>
         <div style="position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:3px;">
           <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3"><button sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button></sc-for>
           <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#b7c2cd;min-width:32px;text-align:center;">{{ zoomPct }}</span>
@@ -65,6 +68,7 @@
         <span style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-right:2px;">Show</span>
         <sc-for list="{{ layerChips }}" as="lc" hint-placeholder-count="9"><button sc-camel-on-click="{{ lc.onClick }}" title="{{ lc.title }}" style="{{ lc.style }}">{{ lc.label }}</button></sc-for>
       </div>
+      <sc-if value="{{ is3d }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;color:#7a838c;margin-top:5px;line-height:1.35;">{{ hint3d }}</div></sc-if>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin-top:5px;min-height:22px;">
         <sc-if value="{{ hasEq }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">{{ eqText }}</span><sc-for list="{{ eqBtns }}" as="eb" hint-placeholder-count="3"><button sc-camel-on-click="{{ eb.onClick }}" title="{{ eb.title }}" style="{{ eb.style }}">{{ eb.label }}</button></sc-for><span style="width:10px;"></span></sc-if>
         <sc-if value="{{ hasLinesDensity }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">Lines:</span><sc-for list="{{ densityChips }}" as="dc" hint-placeholder-count="3"><button sc-camel-on-click="{{ dc.onClick }}" title="{{ dc.title }}" style="{{ dc.style }}">{{ dc.label }}</button></sc-for></sc-if>
@@ -106,7 +110,7 @@
                 <div title="{{ rr.title }}" style="display:flex;align-items:baseline;gap:5px;white-space:nowrap;line-height:1.35;min-width:0;">
                   <x-formula data-tex="{{ rr.tex }}" style="{{ rr.col }}"></x-formula>
                   <span style="color:#aab2b9;">=</span>
-                  <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#2a3038;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;">{{ rr.val }}</span>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#2a3038;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;">{{ rr.val }}</span>
                 </div>
               </sc-for>
             </div>
@@ -171,7 +175,7 @@
               <li style="margin-bottom:5px;">The page is a flat slice through ordinary 3D space. A <b>point charge</b> has the real field: it falls off as 1/r². A <b>rod</b> lies in the page; a <b>ring</b> stands across it (you see it edge-on, its axis in the page); <b>plates</b> are long strips seen edge-on, running far into and out of the page.</li>
               <li style="margin-bottom:5px;">A <b>conductor</b> is solid metal: its free charges move until the field inside is zero. The lab finds where they go (its surface charge, the + and − marks) by solving for the one potential that the whole conductor must have. A shape drawn in the page stands for the 3D body you get by rounding it out (a circle is a sphere), and a cavity is closed all round.</li>
               <li style="margin-bottom:5px;">An <b>insulator</b>’s charge stays where it was put, spread evenly through it; it does not shield anything. (The slight polarization of a real insulator is left out.)</li>
-              <li><b>Field lines</b> start on + charge and end on − charge, 8 lines for every nC (or µC). In a flat slice of a 3D field, lines from one charge spread as 1/r while the field falls as 1/r², so crowded lines mean a strong field, but only roughly; the arrows and colours are exact.</li>
+              <li><b>Field lines</b> start on + charge and end on − charge, 8 lines for every nC (or µC). The 2D view is a slice: a charge’s lines really spread out over a whole sphere round it, so on the flat slice they only spread as 1/r while the field falls as 1/r². On the slice, closer lines show where the field is stronger, not by how much; the arrows and colours give the values. In <b>3D</b> (<b>3D lines</b>) a few true lines leave each charge evenly in every direction, and there their spacing does follow the field.</li>
             </ul>
           </div>
           <div style="padding:0 18px;border-left:1px solid rgba(255,255,255,0.12);">
@@ -180,6 +184,7 @@
               <li style="margin-bottom:5px;"><b>+ Add</b> puts charges, the field point <b>P</b>, a <b>voltmeter</b>, spread-out charge, metal, an insulator or a <b>Gaussian surface</b> on the bench. <b>Presets</b> loads a classic set-up with one thing to notice.</li>
               <li style="margin-bottom:5px;"><b>Drag</b> anything; drag empty bench to pan; the wheel or a pinch zooms. Click something to see its values on the right and change them. Gold handles resize and turn things.</li>
               <li style="margin-bottom:5px;"><b>Show</b> switches layers: forces (select a charge to see each part; <b>Tip to tail</b> shows their sum), position and separation <b>vectors</b>, the field at P, arrows, field lines, potential colours and equipotentials.</li>
+              <li><b>3D</b> shows the same bench in perspective, the page as a floor. Drag empty space to turn it; charges, P and the voltmeter’s leads can leave the page: drag one to move it in its own level, and its gold ↕ handle (or Shift + drag) to lift it; or type z. Vectors are true 3D arrows with their x, y, z parts dashed.</li>
               <li><b>Values</b> hides every number, to predict first. Keys: arrows nudge 0.5 cm (Shift: 0.1 cm), Delete removes, Ctrl/⌘ + Z undoes, Esc lets go.</li>
             </ul>
           </div>

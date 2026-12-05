@@ -9,7 +9,9 @@ class Component extends DCLogic {
     showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null };
   bench = new Workbench();
   tool = new PointerTool(this.bench);
-  renderer = new Renderer();
+  renderer2 = new Renderer();
+  renderer3 = new Renderer3D();
+  get renderer() { return this.bench.is3d ? this.renderer3 : this.renderer2; }
   panel = new Panel(this);
   shown = '';
 
@@ -27,7 +29,7 @@ class Component extends DCLogic {
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
   run(fn) { return () => { fn(); this.refresh(); }; }
   refresh() { this.shown = this.stamp; this.bench.dirty = true; this.forceUpdate(); }
-  get stamp() { const b = this.bench, h = b.history; return b.rev + '|' + b.selId + '|' + b.target + '|' + b.view.percent + '|' + b.values + '|' + b.snap + '|' + h.past.length + '|' + h.future.length + '|' + (this.renderer._heavy && this.renderer._heavy.step); }
+  get stamp() { const b = this.bench, h = b.history; return b.rev + '|' + b.selId + '|' + b.target + '|' + b.view.percent + '|' + b.values + '|' + b.snap + '|' + h.past.length + '|' + h.future.length + '|' + (this.renderer._heavy && this.renderer._heavy.step) + '|' + b.scene.opts.mode; }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
     el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('pointerleave', this.onLeave);
@@ -41,7 +43,7 @@ class Component extends DCLogic {
     try { this.live = this.renderer.draw(g, b, this.tool); } catch (e) { console.warn('electrostatics-lab draw', e); }
     const cur = this.tool.cursor; if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur; }
 
-  at(e) { const r = this.canvas.getBoundingClientRect(), sx = (e.clientX - r.left) * (this._cw / (r.width || this._cw)), sy = (e.clientY - r.top) * (this._ch / (r.height || this._ch)); return { sx, sy, coarse: e.pointerType === 'touch' }; }
+  at(e) { const r = this.canvas.getBoundingClientRect(), sx = (e.clientX - r.left) * (this._cw / (r.width || this._cw)), sy = (e.clientY - r.top) * (this._ch / (r.height || this._ch)); return { sx, sy, coarse: e.pointerType === 'touch', shift: !!e.shiftKey }; }
   onDown = (e) => { if (e.button !== 0) return; e.preventDefault(); const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
     if (e.pointerType === 'touch') this.tool.touchDown(e.pointerId, this.at(e)); else this.tool.down(this.at(e)); this.bench.dirty = true; };
   onMove = (e) => { if (!this.canvas) return; if (e.pointerType === 'touch') { this.tool.touchMove(e.pointerId, this.at(e)); return; } if (this.tool.busy || e.target === this.canvas) this.tool.move(this.at(e)); };
@@ -50,6 +52,7 @@ class Component extends DCLogic {
   onLeave = (e) => { if (e.pointerType !== 'touch' && !this.tool.busy) this.tool.leave(); };
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
   onWheel = (e) => { if (this.bench.task.lock.has('view')) return; if (this.framed && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const p = this.at(e);
+    if (this.bench.is3d) { const c = this.bench.scene.opts.cam; c.zoom = Math.max(Cam.ZMIN, Math.min(Cam.ZMAX, c.zoom * Math.exp(-e.deltaY * 0.0015))); this.bench.dirty = true; return; }
     this.bench.view.zoomAbout(p.sx, p.sy, Math.exp(e.ctrlKey ? -Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : -e.deltaY * 0.0015)); this.bench.dirty = true; };
   onWindowBlur = () => { this.tool.reset(); };
 
@@ -57,7 +60,7 @@ class Component extends DCLogic {
   onKeyDown = (e) => { const b = this.bench, tag = (e.target && e.target.tagName) || '', key = e.key, mod = e.metaKey || e.ctrlKey;
     if (this.overlayOpen) { if (key === 'Escape') this.setState({ showShare: false, showInfo: false, showBug: false, showExample: false }); return; }
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { if (tag === 'INPUT' && e.target.type === 'number') { if (key === 'Enter') e.target.blur(); else if (key === 'Escape') { this.endField(true); e.target.blur(); } } return; }
-    const done = () => { e.preventDefault(); b.dirty = true; this.refresh(); };
+    const done = () => { e.preventDefault(); b.dirty = true; this.refresh(); }; if (e.shiftKey !== this.tool.shift) this.tool.shift = e.shiftKey;
     if (mod) { const k = key.toLowerCase(); if (k === 'z') { if (e.shiftKey) b.redo(); else b.undo(); done(); } else if (k === 'y') { b.redo(); done(); } return; }
     if (e.altKey) return;
     if (key === 'Escape') { if (!this.tool.cancel()) { if (this.state.menuOpen || this.state.addOpen || this.state.presetsOpen) this.setState({ menuOpen: false, addOpen: false, presetsOpen: false }); else b.select(null); } return done(); }

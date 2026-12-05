@@ -44,7 +44,7 @@ class FieldLines {
   // its outward normal, and how many lines it owns. Ports are built once per run.
   ports() { const f = this.f, sc = this.sc, out = [], N = this.N, rs = this.rs, inW = (p) => p.x > this.W.x0 && p.x < this.W.x1 && p.y > this.W.y0 && p.y < this.W.y1;
     const circle = (c, r) => (t) => { const a = this.a0(c) + t * 2 * Math.PI; return { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a) }; };
-    for (const p of sc.charges) if (p.q && inW(p)) out.push({ kind: 'pt', id: p.id, c: { x: p.x, y: p.y }, sign: Math.sign(p.q), n: Math.round(N * Math.abs(p.q)), at: circle(p, rs) });
+    for (const p of sc.charges) if (p.q && !p.z && inW(p)) out.push({ kind: 'pt', id: p.id, c: { x: p.x, y: p.y }, sign: Math.sign(p.q), n: Math.round(N * Math.abs(p.q)), at: circle(p, rs) });
     for (const g of sc.ofKind('ring')) if (g.Q) for (const c of g.pierce) if (inW(c)) out.push({ kind: 'pt', id: g.id, c, sign: Math.sign(g.Q), n: Math.round(N * Math.abs(g.Q) / 2), at: circle(c, rs * 0.6) });
     const faces = (a, b, off) => { const u = V.unit(V.sub(b, a)), nl = { x: -u.y, y: u.x }, L = V.dist(a, b);
       return (t) => { const side = t < 0.5 ? 1 : -1, s = (t < 0.5 ? t : t - 0.5) * 2 * L, base = { x: a.x + u.x * s, y: a.y + u.y * s }; return { x: base.x + nl.x * off * side, y: base.y + nl.y * off * side, nx: nl.x * side, ny: nl.y * side }; }; };

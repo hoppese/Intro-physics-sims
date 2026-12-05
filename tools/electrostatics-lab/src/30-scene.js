@@ -6,8 +6,8 @@
 // =====================================================================
 class Scene {
   // the layers a student switches on and off, and their defaults
-  static LAYERS = { forces: false, tip: false, vectors: false, field: true, grid: false, lines: true, vmap: false, equip: false, axes: true };
-  constructor() { this.parts = []; this.opts = { ...Scene.LAYERS, unit: 'nC', eqStep: 0, density: 1 }; this.next = {}; }
+  static LAYERS = { forces: false, tip: false, vectors: false, field: true, grid: false, lines: true, vmap: false, equip: false, axes: true, lines3d: false };
+  constructor() { this.parts = []; this.opts = { ...Scene.LAYERS, unit: 'nC', eqStep: 0, density: 1, mode: '2d', cam: { ...Cam.HOME } }; this.next = {}; }
   get isEmpty() { return this.parts.length === 0; }
   get(id) { return this.parts.find((p) => p.id === id) || null; }
   ofKind(k) { return this.parts.filter((p) => p.kind === k); }
@@ -29,10 +29,12 @@ class Scene {
       case 'rod': return 'Rod' + (n ? ' ' + n : ''); case 'ring': return 'Ring' + (n ? ' ' + n : ''); case 'plates': return p.n === 1 ? 'Sheet' + (n && n !== '1' ? ' ' + n : '') : 'Plates' + (n && n !== '1' ? ' ' + n : '');
       case 'conductor': return 'Conductor' + (n ? ' ' + n : ''); case 'insulator': return 'Insulator' + (n ? ' ' + n : ''); case 'gauss': return 'Gaussian surface'; default: return p.id; } }
   toJSON() { const o = { v: 1, unit: this.opts.unit, layers: {}, parts: this.parts.map((p) => p.toJSON()) };
-    for (const k of Object.keys(Scene.LAYERS)) o.layers[k] = this.opts[k] ? 1 : 0; if (this.opts.eqStep) o.eqStep = R6(this.opts.eqStep); if (this.opts.density !== 1) o.density = this.opts.density; return o; }
+    for (const k of Object.keys(Scene.LAYERS)) o.layers[k] = this.opts[k] ? 1 : 0; if (this.opts.eqStep) o.eqStep = R6(this.opts.eqStep); if (this.opts.density !== 1) o.density = this.opts.density;
+    const c = this.opts.cam; if (this.opts.mode === '3d' || c.az !== Cam.HOME.az || c.el !== Cam.HOME.el || c.zoom !== Cam.HOME.zoom) o.view = { mode: this.opts.mode, az: R6(c.az), el: R6(c.el), zoom: R6(c.zoom) }; return o; }
   static from(o) { const s = new Scene(); if (!o || typeof o !== 'object') return s; if (o.unit === 'µC' || o.unit === 'uC') s.opts.unit = 'µC';
     if (o.layers && typeof o.layers === 'object') for (const k of Object.keys(Scene.LAYERS)) if (k in o.layers) s.opts[k] = !!o.layers[k];
-    if (+o.eqStep > 0) s.opts.eqStep = Math.min(1e7, +o.eqStep); if ([0.5, 1, 2].includes(+o.density)) s.opts.density = +o.density;
+    if (+o.eqStep > 0) s.opts.eqStep = Math.min(1e7, +o.eqStep);
+    if (o.view && typeof o.view === 'object') { s.opts.mode = o.view.mode === '3d' ? '3d' : '2d'; const c = s.opts.cam; if (isFinite(+o.view.az)) c.az = +o.view.az; if (isFinite(+o.view.el)) c.el = Math.max(-89, Math.min(90, +o.view.el)); if (+o.view.zoom > 0) c.zoom = Math.max(Cam.ZMIN, Math.min(Cam.ZMAX, +o.view.zoom)); } if ([0.5, 1, 2].includes(+o.density)) s.opts.density = +o.density;
     for (const po of Array.isArray(o.parts) ? o.parts.slice(0, 40) : []) { const p = Part.from(po); if (p && s.canAdd(p.kind)) s.add(p); }
     return s; }
   text() { return JSON.stringify(this.toJSON()); }

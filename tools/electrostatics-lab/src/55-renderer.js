@@ -149,7 +149,7 @@ class Renderer {
       this.labels.push({ runs: Renderer.level(c.V, H.step), anchor: null, o: { font: '600 11px ' + Renderer.MONO, color: '#ffe08a', prefer: cand, cand: true } }); } }
   arrowGrid() { const g = this.g, f = this.f, sp = 34, cols = Math.floor(this.w / sp), rows = Math.floor(this.h / sp), ox = (this.w - (cols - 1) * sp) / 2, oy = (this.h - (rows - 1) * sp) / 2, pts = [];
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const c = { x: ox + i * sp, y: oy + j * sp }, w = this.v.toWorld(c.x, c.y);
-      if (this.sc.charges.some((q) => Math.hypot(this.P(q).x - c.x, this.P(q).y - c.y) < 12)) continue; const E = f.E(w.x, w.y); if (E.inMetal) continue; const m = Math.hypot(E.x, E.y); if (isFinite(m) && m > 0) pts.push({ c, E, m }); }
+      if (this.sc.charges.some((q) => Math.hypot(this.P(q).x - c.x, this.P(q).y - c.y) < 12)) continue; const E = f.E(w.x, w.y); if (E.inMetal) continue; const m = V.len(E); if (isFinite(m) && m > 0) pts.push({ c, E, m }); }
     if (!pts.length) return; const ms = pts.map((p) => p.m).sort((a, b) => a - b), top = ms[Math.floor(ms.length * 0.9)] || ms[ms.length - 1], lo = top / 60;
     for (const p of pts) { const t = Math.max(0, Math.min(1, Math.log(p.m / lo) / Math.log(top / lo))), L = 6 + 20 * t, u = { x: p.E.x / p.m, y: -p.E.y / p.m };
       const a = { x: p.c.x - u.x * L / 2, y: p.c.y - u.y * L / 2 }, b = { x: p.c.x + u.x * L / 2, y: p.c.y + u.y * L / 2 }; g.save(); g.globalAlpha = 0.35 + 0.6 * t; g.strokeStyle = '#bfe3ff'; g.fillStyle = '#bfe3ff'; g.lineWidth = 1.3;
@@ -168,9 +168,10 @@ class Renderer {
   charge(p, sel, hov) { const g = this.g, c = this.P(p), u = this.sc.opts.unit, mag = Math.abs(p.q) * Part.qScale(u), r = Math.max(8, Math.min(13, 8 + 1.6 * Math.log2(1 + mag))), pos = p.q >= 0;
     g.save(); if (sel || hov) { g.beginPath(); g.arc(c.x, c.y, r + 5, 0, 2 * Math.PI); g.strokeStyle = sel ? 'rgba(240,200,96,0.9)' : 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.stroke(); }
     const gr = g.createRadialGradient(c.x - r * 0.35, c.y - r * 0.35, 1, c.x, c.y, r); gr.addColorStop(0, pos ? '#ffb3b3' : '#b8d4ff'); gr.addColorStop(1, pos ? '#d9484f' : '#3d74d6');
-    g.beginPath(); g.arc(c.x, c.y, r, 0, 2 * Math.PI); g.fillStyle = p.q === 0 ? '#7a8794' : gr; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.3; g.stroke();
+    const offPage = !this.is3 && Math.abs(p.z || 0) > 1e-9; if (offPage) g.globalAlpha = 0.55;
+    g.beginPath(); g.arc(c.x, c.y, r, 0, 2 * Math.PI); g.fillStyle = p.q === 0 ? '#7a8794' : gr; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.3; if (offPage) g.setLineDash([3, 2]); g.stroke(); g.setLineDash([]);
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(c.x - r * 0.45, c.y); g.lineTo(c.x + r * 0.45, c.y); if (pos && p.q) { g.moveTo(c.x, c.y - r * 0.45); g.lineTo(c.x, c.y + r * 0.45); } g.stroke(); g.restore();
-    this.keep(c, r + 2); const sub = p.id.replace(/^\D+/, ''); this.label([...Renderer.sym('q', sub), ...(this.b.values ? [Renderer.val(' ' + this.qText(p.q, u))] : [])], c, { r: r + 2, key: 'q' + p.id, color: Renderer.lt(p.q) }); }
+    this.keep(c, r + 2); const sub = p.id.replace(/^\D+/, ''), off = !this.is3 && Math.abs(p.z || 0) > 1e-9; this.label([...Renderer.sym('q', sub), ...(this.b.values ? [Renderer.val(' ' + this.qText(p.q, u))] : []), ...(off ? [{ t: ' (z = ' + Fmt.cm(p.z) + ')', f: '600 11px ' + Renderer.MONO }] : [])], c, { r: r + 2, key: 'q' + p.id, color: Renderer.lt(p.q) }); }
   probe(p, sel) { const g = this.g, c = this.P(p); g.save(); g.strokeStyle = sel ? '#f0c860' : Renderer.C.probe; g.lineWidth = 1.6; g.beginPath(); g.arc(c.x, c.y, 7, 0, 2 * Math.PI); g.stroke();
     g.beginPath(); g.moveTo(c.x - 11, c.y); g.lineTo(c.x - 3, c.y); g.moveTo(c.x + 3, c.y); g.lineTo(c.x + 11, c.y); g.moveTo(c.x, c.y - 11); g.lineTo(c.x, c.y - 3); g.moveTo(c.x, c.y + 3); g.lineTo(c.x, c.y + 11); g.stroke();
     g.fillStyle = sel ? '#f0c860' : Renderer.C.probe; g.beginPath(); g.arc(c.x, c.y, 1.8, 0, 2 * Math.PI); g.fill(); g.restore(); this.keep(c, 11); this.label(Renderer.sym('P', ''), c, { r: 12, key: 'P', color: '#f4f7fa' }); }
@@ -238,16 +239,16 @@ class Renderer {
   vecTo(from, vec, k) { const c = this.P(from); return { a: c, b: { x: c.x + vec.x * k, y: c.y - vec.y * k } }; }
   srcName(id) { const p = this.sc.get(id); if (!p) return ['?', '']; if (p.kind === 'charge') return [id.replace(/^\D+/, ''), Renderer.lt(p.q)]; if (p.kind === 'uniform') return ['0', '#bfe3ff'];
     return [{ rod: 'rod', ring: 'ring', plates: 'pl', conductor: 'cond', insulator: 'ins' }[p.kind] + (this.sc.ofKind(p.kind).length > 1 ? (id.match(/\d+$/) || [''])[0] : ''), p.kind === 'conductor' ? '#c4d0dc' : Renderer.lt(p.Q != null ? p.Q : p.sigma || 1)]; }
-  forces(b) { const f = this.f, sc = this.sc, sel = b.selected, list = sc.charges.map((c) => ({ c, F: f.forceOn(c.id) })).filter((x) => x.F), max = Math.max(1e-30, ...list.map((x) => Math.hypot(x.F.net.x, x.F.net.y)), ...(sel && sel.kind === 'charge' ? list.filter((x) => x.c === sel).flatMap((x) => x.F.parts.map((p) => Math.hypot(p.F.x, p.F.y))) : []));
+  forces(b) { const f = this.f, sc = this.sc, sel = b.selected, list = sc.charges.map((c) => ({ c, F: f.forceOn(c.id) })).filter((x) => x.F), max = Math.max(1e-30, ...list.map((x) => V.len(x.F.net)), ...(sel && sel.kind === 'charge' ? list.filter((x) => x.c === sel).flatMap((x) => x.F.parts.map((p) => Math.hypot(p.F.x, p.F.y))) : []));
     const k = this.scaleFor('F', max, 70), tip = sc.opts.tip;
     for (const { c, F } of list) { const mine = sel === c; let at = { x: c.x, y: c.y };
-      if (mine) for (const part of F.parts) { const m = Math.hypot(part.F.x, part.F.y); if (m * k < 2) continue; const [nm, col] = this.srcName(part.id), from = tip ? at : { x: c.x, y: c.y }, seg = this.vecTo(from, part.F, k), cn = c.id.replace(/^\D+/, ''), fs = /^\d+$/.test(nm) ? nm + cn : nm + ',' + cn;
+      if (mine) for (const part of F.parts) { const m = V.len(part.F); if (m * k < 2) continue; const [nm, col] = this.srcName(part.id), from = tip ? at : { x: c.x, y: c.y }, seg = this.vecTo(from, part.F, k), cn = c.id.replace(/^\D+/, ''), fs = /^\d+$/.test(nm) ? nm + cn : nm + ',' + cn;
         this.arrow(seg.a, seg.b, col, 1.8, { alpha: 0.95, dash: tip ? [] : [] }); this.label(Renderer.sym('F', fs, { vec: true, px: 14 }), seg.b, { r: 8, key: 'F' + part.id + c.id, color: col });
         if (tip) at = { x: at.x + part.F.x * k / this.s, y: at.y + part.F.y * k / this.s }; }
       const seg = this.vecTo(c, F.net, k); if (Math.hypot(seg.b.x - seg.a.x, seg.b.y - seg.a.y) < 2) continue; this.arrow(seg.a, seg.b, Renderer.C.net, mine ? 3 : 2.4, { glow: mine });
-      this.label([...Renderer.sym('F', 'net', { vec: true, px: 14 }), ...(mine && b.shows('F') ? [Renderer.val(' = ' + Fmt.q(Math.hypot(F.net.x, F.net.y), 'N'))] : [])], seg.b, { r: 8, key: 'Fn' + c.id, color: Renderer.C.net }); } }
-  fieldAtP(b, P) { const fa = b.fieldAt(P.x, P.y), E = fa.E, parts = fa.parts, m = Math.hypot(E.x, E.y), max = Math.max(1e-30, m, ...parts.map((p) => Math.hypot(p.E.x, p.E.y))), k = this.scaleFor('E', max, 78), tip = this.sc.opts.tip; let at = { x: P.x, y: P.y };
-    if (parts.length > 1) for (const part of parts) { const pm = Math.hypot(part.E.x, part.E.y); if (pm * k < 2) continue; const [nm, col] = this.srcName(part.id), seg = this.vecTo(tip ? at : P, part.E, k);
+      this.label([...Renderer.sym('F', 'net', { vec: true, px: 14 }), ...(mine && b.shows('F') ? [Renderer.val(' = ' + Fmt.q(V.len(F.net), 'N'))] : [])], seg.b, { r: 8, key: 'Fn' + c.id, color: Renderer.C.net }); } }
+  fieldAtP(b, P) { const fa = b.fieldAt(P.x, P.y, P.z), E = fa.E, parts = fa.parts, m = V.len(E), max = Math.max(1e-30, m, ...parts.map((p) => V.len(p.E))), k = this.scaleFor('E', max, 78), tip = this.sc.opts.tip; let at = { x: P.x, y: P.y };
+    if (parts.length > 1) for (const part of parts) { const pm = V.len(part.E); if (pm * k < 2) continue; const [nm, col] = this.srcName(part.id), seg = this.vecTo(tip ? at : P, part.E, k);
       this.arrow(seg.a, seg.b, col, 1.7, { alpha: 0.9 }); this.label(Renderer.sym('E', nm, { vec: true, px: 14 }), seg.b, { r: 8, key: 'E' + part.id, color: col }); if (tip) at = { x: at.x + part.E.x * k / this.s, y: at.y + part.E.y * k / this.s }; }
     const seg = this.vecTo(P, E, k); if (m * k >= 2) this.arrow(seg.a, seg.b, Renderer.C.field, 3, { glow: true });
     this.label([...Renderer.sym('E', '', { vec: true, px: 15 }), ...(b.shows('E') ? [Renderer.val(' = ' + Fmt.q(m, 'N/C', 1e-9))] : [])], m * k >= 2 ? seg.b : this.P(P), { r: 9, key: 'Enet', color: Renderer.C.field }); }
@@ -262,8 +263,8 @@ class Renderer {
 
   // ---------------------------------------------------------------- read-outs
   readout(b) { const P = b.scene.probe, vm = b.scene.volt, rows = [], f = this.f; if (!P && !vm) return;
-    if (P) { const E = b.fieldAt(P.x, P.y).E; rows.push([...Renderer.sym('E', 'P', { px: 13 }), Renderer.val(' = ' + (b.shows('E') ? Fmt.q(Math.hypot(E.x, E.y), 'N/C', 1e-9) : '?'))]); rows.push([...Renderer.sym('V', 'P', { px: 13 }), Renderer.val(' = ' + (b.shows('V') ? Fmt.q(f.V(P.x, P.y), 'V', 1e-9) : '?'))]); }
-    if (vm) { const dV = f.V(vm.bx, vm.by) - f.V(vm.ax, vm.ay); rows.push([{ t: 'ΔV', f: 'italic 600 13px ' + Renderer.SERIF }, Renderer.val(' = ' + (b.shows('dV') ? Fmt.q(dV, 'V', 1e-9) : '?'))]); }
+    if (P) { const E = b.fieldAt(P.x, P.y, P.z).E; rows.push([...Renderer.sym('E', 'P', { px: 13 }), Renderer.val(' = ' + (b.shows('E') ? Fmt.q(V.len(E), 'N/C', 1e-9) : '?'))]); rows.push([...Renderer.sym('V', 'P', { px: 13 }), Renderer.val(' = ' + (b.shows('V') ? Fmt.q(f.V(P.x, P.y, P.z), 'V', 1e-9) : '?'))]); }
+    if (vm) { const dV = f.V(vm.bx, vm.by, vm.bz) - f.V(vm.ax, vm.ay, vm.az); rows.push([{ t: 'ΔV', f: 'italic 600 13px ' + Renderer.SERIF }, Renderer.val(' = ' + (b.shows('dV') ? Fmt.q(dV, 'V', 1e-9) : '?'))]); }
     const g = this.g, lh = 19, wmax = Math.max(...rows.map((r) => this.runsWidth(r))), w = wmax + 18, h = rows.length * lh + 10, x = this.w - w - 10, y = this.h - h - 10;
     g.save(); g.fillStyle = 'rgba(15,23,34,0.84)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 7); else g.rect(x, y, w, h); g.fill(); g.stroke(); g.restore();
     rows.forEach((r, i) => this.runs(r, x + 9, y + 5 + lh / 2 + i * lh, { color: '#e6edf3', halo: 0.01 })); this.boxes.push({ x0: x, y0: y, x1: x + w, y1: y + h }); this.reserved = Math.max(this.reserved, this.boxes.length); }

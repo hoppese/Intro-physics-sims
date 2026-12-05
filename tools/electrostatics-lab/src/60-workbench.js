@@ -10,11 +10,20 @@ class Workbench {
   // ---- the field, cached by revision and quality ----
   get field() { const q = this.dragging ? 'lo' : 'hi', key = this.rev + q; if (this._fk !== key) { this._f = new Field(this.scene, q); this._fk = key; } return this._f; }
   get selected() { return this.selId ? this.scene.get(this.selId) : null; }
+  get is3d() { return this.scene.opts.mode === '3d'; }
+  // (the camera turns about the middle of what is on the bench, the heights of the things off the page included)
+  get cam() { const zs = [0]; for (const p of this.scene.parts) { if (p.kind === 'charge' || p.kind === 'probe') zs.push(p.z || 0); if (p.kind === 'volt') zs.push(p.az, p.bz); } return new Cam({ ...this.scene.opts.cam, cz: (Math.min(...zs) + Math.max(...zs)) / 2 }, this.view); }
+  // a point thing lifted out of the page (or lowered into it) in the 3D view
+  dragZ(p, z, key) { if (this.locked(p)) return; z = Math.max(-1, Math.min(1, z)); if (p.kind === 'volt') { if (key === 'B') p.bz = z; else p.az = z; } else if (p.kind === 'charge' || p.kind === 'probe') { if (p.kind === 'charge' && this.scene.charges.some((q) => q !== p && V.dist(q.pos, { x: p.x, y: p.y, z }) < 0.006)) return; p.z = z; }
+    this.rev++; this.dirty = true; this.changedIds.add(p.id); }
+  // the 2D / 3D view: the same scene either way; 3D keeps its own camera
+  setMode(m) { if (this.task.lock.has('view')) return; this.scene.opts.mode = m === '3d' ? '3d' : '2d'; this.touch(); if (this.onChange) this.onChange(); }
+  camPreset(key) { const c = Cam.PRESETS[key]; if (!c) return; Object.assign(this.scene.opts.cam, c); this.dirty = true; }
   // the field at a point with each source's part; a total smaller than 0.3% of its largest part is numerical noise from the
   // conductor solve (a closed cavity, a null point) and reads as exactly zero
-  fieldAt(x, y) { const f = this.field, E = f.E(x, y); if (E.inMetal) return { E: { x: 0, y: 0 }, parts: [], zero: true, inMetal: true };
-    const parts = f.contributions(x, y), big = Math.max(0, ...parts.map((c) => Math.hypot(c.E.x, c.E.y))), m = Math.hypot(E.x, E.y), zero = parts.length > 1 && m < 3e-3 * big;
-    return { E: zero ? { x: 0, y: 0 } : { x: E.x, y: E.y }, parts, zero, inMetal: false }; }
+  fieldAt(x, y, z) { z = z || 0; const f = this.field, E = f.E(x, y, undefined, z); if (E.inMetal) return { E: { x: 0, y: 0, z: 0 }, parts: [], zero: true, inMetal: true };
+    const parts = f.contributions(x, y, undefined, z), big = Math.max(0, ...parts.map((c) => V.len(c.E))), m = V.len(E), zero = parts.length > 1 && m < 3e-3 * big;
+    return { E: zero ? { x: 0, y: 0, z: 0 } : { x: E.x, y: E.y, z: E.z || 0 }, parts, zero, inMetal: false }; }
   label(p) { return this.scene.label(p); }
   // ---- recording a change ----
   touch(ids) { this.rev++; this.dirty = true; for (const id of ids || []) this.changedIds.add(id); if (this.onChange) this.onChange(); }
@@ -34,7 +43,7 @@ class Workbench {
   remove(id) { id = id || this.selId; const p = this.scene.get(id); if (!p || this.locked(p)) return; this.edit(() => { this.scene.remove(id); if (this.selId === id) this.selId = null; if (this.target === id) this.target = null; }, null, [id]); }
   select(id) { if (this.selId !== id) { this.selId = id; this.dirty = true; const p = this.selected; if (p && p.kind === 'charge' && (!this.target || this.target === id || !this.scene.get(this.target))) this.target = this.scene.probe ? 'P' : (this.scene.charges.find((c) => c.id !== id) || {}).id || null; } }
   // ---- typed values (shown in cm and nC / µC; stored in SI) ----
-  type(key, text) { const p = this.selected; if (!p || this.locked(p)) return; const spec = p.fieldSpecs(this.scene.opts.unit).find((s) => s.key === key); const v = parseFloat(text); if (!spec || !isFinite(v)) return;
+  type(key, text) { const p = this.selected; if (!p || this.locked(p)) return; const spec = p.fieldSpecs(this.scene.opts.unit, true).find((s) => s.key === key); const v = parseFloat(text); if (!spec || !isFinite(v)) return;
     const val = Math.max(spec.min, Math.min(spec.max, v)) / (spec.scale || 1); this.edit(() => { p[key] = val; p.tidy(); }, 'type:' + p.id + key); this.absorb(p); }
   pick(set) { const p = this.selected; if (!p || this.locked(p)) return; this.edit(() => { Object.assign(p, set); p.tidy(); }); }
   // ---- layers, unit, Values ----
@@ -55,7 +64,7 @@ class Workbench {
   // move part p so that point `key` of it sits at w (world); keeps charges a little apart
   dragTo(p, w, key) { if (this.locked(p)) return; const x = this.snapM(w.x), y = this.snapM(w.y);
     if (p.kind === 'volt') { if (key === 'A') { p.ax = x; p.ay = y; } else if (key === 'B') { p.bx = x; p.by = y; } else { const c = p.pos; p.move(x - c.x, y - c.y); } }
-    else if (p.kind === 'charge' || p.kind === 'probe') { if (p.kind === 'charge' && this.scene.charges.some((q) => q !== p && Math.hypot(q.x - x, q.y - y) < 0.006)) return; p.x = x; p.y = y; }
+    else if (p.kind === 'charge' || p.kind === 'probe') { if (p.kind === 'charge' && this.scene.charges.some((q) => q !== p && Math.hypot(q.x - x, q.y - y, (q.z || 0) - (p.z || 0)) < 0.006)) return; p.x = x; p.y = y; }
     else { p.x = x; p.y = y; }
     p.tidy(); this.rev++; this.dirty = true; this.changedIds.add(p.id); }
   // drag one of a selected part's handles: rod ends, ring size and axis, plates' width and gap, a body's size
