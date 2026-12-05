@@ -20,6 +20,7 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `55-renderer.js` | `Renderer` | The bench, free-body arrows (the course's symbols: F_G, F_N, F_T, f_s, f_k), labels placed clear of lines and blocks. |
 | `60-workbench.js` | `Workbench`, `ADD_MENU` | Every change, the clock, joining things with ropes and springs, snapping blocks onto supports. |
 | `62-gestures.js` | `PointerTool` | Drag, handles, joining clicks, tape. |
+| `66-task.js` | `TaskParams`, `TaskSetup`, `TaskRules`, `BenchSummary` | Task mode (`?task=1`): the address, the set-up code, what the student may change, the state summary. See "Task mode" below. |
 | `70-panel.js` | `UI`, `Panel` | Toolbar, clock, the selected element's card with its free-body table, block list, gravity. |
 | `80-component.js` | `Component` | The page controller; runs the clock from the frame tick. Not covered by the node tests. |
 
@@ -44,4 +45,81 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | --- | --- |
 | `t-engine.js` | Inclines (with and without friction), stopping, Atwood, table + hanging, incline + pulley, pushed pair (third law), stacked blocks sticking and slipping, block on a wall, springs (period, energy), hanging spring, projectile, landing, pendulum, slack rope, random benches. |
 | `t-presets.js` | Every preset loads exactly, runs, shares, and gives the numbers its note promises. |
+| `t-task.js` | Task mode: reading the address and set-up codes, locks (words, ids, `id.setting`) on every path (typing, chips, keys, drags, handles, the catch-all), allow, show / hide, Reset, a saved set-up put back, the state summary of both after-class tasks (forces, kinds, agents, net force, contacts, changed), labels clear of each other in both tasks, and that without `task=1` nothing changes. |
 | `t-bench.js` | Building by hand (snap, rope by clicks, springs, applied force, delete/undo), the surface handle, and the panel and renderer in every state of every preset. |
+
+## Task mode (bench task protocol, version 1)
+
+Forces Lab is the first bench to follow `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it
+nothing below happens and the bench is exactly the open bench. The bench never grades: it tells the page around it
+what is on the bench, and the page's goal checks decide.
+
+### The address
+
+| parameter | Forces Lab |
+| --- | --- |
+| `task=1` | Task mode. Gone: Presets, New (it becomes **Reset**: back to the task's set-up, undoable), Share link, Clear bench, All sims. The menu keeps Info, Reset the task, Submit bug, and "Open the full bench (ungraded)" (a new tab). Presets and clearing are refused even by code. |
+| `setup=` | base64url of JSON (UTF-8), either the share-link form (`Scene.encode()`, what `?lab=` takes) or the plain form `{ "els": [...], "opts": { "g": 9.8 }, "view": { "x0", "y0", "x1", "y1" }, "graph": "motion" \| "forces" \| "energy" \| null, "axis": "x" \| "y" \| "s" }`. Each element is what `Element.toJSON()` gives: `{ "t": "block", "id": 2, "x", "y", "mass", "w", "h", "vx", "vy", "muS", "muK" }`, `{ "t": "surface", "id", "x", "y", "angle", "length", "muS", "muK" }`, `{ "t": "push", "id", "on", "F", "angle", "rate" }`, `rope { from, to, via, slack }`, `spring { from, to, k, rest }`, `pulley { x, y, r }`, `anchor { x, y }`. Give every part an id: the checks name them. Missing or unreadable: the bench as it opened (a preset, a share link) is the set-up. |
+| `allow=` | Add-menu keys: `block`, `floor`, `ramp`, `wall`, `ceiling`, `pulley`, `anchor`, `rope`, `spring`, `push`. `allow=` (empty) or `allow=none`: nothing may be added (the Add button goes). Absent: everything. |
+| `lock=` | Words: `gravity` (g), `mass`, `friction` (μs, μk of surfaces and blocks), `velocity` (starting vx, vy), `size` (block w, h; surface length; pulley r), `layout` (x, y of everything; a surface's angle and length: no dragging, nudging or handles), `remove` (nothing in the set-up can be deleted), `view` (no pan or zoom), `all` (nothing in the set-up may change). Part ids (`3`: that part not at all) and one setting of one part (`3.angle`, `3.rate`, `2.mass`; the setting names are the JSON keys above). A locked setting shows as a plain value, not a box; its chips, handle, Delete, Copy and turn buttons go. Every change is also checked as a whole against the locks (`TaskRules.lawful`) and taken back with "That is fixed for this task." if it breaks one, whatever made it. |
+| `show=` / `hide=` | `forces` (the arrows and force table; hidden also removes the Show-forces button), `values` (numbers on the arrows), `graphs` (the strip under the bench), `fbd`, `grid`, `components`, `trails` (View-menu switches), `tools` (tape and angle), `undo`, `clock` (Run, reset, step, speed), `motion` (a, v, net-force read-outs). Hide removes the switch too; hide wins over show. |
+
+Unknown parameters and words are ignored.
+
+### Messages
+
+Only in task mode and only inside a frame. To `window.parent` (target `*`: nothing in them is secret), each with
+`{ source: 'bench', v: 1, lab: 'forces-lab' }`:
+
+- `ready`, once.
+- `size { width, height }`: the bench card's size in CSS pixels, whenever it changes (the page sizes its frame to it).
+- `state { state, setup }`: the summary below, plus `setup`, the bench as it is now in share-link form (what a page
+  saves, to put back after a reload). Sent after `ready`, when anything changes (at most five a second, only if the
+  summary changed), when a run starts, pauses or ends, and in answer to `get`.
+- `event { name, data }`: `run-start`, `pause`, `run-end` (`data.why`: `pulley` or `gone`), `left-the-bench`
+  (`data.id`, `data.what`).
+
+From the parent (only `event.source === window.parent`, with `{ source: 'task', v: 1 }`): `get`, `reset`, `run`,
+`pause`, and `load { setup }` (a saved set-up replaces the bench; Reset still goes back to the task's own set-up).
+
+### The state summary
+
+Numbers are SI, rounded to six significant figures; ids are the set-up's and never change.
+
+```
+{ lab: 'forces-lab', v: 1, g: 9.8,
+  parts: [ { id, kind: 'block', label: 'Block 1', mass, r0: {x,y}, v0: {x,y}, w, h, tilt, muS, muK },
+           { id, kind: 'surface', label, sort: 'floor'|'ramp'|'wall'|'ceiling'|'surface', a, b, angle, slope, length, muS, muK },
+           { id, kind: 'push', label, on, F, angle, rate, vec: {x,y} },  rope { from, to, via, slack },
+           spring { from, to, k, rest },  pulley { r0, radius },  anchor { r0 } ],
+  derived: {
+    bodies: [ { id, label, mass, gone, r: {x,y}, v: {x,y}, speed, a: {x,y}, net: {x,y},        // net = m a
+                forces: [ { kind, sym, by, F: {x,y}, mag, angle } ],                           // one per kind and agent
+                contacts: [ { with: id, sliding: bool, slip: m/s } ] } ],                     // what it touches now
+    ropes: [ { id, T, taut } ], springs: [ { id, stretch, F } ], energy: { K, Ug, Us, Eth, W } },
+  run: { running, t, ended, why, events: [ { t, id, what } ] },
+  changed: { count, ids: [...], keys: ['3.F', '4.added', '2.removed', 'g'] } }               // since the task's set-up
+```
+
+Force kinds and symbols: `gravity` F_G (by: null, the Earth), `normal` F_N, `static` f_s, `kinetic` f_k, `tension`
+F_T, `spring` F_sp, `applied` F. `by` is the id of what exerts it (a surface, another block, a rope, a spring, the
+push). The values are those at the bench's clock time `run.t` (at the set-up, t = 0).
+
+### A worked goal test
+
+"The crate (block 2) slides at constant velocity": the push must equal kinetic friction while the crate moves. In the
+page (afterclass `engine/bench.js` rules), most important first:
+
+```js
+checks: [
+  { id: 'unchanged', counts: false, rule: { above: 'changed.count', value: 0 }, msg: 'You have not changed anything yet. …' },
+  { id: 'still', rule: { above: 'derived.bodies[id=2].speed', value: 0.02 },
+    msg: ['Nothing is moving yet: constant velocity is not the same as at rest.', '…', '…'] },
+  { id: 'speeding', rule: { fn: (s, V) => { const b = body(s, 2); return vec.along(b.net, b.v) <= 0.02 * 0.3 * V.m * 9.8; } },
+    msg: ['The crate is still speeding up: which way is the net force?', '…', '…'] },
+]
+```
+
+With the push 20 N on a 4.5 kg crate on μk = 0.3: `derived.bodies[id=2].forces` has `kinetic` with F = ⟨−13.23, 0⟩
+and `applied` ⟨20, 0⟩, `net` = ⟨6.77, 0⟩ along `v` = ⟨1.4, 0⟩, so `speeding` fails and the student reads "The crate
+is still speeding up: which way is the net force?". With the push 13.23 N, `net` is ⟨0, 0⟩ and every check passes.

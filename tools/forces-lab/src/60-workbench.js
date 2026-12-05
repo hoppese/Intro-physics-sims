@@ -22,7 +22,8 @@ class Workbench {
   constructor() { this.scene = new Scene(); this.history = new History(); this.view = new View(); this.selId = 0; this.hoverId = 0;
     this.notice = null; this.hidden = false; this.values = true; this.typing = null; this.stroke = null; this.rev = 0; this.jumps = new Set();
     this._world = null; this.playing = false; this.speed = 1; this.link = null; this.dirty = true; this.measure = new Measure(this);
-    this.graph = 'motion'; this.axis = 'x'; }   // which graphs show under the bench (null: none), and the axis the motion graphs use
+    this.graph = 'motion'; this.axis = 'x';
+    this.task = null; this.trusted = false; }   // task mode (66-task.js): { rules, setup, base }, or null for the open bench   // which graphs show under the bench (null: none), and the axis the motion graphs use
 
   // ---- the bench in motion ----
   get world() { if (!this._world) this._world = new World(this.scene); return this._world; }
@@ -55,18 +56,27 @@ class Workbench {
 
   // Run a change to the set-up; it becomes one undo step if anything really changed.
   edit(fn, tag) { this.endTyping(); const before = this.scene.snapshot(), r = fn(this.scene); if (this.scene.snapshot() === before) return r;
+    // (in a task, a change to something the task fixes is taken back, whatever made it)
+    if (!this.lawful(before)) { this.refuse(before); return null; }
     this.history.record(before, tag); this.touch(); return r; }
+  // ---- task mode: what the student may change (TaskRules); with no task everything may ----
+  can(el, key) { return !this.task || this.task.rules.canEdit(el, key); }
+  canMove(el) { return !this.task || this.task.rules.canMove(el); }
+  canRemove(el) { return !this.task || this.task.rules.canRemove(el); }
+  canAdd(key) { return !this.task || this.task.rules.canAdd(key); }
+  lawful(before) { return !this.task || this.trusted || this.task.rules.lawful(Scene.restore(before), this.scene); }
+  refuse(before) { this.scene = Scene.restore(before); if (!this.selected) this.selId = 0; this.say(TaskRules.NO); this.touch(); }
 
   // ---- adding and removing ----
   spot(el) { const v = this.view.visible, w = v.x1 - v.x0, cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2;
     let x = Math.round((cx + (el instanceof Surface ? -0.25 * w : 0)) * 10) / 10, y = Math.round((cy + (el instanceof Block ? 0.15 * (v.y1 - v.y0) : el instanceof Pulley || el instanceof Anchor || (el instanceof Surface && el.angle === 180) ? 0.3 * (v.y1 - v.y0) : -0.2 * (v.y1 - v.y0))) * 10) / 10;
     for (let i = 0; i < 30 && this.scene.els.some((e) => !e.isLink && Math.abs(e.x - x) < 0.15 && Math.abs(e.y - y) < 0.15); i++) { x += 0.3; y -= 0.2; }
     return { x, y }; }
-  add(key) { const m = ADD_MENU.find((a) => a.key === key); if (!m) return null;
+  add(key) { const m = ADD_MENU.find((a) => a.key === key); if (!m || !this.canAdd(key)) return null;
     if (m.link) { this.startLink(m.link); return null; }
     if (this.scene.full) { this.say('The bench holds ' + Scene.MAX + ' things. Remove one to add another.'); return null; }
     return this.edit((s) => { const el = Element.from(m.make), at = this.spot(el); el.set('x', at.x); el.set('y', at.y); s.add(el); if (el instanceof Block) this.snap(el); this.selId = el.id; return el; }); }
-  remove() { const el = this.selected; if (!el) return false; this.edit((s) => s.remove(el.id)); this.selId = 0; return true; }
+  remove() { const el = this.selected; if (!el) return false; if (!this.canRemove(el)) { this.say(TaskRules.NO); return false; } this.edit((s) => s.remove(el.id)); this.selId = 0; return true; }
   duplicate() { const el = this.selected; if (!el || el.isLink) return null;
     if (this.scene.full) { this.say('The bench holds ' + Scene.MAX + ' things. Remove one to add another.'); return null; }
     return this.edit((s) => { const c = el.clone(); c.id = 0; c.set('x', el.x + 0.3); c.set('y', el.y + (el instanceof Block ? 0.4 : -0.3)); s.add(c); if (c instanceof Block) this.snap(c); this.selId = c.id; return c; }); }
@@ -103,16 +113,16 @@ class Workbench {
     if (!best) return false; el.set('angle', best.ang); el.x = Math.round(best.at.x * 1e6) / 1e6; el.y = Math.round(best.at.y * 1e6) / 1e6; return true; }
 
   // ---- changing the selected element ----
-  rotate(deg) { const el = this.selected; if (!el || !(el instanceof Surface || el instanceof Push)) return; this.edit(() => el.set('angle', el.angle + deg), 'turn' + el.id); }
-  nudge(dx, dy) { const el = this.selected; if (!el || el.isLink) return; this.edit(() => { el.set('x', el.x + dx); el.set('y', el.y + dy); }, 'nudge' + el.id); }
+  rotate(deg) { const el = this.selected; if (!el || !(el instanceof Surface || el instanceof Push)) return; if (!this.can(el, 'angle')) { this.say(TaskRules.NO); return; } this.edit(() => el.set('angle', el.angle + deg), 'turn' + el.id); }
+  nudge(dx, dy) { const el = this.selected; if (!el || el.isLink) return; if (!this.canMove(el)) { this.say(TaskRules.NO); return; } this.edit(() => { el.set('x', el.x + dx); el.set('y', el.y + dy); }, 'nudge' + el.id); }
   pick(item) { this.edit(() => item.pick()); }
-  type(key, v) { const el = this.selected; if (!el || !isFinite(v) || !el.spec(key)) return false;
+  type(key, v) { const el = this.selected; if (!el || !isFinite(v) || !el.spec(key)) return false; if (!this.can(el, key)) { this.say(TaskRules.NO); return false; }
     if (!this.typing) this.typing = { id: el.id, before: this.scene.snapshot() };
     el.set(key, v); this.touch(); return true; }
   endTyping(cancel) { const t = this.typing; if (!t) return; this.typing = null;
     if (cancel) { this.scene = Scene.restore(t.before); this.touch(); return; }
     if (this.scene.snapshot() !== t.before) this.history.record(t.before); this.dirty = true; }
-  setG(g) { this.edit((s) => { s.opts.g = g; }); }
+  setG(g) { if (!this.can(null, 'g')) { this.say(TaskRules.NO); return; } this.edit((s) => { s.opts.g = g; }); }
   toggleOpt(opt) { if (!(opt in Scene.OPTS) || typeof Scene.OPTS[opt] !== 'boolean') return;
     // (what is drawn is not the set-up: showing or hiding it leaves the clock where it is)
     if (Workbench.LOOKS.includes(opt)) { this.scene.opts[opt] = !this.scene.opts[opt]; this.rev++; this.dirty = true; return; }
@@ -121,16 +131,30 @@ class Workbench {
 
   // ---- a drag is one undo step: begin(), change freely, then commit() ----
   begin() { this.endTyping(); this.reset(); this.stroke = this.scene.snapshot(); }
-  commit() { const s = this.stroke; this.stroke = null; if (s && this.scene.snapshot() !== s) this.history.record(s); this.touch(); }
+  commit() { const s = this.stroke; this.stroke = null; if (s && !this.lawful(s)) { this.refuse(s); return; } if (s && this.scene.snapshot() !== s) this.history.record(s); this.touch(); }
   abandon() { const s = this.stroke; this.stroke = null; if (s) { this.scene = Scene.restore(s); this.touch(); } }
   moveTo(el, x, y) { el.set('x', x); el.set('y', y); this.touch(); }
 
   // ---- whole-bench changes ----
-  replace(scene) { this.frame = null; const before = this.scene.snapshot(); this.edit(() => { this.scene = scene; }); const after = this.scene.snapshot();
+  replace(scene) { this.frame = null; const before = this.scene.snapshot(), was = this.trusted; this.trusted = true; try { this.edit(() => { this.scene = scene; }); } finally { this.trusted = was; } const after = this.scene.snapshot();
     if (after !== before) { if (this.jumps.size > 300) this.jumps.clear(); this.jumps.add(before + '\n' + after); }
     this.selId = 0; this.hoverId = 0; this.link = null; this.fit(); }
-  loadPreset(key) { const p = PRESET(key); if (!p) return false; this.replace(Scene.from({ els: p.els, opts: p.opts })); if (p.view) { this.frame = p.view; this.fit(); } this.graph = p.graph === undefined ? 'motion' : p.graph; this.axis = p.axis || 'x'; return true; }
-  clear() { this.replace(new Scene()); }
+  loadPreset(key) { const p = PRESET(key); if (!p || this.task) return false; this.replace(Scene.from({ els: p.els, opts: p.opts })); if (p.view) { this.frame = p.view; this.fit(); } this.graph = p.graph === undefined ? 'motion' : p.graph; this.axis = p.axis || 'x'; return true; }
+  clear() { if (this.task) return this.resetTask(); this.replace(new Scene()); return true; }
+
+  // ---- task mode (docs/BENCH-TASKS.md): open set up for a task; Reset goes back to that set-up ----
+  // p: TaskParams.read(). With no usable setup= the bench as it opened (a preset, a share link) is the task's set-up.
+  startTask(p) { const s = TaskSetup.read(p.setup) || { scene: this.scene.clone(), view: this.frame || null, graph: this.graph, axis: this.axis };
+    this.task = { rules: new TaskRules(p, s.scene), setup: s, base: s.scene.toJSON() }; this.resetTask(); this.history.clear();
+    const R = this.task.rules; if (R.hides('forces')) this.hidden = true; else if (R.shows('forces')) this.hidden = false;
+    if (R.hides('values')) this.values = false; else if (R.shows('values')) this.values = true; return true; }
+  resetTask() { const t = this.task; if (!t) return false; this.replace(t.setup.scene.clone()); this.looks();
+    if (t.setup.view) { this.frame = t.setup.view; this.fit(); } if (t.setup.graph !== undefined) this.graph = t.setup.graph; if (t.setup.axis) this.axis = t.setup.axis;
+    if (t.rules.hides('graphs')) this.graph = null; else if (t.rules.shows('graphs') && !this.graph) this.graph = 'motion'; return true; }
+  // the task's show= / hide= words for the switches that live in the set-up's options
+  looks() { const R = this.task && this.task.rules; if (!R) return; for (const k of ['fbd', 'grid', 'components', 'trails']) { if (R.hides(k)) this.scene.opts[k] = false; else if (R.shows(k)) this.scene.opts[k] = true; } }
+  // a set-up sent by the page (a student's saved work): it replaces the bench, and Reset still goes back to the task's
+  loadTask(code) { const s = TaskSetup.read(code); if (!s || !this.task) return false; this.replace(s.scene); this.looks(); if (this.task.setup.view) { this.frame = this.task.setup.view; this.fit(); } this.history.clear(); return true; }
   step(snap) { if (snap == null) return false; const now = this.scene.snapshot(); this.scene = Scene.restore(snap); if (!this.selected) this.selId = 0; this.hoverId = 0; this.touch();
     if (this.jumps.has(snap + '\n' + now) || this.jumps.has(now + '\n' + snap)) this.fit(); return true; }
   undo() { this.endTyping(); this.link = null; return this.step(this.history.undo(this.scene.snapshot())); }

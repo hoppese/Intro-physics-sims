@@ -26,9 +26,11 @@ class Component extends DCLogic {
     // (a preset by name goes through loadPreset, which also frames the view the preset asks for)
     if (!(link.lab && scene) && link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else if (scene) b.replace(scene); else b.loadPreset('incline');
     if (link.hide) b.hide(true); if (link.values === false) b.showValues(false);
+    // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was
+    const tp = TaskParams.read(); if (tp.on) { b.startTask(tp); this.taskLink(); }
     b.history.clear(); this.publish(); this.refresh(); }
-  componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+  componentDidUpdate() { this.publish(); this.taskSend(); }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
 
   // run something from a button, then show the result
@@ -98,7 +100,7 @@ class Component extends DCLogic {
   // The wheel zooms -- except inside a frame (a Moodle page), where a plain wheel
   // has to stay the page's scroll: there only a pinch or Ctrl/Cmd+wheel zooms.
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
-  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const p = this.at(e);
+  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; if (this.bench.task && this.bench.task.rules.viewLocked) return; e.preventDefault(); const p = this.at(e);
     this.bench.view.zoomAbout(p.sx, p.sy, Math.exp(e.ctrlKey ? -Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : -e.deltaY * 0.0015));
     // (the bench has moved under a pointer that has not: the hover goes to whatever is under it now)
     if (!this.tool.busy) this.tool.move(this.at(e)); this.bench.dirty = true; };
@@ -114,6 +116,7 @@ class Component extends DCLogic {
       if (tag === 'INPUT' && e.target.type === 'number') { if (key === 'Enter') e.target.blur(); else if (key === 'Escape') { this.endField(true); e.target.blur(); } }
       return; }
     const done = () => { e.preventDefault(); b.dirty = true; };
+    if (mod && b.task && b.task.rules.hides('undo')) return;
     if (mod) { const k = key.toLowerCase(); if (k === 'z') { if (e.shiftKey) b.redo(); else b.undo(); done(); } else if (k === 'y') { b.redo(); done(); } return; }
     if (e.altKey) return;
     if (key === ' ' && tag !== 'BUTTON') { b.toggle(); done(); this.refresh(); return; }
@@ -135,6 +138,36 @@ class Component extends DCLogic {
     window.simAPI = { get: () => b.snapshot(), set: () => {}, hideValues: (on) => { b.hide(on); this.refresh(); }, preset: (key) => { const ok = b.loadPreset(key); this.refresh(); return ok; },
       share: () => ShareLink.url(b.scene, b.hidden, b.values) };
     if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'sim-state', sim: 'forces-lab', ...snap }, '*'); } catch (e) {} }
+
+  // ---- task mode: the messages of protocol version 1 between the bench and the page around it ----
+  // To the parent: ready, size, state (with the set-up as a share code, for saving), event. From the parent (and
+  // only from it): get, reset, run, pause, and load (a saved set-up to put back). No message carries an answer.
+  post(msg) { if (!this.framed) return; try { window.parent.postMessage({ source: 'bench', v: 1, lab: 'forces-lab', ...msg }, '*'); } catch (e) {} }
+  taskLink() { if (!this.framed) return; this.taskLast = ''; this.taskAt = 0; this.taskRun = null;
+    this.onTaskMsg = (e) => { const d = e.data; if (e.source !== window.parent || !d || typeof d !== 'object' || d.source !== 'task' || d.v !== 1) return; const b = this.bench;
+      if (d.type === 'get') { this.taskSend(true); return; }
+      if (d.type === 'reset') b.resetTask(); else if (d.type === 'run') b.play(); else if (d.type === 'pause') b.pause();
+      else if (d.type === 'load' && typeof d.setup === 'string') { b.loadTask(d.setup); b.select(null); } else return;
+      this.refresh(); this.taskSend(true); };
+    window.addEventListener('message', this.onTaskMsg);
+    this.post({ type: 'ready' }); this.taskSize(); this.taskSend(true);
+    // (the page sizes its frame to the bench's card, so nothing is cut off and there is no grey margin)
+    const watch = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(watch, 200); return; }
+      try { this.sizeObs = new ResizeObserver(() => this.taskSize()); this.sizeObs.observe(card); this.sizeObs.observe(document.body); } catch (e) {} this.taskSize(); };
+    watch(); window.addEventListener('resize', () => this.taskSize()); }
+  taskSize() { const card = document.querySelector('[data-bench-card]'); if (!card) return;
+    const c = card.getBoundingClientRect(), w = Math.ceil(c.right + window.scrollX), h = Math.ceil(c.bottom + window.scrollY);
+    if (w + 'x' + h === this.taskWH) return; this.taskWH = w + 'x' + h; this.post({ type: 'size', width: w, height: h }); }
+  // the state summary, at most five times a second and only when it has changed (now: straight away)
+  taskSend(now) { const b = this.bench; if (!b.task || !this.framed || !this.onTaskMsg) return; const w = b.world;
+    // (moments worth knowing about: a run starting and ending, a block leaving the bench)
+    const run = b.playing ? 'on' : w.stopped ? 'end' : 'off', seen = this.taskEvents || 0;
+    if (this.taskRun && run !== this.taskRun && (run !== 'off' || this.taskRun === 'on')) this.post({ type: 'event', name: run === 'on' ? 'run-start' : run === 'end' ? 'run-end' : 'pause', data: { t: BenchSummary.n(w.t), why: w.stopped ? w.stopped.why : null } });
+    for (const ev of w.events.slice(seen)) this.post({ type: 'event', name: 'left-the-bench', data: { t: BenchSummary.n(ev.t), id: ev.id, what: ev.text } });
+    this.taskEvents = w.events.length; const turned = this.taskRun !== run; this.taskRun = run;
+    const ms = Date.now() - this.taskAt; if (!now && !turned && ms < 200) { if (!this.taskTimer) this.taskTimer = setTimeout(() => { this.taskTimer = null; this.taskSend(); }, 200 - ms); return; }
+    const state = BenchSummary.of(b), text = JSON.stringify(state); if (!now && text === this.taskLast) return;
+    this.taskLast = text; this.taskAt = Date.now(); this.post({ type: 'state', state, setup: b.scene.encode() }); }
 
   copyShare() { const url = ShareLink.url(this.bench.scene, this.state.shareHide, this.bench.values), done = () => this.setState({ shareCopied: true });
     try { const r = navigator.clipboard && navigator.clipboard.writeText(url); if (r && r.then) r.then(done, done); else done(); } catch (e) { done(); } }

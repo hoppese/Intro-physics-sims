@@ -15,7 +15,8 @@ class PointerTool {
 
   // the selected element's gold handle (a surface's far end, an applied force's tail), or null.
   // A force's handle shows only at the set-up: once the clock runs the block has moved away from it
-  handle(el) { if (el instanceof Surface) { const g = this.grip(el); return V.at(g.end, g.out, PointerTool.HANDLE / this.b.view.scale); }
+  handle(el) { if (el instanceof Surface && !['x', 'y', 'angle', 'length'].every((k) => this.b.can(el, k))) return null; if (el instanceof Push && !this.b.can(el, 'angle')) return null;
+    if (el instanceof Surface) { const g = this.grip(el); return V.at(g.end, g.out, PointerTool.HANDLE / this.b.view.scale); }
     if (el instanceof Push) { if (this.b.time > 0) return null; const pts = el.path(); return pts.length ? V.at(pts[0], V.polar(el.angle), -PointerTool.HANDLE / this.b.view.scale) : null; } return null; }
   // A surface is held by its high end and turns about the other (level, by its far end b). While it is being
   // turned, by the end away from the one it turns about.
@@ -37,6 +38,8 @@ class PointerTool {
     if (b.link) { const el = this.pick(p); this.mode = 'link'; this.el = el ? el.id : 0; return; }
     if (this.onHandle(p)) { this.mode = 'turn'; this.el = b.selId; const el = b.selected; if (el instanceof Surface) { this.pivot = null; this.pivot = this.grip(el).pivot; this.face = Math.sign(Math.round(el.normal.y * 1e9)); this.flipped = false; } b.begin(); return; }
     const el = this.pick(p);
+    // (a part the task fixes in place is selected, and the drag pans the view instead)
+    if (el && !el.isLink && !b.canMove(el)) { b.select(el); this.mode = 'pan'; this.was = { cx: b.view.cx, cy: b.view.cy, auto: b.view.auto }; this.keep = true; return; }
     if (el && !el.isLink) { b.select(el); this.mode = 'move'; this.el = el.id; this.off = V.sub(el.pos, p); return; }
     if (el) { b.select(el); this.mode = 'pan'; this.was = { cx: b.view.cx, cy: b.view.cy, auto: b.view.auto }; this.keep = true; return; }
     this.mode = 'pan'; this.keep = false; this.el = 0; this.was = { cx: b.view.cx, cy: b.view.cy, auto: b.view.auto }; }
@@ -52,7 +55,7 @@ class PointerTool {
     else if (this.mode === 'move' && el) { const step = p.shift ? 0.01 : 0.05, t = V.add(p, this.off); b.moveTo(el, Math.round(t.x / step) * step, Math.round(t.y / step) * step);
       // (a block dragged near a surface or another block settles onto it, unless Shift is held)
       if (el instanceof Block && !p.shift) { b.snap(el, 0.18); b.touch(); } }
-    else if (this.mode === 'pan') { b.view.panBy(p.sx - this.last.sx, p.sy - this.last.sy); b.dirty = true; }
+    else if (this.mode === 'pan' && !(b.task && b.task.rules.viewLocked)) { b.view.panBy(p.sx - this.last.sx, p.sy - this.last.sy); b.dirty = true; }
     this.last = p; }
   // a surface's handle sets where its far end is (angle in 5 degree steps, length in 0.1 m); a force's handle aims it
   aim(el, p) { const fine = p.shift;
@@ -82,7 +85,7 @@ class PointerTool {
   span() { const [a, c] = [...this.touches.values()]; return { d: Math.hypot(a.sx - c.sx, a.sy - c.sy) || 1, mx: (a.sx + c.sx) / 2, my: (a.sy + c.sy) / 2 }; }
   touchDown(id, p) { this.touches.set(id, p); if (this.touches.size === 1) this.down(p); else if (this.touches.size === 2) { this.cancel(); this.pinch = this.span(); } }
   touchMove(id, p) { if (!this.touches.has(id)) return false; this.touches.set(id, p);
-    if (this.pinch && this.touches.size >= 2) { const n = this.span(), v = this.b.view; v.panBy(n.mx - this.pinch.mx, n.my - this.pinch.my); v.zoomAbout(n.mx, n.my, n.d / this.pinch.d); this.pinch = n; this.b.dirty = true; return true; }
+    if (this.pinch && this.touches.size >= 2) { if (this.b.task && this.b.task.rules.viewLocked) return true; const n = this.span(), v = this.b.view; v.panBy(n.mx - this.pinch.mx, n.my - this.pinch.my); v.zoomAbout(n.mx, n.my, n.d / this.pinch.d); this.pinch = n; this.b.dirty = true; return true; }
     if (this.mode) { this.move(p); return true; } return false; }
   touchUp(id, p, cancelled) { if (!this.touches.delete(id)) return false;
     if (this.pinch) { if (this.touches.size < 2) this.pinch = null; } else if (cancelled) this.cancel(); else this.up(p);

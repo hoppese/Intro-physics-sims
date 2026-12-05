@@ -8,7 +8,7 @@
   </div>
 </sc-if>
 
-<div style="width:918px;background:#fff;border:1px solid #dde1e5;border-radius:14px;overflow:hidden;position:relative;color:#23262b;">
+<div data-bench-card="1" style="width:918px;background:#fff;border:1px solid #dde1e5;border-radius:14px;overflow:hidden;position:relative;color:#23262b;">
 
   <div style="background:#15212e;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:10px;">
@@ -18,7 +18,7 @@
           <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">{{ variantNote }}</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showHideBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button></sc-if><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
         <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
           <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="5">
@@ -32,7 +32,7 @@
 
     <div style="padding:13px 14px;flex:0 1 588px;min-width:min(330px,100%);">
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px;">
-        <div style="position:relative;">
+        <sc-if value="{{ showAdd }}" hint-placeholder-val="{{ true }}"><div style="position:relative;">
           <button sc-camel-on-click="{{ onToggleAdd }}" style="{{ addBtnStyle }}">+ Add <span style="font-size:9px;">▾</span></button>
           <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
             <div sc-camel-on-click="{{ onCloseAdd }}" style="position:fixed;inset:0;z-index:39;"></div>
@@ -47,8 +47,8 @@
               </sc-for>
             </div>
           </sc-if>
-        </div>
-        <div style="position:relative;">
+        </div></sc-if>
+        <sc-if value="{{ showPresets }}" hint-placeholder-val="{{ true }}"><div style="position:relative;">
           <button sc-camel-on-click="{{ onTogglePresets }}" style="{{ presetBtnStyle }}">Presets <span style="font-size:9px;">▾</span></button>
           <sc-if value="{{ presetsOpen }}" hint-placeholder-val="{{ false }}">
             <div sc-camel-on-click="{{ onClosePresets }}" style="position:fixed;inset:0;z-index:39;"></div>
@@ -58,7 +58,7 @@
               </sc-for>
             </div>
           </sc-if>
-        </div>
+        </div></sc-if>
         <div style="position:relative;">
           <button sc-camel-on-click="{{ onToggleView }}" style="{{ viewBtnStyle }}">View <span style="font-size:9px;">▾</span></button>
           <sc-if value="{{ viewOpen }}" hint-placeholder-val="{{ false }}">
@@ -70,12 +70,12 @@
             </div>
           </sc-if>
         </div>
-        <button sc-camel-on-click="{{ onNew }}" title="Clear the bench and start again" style="font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;">New</button>
+        <button sc-camel-on-click="{{ onNew }}" title="{{ newTitle }}" style="font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;">{{ newLabel }}</button>
         <span style="flex:1;"></span>
-        <span style="display:inline-flex;gap:7px;flex:none;">
+        <sc-if value="{{ showUndo }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;gap:7px;flex:none;">
           <button sc-camel-on-click="{{ onUndo }}" title="Undo (Ctrl/⌘ + Z)" style="{{ undoStyle }}">↶</button>
           <button sc-camel-on-click="{{ onRedo }}" title="Redo (Shift + Ctrl/⌘ + Z)" style="{{ redoStyle }}">↷</button>
-        </span>
+        </span></sc-if>
       </div>
 
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
@@ -84,7 +84,7 @@
           <sc-for list="{{ toolBtns }}" as="tb" hint-placeholder-count="2">
             <button sc-camel-on-click="{{ tb.onClick }}" title="{{ tb.title }}" style="{{ tb.style }}">{{ tb.label }}</button>
           </sc-for>
-          <span style="width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;"></span>
+          <span style="{{ toolSepStyle }}"></span>
           <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3">
             <button sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button>
           </sc-for>
@@ -97,14 +97,14 @@
           <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#f0c860;min-width:66px;padding:0 4px;">{{ timeStr }}</span>
         </div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px;">
+      <sc-if value="{{ showGraphBar }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px;">
         <span style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-right:3px;">Graphs</span>
         <sc-for list="{{ graphTabs }}" as="gt" hint-placeholder-count="4"><button sc-camel-on-click="{{ gt.onClick }}" title="{{ gt.title }}" style="{{ gt.style }}">{{ gt.label }}</button></sc-for>
         <sc-if value="{{ hasAxes }}" hint-placeholder-val="{{ true }}"><span style="width:1px;height:16px;background:#dfe3e7;margin:0 4px;"></span><span style="font-size:11px;color:#9aa2ab;margin-right:2px;">along</span>
           <sc-for list="{{ axisChips }}" as="ac" hint-placeholder-count="3"><button sc-camel-on-click="{{ ac.onClick }}" title="{{ ac.title }}" style="{{ ac.style }}">{{ ac.label }}</button></sc-for></sc-if>
         <span style="flex:1;min-width:8px;"></span>
         <span style="font-size:11px;color:#9aa2ab;">{{ graphHint }}</span>
-      </div>
+      </div></sc-if>
       <canvas ref="{{ setGraph }}" width="560" height="214" style="{{ graphStyle }}"></canvas>
     </div>
 
@@ -117,7 +117,7 @@
               <sc-if value="{{ canTurn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ onRotL }}" title="Turn 15° counter-clockwise (R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↺</button>
               <button sc-camel-on-click="{{ onRotR }}" title="Turn 15° clockwise (Shift + R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↻</button></sc-if>
               <sc-if value="{{ canCopy }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onDup }}" title="Make a copy (D)" style="font-size:11px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:6px 9px;cursor:pointer;">Copy</button></sc-if>
-              <button sc-camel-on-click="{{ onDelete }}" title="Remove it (Delete)" style="font-size:11px;font-weight:600;color:#a8323f;background:#fbe9eb;border:1px solid #f0c8ce;border-radius:7px;padding:6px 9px;cursor:pointer;">Delete</button>
+              <sc-if value="{{ canDelete }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onDelete }}" title="Remove it (Delete)" style="font-size:11px;font-weight:600;color:#a8323f;background:#fbe9eb;border:1px solid #f0c8ce;border-radius:7px;padding:6px 9px;cursor:pointer;">Delete</button></sc-if>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-top:7px;">
@@ -125,7 +125,7 @@
               <label style="display:block;min-width:0;">
                 <span style="display:block;font-size:10px;font-weight:600;color:#6b737c;margin-bottom:1px;white-space:nowrap;">{{ f.label }}</span>
                 <span style="display:flex;align-items:center;gap:4px;">
-                  <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-on-blur="{{ f.onBlur }}" style="flex:1;min-width:0;width:100%;height:24px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
+                  <sc-if value="{{ f.isInput }}" hint-placeholder-val="{{ true }}"><input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-on-blur="{{ f.onBlur }}" style="flex:1;min-width:0;width:100%;height:24px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if><sc-if value="{{ f.isFixed }}" hint-placeholder-val="{{ false }}"><span title="{{ f.title }}" style="flex:1;min-width:0;height:24px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px dashed #dfe3e7;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#8a929b;background:#f6f8fa;">{{ f.value }}</span></sc-if>
                   <span style="font-size:11px;color:#b89a5a;font-family:'JetBrains Mono',monospace;flex:none;min-width:17px;">{{ f.unit }}</span>
                 </span>
               </label>
@@ -196,7 +196,8 @@
 
       <div style="display:flex;align-items:center;gap:4px;margin-bottom:5px;flex-wrap:wrap;">
         <span style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;flex:1;">Blocks</span>
-        <span title="{{ gText }}" style="font-size:10px;font-weight:600;color:#9aa2ab;margin-right:1px;">g:</span>
+        <sc-if value="{{ gShow }}" hint-placeholder-val="{{ true }}"><span title="{{ gText }}" style="font-size:10px;font-weight:600;color:#9aa2ab;margin-right:1px;">g:</span></sc-if>
+        <sc-if value="{{ gFixed }}" hint-placeholder-val="{{ false }}"><span title="Fixed for this task" style="font-size:10.5px;font-weight:600;color:#8a929b;">{{ gText }}</span></sc-if>
         <sc-for list="{{ gItems }}" as="gi" hint-placeholder-count="4"><button sc-camel-on-click="{{ gi.onClick }}" title="{{ gi.title }}" style="{{ gi.style }}">{{ gi.label }}</button></sc-for>
       </div>
       <sc-if value="{{ hasBlocks }}" hint-placeholder-val="{{ true }}">
