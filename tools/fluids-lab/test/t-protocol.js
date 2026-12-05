@@ -1,0 +1,63 @@
+// The task protocol, version 1 (docs/BENCH-TASKS.md): the URL parameters, the messages both ways,
+// the state summary, and the worked goal test from the README.
+const L = require('./load.js'), { Bench, Link, Task, Protocol, B64, Panel, PRESETS, ok, near, done } = L;
+const open = (search) => { const b = new Bench(); Link.apply(b, Link.read(search)); return b; };
+const fakeApp = (b) => ({ bench: b, state: {}, big: false, run: (fn) => fn, refresh() {}, setState() {}, setCanvas() {}, setGraphCanvas() {}, copyShare() {}, submitBug() {} });
+
+// ---- the goal test the README works through: "make a block that floats with 40% of its volume above the water" ----
+// (a pure function over the state summary, as the page would run it; feedback most important first)
+const goal40 = (s) => { const water = s.liquid.key === 'water', blocks = s.derived.blocks || [];
+  if (s.scene !== 'float') return { pass: false, say: 'Open the Buoyancy scene.' };
+  if (!blocks.length) return { pass: false, say: 'Put a block in the water.' };
+  if (!water) return { pass: false, say: 'Use water for this one.' };
+  const b = blocks.find((x) => x.state === 'floating') || blocks[0];
+  if (b.state !== 'floating') return { pass: false, say: b.floatsInThisLiquid ? 'Let your block come to rest floating.' : 'Your block sinks: it is denser than water. What density would float?' };
+  if (Math.abs(b.aboveFraction - 0.40) > 0.02) return { pass: false, say: b.aboveFraction < 0.40 ? 'It floats too low: less dense.' : 'It floats too high: denser.' };
+  return { pass: true, say: 'Yes: ρ_block/ρ_water = 0.60, so 60% under and 40% above.' }; };
+{ const task = '?task=1&lock=liquid,gravity&allow=block&hide=fraction&setup=' + B64.enc({ scene: 'float', liquid: 'water', float: { W: 0.8, H: 0.5, D: 0.2, fill: 0.3, blocks: [{ id: 'b1', mat: 'steel', rho: 7850, w: 0.1, h: 0.1, d: 0.1, x: 0.4, y: null }] } });
+  const b = open(task); ok(b.task.on && b.scene === 'float', 'the task opens its own setup');
+  let r = goal40(b.summary()); ok(!r.pass && /sinks/.test(r.say), 'steel: "it sinks" (' + r.say + ')');
+  b.edit('b1', 'rho', 500); r = goal40(b.summary()); ok(!r.pass && /too high/.test(r.say), 'pine-light: "too high"');
+  b.edit('b1', 'rho', 800); r = goal40(b.summary()); ok(!r.pass && /too low/.test(r.say), '800: "too low"');
+  b.edit('b1', 'rho', 600); r = goal40(b.summary()); ok(r.pass, '600 kg/m³: passes'); near(b.summary().derived.blocks[0].aboveFraction, 0.4, 1e-9, 'exactly 40% above');
+  ok(!b.setLiquid('mercury') && b.env.liquid === 'water', 'the task locks the liquid'); ok(!b.setPlanet('moon'), 'and gravity');
+  ok(b.addKinds().every((k) => k === 'block'), 'allow=block: only blocks may be added'); ok(b.summary().changed.ids.includes('b1'), 'the change is reported');
+  b.restart(); ok(b.sub.blocks[0].rho === 7850 && b.summary().changed.count === 0, 'reset goes back to the task’s setup, not the bench default');
+  const P = new Panel(fakeApp(b)).all(); ok(!P.showNav && P.inTask, 'task mode: no scene tabs, no presets'); ok(!P.menuItems.some((m) => /Share|All sims/.test(m.label)), 'no share link, no way out to the catalog');
+  ok(P.readRows.filter((x) => /sub/.test(x.tex) && /V/.test(x.tex) && x.tex.includes('/V')).every((x) => x.val === '•••'), 'hide=fraction: the fraction under reads •••');
+  ok(P.readRows.some((x) => x.val !== '•••'), 'other numbers still show'); }
+
+// ---- URL parameters: unknown ones and unknown words are ignored ----
+{ const b = open('?task=1&lock=liquid,frobnicate&allow=probe,zzz&wibble=3&preset=shapes'); ok(b.task.on && b.scene === 'tank', 'a task from a preset name'); ok(b.addKinds().join() === 'probe', 'allow=probe (zzz ignored)');
+  const c = open('?preset=shapes&wibble=1'); ok(!c.task.on && c.addKinds().length > 1, 'without task=1 the bench is the full bench');
+  const d = open('?task=1&lock=move&preset=float'); ok(d.handles().length === 0, 'lock=move: nothing can be dragged'); const e = open('?task=1&lock=b1&preset=float'); ok(!e.handles().some((h) => h.id === 'b1') && !e.edit('b1', 'rho', 300), 'lock=<id>: that part can be neither dragged nor edited');
+  const f = open('?task=1&lock=density&preset=float'); ok(!f.edit('b1', 'rho', 300) && f.edit('b1', 'w', 10), 'lock=density: the density is fixed, the size is not');
+  const gq = open('?task=1&hide=graph,forces&preset=float'); ok(gq.graphTabs().length === 1 && gq.graphTabs()[0][0] === 'off', 'hide=graph: no graphs'); ok(!gq.shows('forces'), 'hide=forces: no arrows');
+  const h = open('?task=1&hide=values&preset=float'); ok(!h.values && !h.shows('values'), 'hide=values: no numbers'); const P = new Panel(fakeApp(h)).all(); P.onToggleValues(); ok(!h.shows('values'), 'and the student cannot turn them back on');
+  const ad = open('?task=1&lock=add&preset=float'); ok(ad.add('block') === null && !ad.remove('b1'), 'lock=add: nothing added or taken away');
+  const r = open('?task=1&lock=run&preset=bob'); r.play(); ok(!r.playing, 'lock=run: no Run'); const s = open('?task=1&lock=scene&preset=venturi'); ok(!s.setScene('gas') && !s.setFlowKind('roof') && s.scene === 'flow', 'lock=scene: the scene stays'); }
+
+// ---- messages ----
+{ const sent = []; let now = 0; const b = open('?preset=bob'), P = new Protocol(b, (m) => sent.push(m), () => now);
+  P.ready(); ok(sent[0].type === 'ready' && sent[1].type === 'state', 'ready, then a state message'); ok(sent.every((m) => m.source === 'bench' && m.v === 1 && m.lab === 'fluids-lab'), 'every message carries source, v and lab');
+  const st = sent[1].state; ok(st.parts && st.derived && st.run && st.changed, 'the state has parts, derived, run, changed'); ok(JSON.stringify(st).length < 50000, 'and is small');
+  // debounced: at most five a second
+  sent.length = 0; for (let i = 0; i < 60; i++) { b.edit('b1', 'rho', 500 + i); now += 1000 / 60; P.pulse(); } const n = sent.filter((m) => m.type === 'state').length; ok(n >= 4 && n <= 6, 'a second of edits sends about five state messages (' + n + ')');
+  now += 500; P.pulse(); const last = sent.filter((m) => m.type === 'state').pop(); near(last.state.parts[0].density, 559, 1e-9, 'and the last one has the final state');
+  // run: events and state at the start and the end
+  sent.length = 0; ok(P.receive({ source: 'task', v: 1, type: 'run' }) && b.playing, 'run starts the clock'); now += 500; P.pulse(); ok(sent.some((m) => m.type === 'event' && m.name === 'run-start'), 'a run-start event');
+  ok(sent.some((m) => m.type === 'state' && m.state.run.running), 'and a state saying it runs');
+  sent.length = 0; for (let i = 0; i < 60 * 60 && b.playing; i++) { b.tick(1 / 60); now += 1000 / 60; P.pulse(); } now += 500; P.pulse();
+  ok(sent.some((m) => m.type === 'event' && m.name === 'run-end') && sent.some((m) => m.type === 'event' && m.name === 'settled'), 'run-end and settled events'); const fin = sent.filter((m) => m.type === 'state').pop(); ok(fin.state.run.ended && !fin.state.run.running, 'the final state says the run ended');
+  sent.length = 0; ok(P.receive({ source: 'task', v: 1, type: 'get' }) && sent.length === 1 && sent[0].type === 'state', 'get answers with a state message now');
+  b.edit('b1', 'w', 20); P.receive({ source: 'task', v: 1, type: 'reset' }); ok(b.sub.blocks[0].w === 0.14 && b.summary().changed.count === 0, 'reset goes back to the setup');
+  P.receive({ source: 'task', v: 1, type: 'run' }); P.receive({ source: 'task', v: 1, type: 'pause' }); ok(!b.playing, 'pause stops the clock');
+  ok(!P.receive({ source: 'other', v: 1, type: 'run' }) && !P.receive({ source: 'task', v: 2, type: 'get' }) && !P.receive(null) && !P.receive({ source: 'task', v: 1, type: 'dance' }), 'other messages are ignored'); }
+
+// ---- the summary: ids stay the same from one message to the next, numbers rounded, SI throughout ----
+{ for (const p of PRESETS) { const b = new Bench(); b.loadPreset(p.key); const a = b.summary(); if (b.hasClock) { b.play(); for (let i = 0; i < 30; i++) b.tick(1 / 60); } const c = b.summary();
+    ok(JSON.stringify(a.parts.map((x) => x.id)) === JSON.stringify(c.parts.map((x) => x.id)), p.key + ': ids stay the same');
+    const long = (JSON.stringify(c).match(/-?\d+\.\d+(e-?\d+)?/g) || []).find((x) => x.split('e')[0].replace(/[-.]/g, '').replace(/^0+/, '').length > 6); ok(!long, p.key + ': numbers to about six figures ' + (long || ''));
+    ok(c.lab === 'fluids-lab' && typeof c.g === 'number' && typeof c.p0 === 'number' && c.liquid.rho > 0, p.key + ': lab, g, p0, the liquid'); } }
+
+done('protocol');
