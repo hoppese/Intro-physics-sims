@@ -8,7 +8,7 @@
   </div>
 </sc-if>
 
-<div style="width:918px;background:#fff;border:1px solid #dde1e5;border-radius:14px;overflow:hidden;position:relative;color:#23262b;">
+<div data-bench-card="1" style="{{ cardStyle }}">
 
   <div style="background:#15212e;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:10px;">
@@ -18,6 +18,7 @@
           <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">{{ variantNote }}</div>
         </div>
       </div>
+      <sc-if value="{{ showTabs }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:4px;"><sc-for list="{{ modeTabs }}" as="mt" hint-placeholder-count="3"><button sc-camel-on-click="{{ mt.onClick }}" title="{{ mt.title }}" style="{{ mt.style }}">{{ mt.label }}</button></sc-for></div></sc-if>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
         <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
@@ -32,6 +33,8 @@
 
     <div style="padding:13px 14px;flex:0 1 588px;min-width:min(330px,100%);">
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px;">
+        <sc-if value="{{ isRays }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ showAdd }}" hint-placeholder-val="{{ true }}">
         <div style="position:relative;">
           <button sc-camel-on-click="{{ onToggleAdd }}" style="{{ addBtnStyle }}">+ Add Element <span style="font-size:9px;">▾</span></button>
           <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
@@ -48,6 +51,8 @@
             </div>
           </sc-if>
         </div>
+        </sc-if>
+        <sc-if value="{{ showPresets }}" hint-placeholder-val="{{ true }}">
         <div style="position:relative;">
           <button sc-camel-on-click="{{ onTogglePresets }}" style="{{ presetBtnStyle }}">Presets <span style="font-size:9px;">▾</span></button>
           <sc-if value="{{ presetsOpen }}" hint-placeholder-val="{{ false }}">
@@ -59,6 +64,8 @@
             </div>
           </sc-if>
         </div>
+        </sc-if>
+        <sc-if value="{{ showView }}" hint-placeholder-val="{{ true }}">
         <div style="position:relative;">
           <button sc-camel-on-click="{{ onToggleView }}" style="{{ viewBtnStyle }}">View <span style="font-size:9px;">▾</span></button>
           <sc-if value="{{ viewOpen }}" hint-placeholder-val="{{ false }}">
@@ -70,9 +77,17 @@
             </div>
           </sc-if>
         </div>
-        <button sc-camel-on-click="{{ onNew }}" title="Clear the bench and start again" style="font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;">New</button>
+        </sc-if>
+        <button sc-camel-on-click="{{ onNew }}" title="{{ newTitle }}" style="font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;">{{ newLabel }}</button>
+        <sc-if value="{{ showSwitches }}" hint-placeholder-val="{{ true }}">
         <label title="{{ realTitle }}" style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#525a63;cursor:pointer;margin-left:4px;"><input type="checkbox" checked="{{ realOn }}" sc-camel-on-change="{{ onToggleReal }}" style="width:14px;height:14px;margin:0;accent-color:#bf8a1e;cursor:pointer;"><span>Real</span></label>
         <label title="{{ chromaTitle }}" style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#525a63;cursor:pointer;"><input type="checkbox" checked="{{ chromaOn }}" sc-camel-on-change="{{ onToggleChroma }}" style="width:14px;height:14px;margin:0;accent-color:#bf8a1e;cursor:pointer;"><span>Chromatic</span></label>
+        </sc-if>
+        </sc-if>
+        <sc-if value="{{ isMode }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ modeBarHead }}" hint-placeholder-val="{{ false }}"><span style="font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9aa2ab;">{{ modeBarHead }}</span></sc-if>
+          <sc-for list="{{ modeBar }}" as="mb" hint-placeholder-count="6"><button sc-camel-on-click="{{ mb.onClick }}" title="{{ mb.title }}" style="{{ mb.style }}">{{ mb.label }}</button></sc-for>
+        </sc-if>
         <span style="flex:1;"></span>
         <span style="display:inline-flex;gap:7px;flex:none;">
           <button sc-camel-on-click="{{ onUndo }}" title="Undo (Ctrl/⌘ + Z)" style="{{ undoStyle }}">↶</button>
@@ -82,30 +97,35 @@
 
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
         <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;height:auto;aspect-ratio:560/400;border-radius:10px;cursor:default;touch-action:none;"></canvas>
+        <sc-if value="{{ hasBox }}" hint-placeholder-val="{{ true }}">
         <div style="{{ zoomBoxStyle }}">
           <sc-for list="{{ toolBtns }}" as="tb" hint-placeholder-count="2">
             <button sc-camel-on-click="{{ tb.onClick }}" title="{{ tb.title }}" style="{{ tb.style }}">{{ tb.label }}</button>
           </sc-for>
+          <sc-if value="{{ hasZoom }}" hint-placeholder-val="{{ true }}">
           <span style="width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;"></span>
           <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3">
             <button sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button>
           </sc-for>
           <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#b7c2cd;min-width:32px;text-align:center;">{{ zoomPct }}</span>
+          </sc-if>
         </div>
+        </sc-if>
       </div>
     </div>
 
     <div style="flex:1;border-left:1px solid #e8ebee;padding:15px 16px;display:flex;flex-direction:column;min-width:294px;">
+      <sc-if value="{{ isRays }}" hint-placeholder-val="{{ true }}">
       <div style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-bottom:8px;">Selected</div>
       <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
         <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:11px 12px;margin-bottom:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;align-items:baseline;gap:7px;min-width:0;"><span style="font-size:13px;font-weight:700;color:#3a414a;">{{ selKind }}</span><span style="font-size:11px;color:#9aa2ab;white-space:nowrap;">{{ selLabel }}</span></div>
             <div style="display:flex;align-items:center;gap:4px;">
-              <button sc-camel-on-click="{{ onRotL }}" title="Turn 15° counter-clockwise (R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↺</button>
-              <button sc-camel-on-click="{{ onRotR }}" title="Turn 15° clockwise (Shift + R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↻</button>
-              <button sc-camel-on-click="{{ onDup }}" title="Make a copy (D)" style="font-size:11px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:6px 9px;cursor:pointer;">Copy</button>
-              <button sc-camel-on-click="{{ onDelete }}" title="Remove it (Delete)" style="font-size:11px;font-weight:600;color:#a8323f;background:#fbe9eb;border:1px solid #f0c8ce;border-radius:7px;padding:6px 9px;cursor:pointer;">Delete</button>
+              <sc-if value="{{ canTurn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onRotL }}" title="Turn 15° counter-clockwise (R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↺</button>
+              <button sc-camel-on-click="{{ onRotR }}" title="Turn 15° clockwise (Shift + R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↻</button></sc-if>
+              <sc-if value="{{ canCopy }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onDup }}" title="Make a copy (D)" style="font-size:11px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:6px 9px;cursor:pointer;">Copy</button></sc-if>
+              <sc-if value="{{ canDelete }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onDelete }}" title="Remove it (Delete)" style="font-size:11px;font-weight:600;color:#a8323f;background:#fbe9eb;border:1px solid #f0c8ce;border-radius:7px;padding:6px 9px;cursor:pointer;">Delete</button></sc-if>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-top:10px;">
@@ -113,7 +133,8 @@
               <label style="display:block;min-width:0;">
                 <span style="display:block;font-size:10.5px;font-weight:600;color:#6b737c;margin-bottom:3px;white-space:nowrap;">{{ f.label }}</span>
                 <span style="display:flex;align-items:center;gap:4px;">
-                  <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-on-blur="{{ f.onBlur }}" style="flex:1;min-width:0;width:100%;height:27px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
+                  <sc-if value="{{ f.open }}" hint-placeholder-val="{{ true }}"><input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-on-blur="{{ f.onBlur }}" style="flex:1;min-width:0;width:100%;height:27px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if>
+                  <sc-if value="{{ f.locked }}" hint-placeholder-val="{{ false }}"><span title="Fixed for this task" style="flex:1;min-width:0;height:27px;line-height:27px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#6b737c;background:#eef1f4;border-radius:7px;">{{ f.value }}</span></sc-if>
                   <span style="font-size:11px;color:#b89a5a;font-family:'JetBrains Mono',monospace;flex:none;min-width:17px;">{{ f.unit }}</span>
                 </span>
               </label>
@@ -169,6 +190,66 @@
         <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#9aa2ab;">{{ statusText }}</div>
       </div>
       <div style="font-size:12px;line-height:1.55;color:#525a63;margin-top:7px;min-height:38px;">{{ summaryText }}</div>
+      </sc-if>
+      <sc-if value="{{ isMode }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;max-height:436px;overflow-y:auto;margin:-4px -6px 0 0;padding-right:6px;scrollbar-width:thin;">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <sc-if value="{{ showPresets2 }}" hint-placeholder-val="{{ true }}"><div style="position:relative;flex:1;min-width:0;">
+              <button sc-camel-on-click="{{ onTogglePresets2 }}" title="Choose a ready-made set-up" style="display:flex;align-items:center;gap:6px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;color:#3a414a;background:#fff;border:1px solid #d3d8dd;border-radius:8px;padding:5px 9px;cursor:pointer;text-align:left;"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ presetName }}</span><span style="font-size:10px;color:#8a929b;">▾</span></button>
+              <sc-if value="{{ presetsOpen2 }}" hint-placeholder-val="{{ false }}">
+                <div sc-camel-on-click="{{ onClosePresets2 }}" style="position:fixed;inset:0;z-index:39;"></div>
+                <div style="position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:#fff;border:1px solid #d3d8dd;border-radius:10px;padding:5px;box-shadow:0 10px 28px rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:1px;max-height:330px;overflow:auto;">
+                  <sc-for list="{{ presetItems2 }}" as="pi" hint-placeholder-count="12"><button sc-camel-on-click="{{ pi.onClick }}" title="{{ pi.title }}" style="{{ pi.style }}">{{ pi.label }}</button></sc-for>
+                </div>
+              </sc-if>
+            </div></sc-if>
+            <sc-if value="{{ inTask }}" hint-placeholder-val="{{ false }}"><span style="flex:1;font-size:12px;font-weight:700;color:#3a414a;">{{ presetName }}</span></sc-if>
+            <button sc-camel-on-click="{{ onStartOver }}" title="{{ startOverTitle }}" style="font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;white-space:nowrap;">↺ Start over</button>
+          </div>
+          <div style="font-size:11px;line-height:1.4;color:#5c646d;">{{ presetNote }}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;"><sc-for list="{{ srcChips }}" as="sc" hint-placeholder-count="4"><button sc-camel-on-click="{{ sc.onClick }}" title="{{ sc.title }}" style="{{ sc.style }}">{{ sc.label }}</button></sc-for></div>
+          <sc-if value="{{ hasNamed }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;"><sc-for list="{{ namedChips }}" as="nc" hint-placeholder-count="5"><button sc-camel-on-click="{{ nc.onClick }}" title="{{ nc.title }}" style="{{ nc.style }}">{{ nc.label }}</button></sc-for></div></sc-if>
+          <sc-if value="{{ hasFields }}" hint-placeholder-val="{{ true }}">
+          <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;gap:3px;">
+            <sc-for list="{{ mfields }}" as="f" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:104px minmax(50px,1fr) 64px 34px;align-items:center;gap:5px;height:22px;">
+                <span title="{{ f.label }}" style="display:flex;align-items:baseline;gap:4px;font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;overflow:hidden;">{{ f.label }} <x-formula data-tex="{{ f.tex }}" style="font-size:12px;color:#3a414a;"></x-formula></span>
+                <sc-if value="{{ f.open }}" hint-placeholder-val="{{ true }}"><input type="range" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.slider }}" sc-camel-on-input="{{ f.onSlide }}" style="width:100%;accent-color:#bf8a1e;margin:0;">
+                <input type="number" min="{{ f.nmin }}" max="{{ f.nmax }}" step="{{ f.nstep }}" value="{{ f.text }}" sc-camel-on-input="{{ f.onType }}" sc-camel-on-change="{{ f.onCommit }}" sc-camel-on-blur="{{ f.onCommit }}" style="width:100%;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if>
+                <sc-if value="{{ f.locked }}" hint-placeholder-val="{{ false }}"><span style="grid-column:span 2;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#6b737c;" title="Fixed for this task">{{ f.lockedText }}</span></sc-if>
+                <span style="font-size:10.5px;color:#b89a5a;font-family:'JetBrains Mono',monospace;white-space:nowrap;">{{ f.unit }}</span>
+              </div>
+            </sc-for>
+            <sc-if value="{{ hasLens }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:3px;"><sc-for list="{{ lensChips }}" as="lc" hint-placeholder-count="1"><button sc-camel-on-click="{{ lc.onClick }}" title="{{ lc.title }}" style="{{ lc.style }}">{{ lc.label }}</button></sc-for></div></sc-if>
+          </div>
+          </sc-if>
+          <sc-if value="{{ hasPolBlocks }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;gap:3px;">
+              <sc-for list="{{ elRows }}" as="er" hint-placeholder-count="3">
+                <div style="display:grid;grid-template-columns:12px 92px minmax(50px,1fr) 54px 18px;align-items:center;gap:5px;height:22px;">
+                  <span sc-camel-on-click="{{ er.onPick }}" style="{{ er.dot }}"></span>
+                  <span sc-camel-on-click="{{ er.onPick }}" style="font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;overflow:hidden;cursor:pointer;">{{ er.label }}</span>
+                  <sc-if value="{{ er.open }}" hint-placeholder-val="{{ true }}"><input type="range" min="{{ er.min }}" max="{{ er.max }}" step="{{ er.step }}" value="{{ er.slider }}" sc-camel-on-input="{{ er.onSlide }}" style="width:100%;accent-color:#bf8a1e;margin:0;">
+                  <input type="number" min="{{ er.nmin }}" max="{{ er.nmax }}" step="{{ er.nstep }}" value="{{ er.text }}" sc-camel-on-input="{{ er.onType }}" sc-camel-on-change="{{ er.onCommit }}" sc-camel-on-blur="{{ er.onCommit }}" style="width:100%;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if>
+                  <sc-if value="{{ er.locked }}" hint-placeholder-val="{{ false }}"><span style="grid-column:span 2;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#6b737c;" title="Fixed for this task">{{ er.lockedText }}</span></sc-if>
+                  <sc-if value="{{ er.canRemove }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ er.onRemove }}" title="Take it away" style="font-size:12px;line-height:1;font-weight:700;padding:2px 4px;border-radius:5px;cursor:pointer;border:1px solid #f0c8ce;background:#fbe9eb;color:#a8323f;">×</button></sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{ hasAdd }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;"><sc-for list="{{ addBtns }}" as="ab" hint-placeholder-count="3"><button sc-camel-on-click="{{ ab.onClick }}" title="{{ ab.title }}" style="{{ ab.style }}">{{ ab.label }}</button></sc-for></div></sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{ hasLayers }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;"><sc-for list="{{ layerChips }}" as="lc" hint-placeholder-count="5"><button sc-camel-on-click="{{ lc.onClick }}" title="{{ lc.title }}" style="{{ lc.style }}">{{ lc.label }}</button></sc-for></div></sc-if>
+          <div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px;"><span style="font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9aa2ab;">{{ readHead }}</span><span title="{{ readNote }}" style="font-size:10.5px;font-weight:600;color:#8a929b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ readNote }}</span></div>
+            <div style="display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:1px;align-items:center;">
+              <sc-for list="{{ readRows }}" as="rr" hint-placeholder-count="5">
+                <span title="{{ rr.what }}" style="cursor:help;"><x-formula data-tex="{{ rr.tex }}" style="font-size:12.5px;color:#3a414a;"></x-formula></span>
+                <span title="{{ rr.what }}" sc-camel-on-click="{{ rr.onPeek }}" style="{{ rr.valStyle }}">{{ rr.val }}</span>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
     </div>
   </div>
 
@@ -179,14 +260,14 @@
           <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:17px;color:#fff;">Share this bench</div>
           <button sc-camel-on-click="{{ onCloseShare }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
         </div>
-        <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-bottom:14px;">This link opens the bench exactly as it is now: every element, where it sits, and what the View menu shows.</div>
+        <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-bottom:14px;">{{ shareText }}</div>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:13px;">
           <input readonly="" value="{{ shareUrl }}" sc-camel-on-focus="{{ selectAll }}" style="flex:1;min-width:0;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;">
           <button sc-camel-on-click="{{ onCopyShare }}" style="{{ copyBtnStyle }}">{{ copyLabel }}</button>
         </div>
         <label style="display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px;color:#d7e0e8;">
           <input type="checkbox" checked="{{ shareHide }}" sc-camel-on-change="{{ onToggleShareHide }}" style="width:15px;height:15px;accent-color:#bf8a1e;cursor:pointer;">
-          <span>Open with the rays hidden, so students predict first</span>
+          <span>{{ shareHideText }}</span>
         </label>
       </div>
     </div>
@@ -196,10 +277,11 @@
     <div sc-camel-on-click="{{ onCloseInfo }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
       <div style="max-width:860px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:22px 26px;max-height:100%;overflow:auto;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.28) transparent;">
         <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;">
-          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:20px;color:#fff;">Optics Lab: build a ray diagram</div>
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:20px;color:#fff;">{{ infoTitle }}</div>
           <button sc-camel-on-click="{{ onCloseInfo }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 24px;">
+          <sc-if value="{{ infoRays }}" hint-placeholder-val="{{ true }}">
           <div style="padding-right:22px;">
             <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">What this shows</div>
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
@@ -207,7 +289,7 @@
               <li style="margin-bottom:6px;">A <b>laser</b> is one ray of one colour. A <b>white</b> source sends eleven colours along the same line. Glass has a slightly larger index for violet than for red, so a prism spreads white light into a spectrum.</li>
               <li style="margin-bottom:6px;">A <b>point source</b> stands for one point of an object. Where its rays cross again is a <b>real image</b> (filled dot); where they only seem to come from is a <b>virtual image</b> (hollow dot, dashed lines). The side panel gives <i>s</i>, <i>s′</i> and <i>m</i> for each lens or mirror. An <b>object</b> (an arrow, a tree or a dog) sends rays from its tip, and its whole image is drawn, so you can see whether it is upright or inverted, larger or smaller.</li>
               <li style="margin-bottom:6px;">Lenses and mirrors start <b>ideal</b>: every ray obeys the thin-lens or mirror equation, however far from the axis. Tick <b>Real</b> to make them true spherical surfaces (a lens becomes a piece of glass refracting at both faces): rays far from the axis miss the focus (<b>spherical aberration</b>), and a strong real lens cannot be very tall. Tick <b>Chromatic</b> to let a lens’s glass disperse, so each colour has its own focal length (<b>chromatic aberration</b>). A mirror has none; prisms and blocks always disperse.</li>
-              <li>Not modelled: diffraction, interference, polarization, and absorption in the glass. The bench is a flat slice through the apparatus.</li>
+              <li>Not modelled here: absorption in the glass, and the wave nature of light (diffraction, interference and polarization have their own tabs, <b>Waves</b> and <b>Polarization</b>). The bench is a flat slice through the apparatus.</li>
             </ul>
           </div>
           <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">
@@ -223,6 +305,49 @@
               <li><b>Hide rays</b> stops every ray at the first thing it meets, so you can predict before you look. <b>Share link</b> saves the whole bench in a URL.</li>
             </ul>
           </div>
+          </sc-if>
+          <sc-if value="{{ infoWaves }}" hint-placeholder-val="{{ false }}">
+          <div style="padding-right:22px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">What this shows</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:6px;">Light is a wave. Where waves from two slits arrive in step (their paths differ by a whole number of wavelengths, <i>d</i> sin <i>θ</i> = <i>mλ</i>) the screen is bright; half a wavelength out of step, dark. The fringes of two slits are evenly spaced, Δ<i>y</i> = <i>λL</i>/<i>d</i>, while the angles are small.</li>
+              <li style="margin-bottom:6px;">One slit spreads light out: dark where <i>a</i> sin <i>θ</i> = <i>mλ</i>; the central maximum is twice as wide as the others, and a narrower slit gives a wider (and dimmer) pattern. Every slit of a double slit or grating does this too: the single-slit <b>envelope</b> sets how bright each bright fringe is, and an order that falls on one of its dark fringes is <b>missing</b> (when <i>d</i>/<i>a</i> is a whole number).</li>
+              <li style="margin-bottom:6px;">More slits make the bright fringes sharper (with <i>N</i> − 2 faint ones between). A <b>grating</b> has hundreds of lines per millimetre: big angles, so use <i>d</i> sin <i>θ</i> = <i>mλ</i> and <i>y</i> = <i>L</i> tan <i>θ</i>. Each colour goes to its own angle, so white light becomes a spectrum; two close lines separate when <i>mN</i> ≥ <i>λ</i>/Δ<i>λ</i>.</li>
+              <li style="margin-bottom:6px;">A round hole gives a bright disc and faint rings, first dark at sin <i>θ</i> = 1.22 <i>λ</i>/<i>D</i>. Two point sources closer than that angle blur into one (<b>Rayleigh’s criterion</b>): why a bigger telescope mirror, or a wider pupil, sees finer detail. A hair diffracts like a slit as wide as the hair.</li>
+              <li>The model: Fraunhofer (far-field) intensities, exact for long slits and a round hole, on a flat screen (it falls off as cos²<i>θ</i> at big angles). Each pixel shows the average light across it, so the finest grating lines are never lost. When the screen is so close that the formulas fail, the canvas says so (Fresnel number). Thin films are not here yet: use the Thin-Film Interference sim.</li>
+            </ul>
+          </div>
+          <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">How to use</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:6px;">Pick a preset on the right, or an <b>Aperture</b> above the canvas and a source (a laser, two lines, white light, or two point sources). Every setting has a slider and a box to type in.</li>
+              <li style="margin-bottom:6px;"><b>Measure</b> with the cursors A and B (drag them on the screen or the graph): they read positions, nothing else. Drag the screen picture sideways to slide along it; <b>+</b> and <b>−</b> (or Ctrl + wheel) zoom.</li>
+              <li style="margin-bottom:6px;"><b>Show</b> adds the orders <i>m</i>, the dark fringes, the single-slit envelope, the angle and path difference at cursor A, and the waves seen from above. The <b>☀−</b> and <b>☀+</b> buttons set the brightness, which then stays put when you change the slit, so you see it dim; <b>Auto</b> sets it from the screen again, as a camera would.</li>
+              <li><b>Hide values</b> hides every computed number (the cursors stay), so you work them out first; click a hidden number to see just that one.</li>
+            </ul>
+          </div>
+          </sc-if>
+          <sc-if value="{{ infoPol }}" hint-placeholder-val="{{ false }}">
+          <div style="padding-right:22px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">What this shows</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:6px;">Light is a transverse wave: its electric field <x-formula data-tex="\vec{E}" style="font-size:13px;"></x-formula> points across the beam. In <b>linearly polarized</b> light it stays along one line; in <b>unpolarized</b> light (a lamp, the Sun) its direction changes at random, many times over in every instant you could see.</li>
+              <li style="margin-bottom:6px;">A <b>polarizer</b> passes the component of <x-formula data-tex="\vec{E}" style="font-size:13px;"></x-formula> along its axis, <i>E</i> cos <i>θ</i>, and absorbs the rest, so the intensity is <i>I</i> = <i>I</i><sub>0</sub> cos²<i>θ</i> (Malus’s law). Unpolarized light loses half at the first polarizer. Crossed polarizers pass nothing, but a third one at 45° between them lets 1/8 through.</li>
+              <li style="margin-bottom:6px;"><b>Circular</b> light has two equal perpendicular components a quarter cycle apart: <x-formula data-tex="\vec{E}" style="font-size:13px;"></x-formula> turns round as the wave goes by, and a polarizer at any angle passes half. A <b>quarter-wave plate</b> delays one component a quarter cycle (linear at 45° to its axis comes out circular); a <b>half-wave plate</b> mirrors the polarization about its axis.</li>
+              <li style="margin-bottom:6px;"><b>Reflection</b> polarizes light: the p part (<x-formula data-tex="\vec{E}" style="font-size:13px;"></x-formula> in the plane of incidence) reflects less than the s part, and not at all at Brewster’s angle, tan <i>θ</i><sub>B</sub> = <i>n</i><sub>2</sub>/<i>n</i><sub>1</sub>. Glare off water is mostly s (parallel to the surface), which polarizing sunglasses (axis vertical) block.</li>
+              <li>Not here: polarization by scattering (why the blue sky is polarized) and real polarizers’ imperfections. The field’s motion is slowed about 10¹⁵ times.</li>
+            </ul>
+          </div>
+          <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">How to use</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:6px;">Pick a preset, or build a beam: <b>+ Polarizer</b>, <b>+ ¼-wave</b>, <b>+ ½-wave</b>; set each axis with its slider, or drag the element (or its circle above) round. × takes it away.</li>
+              <li style="margin-bottom:6px;">The circles above show the field looking along the beam toward the source (0° is straight up, angles counter-clockwise). For a polarizer: the field that arrives (white), its component along the axis (coloured, gets through) and across it (red, absorbed), and <i>θ</i> between.</li>
+              <li style="margin-bottom:6px;"><b>3D</b> shows <x-formula data-tex="\vec{E}" style="font-size:13px;"></x-formula> along the beam at one instant; drag to turn the view, <b>▶ Run</b> (or Space) to let the wave move. The meters read the intensity after each element, as a share of the source.</li>
+              <li><b>Reflection</b>: drag the light round the point where it lands, choose the material, and switch on the sunglasses. <b>Hide values</b> hides the computed numbers; the meters stay.</li>
+            </ul>
+          </div>
+          </sc-if>
           <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">
             <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 12px;">Relevant relationships</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 26px;">
@@ -233,9 +358,32 @@
                 </div>
               </sc-for>
             </div>
+            <sc-if value="{{ isMode }}" hint-placeholder-val="{{ false }}">
+            <details style="margin-top:8px;border:1px solid rgba(150,125,230,0.55);background:rgba(106,85,201,0.14);border-radius:10px;padding:8px 12px;">
+              <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#cbb9ff;"><span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#6a55c9;color:#fff;text-align:center;line-height:18px;font-size:12px;margin-right:6px;">∫</span>Calculus: where these come from (optional)</summary>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 26px;margin-top:9px;">
+                <sc-for list="{{ calcSteps }}" as="cs" hint-placeholder-count="3">
+                  <div><x-formula style="font-size:14px;color:#fff;display:block;line-height:1.5;">{{ cs.expr }}</x-formula><div style="font-size:11.5px;color:#c9c0e8;margin-top:2px;">{{ cs.desc }}</div></div>
+                </sc-for>
+              </div>
+            </details>
+            </sc-if>
           </div>
+          <sc-if value="{{ isMode }}" hint-placeholder-val="{{ false }}">
+          <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 10px;">{{ exampleTitle }}</div>
+            <div style="font-size:12.5px;line-height:1.6;color:#d7e0e8;">{{ exampleText }}</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px 26px;margin-top:9px;">
+              <sc-for list="{{ exampleSteps }}" as="ex" hint-placeholder-count="3">
+                <div><x-formula style="font-size:14px;color:#fff;display:block;line-height:1.5;">{{ ex.expr }}</x-formula><div style="font-size:11.5px;color:#b7c2cd;margin-top:2px;">{{ ex.desc }}</div></div>
+              </sc-for>
+            </div>
+            <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-top:8px;">{{ exampleCheck }}</div>
+          </div>
+          </sc-if>
           <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:2px;padding-top:15px;">
             <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 12px;">Learn more</div>
+            <sc-if value="{{ infoRays }}" hint-placeholder-val="{{ true }}">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 26px;">
               <div>
                 <div style="font-size:11px;color:#9fb0bf;margin:0 0 5px;">OpenStax <em>University&nbsp;Physics</em> — calculus</div>
@@ -260,7 +408,48 @@
                   <li><a href="https://openstax.org/books/college-physics-2e/pages/25-7-image-formation-by-mirrors" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">25.7 Image Formation by Mirrors</a></li>
                 </ul>
               </div>
+            </sc-if>
+            <sc-if value="{{ infoWaves }}" hint-placeholder-val="{{ false }}">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 26px;">
+              <div>
+                <div style="font-size:11px;color:#9fb0bf;margin:0 0 5px;">OpenStax <em>University&nbsp;Physics</em> — calculus</div>
+                <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;">
+                  <li><a href="https://openstax.org/books/university-physics-volume-3/pages/3-1-youngs-double-slit-interference" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">Vol 3 · 3.1 Young’s Double-Slit Interference</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-3/pages/3-3-multiple-slit-interference" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">Vol 3 · 3.3 Multiple-Slit Interference</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-3/pages/4-1-single-slit-diffraction" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">Vol 3 · 4.1 Single-Slit Diffraction</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-3/pages/4-3-double-slit-diffraction" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">Vol 3 · 4.3 Double-Slit Diffraction</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-3/pages/4-4-diffraction-gratings" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">Vol 3 · 4.4 Diffraction Gratings</a></li>
+                  <li><a href="https://openstax.org/books/university-physics-volume-3/pages/4-5-circular-apertures-and-resolution" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">Vol 3 · 4.5 Circular Apertures and Resolution</a></li>
+                </ul>
+              </div>
+              <div>
+                <div style="font-size:11px;color:#9fb0bf;margin:0 0 5px;">OpenStax <em>College&nbsp;Physics</em> — algebra</div>
+                <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;">
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/27-3-youngs-double-slit-experiment" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.3 Young’s Double Slit Experiment</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/27-4-multiple-slit-diffraction" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.4 Multiple Slit Diffraction</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/27-5-single-slit-diffraction" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.5 Single Slit Diffraction</a></li>
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/27-6-limits-of-resolution-the-rayleigh-criterion" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.6 Limits of Resolution: The Rayleigh Criterion</a></li>
+                </ul>
+              </div>
             </div>
+            </sc-if>
+            <sc-if value="{{ infoPol }}" hint-placeholder-val="{{ false }}">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 26px;">
+              <div>
+                <div style="font-size:11px;color:#9fb0bf;margin:0 0 5px;">OpenStax <em>University&nbsp;Physics</em> — calculus</div>
+                <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;">
+                  <li><a href="https://openstax.org/books/university-physics-volume-3/pages/1-8-polarization" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">Vol 3 · 1.8 Polarization</a></li>
+                </ul>
+              </div>
+              <div>
+                <div style="font-size:11px;color:#9fb0bf;margin:0 0 5px;">OpenStax <em>College&nbsp;Physics</em> — algebra</div>
+                <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;">
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/27-8-polarization" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.8 Polarization</a></li>
+                </ul>
+              </div>
+            </div>
+            </sc-if>
+          </div>
           </div>
         </div>
       </div>

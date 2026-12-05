@@ -3,9 +3,11 @@
 #   tools/optics-lab/build.sh          test, then write the markup and the component into the bundle
 #   tools/optics-lab/build.sh test     test only
 # A failing check stops the build: the bundle is left as it was.
+# The first four suites are the ray bench's own; t-baseline proves Rays is unchanged; the rest are Waves, Polarization,
+# the task protocol and the canvas labels of the new modes.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
-for t in tracer scene presets bench; do
+for t in tracer scene presets bench baseline waves pol protocol render; do
   if log="$(node "$here/test/t-$t.js" 2>&1)"; then echo "$log" | tail -1
   else echo "$log" | tail -25; echo "t-$t failed: bundle NOT rebuilt"; exit 1; fi
 done

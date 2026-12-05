@@ -1,45 +1,58 @@
 // =====================================================================
 // Component -- the page's controller, and deliberately thin. It owns the
 // canvas and the frame tick, turns browser events into calls on the
-// PointerTool and the Workbench, and asks the Renderer and the Panel to show
-// the result. Nothing about optics is decided here.
+// PointerTool and the Workbench (Rays) or the ModePointer and the Lab (Waves,
+// Polarization), and asks the renderers and the panels to show the result.
+// Inside a frame with task=1 it speaks the task protocol (Bridge).
+// Nothing about optics is decided here.
 // =====================================================================
 class Component extends DCLogic {
   state = { menuOpen: false, addOpen: false, presetsOpen: false, viewOpen: false, showInfo: false, showShare: false, shareCopied: false, shareHide: false,
-    showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null };
+    showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, draft2: null, presets2: false };
   big = false;
   _obBig = /[?&]big=1(&|$)/.test((typeof location !== 'undefined' && location.search) || '');
-  bench = new Workbench();
+  lab = new Lab();
+  bench = this.lab.bench;                       // the ray bench (a Workbench, with a task's rules when there is a task)
   tool = new PointerTool(this.bench);
   renderer = new Renderer();
   panel = new Panel(this);
+  modePanel = new ModePanel(this);
+  modeRenderers = { waves: new WaveRenderer(), pol: new PolRenderer() };
+  mpointer = new ModePointer(this.lab, this.modeRenderers);
   shown = '';            // what the side panel last showed (see `stamp`)
-  live = false;          // something on the canvas is changing by itself (a notice fading)
+  live = false;          // something on the canvas is changing by itself (a notice fading, the field moving)
 
-  renderVals() { return this.panel.all(); }
+  renderVals() { const base = this.panel.all(); return { ...base, ...this.modePanel.all(base) }; }
 
   // ---- lifecycle ----
-  componentDidMount() { window.__opticsLab = this; const b = this.bench, link = ShareLink.read(), scene = ShareLink.scene(link);
+  componentDidMount() { window.__opticsLab = this; let link = null;
     // (the bundle's template has no <title>: without this the browser tab shows the bare address)
     if (!document.title) document.title = 'Optics Lab';
-    if (scene) b.replace(scene); else b.loadPreset('lens');
-    if (link.hide) b.hide(true);
-    b.history.clear(); this.publish(); this.refresh(); }
+    try { link = TaskLink.read(); this.lab.open(link); } catch (e) { console.error(e); if (this.bench.scene.isEmpty) this.bench.loadPreset('lens'); }
+    if (link && link.task && this.framed) { this.bridge = new Bridge(this.lab, (m) => { try { window.parent.postMessage(m, '*'); } catch (e) {} }, () => document.querySelector('[data-bench-card]'));
+      window.addEventListener('message', this.onMessage); this.bridge.start();
+      const watch = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(watch, 200); return; } try { this.sizeObs = new ResizeObserver(() => this.bridge.size()); this.sizeObs.observe(card); } catch (e) {} this.bridge.size(); };
+      watch(); window.addEventListener('resize', this.onResize); }
+    if (link && link.info && !link.task) this.setState({ showInfo: true });
+    this.bench.history.clear(); this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.onResize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
+  onMessage = (e) => { if (!this.bridge || e.source !== window.parent) return; if (this.bridge.receive(e.data)) this.refresh(); };
+  onResize = () => { if (this.bridge) this.bridge.size(); };
+  get rays() { return this.lab.mode === 'rays'; }
 
   // run something from a button, then show the result
   run(fn) { return () => { fn(); this.refresh(); }; }
-  refresh() { this.shown = this.stamp; this.forceUpdate(); }
+  refresh() { this.shown = this.stamp; if (!this.rays) this.lab.dirty = true; this.forceUpdate(); }
   // everything the side panel depends on, in one string: when it changes, the panel is drawn again
-  get stamp() { const b = this.bench, h = b.history; return b.rev + '|' + b.selId + '|' + b.view.percent + '|' + (b.hidden ? 1 : 0) + '|' + h.past.length + '|' + h.future.length; }
+  get stamp() { const b = this.bench, h = b.history, l = this.lab; return b.rev + '|' + b.selId + '|' + b.view.percent + '|' + (b.hidden ? 1 : 0) + '|' + h.past.length + '|' + h.future.length + '|' + l.mode + '|' + l.rev + '|' + (l.notice ? 1 : 0); }
 
   // ---- canvas ----
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return;
     el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
     el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('mousedown', this.onMouseDown);
-    el.addEventListener('pointerleave', this.onLeave);
+    el.addEventListener('pointerleave', this.onLeave); el.addEventListener('pointermove', this.onHover);
     if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); }
     this.bench.dirty = true; this.frame(); };
   // keep the drawing buffer matched to the canvas's size on the page (taller in ?big=1); true if it changed
@@ -50,14 +63,18 @@ class Component extends DCLogic {
     return changed; }
 
   // ---- the frame tick: draw when something has changed, and let the side panel catch up ----
-  frame() { const b = this.bench; if (!this.ctx) return;
-    if (this.obResize()) b.dirty = true;
-    if (b.dirty || this.live) this.draw();
+  frame() { const b = this.bench, l = this.lab; if (!this.ctx) return; const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
+    if (this.obResize()) { b.dirty = true; l.dirty = true; }
+    if (this.rays) { if (b.dirty || this.live) this.draw(); }
+    else { l.tick(dt); if (l.dirty || this.live) this.draw(); }
     // (while something is being dragged the panel follows every third frame: the canvas is what the eye is on)
-    if (this.stamp !== this.shown && (!this.tool.busy || (this.ticks = (this.ticks || 0) + 1) % 3 === 0)) this.refresh(); }
+    const busy = this.rays ? this.tool.busy : this.mpointer.busy;
+    if (this.stamp !== this.shown && (!busy || (this.ticks = (this.ticks || 0) + 1) % 3 === 0)) this.refresh();
+    if (this.bridge) this.bridge.pump(Date.now()); }
 
   // (changes no state but the view, which follows the canvas's size)
   draw() { const g = this.ctx, b = this.bench; if (!g) return;
+    if (!this.rays) { this.lab.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.live = this.modeRenderers[this.lab.mode].draw(g, this.lab, this._cw, this._ch); return; }
     if (b.view.resize(this._cw, this._ch) && b.view.auto) b.fit();
     b.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.live = this.renderer.draw(g, b, this.tool);
@@ -66,34 +83,54 @@ class Component extends DCLogic {
   // ---- pointer ----
   at(e) { const r = this.canvas.getBoundingClientRect(), v = this.bench.view, sx = (e.clientX - r.left) * (this._cw / (r.width || this._cw)), sy = (e.clientY - r.top) * (this._ch / (r.height || this._ch));
     return { sx, sy, ...v.toWorld(sx, sy), coarse: e.pointerType === 'touch', shift: !!e.shiftKey }; }
+  // a canvas point for the Waves and Polarization modes
+  pt(e) { const a = this.at(e); return { x: a.sx, y: a.sy, shift: a.shift }; }
   onMouseDown = (e) => { if (e.button === 1) e.preventDefault(); };      // no auto-scroll on a middle-button press
   onDown = (e) => { if (e.button !== 0 && e.button !== 1) return; e.preventDefault();
     const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur();     // commits a value being typed
     try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (!this.rays) { this.mpointer.down(this.pt(e)); this.lab.dirty = true; this.refresh(); return; }
     if (e.pointerType === 'touch') this.tool.touchDown(e.pointerId, this.at(e)); else this.tool.down(this.at(e));
     this.bench.dirty = true; };
-  onMove = (e) => { if (!this.canvas) return; if (e.pointerType === 'touch') { this.tool.touchMove(e.pointerId, this.at(e)); return; }
+  onMove = (e) => { if (!this.canvas) return;
+    if (!this.rays) { if (this.mpointer.busy && this.mpointer.move(this.pt(e))) { this.lab.dirty = true; if ((this.moves = (this.moves || 0) + 1) % 3 === 0) this.refresh(); } return; }
+    if (e.pointerType === 'touch') { this.tool.touchMove(e.pointerId, this.at(e)); return; }
     if (this.tool.busy || e.target === this.canvas) this.tool.move(this.at(e)); };
-  onUp = (e) => { if (!this.canvas) return; if (e.pointerType === 'touch') { this.tool.touchUp(e.pointerId, this.at(e), e.type === 'pointercancel'); return; }
+  onHover = (e) => { if (this.rays || this.mpointer.busy || e.pointerType === 'touch') return; const c = this.mpointer.cursor(this.pt(e)); if (this.canvas.style.cursor !== c) this.canvas.style.cursor = c; };
+  onUp = (e) => { if (!this.canvas) return;
+    if (!this.rays) { if (!this.mpointer.busy) return; this.mpointer.up(); this.lab.dirty = true; this.refresh(); return; }
+    if (e.pointerType === 'touch') { this.tool.touchUp(e.pointerId, this.at(e), e.type === 'pointercancel'); return; }
     if (!this.tool.busy) return; if (e.type === 'pointercancel') this.tool.cancel(); else this.tool.up(this.at(e)); this.bench.dirty = true; };
-  onLeave = (e) => { if (e.pointerType !== 'touch' && !this.tool.busy) this.tool.leave(); };
+  onLeave = (e) => { if (this.rays && e.pointerType !== 'touch' && !this.tool.busy) this.tool.leave(); };
   // The wheel zooms -- except inside a frame (a Moodle page), where a plain wheel
   // has to stay the page's scroll: there only a pinch or Ctrl/Cmd+wheel zooms.
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
   onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const p = this.at(e);
+    if (!this.rays) { const l = this.lab, k = Math.exp(e.ctrlKey ? Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : e.deltaY * 0.0015);
+      if (l.mode === 'waves') { if (!(l.task && l.locked('view'))) l.zoomScreen(1 / k, this.modeRenderers.waves.Y(p.sx)); }
+      else if (l.is3d) { l.cam.zoom = Num.clamp(l.cam.zoom / k, 0.5, 2.5); l.bump(); }
+      this.refresh(); return; }
     this.bench.view.zoomAbout(p.sx, p.sy, Math.exp(e.ctrlKey ? -Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : -e.deltaY * 0.0015));
     // (the bench has moved under a pointer that has not: the hover goes to whatever is under it now)
     if (!this.tool.busy) this.tool.move(this.at(e)); this.bench.dirty = true; };
-  onWindowBlur = () => { this.tool.reset(); };
+  onWindowBlur = () => { this.tool.reset(); this.mpointer.up(); };
 
   // ---- keyboard ----
   get overlayOpen() { const s = this.state; return s.showShare || s.showInfo || s.showBug; }
-  get menuOpen() { const s = this.state; return s.menuOpen || s.addOpen || s.presetsOpen || s.viewOpen; }
+  get menuOpen() { const s = this.state; return s.menuOpen || s.addOpen || s.presetsOpen || s.viewOpen || s.presets2; }
   onKeyDown = (e) => { const b = this.bench, tag = (e.target && e.target.tagName) || '', key = e.key, mod = e.metaKey || e.ctrlKey;
     // a dialog owns the keyboard: Escape closes it wherever the focus is (its link box, its tick box, the report text)
     if (this.overlayOpen) { if (key === 'Escape') this.setState({ showShare: false, showInfo: false, showBug: false }); return; }
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-      if (tag === 'INPUT' && e.target.type === 'number') { if (key === 'Enter') e.target.blur(); else if (key === 'Escape') { this.endField(true); e.target.blur(); } }
+      if (tag === 'INPUT' && e.target.type === 'number') { if (key === 'Enter') e.target.blur(); else if (key === 'Escape') { this.endField(true); this.setState({ draft2: null }); e.target.blur(); } }
+      return; }
+    if (!this.rays) { const l = this.lab;
+      if (mod) { const k = key.toLowerCase(); if (k === 'z') { e.preventDefault(); if (e.shiftKey) l.redo(); else l.undo(); this.refresh(); } else if (k === 'y') { e.preventDefault(); l.redo(); this.refresh(); } return; }
+      if (e.altKey) return;
+      if (key === 'Escape') { if (this.menuOpen) this.setState({ menuOpen: false, presets2: false }); else { l.select(null); this.refresh(); } return; }
+      if (key === ' ' && tag !== 'BUTTON' && l.mode === 'pol') { e.preventDefault(); l.play(); this.refresh(); return; }
+      if ((key === 'Delete' || key === 'Backspace') && l.mode === 'pol' && l.sel && l.canRemove(l.sel)) { e.preventDefault(); l.removePol(l.sel); this.refresh(); return; }
+      if (l.mode === 'pol' && l.sel && (key === 'ArrowLeft' || key === 'ArrowRight')) { const el = l.setup.pol.els.find((x) => x.id === l.sel); if (el) { e.preventDefault(); l.setField(el.id, 'angle', el.angle + (key === 'ArrowLeft' ? 1 : -1) * (e.shiftKey ? 0.5 : 5)); this.refresh(); } }
       return; }
     const done = () => { e.preventDefault(); b.dirty = true; };
     if (mod) { const k = key.toLowerCase(); if (k === 'z') { if (e.shiftKey) b.redo(); else b.undo(); done(); } else if (k === 'y') { b.redo(); done(); } return; }
@@ -112,12 +149,13 @@ class Component extends DCLogic {
   endField(cancel) { this.bench.endTyping(!!cancel); this.setState({ draft: null }); }
 
   // ---- what the page tells the outside world ----
-  publish() { try { const b = this.bench, snap = b.snapshot(); window.simState = { sim: 'optics-lab', ...snap };
-    window.simAPI = { get: () => b.snapshot(), set: () => {}, hideValues: (on) => { b.hide(on); this.refresh(); }, preset: (key) => { const ok = b.loadPreset(key); this.refresh(); return ok; },
-      share: () => ShareLink.url(b.scene, b.hidden) };
-    if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'sim-state', sim: 'optics-lab', ...snap }, '*'); } catch (e) {} }
+  // (Rays: exactly what it always sent. The other modes: the task protocol's summary.)
+  publish() { try { const b = this.bench, l = this.lab, snap = this.rays ? b.snapshot() : l.summary(); window.simState = { sim: 'optics-lab', ...snap };
+    window.simAPI = { get: () => (this.rays ? b.snapshot() : l.summary()), set: () => {}, hideValues: (on) => { l.hide(on); this.refresh(); }, preset: (key) => { const ok = l.load(key); this.refresh(); return ok; },
+      share: () => TaskLink.url(l, l.isHidden), mode: (m) => { const ok = l.setMode(m); this.refresh(); return ok; }, summary: () => l.summary(), setup: () => l.code() };
+    if (window.parent && window.parent !== window && !this.bridge) window.parent.postMessage({ type: 'sim-state', sim: 'optics-lab', ...snap }, '*'); } catch (e) {} }
 
-  copyShare() { const url = ShareLink.url(this.bench.scene, this.state.shareHide), done = () => this.setState({ shareCopied: true });
+  copyShare() { const url = this.rays ? ShareLink.url(this.bench.scene, this.state.shareHide) : TaskLink.url(this.lab, this.state.shareHide), done = () => this.setState({ shareCopied: true });
     try { const r = navigator.clipboard && navigator.clipboard.writeText(url); if (r && r.then) r.then(done, done); else done(); } catch (e) { done(); } }
 
   submitBug() { const st = this.state, text = (st.bugText || '').trim(); if (text.length < 3) { this.setState({ bugResult: 'err:Please describe the problem first.' }); return; } if (st.bugSending) return;
