@@ -56,7 +56,7 @@ class ModeRenderer {
 //                 light across it, so lines narrower than a pixel still show)
 //   the graph     intensity across the screen (relative to the brightest
 //                 point), the cursors A and B, and what the layers add:
-//                 orders (d sin θ = mλ), dark fringes (a sin θ = mλ), the
+//                 orders (mλ = d sin θ), dark fringes (mλ = a sin θ), the
 //                 single-slit envelope, the first dark ring, Δy = λL/d
 // =====================================================================
 class WaveRenderer extends ModeRenderer {
@@ -110,10 +110,13 @@ class WaveRenderer extends ModeRenderer {
       if (N >= 2) { const s0 = -((N - 1) / 2) * ap.d * k, s1 = s0 + ap.d * k; brackets.push(['d', y + s0, y + s1]); } brackets.push(['a', y + ((N - 1) / 2) * ap.d * k - sa / 2, y + ((N - 1) / 2) * ap.d * k + sa / 2]); }
     g.restore(); g.save(); g.beginPath(); g.arc(cx, y, R, 0, 7); g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 1.2; g.stroke(); g.restore();
     // the brackets and their letters (values are settings, shown beside the letter)
-    const vals = { d: ap.kind === 'multi' && ap.grating ? Fmt.num(ap.lpmm, 0) + ' /mm' : ModeRenderer.len(ap.d), a: ModeRenderer.len(ap.a), D: ModeRenderer.len(ap.D), w: ModeRenderer.len(ap.w) };
+    const vals = { d: ModeRenderer.len(ap.d), a: ModeRenderer.len(ap.a), D: ModeRenderer.len(ap.D), w: ModeRenderer.len(ap.w) };
     brackets.forEach(([L, y0, y1], i) => { const x = cx + 10 + i * 9; this.line(x, y0, x, y1, C.gold, 1.2); this.line(x - 3, y0, x + 3, y0, C.gold, 1.2); this.line(x - 3, y1, x + 3, y1, C.gold, 1.2);
       const str = L + ' = ' + vals[L]; if (this.w < 470) this.label(str, [{ x: 12, y: 36 + i * 16, align: 'left' }, { x: 12, y: 52 + i * 16, align: 'left' }, { x: cx + R + 8, y: y - 10 + i * 18, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: '#ffe08a', plate: true });
       else this.label(str, [{ x: cx + R + 8, y: y - 10 + i * 18, align: 'left' }, { x: cx - R - 8, y: y - 10 + i * 18, align: 'right' }], { font: ModeRenderer.LABEL, color: '#ffe08a' }); });
+    // a grating is given by its lines per millimetre, 1/d; d itself (the spacing) is the bracket above
+    if (ap.grating) { const str = '1/d = ' + Fmt.num(ap.lpmm, 0) + ' /mm', i = brackets.length; if (this.w < 470) this.label(str, [{ x: 12, y: 36 + i * 16, align: 'left' }, { x: 12, y: 52 + i * 16, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: '#ffe08a', plate: true, optional: true });
+      else this.label(str, [{ x: cx + R + 8, y: y - 10 + i * 18, align: 'left' }, { x: cx - R - 8, y: y - 10 + i * 18, align: 'right' }], { font: ModeRenderer.LABEL, color: '#ffe08a', optional: true }); }
     if (this.ws.show.angles && this.lab.cursors.on) this.pathPicture(cx, y, R);
     const kind = (AP_KINDS.find((k) => k[0] === this.ws.ap.kind) || [0, ''])[1] + (ap.grating ? ', ' + Fmt.num(ap.N, 0) + ' lines lit' : ap.kind === 'multi' ? ', N = ' + ap.N : '');
     this.label(kind, [{ x: 12, y: 36, align: 'left' }, { x: cx + R + 8, y: y + R - 6, align: 'left' }], { font: ModeRenderer.CAP, color: C.dim, optional: true }); }
@@ -205,7 +208,7 @@ class WaveRenderer extends ModeRenderer {
         this.label('Δy' + (lab.hidden('spacing') && !lab.peeks.has('spacing') ? '' : ' = ' + ModeRenderer.len(y1 - y0)), [{ x: (a + b) / 2, y: yb }], { font: ModeRenderer.LABEL, color: '#ffe08a', plate: true, optional: true }); } } }
     if (show.minima) { const list = ['single', 'wire'].includes(this.m.ap.kind) ? (D.minima || []) : this.m.ap.kind === 'hole' ? [] : Fraun.minima(this.m.ap.a, this.m.lam, 4).map((o) => ({ m: o.p, y: Fraun.y(this.m.L, o.th) }));
       for (const o of list) { if (!inView(o.y)) continue; const X = this.X(o.y); this.line(X, q.y0 - 2, X, q.y1, 'rgba(127,224,255,0.45)', 1, [2, 3]);
-        this.label((this.m.ap.kind === 'wire' ? 'w' : 'a') + ' sin θ = ' + (Math.abs(o.m) === 1 ? '' : Math.abs(o.m)) + 'λ', [{ x: X, y: q.y0 + 8 }, { x: X, y: q.y0 + 24 }, { x: X, y: q.y0 + 40 }], { font: '600 12px ' + ModeRenderer.MONO, color: C.cyan, optional: true }); } }
+        this.label((Math.abs(o.m) === 1 ? '' : Math.abs(o.m)) + 'λ = ' + (this.m.ap.kind === 'wire' ? 'w' : 'a') + ' sin θ', [{ x: X, y: q.y0 + 8 }, { x: X, y: q.y0 + 24 }, { x: X, y: q.y0 + 40 }], { font: '600 12px ' + ModeRenderer.MONO, color: C.cyan, optional: true }); } }
     if (this.m.ap.kind === 'hole' && (show.minima || show.orders)) { const r = D.airyRadius; for (const c0 of (D.centres || [0])) for (const s of [-1, 1]) { const y = c0 + s * r; if (!inView(y)) continue; const X = this.X(y); this.line(X, q.y0 - 2, X, q.y1, 'rgba(127,224,255,0.45)', 1, [2, 3]); }
       if (inView(r)) this.label('sin θ = 1.22 λ/D', [{ x: this.X(r), y: q.y0 + 8, align: 'left' }, { x: this.X(r), y: q.y0 + 24, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: C.cyan, optional: true }); } }
   // the two cursors: hairlines across the screen and the graph, their readings (raw: no snapping)

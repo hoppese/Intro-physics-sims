@@ -22,8 +22,8 @@ class ModePanel {
   // the Info overlay's formulas, its optional calculus and its worked example, for the mode in use
   info() { const m = this.lab.mode; if (m === 'rays') return { infoRays: true, infoWaves: false, infoPol: false, shareText: 'This link opens the bench exactly as it is now: every element, where it sits, and what the View menu shows.', shareHideText: 'Open with the rays hidden, so students predict first' };
     if (m === 'waves') return { infoRays: false, infoWaves: true, infoPol: false, infoFormulas: [
-      { expr: 'd\\sin\\theta = m\\lambda', desc: 'bright fringes of two slits, N slits and a grating (m = 0, ±1, ±2, …)' },
-      { expr: 'a\\sin\\theta = m\\lambda', desc: 'dark fringes of one slit of width a (m = ±1, ±2, …; not 0)' },
+      { expr: 'm\\lambda = d\\sin\\theta', desc: 'bright fringes of two slits, N slits and a grating (m = 0, ±1, ±2, …)' },
+      { expr: 'm\\lambda = a\\sin\\theta', desc: 'dark fringes of one slit of width a (m = ±1, ±2, …; not 0)' },
       { expr: 'y = L\\tan\\theta', desc: 'where an angle lands on a flat screen a distance L away' },
       { expr: '\\Delta y = \\dfrac{\\lambda L}{d}', desc: 'fringe spacing of two slits, for small angles (sin θ ≈ tan θ ≈ θ)' },
       { expr: '\\sin\\theta_1 = 1.22\\,\\dfrac{\\lambda}{D}', desc: 'first dark ring of a round hole; also Rayleigh’s limit for telling two sources apart' },
@@ -102,21 +102,21 @@ class ModePanel {
     if (src.kind !== 'white') fields.push(this.field('src', FIELDS.src[0], src.nm, 'source')); if (src.kind === 'two') fields.push(this.field('src', FIELDS.src[1], src.nm2, 'source')); if (src.kind === 'pair') fields.push(this.field('src', FIELDS.src[2], src.sep, 'source'));
     for (const f of FIELDS[ap.kind]) fields.push(this.field('ap', f, ap[f.key], 'aperture'));
     fields.push(this.field('screen', FIELDS.screen[0], w.L, 'screen'));
-    const layers = [['envelope', 'Envelope', 'Show the single-slit envelope over the pattern, dashed'], ['orders', 'Orders m', 'Mark the bright fringes, d sin θ = mλ (and the first dark ring of a hole)'], ['minima', 'Dark fringes', 'Mark the dark fringes of one slit, a sin θ = mλ'], ['angles', 'θ and Δr', 'The angle to cursor A and the path difference there'], ['waves', 'Top view', 'The waves leaving the aperture, seen from above (λ drawn far larger than real)']]
+    const layers = [['envelope', 'Envelope', 'Show the single-slit envelope over the pattern, dashed'], ['orders', 'Orders m', 'Mark the bright fringes, mλ = d sin θ (and the first dark ring of a hole)'], ['minima', 'Dark fringes', 'Mark the dark fringes of one slit, mλ = a sin θ'], ['angles', 'θ and Δr', 'The angle to cursor A and the path difference there'], ['waves', 'Top view', 'The waves leaving the aperture, seen from above (λ drawn far larger than real)']]
       .filter(([k]) => (k !== 'envelope' || ['double', 'multi', 'grating'].includes(ap.kind)) && lab.shows(k));
     const layerChips = this.chips(layers, (k) => w.show[k], (k) => lab.choose('layer', k), 'layers');
     const rows = [], R = (word, tex, val, what) => rows.push(this.row(word, tex, val, what)), K = ap.kind;
-    if (K === 'single' || K === 'wire') { R('angle', '\\theta_1', deg(D.theta1), 'The first dark fringe: ' + (K === 'wire' ? 'w' : 'a') + ' sin θ₁ = λ'); R('position', 'y_1', D.firstDark == null ? Fmt.none : len(D.firstDark), 'Where it lands: y₁ = L tan θ₁');
+    if (K === 'single' || K === 'wire') { R('angle', '\\theta_1', deg(D.theta1), 'The first dark fringe: λ = ' + (K === 'wire' ? 'w' : 'a') + ' sin θ₁'); R('position', 'y_1', D.firstDark == null ? Fmt.none : len(D.firstDark), 'Where it lands: y₁ = L tan θ₁');
       R('width', '2y_1', D.centralWidth == null ? Fmt.none : len(D.centralWidth), 'The width of the central maximum (dark to dark)'); }
     else if (K === 'hole') { R('angle', '\\theta_1', deg(D.airyAngle), 'The first dark ring: sin θ₁ = 1.22 λ/D'); R('position', 'r_1', len(D.airyRadius), 'Its radius on the screen: r₁ = L tan θ₁');
       if (D.separation != null) { R('angle', '\\theta_R', Fmt.num(D.rayleigh * 1e6, 2) + ' µrad', 'Rayleigh’s limit θ_R = 1.22 λ/D: the smallest angle between two sources that can be told apart'); R('separation', '\\alpha', Fmt.num(D.separation * 1e6, 2) + ' µrad = ' + Fmt.num(D.separationArcsec, 2) + '″', 'The angle between the two sources (a setting)');
         R('resolved', '\\alpha/\\theta_R', Fmt.num(D.ratio, 3) + ' · ' + D.resolved, 'Resolved when α is at least θ_R'); } }
-    else { R('angle', '\\theta_1', deg(D.theta1), 'The first bright fringe beside the centre: d sin θ₁ = λ'); R('position', 'y_1', D.y1 == null ? Fmt.none : len(D.y1), 'Where it lands: y₁ = L tan θ₁');
+    else { R('angle', '\\theta_1', deg(D.theta1), 'The first bright fringe beside the centre: λ = d sin θ₁'); R('position', 'y_1', D.y1 == null ? Fmt.none : len(D.y1), 'Where it lands: y₁ = L tan θ₁');
       if (K !== 'grating') R('spacing', '\\lambda L/d', len(D.fringeSpacing), 'The fringe spacing for small angles, Δy = λL/d');
       else { R('orders', 'm_{max}', String(D.maxOrder), 'The highest order there is: m ≤ d/λ'); if (D.lines) { for (const ln of D.lines.slice(0, 2)) R('separation', '\\Delta y_{' + ln.m + '}', len(ln.dy) + (lab.hidden('resolved') ? '' : ln.resolved ? ' · resolved' : ' · not resolved'), 'How far apart the two lines are in order ' + ln.m + '; resolved when R = mN ≥ λ/Δλ = ' + Fmt.num(ln.needed, 0)); } }
-      if (K !== 'grating' && D.envelopeZero != null) R('envelope', 'a\\sin\\theta = \\lambda', len(D.envelopeZero), 'Where the single-slit envelope is first dark');
+      if (K !== 'grating' && D.envelopeZero != null) R('envelope', '\\lambda = a\\sin\\theta', len(D.envelopeZero), 'Where the single-slit envelope is first dark');
       if (D.missing && D.missing.length) R('missing', '\\text{missing}', 'm = ' + D.missing.slice(0, 3).join(', '), 'Orders that land on a dark fringe of the envelope (d/a is a whole number)');
-      if (D.smallAngleError != null && Math.abs(D.smallAngleError) > 0.01) R('spacing', '\\lambda L/d \\text{ vs } y_1', Fmt.num(D.smallAngleError * 100, 1) + '%', 'How far the small-angle formula Δy = λL/d is off here: use d sin θ = mλ and y = L tan θ'); }
+      if (D.smallAngleError != null && Math.abs(D.smallAngleError) > 0.01) R('spacing', '\\lambda L/d \\text{ vs } y_1', Fmt.num(D.smallAngleError * 100, 1) + '%', 'How far the small-angle formula Δy = λL/d is off here: use mλ = d sin θ and y = L tan θ'); }
     if (!D.farField) R('fresnel', 'F', Fmt.num(D.fresnelNumber, 2), 'Fresnel number (a/2)²/(λL): the far-field formulas need it well under 1. Move the screen back.');
     const readNote = D.farField ? (w.lens ? 'a lens brings the far field to the screen' : 'far field: the formulas hold') : 'screen too close for these formulas';
     const bar = apChips.map((c) => ({ ...c }));

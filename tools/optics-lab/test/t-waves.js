@@ -18,9 +18,9 @@ for (const N of [2, 5, 60, 600]) for (const [c, A, B] of [[0.4, 0.05, 0.02], [3.
   for (let i = 0; i < n; i++) for (let j = 0; j < J; j++) s += Fraun.multi(N, c - A / 2 + A * (i + 0.5) / n - B / 2 + B * (j + 0.5) / J); s /= n * J;
   near(Fraun.multiTrap(N, c, A, B) / N, s / N, 0.02, 'trapezoid average N = ' + N + ' at ' + c); }
 
-// ---- double slit: bright fringes at d sin θ = mλ, spacing λL/d ----
+// ---- double slit: bright fringes at mλ = d sin θ, spacing λL/d ----
 { const m = model({ src: { kind: 'laser', nm: 632.8 }, ap: { kind: 'double', d: 2.5e-4, a: 4e-5 }, L: 1.2 }), lam = 632.8e-9, d = 2.5e-4, Lr = 1.2;
-  // (the interference factor peaks exactly at d sin θ = mλ; with slits this wide the envelope pulls the product's peak in by about 1%)
+  // (the interference factor peaks exactly at mλ = d sin θ; with slits this wide the envelope pulls the product's peak in by about 1%)
   for (let k = -3; k <= 3; k++) { const want = Lr * Math.tan(Math.asin(k * lam / d)); near(argmax((y) => Fraun.multi(2, Math.PI * d * Math.sin(Math.atan2(y, Lr)) / lam), want, 0.0008), want, 1e-7, 'double slit: interference maximum ' + k + ' at L tan(asin(mλ/d))');
     const thin = model({ src: { kind: 'laser', nm: 632.8 }, ap: { kind: 'double', d: 2.5e-4, a: 5e-6 }, L: 1.2 }); near(argmax((y) => thin.I(y), want, 0.0008), want, 2e-6, 'narrow slits: the pattern peaks there too (m = ' + k + ')');
     ok(Math.abs(argmax((y) => m.I(y), want, 0.0008) - want) < 0.012 * Math.abs(want) + 1e-7, 'wide slits: within 1.2% (m = ' + k + ')'); }
@@ -28,11 +28,11 @@ for (const N of [2, 5, 60, 600]) for (const [c, A, B] of [[0.4, 0.05, 0.02], [3.
   const D = m.derived(); near(D.fringeSpacing, lam * Lr / d, 1e-15, 'Δy = λL/d'); near(D.fringeSpacing * 1e3, 3.03744, 1e-5, 'twoslit preset: Δy = 3.037 mm'); near(D.y1, Lr * Math.tan(Math.asin(lam / d)), 1e-15, 'y1 exact');
   ok(Math.abs(D.smallAngleError) < 1e-5, 'small angles: Δy = λL/d is as good as exact here'); ok(D.farField, 'twoslit is in the far field'); ok(D.missing.length === 0, 'd/a = 6.25: no missing orders');
   near(m.I(0), 4 * (4e-5) ** 2 / (lam * Lr), 1e-15, 'centre: N² a²/(λL) times I_in');
-  near(D.envelopeZero, Lr * Math.tan(Math.asin(lam / 4e-5)), 1e-12, 'envelope zero at a sin θ = λ'); }
+  near(D.envelopeZero, Lr * Math.tan(Math.asin(lam / 4e-5)), 1e-12, 'envelope zero at λ = a sin θ'); }
 
-// ---- single slit: dark at a sin θ = mλ, central maximum twice as wide ----
+// ---- single slit: dark at mλ = a sin θ, central maximum twice as wide ----
 { const m = model({ src: { kind: 'laser', nm: 532 }, ap: { kind: 'single', a: 8e-5 }, L: 1.5 }), lam = 532e-9, a = 8e-5, Lr = 1.5, D = m.derived();
-  for (const p of [1, 2, 3]) { const want = Lr * Math.tan(Math.asin(p * lam / a)); near(m.I(want), 0, 1e-15, 'single slit: dark at a sin θ = ' + p + 'λ'); near(argmin((y) => m.I(y), want * 1.003, want * 0.02), want, 2e-6, 'and that is the minimum (p = ' + p + ')'); }
+  for (const p of [1, 2, 3]) { const want = Lr * Math.tan(Math.asin(p * lam / a)); near(m.I(want), 0, 1e-15, 'single slit: dark at mλ = a sin θ, m = ' + p + 'λ'); near(argmin((y) => m.I(y), want * 1.003, want * 0.02), want, 2e-6, 'and that is the minimum (p = ' + p + ')'); }
   near(D.firstDark, Lr * Math.tan(Math.asin(lam / a)), 1e-15, 'first dark'); near(D.centralWidth, 2 * D.firstDark, 1e-15, 'central width = 2 y1'); near(D.centralWidth * 1e3, 19.95, 0.01, 'oneslit preset: 19.95 mm');
   const y1 = Lr * Math.tan(Math.asin(lam / a)), y2 = Lr * Math.tan(Math.asin(2 * lam / a)); ok(D.centralWidth > 1.95 * (y2 - y1), 'the central maximum is about twice as wide as the next');
   const side = argmax((y) => m.I(y), 1.43 * lam * Lr / a, 0.3 * lam * Lr / a); near(m.I(side) / m.I(0), 0.0472, 0.0005, 'first side maximum is 4.7% of the centre'); }
@@ -74,7 +74,7 @@ for (const a of [2e-5, 5e-5, 1.2e-4]) { const m = model({ src: { kind: 'laser', 
   ok(lows === 4, 'five slits: 4 dark fringes between neighbouring bright ones (got ' + lows + ')'); ok(m5.derived().betweenFringes === 3, 'and N − 2 = 3 faint maxima');
   const m2 = model({ src: { kind: 'laser', nm: 632.8 }, ap: { kind: 'double', d: 1.5e-4, a: 3e-5 }, L: 1 }); ok(m5.I(y1 * 0.1) / m5.I(0) < m2.I(y1 * 0.1) / m2.I(0), 'more slits: sharper bright fringes'); }
 
-// ---- grating: two wavelengths, their orders and separation; d sin θ = mλ at big angles ----
+// ---- grating: two wavelengths, their orders and separation; mλ = d sin θ at big angles ----
 { const m = model({ src: { kind: 'two', nm: 650, nm2: 532 }, ap: { kind: 'grating', lpmm: 300, Ng: 600 }, L: 1 }), D = m.derived(), d = 1e-3 / 300;
   for (const [nm, k] of [[650, 1], [532, 1], [650, 2], [532, 2]]) { const want = Math.tan(Math.asin(k * nm * 1e-9 / d)); near(argmax((y) => m.Iline(y, nm), want, 2e-4), want, 2e-6, 'grating: ' + nm + ' nm, order ' + k); }
   ok(D.lines.length >= 2, 'two lines listed by order'); near(D.lines[0].dy, Math.tan(Math.asin(650e-9 / d)) - Math.tan(Math.asin(532e-9 / d)), 1e-12, 'their separation in the 1st order');
