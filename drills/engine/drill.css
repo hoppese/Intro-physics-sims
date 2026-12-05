@@ -1,8 +1,8 @@
 /* drills/engine/drill.css: streak drill pages. Light by default; dark when the computer asks. */
 :root { color-scheme: light dark; --bg: #fff; --ink: #18202a; --mute: #5a6573; --line: #dfe3e8; --soft: #f4f6f8; --acc: #1a5fb4; --acc-soft: #e5eefb;
-  --good: #1d7a46; --good-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe9e7; --hi: #c15c00; --road: #c9ced5; --wood: #d9b98a; --car: #d0453a; --earth: #2f6fb8; --moon: #a7adb5; --truck: #c4b8dc; --apple: #c8312a; }
+  --good: #1d7a46; --good-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe9e7; --hi: #c15c00; --road: #c9ced5; --wood: #d9b98a; --car: #d0453a; --earth: #2f6fb8; --moon: #a7adb5; --truck: #c4b8dc; --apple: #c8312a; --water: #d6e9f8; --glass: #e1e6ee; }
 @media (prefers-color-scheme: dark) { :root { --bg: #111418; --ink: #e6eaef; --mute: #9aa5b1; --line: #2b323b; --soft: #181c22; --acc: #7fb0ff; --acc-soft: #1b2a44;
-  --good: #6fd39b; --good-soft: #15281e; --bad: #ff8a80; --bad-soft: #2e1714; --hi: #ffb062; --road: #3a424d; --wood: #8a6a3f; --car: #e2675d; --earth: #3f7fca; --moon: #8d949c; --truck: #5d5275; --apple: #e0574e; } }
+  --good: #6fd39b; --good-soft: #15281e; --bad: #ff8a80; --bad-soft: #2e1714; --hi: #ffb062; --road: #3a424d; --wood: #8a6a3f; --car: #e2675d; --earth: #3f7fca; --moon: #8d949c; --truck: #5d5275; --apple: #e0574e; --water: #15304a; --glass: #262e3a; } }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; }
 .top, main { max-width: 1100px; margin: 0 auto; padding: 0 max(3vw, 16px); }
@@ -15,7 +15,7 @@ h1 { font-size: clamp(22px, 3.2vw, 30px); line-height: 1.15; margin: 0; }
 @media (max-width: 560px) { .top { grid-template-columns: 1fr; } .scorebox { justify-items: start; } }
 
 /* the levels */
-.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 16px 0 6px; }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 16px 0 6px; }
 .lvbtn { font: inherit; text-align: left; display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
 .lvbtn:hover:not(:disabled) { border-color: var(--acc); }
 .lvbtn.cur { border: 2px solid var(--acc); background: var(--acc-soft); padding: 7px 9px; }
@@ -140,3 +140,14 @@ sub { font-size: .72em; }
 .btn.zero:disabled { cursor: default; opacity: .8; }
 .zeronote { min-height: 1.6em; margin-bottom: 0; } /* keeps the Check button still when the note appears */
 .pic text.lbl.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+/* rays drill: light rays, lenses, mirrors, water and glass, and the image marker */
+.pic .ray { color: var(--ink); } .pic .ray line { stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; } .pic .ray polygon { fill: currentColor; }
+.pic .ray.inc { color: var(--hi); } .pic .ray.me { color: var(--acc); } .pic .ray.me.focus line { stroke-width: 4; } .pic .ray.ans { color: var(--good); }
+.pic .ln.me { stroke: var(--acc); } .pic .ln.ext { stroke-width: 1.8; } .pic .ln.aim { stroke: var(--hi); stroke-width: 1.6; }
+.pic .ln.normal { stroke: var(--mute); stroke-width: 1.5; } .pic .ln.axisln { stroke: var(--mute); stroke-width: 1.2; }
+.pic .ln.mirror { stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; } .pic .ln.lens { stroke: var(--ink); stroke-width: 2.6; }
+.pic .shape.lenshead { fill: var(--ink); stroke: none; } .pic .shape.fpt { fill: var(--ink); stroke: none; }
+.pic .shape.water { fill: var(--water); stroke: none; } .pic .shape.glass { fill: var(--glass); stroke: none; }
+.pic .arrow.obj { color: var(--ink); } .pic .lbl.flbl { fill: var(--ink); font-weight: 700; font-size: 15px; }
+.pic .marker { color: var(--acc); } .pic .marker circle { fill: none; stroke: currentColor; stroke-width: 2; } .pic .marker path { stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.pic .marker.ghost { opacity: .45; } .pic .marker.focus circle { stroke-width: 3.5; }

@@ -3,6 +3,7 @@
 import { connect } from './scorm.js';
 import { makeScene } from './scene.js';
 import { mountArrows } from './arrow.js';
+import { mountRays } from './ray.js';
 import * as S from './streak.js';
 
 const NEXT_DELAY = 1400; // ms a right answer stays on screen before the next question
@@ -70,7 +71,7 @@ export function mountDrill(drill) {
     const live = h('p', { class: 'sr', 'aria-live': 'polite' });
     form.append(h('p', { class: 'prompt', html: q.prompt }));
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'pic'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'The picture for this question');
+    svg.setAttribute('class', 'pic'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', q.alt || 'The picture for this question');
     const fig = h('figure', { class: 'fig' }, svg);
     const side = h('div', { class: 'side' }, h('div', { class: 'answer', id: 'answer' }), h('div', { class: 'actions' },
       h('button', { type: 'submit', class: 'btn primary', id: 'check' }, 'Check'),
@@ -110,6 +111,14 @@ export function mountDrill(drill) {
         ans.append(h('div', { class: 'zerobox' }, h('span', { class: 'hint small' }, 'Or, if there is no arrow to draw:'), btn), note);
         input = { ...arrows, value: () => ({ ...arrows.value(), zero: zero.on }), lock() { arrows.lock(); btn.disabled = true; } };
       }
+    } else if (q.input.type === 'rays') {
+      // light rays drawn from dots (engine/ray.js); q.input.marker adds a marker for "where is the image?", and the
+      // level's extras(q, answer) draws helper shapes (dashed back-extensions) as the student draws
+      input = mountRays(scene, q.input.slots, { view: q.view, live, marker: q.input.marker, onSubmit: () => form.requestSubmit(),
+        extras: lv.extras ? (a) => lv.extras(q, a) : null });
+      fig.classList.add('drawable');
+      ans.append(h('p', { class: 'hint' }, q.input.hint || 'Drag from the dot: the ray follows your finger. Drag again to change it.'),
+        h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, press an arrow key, then Left and Right turn the ray (Shift for 10°); Enter checks.'));
     } else if (q.input.type === 'choice') {
       const fs = h('fieldset', { class: 'choices' + (q.input.tiles ? ' tiles' : '') }, h('legend', { class: 'sr' }, 'Choose one'));
       q.input.options.forEach((o, k) => fs.append(h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'pick', value: k }), h('span', { html: o }))));
@@ -148,6 +157,7 @@ export function mountDrill(drill) {
       document.querySelectorAll('.nums input').forEach((x) => x.classList.add(res.right ? 'right' : 'wrong'));
     }
     if (!res.right && res.reveal && input.scene) input.scene.draw(res.reveal, 'reveal');
+    if (res.after && input.scene) input.scene.draw(res.after, 'reveal'); // shown after any answer, e.g. a dashed back-extension
     const streakRow = document.querySelector('.streak');
     streakRow.replaceWith(dots(i));
     fb.className = 'fb ' + (res.right ? 'good' : 'bad');
@@ -179,7 +189,7 @@ export function mountDrill(drill) {
       }
     } else {
       fb.append(h('b', {}, 'Not this time: your streak starts again' + (S.medal(st, drill, i) ? ' (you keep your medal). ' : '. ')), h('span', { html: res.reason || '' }));
-      if (res.reveal) fb.append(h('p', { class: 'key' }, h('i', { class: 'sw ans' }), ' the right answer', q.input.type === 'arrows' ? [h('i', { class: 'sw me' }), ' your answer'] : null));
+      if (res.reveal) fb.append(h('p', { class: 'key' }, h('i', { class: 'sw ans' }), ' the right answer', q.input.type === 'arrows' || q.input.type === 'rays' ? [h('i', { class: 'sw me' }), ' your answer'] : null));
       $('#check').hidden = true; const btn = $('#next'); btn.hidden = false; btn.focus();
     }
   }

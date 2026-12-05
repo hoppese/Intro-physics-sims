@@ -1,7 +1,7 @@
 // drills/engine/scene.js: draws a level's picture into an SVG. Levels describe pictures as plain lists of shapes in
 // "math" coordinates (x to the right, y up, 1 = one grid square), so the level code never touches the page.
 //
-// Shapes: { t: 'grid' | 'axes' | 'arrow' | 'line' | 'curve' | 'arc' | 'circle' | 'poly' | 'label' | 'corner', ... } (see draw()).
+// Shapes: { t: 'grid' | 'axes' | 'arrow' | 'ray' | 'line' | 'curve' | 'arc' | 'circle' | 'poly' | 'label' | 'corner', ... } (see draw()).
 // Labels use a tiny markup: {v:A} a vector (italic, arrow over it), {i:A} italic, {s:x} italic subscript, other text plain.
 
 export const S = 34; // pixels per grid square in the SVG's own units
@@ -39,6 +39,19 @@ export function arrowEl(from, to, cls, width = 3) {
   const sx = bx - ux * hl * 0.85, sy = by - uy * hl * 0.85;
   g.append(el('line', { x1: f(ax), y1: f(ay), x2: f(sx), y2: f(sy), 'stroke-width': width }));
   g.append(el('polygon', { points: [[bx, by], [bx - ux * hl - uy * hw, by - uy * hl + ux * hw], [bx - ux * hl + uy * hw, by - uy * hl - ux * hw]].map((p) => p.map(f).join(',')).join(' ') }));
+  return g;
+}
+
+/** One light ray as SVG: a line with a small arrowhead part-way along it (at fraction `head` of its length; null for
+ *  none), so the way the light goes shows without a big head at the end. */
+export function rayEl(from, to, cls, head = 0.5, dash = false) {
+  const [ax, ay] = px(from), [bx, by] = px(to);
+  const L = Math.hypot(bx - ax, by - ay), g = el('g', { class: 'ray ' + (cls || '') });
+  g.append(el('line', { x1: f(ax), y1: f(ay), x2: f(bx), y2: f(by), 'stroke-dasharray': dash ? '7 5' : null }));
+  if (head != null && L > 30) {
+    const ux = (bx - ax) / L, uy = (by - ay) / L, tx = ax + ux * (L * head + 6), ty = ay + uy * (L * head + 6);
+    g.append(el('polygon', { points: [[tx, ty], [tx - ux * 12 - uy * 5.5, ty - uy * 12 + ux * 5.5], [tx - ux * 12 + uy * 5.5, ty - uy * 12 - ux * 5.5]].map((p) => p.map(f).join(',')).join(' ') }));
+  }
   return g;
 }
 
@@ -115,6 +128,7 @@ function draw(g, s) {
       }
       break;
     }
+    case 'ray': g.append(rayEl(s.from, s.to, s.c, s.head === undefined ? 0.5 : s.head, s.dash)); break;
     case 'line': g.append(el('line', { x1: px(s.from)[0], y1: px(s.from)[1], x2: px(s.to)[0], y2: px(s.to)[1], class: 'ln ' + (s.c || ''), 'stroke-dasharray': s.dash ? '5 4' : null })); break;
     case 'arc': {
       // from angle a0 to a1 (degrees, counterclockwise from +x) at radius r; head: arrowhead at the a1 end

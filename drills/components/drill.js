@@ -2,6 +2,7 @@
 // checker (check). No page code here: the tests run it in Node. Pictures are lists of shapes (see engine/scene.js).
 import { int, pick, rad, dirOf, offAxis, parseNumber } from '../engine/rand.js';
 import { v, c, i, num, sig, MINUS } from '../engine/math.js';
+const FG = v('F') + '<sub><i>G</i></sub>'; // the force of gravity (Seth, 2026-12-04: F_G, not w)
 
 export const TITLE = 'Streak drill: components of a vector';
 const TH = i('θ');
@@ -183,13 +184,13 @@ function rampScene(R) {
         { t: 'line', from: add(P, d, -5.6), to: P, c: 'tiltln' }, { t: 'arrow', from: P, to: add(P, d, 5.6), c: 'axis', w: 1.6 },
         { t: 'label', at: add(P, d, 6.15), s: `+{i:${n}}`, c: 'axl' }]),
       { t: 'poly', pts: block, c: 'block' },
-      { t: 'arrow', from: P, to: add(P, [0, -W]), c: 'vec', label: '{v:w}', side: R.rise > 0 ? -1 : 1 },
+      { t: 'arrow', from: P, to: add(P, [0, -W]), c: 'vec', label: '{v:F}{s:G}', side: R.rise > 0 ? -1 : 1 },
     ],
   };
 }
 const L4 = {
   id: 'ramp', title: 'Tilt the axes',
-  intro: `On a ramp it is easiest to turn the axes: ${i('x')} along the ramp and ${i('y')} square to it (at 90°). The weight ${v('w')} (size ${i('mg')}) still points straight down, so it has a part along the ramp and a part into the ramp. The angle between ${v('w')} and the ${i('y')} axis is the ramp's angle ${TH}.`,
+  intro: `On a ramp it is easiest to turn the axes: ${i('x')} along the ramp and ${i('y')} square to it (at 90°). The force of gravity ${FG} (size ${i('mg')}) still points straight down, so it has a part along the ramp and a part into the ramp. The angle between ${FG} and the ${i('y')} axis is the ramp's angle ${TH}.`,
   gen(rng, ctx) {
     const kind = ctx.n % 2 === 0 ? 'draw' : 'choose';
     const th = int(rng, 15, 40), rise = pick(rng, [1, -1]), xUp = pick(rng, [true, false]), yOut = pick(rng, [true, false]);
@@ -198,10 +199,10 @@ const L4 = {
     if (kind === 'draw') {
       return {
         key: `draw|${th}|${rise}|${xUp}|${yOut}`, kind, R, view, scene,
-        prompt: `Draw the two components of the weight ${v('w')}: ${c('w', 'x')} along the ramp and ${c('w', 'y')} square to the ramp. Start both at the center of the block and make each the right length (together they add up to ${v('w')}).`,
+        prompt: `Draw the two components of the force of gravity ${FG}: ${c('F', 'G,x')} along the ramp and ${c('F', 'G,y')} square to the ramp. Start both at the center of the block and make each the right length (together they add up to ${FG}).`,
         input: { type: 'arrows', slots: [
-          { id: 'x', at: R.P, axis: R.xAngle, step: 0.25, maxLen: 6, name: '{i:w}{s:x}', aria: 'The component along the ramp' },
-          { id: 'y', at: R.P, axis: R.yAngle, step: 0.25, maxLen: 6, name: '{i:w}{s:y}', aria: 'The component square to the ramp' },
+          { id: 'x', at: R.P, axis: R.xAngle, step: 0.25, maxLen: 6, name: '{i:F}{s:G,x}', aria: 'The component along the ramp' },
+          { id: 'y', at: R.P, axis: R.yAngle, step: 0.25, maxLen: 6, name: '{i:F}{s:G,y}', aria: 'The component square to the ramp' },
         ] },
       };
     }
@@ -210,32 +211,32 @@ const L4 = {
     return {
       key: `choose|${th}|${rise}|${xUp}|${yOut}|${ask}`, kind, R, view, scene, ask,
       answer: CHOICES.findIndex(([s, t]) => s === sign && t === trig),
-      prompt: `The block's weight is ${v('w')}, of size ${i('mg')}. ${dirs} Which expression gives ${c('w', ask)}?`,
+      prompt: `The force of gravity on the block is ${FG}, of size ${i('mg')}. ${dirs} Which expression gives ${c('F', 'G,' + ask)}?`,
       input: { type: 'choice', options: CHOICES.map(([s, t]) => expr(s, t, i('mg'))) },
     };
   },
   check(q, a) {
     const R = q.R;
-    const yAxisDown = sgn(R.wy) > 0 ? R.yAngle : (R.yAngle + 180) % 360; // the half of the y axis that w leans toward
+    const yAxisDown = sgn(R.wy) > 0 ? R.yAngle : (R.yAngle + 180) % 360; // the half of the y axis that F_G leans toward
     const reveal = [
-      { t: 'arrow', from: R.P, to: add(R.P, R.xh, R.wx), c: 'ans', label: '{i:w}{s:x}', side: 1 },
-      { t: 'arrow', from: R.P, to: add(R.P, R.yh, R.wy), c: 'ans', label: '{i:w}{s:y}', side: -1, lpos: 0.7 },
+      { t: 'arrow', from: R.P, to: add(R.P, R.xh, R.wx), c: 'ans', label: '{i:F}{s:G,x}', side: 1 },
+      { t: 'arrow', from: R.P, to: add(R.P, R.yh, R.wy), c: 'ans', label: '{i:F}{s:G,y}', side: -1, lpos: 0.7 },
       { t: 'line', from: add(R.P, R.xh, R.wx), to: add(R.P, [0, -W]), c: 'ans', dash: true },
       { t: 'line', from: add(R.P, R.yh, R.wy), to: add(R.P, [0, -W]), c: 'ans', dash: true },
       { t: 'arc', at: R.P, r: 2.2, a0: 270, a1: 270 + (((yAxisDown - 270 + 540) % 360) - 180), c: 'ang ans', label: '{i:θ}', lr: 0.5 },
     ];
-    const words = `The part of ${v('w')} along the ramp is ${i('mg')} sin ${TH} (across from ${TH}), pointing down the ramp; the part square to the ramp is ${i('mg')} cos ${TH} (next to ${TH}), pointing into the ramp.`;
+    const words = `The part of ${FG} along the ramp is ${i('mg')} sin ${TH} (across from ${TH}), pointing down the ramp; the part square to the ramp is ${i('mg')} cos ${TH} (next to ${TH}), pointing into the ramp.`;
     if (q.kind === 'draw') {
       if (!a?.x || !a?.y) return { incomplete: 'Draw both arrows first: one along the ramp and one square to it.' };
       const right = lenOK(a.x.along, R.wx, 0.1) && lenOK(a.y.along, R.wy, 0.1);
-      if (right) return { right, reason: `${c('w', 'x')} points down the ramp and ${c('w', 'y')} points into it.` };
-      return { right, reason: `${words} Each dashed line from the tip of ${v('w')} meets an axis square-on.`, reveal };
+      if (right) return { right, reason: `${c('F', 'G,x')} points down the ramp and ${c('F', 'G,y')} points into it.` };
+      return { right, reason: `${words} Each dashed line from the tip of ${FG} meets an axis square-on.`, reveal };
     }
     if (a == null || a < 0) return { incomplete: 'Choose one of the expressions first.' };
     const right = a === q.answer, [s, t] = CHOICES[q.answer], ans = expr(s, t, i('mg'));
-    if (right) return { right, reason: `${c('w', q.ask)} = ${ans}.` };
+    if (right) return { right, reason: `${c('F', 'G,' + q.ask)} = ${ans}.` };
     const posWord = q.ask === 'x' ? (R.xUp ? 'up the ramp' : 'down the ramp') : (R.yOut ? 'away from the ramp' : 'into the ramp');
-    return { right, reason: `${words} Positive ${i(q.ask)} is ${posWord}, so ${c('w', q.ask)} = ${ans}.`, reveal };
+    return { right, reason: `${words} Positive ${i(q.ask)} is ${posWord}, so ${c('F', 'G,' + q.ask)} = ${ans}.`, reveal };
   },
 };
 

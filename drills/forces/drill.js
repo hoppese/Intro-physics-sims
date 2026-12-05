@@ -14,8 +14,8 @@ export const LEN_TOL = 0.15; // level 4: lengths equal within 15%
 const dirv = (a) => [Math.cos(rad(a)), Math.sin(rad(a))];
 const add = (p, d, k = 1) => [p[0] + d[0] * k, p[1] + d[1] * k];
 const sub = (x) => `<sub><i>${x}</i></sub>`;
-const VEC = { w: v('w'), n: v('n'), T: v('T'), fk: v('f') + sub('k'), fs: v('f') + sub('s'), net: v('F') + sub('net') };
-const LBL = { w: '{v:w}', n: '{v:n}', T: '{v:T}', fk: '{v:f}{s:k}', fs: '{v:f}{s:s}', net: '{v:F}{s:net}' };
+const VEC = { w: v('F') + sub('G'), n: v('F') + sub('N'), T: v('F') + sub('T'), fk: v('f') + sub('k'), fs: v('f') + sub('s'), net: v('F') + sub('net') };
+const LBL = { w: '{v:F}{s:G}', n: '{v:F}{s:N}', T: '{v:F}{s:T}', fk: '{v:f}{s:k}', fs: '{v:f}{s:s}', net: '{v:F}{s:net}' };
 
 // ------------------------------------------------------------------ mirroring and small drawing helpers
 /** A direction in the right-facing picture, as it is in the picture actually shown (s = 1 as built, -1 mirrored). */
@@ -159,7 +159,7 @@ export const LEVEL1 = {
   'w-ball': { build(rng) {
     const P = parabola(-6.5, 5.5, 0, 2.6, GY), x = int(rng, -4, -2) - 0.5, at = [x, P.y(x)], d = dirOf(1, P.slope(x));
     return { k: x, P: at, want: 270, label: LBL.w, ok: `Weight points straight down, even in flight.`,
-      prompt: `A ball has been thrown and is flying through the air (air resistance is small enough to ignore). Draw the <b>weight</b> ${VEC.w} of the ball.`,
+      prompt: `A ball has been thrown and is flying through the air (air resistance is small enough to ignore). Draw the <b>force of gravity</b> ${VEC.w} of the ball.`,
       why: `Weight always points straight down, even while the ball moves up and sideways: nothing pushes it along once it leaves the hand.`,
       traps: [[d, `That is the direction it is moving, not a force on it.`]],
       scene: [...floor(), { t: 'curve', pts: P.pts, c: 'path', dash: true }, ball(at), mute(at, add(at, dirv(d), 2.8), '{v:v}', 1)] };
@@ -167,13 +167,13 @@ export const LEVEL1 = {
   'w-ramp': { build(rng) {
     const th = int(rng, 15, 40), R = ramp(th), B = onRamp(R, 6.6);
     return { k: th, P: B.c, want: 270, label: LBL.w, ok: `Straight down, even on a ramp.`,
-      prompt: `A block sits on a ramp tilted ${th}°. Draw the <b>weight</b> ${VEC.w} of the block.`, why: W_MSG,
+      prompt: `A block sits on a ramp tilted ${th}°. Draw the <b>force of gravity</b> ${VEC.w} of the block.`, why: W_MSG,
       traps: [[th + 270, `Not square to the ramp: tilting the ramp does not tilt gravity.`]], scene: [...R.shapes, B.box] };
   } },
   'w-bob': { build(rng) {
     const phi = int(rng, 4, 8) * 5, piv = [-1.5, 4], bob = add(piv, dirv(270 + phi), 5.2);
     return { k: phi, P: bob, want: 270, label: LBL.w, ok: `Straight down, wherever the swing is.`,
-      prompt: `A ball on a string swings back and forth like a pendulum. Draw the <b>weight</b> ${VEC.w} of the ball at the moment shown.`, why: W_MSG,
+      prompt: `A ball on a string swings back and forth like a pendulum. Draw the <b>force of gravity</b> ${VEC.w} of the ball at the moment shown.`, why: W_MSG,
       traps: [[90 + phi, `That is along the string: the string's pull (the tension), not the weight.`], [270 + phi, `Not along the string: weight points straight down.`]],
       scene: [...ceiling(4, -3.5, 0.5), { t: 'line', from: piv, to: bob, c: 'rope' }, { t: 'line', from: piv, to: add(piv, [0, -5.6]), c: 'tiltln' }, ball(bob, 0.5)] };
   } },
