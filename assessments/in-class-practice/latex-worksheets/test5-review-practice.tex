@@ -1,0 +1,581 @@
+\documentclass[12pt]{article}
+\usepackage{worksheet-common}
+\usetikzlibrary{arrows.meta}
+
+% Test 5 review practice (optics), for the test on Wed 2026-12-09. Modeled on
+% Written HW 10 (Snell's law, TIR: Knight 34.10, 34.11, 34.13, 34.14, 34.16),
+% Written HW 11 (mirror ray tracing 34.40-41, two-lens systems 35.1-35.3), the
+% kickoffs and class preps KO 30-35 / Prep 28-33, and the Dec 4 handout
+% (interference-gratings-notes.tex: m lambda = d sin theta, y_m = m lambda L / d,
+% gratings with y = L tan theta). Same problem types, new numbers and set-ups.
+% Symbols follow the Optics equation sheet (s, s', f, m, d, a, L, lambda, theta).
+%
+% Scope: induction was on Test 4 (test4.tex "Induced currents"; Test 4 practice
+% Part B), so it is not here. Test 4 practice included the last class before
+% that test (Nov 13 induced fields), so Monday Dec 7's polarization would be in
+% scope by the same rule, but it is not taught yet when this was written
+% (2026-12-05): it sits in a separate last section, Part G.
+% Single-slit diffraction: per Seth 2026-12-05, its own group (Part E). It is
+% not on the Dec 4 handout, so it uses the equation sheet's forms: m lambda = a sin theta (m = +-1, +-2, ...), w = 2 lambda L / a.
+% Gratings: per Seth 2026-12-05 ("we did end up covering diffraction gratings"),
+% Part F, written m lambda = d sin theta like the double slit.
+% Ray-tracing grids are to scale: 1 square = 1 cm or 2 cm, as labelled.
+% Every key number was recomputed with a script before typing it in.
+
+% ---- ray-diagram helpers (coordinates are real cm) ----
+\tikzset{
+  optaxis/.style={gray!60!black},
+  objarrow/.style={line width=1.6pt, -{Latex[length=2.2mm]}},
+}
+% \rgrid{xmin}{xmax}{ymin}{ymax}{step}
+\newcommand{\rgrid}[5]{%
+  \draw[step=#5, gray!30, very thin] (#1,#4) grid (#2,#3);%
+  \draw[optaxis] (#1,0) -- (#2,0);}
+% converging / diverging lens symbols at x = #1, half-height #2
+\newcommand{\convlens}[2]{\draw[line width=1.2pt, {Latex[length=2mm]}-{Latex[length=2mm]}] (#1,-#2) -- (#1,#2);}
+\newcommand{\divlens}[2]{\draw[line width=1.2pt, {Latex[length=2mm,reversed]}-{Latex[length=2mm,reversed]}] (#1,-#2) -- (#1,#2);}
+% focal-point dot with a label below
+\newcommand{\fpt}[2]{\fill (#1,0) circle (2.4pt); \node[below=1pt, fill=white, inner sep=1pt] at (#1,0) {\small #2};}
+% mirror plane at x = 0 from y=#1 to y=#2, hatching behind (to the right)
+\newcommand{\mirrorplane}[2]{%
+  \draw[line width=1.2pt] (0,#1) -- (0,#2);
+  \foreach \yy in {#1,...,#2} {\ifnum\yy<#2 \draw[gray] (0,\yy) -- (0.6,\yy+0.6);\fi}}
+
+\begin{document}
+
+\worksheettitle{Test 5 Practice --- Optics}
+
+\noindent These are modeled on Written HW 10 and HW 11, the kickoffs and
+class preps since Test 4, and the Dec 4 handout on two slits and
+gratings: same problem types, new numbers. Every formula you need is on
+the Optics equation sheet; have it open while you work. In the
+ray-tracing problems (Part C) the grids are drawn to scale, so use a
+ruler and read your answers off the grid, then check them with the
+equation. The answer key is on the last page. Part G is polarization,
+which we start on Monday: do it if we got to it.
+
+%============================================================
+\partsec{A}{Refraction, Total Internal Reflection \& Dispersion}
+
+\prob Quick ones. (a) A ray goes from glass into air at $30^\circ$ from
+the normal. Does it bend toward the normal or away from it? (b) Can light
+in air be totally internally reflected at the surface of a pool? Why or
+why not? (c) When light goes from air into water, which of these change:
+its speed, its wavelength, its frequency? (d) White light enters a glass
+prism. Which color bends the most, red or violet?
+
+\worksp{4cm}
+
+\prob A laser beam in air strikes the flat surface of a block of clear
+plastic at $58^\circ$ from the normal. Inside the plastic the beam makes
+$33^\circ$ with the normal. Find (a) the plastic's index of refraction,
+(b) the speed of light in the plastic, and (c) the wavelength in the
+plastic if the laser's wavelength in air is 633 nm.
+
+\worksp{6cm}
+
+\prob A layer of oil ($n=1.46$) floats on water ($n=1.33$) in a tank. A
+ray of light in the air strikes the oil at $62^\circ$ from the normal.
+Find the ray's angle from the normal (a) in the oil and (b) in the water.
+(c) Would your answer to (b) change if the oil layer were twice as thick?
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+  \fill[yellow!12] (-3,0) rectangle (3,-0.9);
+  \fill[blue!10] (-3,-0.9) rectangle (3,-2.2);
+  \draw (-3,0)--(3,0); \draw (-3,-0.9)--(3,-0.9);
+  \node[right] at (3,0.4) {air, $n=1.00$};
+  \node[right] at (3,-0.45) {oil, $n=1.46$};
+  \node[right] at (3,-1.55) {water, $n=1.33$};
+  \draw[dashed] (0,1.4)--(0,-2.2);
+  \draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-1.236,0.657)--(-0.55,0.292);
+  \draw[very thick, red!70!black] (-0.55,0.292)--(0,0);
+  \draw (0,0.75) arc[start angle=90, end angle=152, radius=0.75];
+  \node at (-0.32,1.05) {\small $62^\circ$};
+\end{tikzpicture}
+\end{center}
+
+\worksp{5cm}
+
+\prob The core of an optical fiber has index of refraction 1.62 and the
+cladding around it has index 1.52. (a) What is the critical angle at the
+core--cladding boundary? (b) What is the largest angle a ray inside the
+core can make with the fiber's wall and still be trapped? (c) If the
+cladding were stripped off so the core sat in air, what would the critical
+angle be? Are more rays trapped, or fewer?
+
+\worksp{6cm}
+
+\prob A fisherman in a boat sees the setting sun $25^\circ$ above the
+horizon. (a) How high above the horizontal does the sun appear to a diver
+under the water, directly below the boat? (b) Looking up, the diver sees
+the whole sky squeezed into a cone. What is the lowest angle above the
+horizontal at which the diver can see any of the sky?
+
+\worksp{7.5cm}
+
+\prob A transparent glass hemisphere ($n=1.50$) of radius $R=5.0$ cm sits
+in air. Rays parallel to the axis enter its flat face a distance $d$ from
+the axis, as in the figure. (a) What is the largest $d$ for which a ray
+can get out through the curved surface? (b) A ray enters at $d=2.5$ cm.
+At what angle from the normal does it leave the curved surface?
+
+\begin{center}
+\begin{tikzpicture}[scale=0.95]
+  \fill[blue!10] (0,2) arc[start angle=90, end angle=-90, radius=2] -- cycle;
+  \draw (0,2) arc[start angle=90, end angle=-90, radius=2] -- cycle;
+  \draw[optaxis] (-2.2,0)--(2.8,0); \node[right] at (2.8,0) {\small axis};
+  \draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-2.2,1.1)--(-0.8,1.1);
+  \draw[very thick, red!70!black] (-0.8,1.1)--(1.67,1.1);
+  \draw[<->] (-1.3,0)--(-1.3,1.1); \node[left] at (-1.3,0.55) {$d$};
+  \draw[<->] (0,0)--(1.414,-1.414); \node[below left] at (0.75,-0.7) {$R$};
+  \node at (0.8,0.45) {$n$};
+\end{tikzpicture}
+\end{center}
+
+\worksp{6cm}
+
+\prob A narrow beam of white light in air strikes a flat glass surface at
+$55^\circ$ from the normal. The glass has $n=1.510$ for red light and
+$n=1.530$ for violet light. (a) Find the angle of refraction for each
+color. (b) By how many degrees do the red and violet rays spread apart
+inside the glass? (c) Which color travels faster in the glass?
+
+\worksp{6cm}
+
+%============================================================
+\partsec{B}{Lenses \& Mirrors with the Equation}
+
+\prob Quick ones. For each case, say whether the image is real or
+virtual, upright or inverted, and larger or smaller than the object.
+(a) An object 30 cm from a converging lens with $f=10$ cm. (b) An object
+anywhere in front of a diverging lens. (c) An object 4 cm from a concave
+mirror with $f=10$ cm. (d) An object anywhere in front of a convex
+mirror.
+
+\worksp{4cm}
+
+\prob A 1.5-cm-tall object is 24 cm in front of a converging lens with
+focal length 16 cm. Find (a) the image distance, (b) the magnification,
+and (c) the image height. (d) Is the image real or virtual, upright or
+inverted?
+
+\worksp{6cm}
+
+\prob You use a converging lens with $f=9.0$ cm as a magnifying glass,
+and you want an upright image 2.5 times as tall as the object
+($m=+2.5$). (a) How far from the lens must the object be? (b) Where is
+the image?
+
+\worksp{6cm}
+
+\prob A concave mirror has focal length 12 cm. (a) What is its radius of
+curvature? (b) Where must an object be placed so that its image is
+inverted and three times as tall as the object ($m=-3.0$)? (c) Where is
+that image, and could you catch it on a screen?
+
+\worksp{6cm}
+
+\prob A convex security mirror in a shop has focal length $-25$ cm. A
+170-cm-tall shopper stands 100 cm in front of it. Find (a) the position
+of the shopper's image and (b) the image's height. Is it upright?
+
+\worksp{6cm}
+
+\prob An object is 30 cm in front of a lens. The image is upright and
+one third the height of the object. (a) What is the image distance?
+(b) What is the focal length of the lens? Is it converging or diverging?
+
+\worksp{6cm}
+
+%============================================================
+\needspace{14cm}
+\partsec{C}{Ray Tracing}
+
+\noindent For each problem, draw the three principal rays from the tip of
+the object, find the image, and read its position and height off the grid
+with a ruler. Then check your drawing with the thin-lens (or mirror)
+equation and $m=-s'/s$. For the mirrors, draw each ray reflecting at the
+vertical line (the mirror plane). Extend rays backward with dashed lines
+if they spread apart.
+
+\vspace{3mm}
+
+\prob A 3.0-cm-tall object is 12 cm in front of a converging lens with
+focal length 8.0 cm. Locate the image by ray tracing, then check it with
+the thin-lens equation.
+
+\begin{center}
+\begin{tikzpicture}[x=0.4cm,y=0.4cm]
+  \rgrid{-16}{30}{-8}{8}{1}
+  \convlens{0}{7.5}
+  \fpt{-8}{$F$} \fpt{8}{$F$}
+  \draw[objarrow] (-12,0) -- (-12,3);
+  \node[left] at (-12,1.5) {\small object};
+  \node[anchor=north east] at (30,-8.3) {\small 1 square $=$ 1 cm};
+\end{tikzpicture}
+\end{center}
+
+\worksp{4cm}
+
+\prob A 6.0-cm-tall object is 24 cm in front of a diverging lens with
+focal length $-12$ cm. Locate the image by ray tracing, then check it with
+the thin-lens equation.
+
+\begin{center}
+\begin{tikzpicture}[x=0.36cm,y=0.36cm]
+  \rgrid{-28}{18}{-8}{8}{1}
+  \divlens{0}{7.5}
+  \fpt{-12}{$F$} \fpt{12}{$F$}
+  \draw[objarrow] (-24,0) -- (-24,6);
+  \node[left] at (-24,3) {\small object};
+  \node[anchor=north east] at (18,-8.3) {\small 1 square $=$ 1 cm};
+\end{tikzpicture}
+\end{center}
+
+\worksp{4cm}
+
+\prob A 4.0-cm-tall object is 8.0 cm in front of a concave mirror with
+focal length 12 cm. Locate the image by ray tracing, then check it with
+the mirror equation. $C$ marks the center of curvature.
+
+\begin{center}
+\begin{tikzpicture}[x=0.3cm,y=0.3cm]
+  \rgrid{-28}{28}{-6}{16}{1}
+  \mirrorplane{-5}{15}
+  \fpt{-12}{$F$} \fpt{-24}{$C$}
+  \draw[objarrow] (-8,0) -- (-8,4);
+  \node[above] at (-8,4) {\small object};
+  \node[anchor=south west] at (-28,16.3) {\small concave mirror, $f=12$ cm};
+  \node[anchor=north east] at (28,-6.3) {\small 1 square $=$ 1 cm};
+\end{tikzpicture}
+\end{center}
+
+\worksp{4cm}
+
+\prob A 5.0-cm-tall object is 18 cm in front of a convex mirror with
+focal length $-12$ cm. Locate the image by ray tracing, then check it with
+the mirror equation.
+
+\begin{center}
+\begin{tikzpicture}[x=0.45cm,y=0.45cm]
+  \rgrid{-22}{16}{-4}{8}{1}
+  \mirrorplane{-3}{7}
+  \fpt{12}{$F$}
+  \draw[objarrow] (-18,0) -- (-18,5);
+  \node[left] at (-18,2.5) {\small object};
+  \node[anchor=south west] at (-22,8.2) {\small convex mirror, $f=-12$ cm};
+  \node[anchor=north east] at (16,-4.3) {\small 1 square $=$ 1 cm};
+\end{tikzpicture}
+\end{center}
+
+\worksp{4cm}
+
+\clearpage
+\prob Two converging lenses are 34 cm apart: lens 1 has $f_1=8.0$ cm and
+lens 2 has $f_2=6.0$ cm. A 3.0-cm-tall object is 12 cm to the left of
+lens 1. (a) Use ray tracing to find the position and height of the final
+image: first find the image made by lens 1, then use that image as the
+object for lens 2 ($s_2 = D - s_1'$, where $D$ is the distance between the
+lenses). (b) Calculate the final image position, the total
+magnification $m_{\text{total}}=m_1m_2$, and the final height. Compare with part (a).
+
+\begin{center}
+\begin{tikzpicture}[x=0.25cm,y=0.25cm]
+  \rgrid{-14}{56}{-12}{14}{2}
+  \convlens{0}{11} \convlens{34}{11}
+  \node[above, fill=white, inner sep=1pt] at (0,14) {\small lens 1};
+  \node[above, fill=white, inner sep=1pt] at (34,14) {\small lens 2};
+  \fpt{-8}{$F_1$} \fpt{8}{$F_1$} \fpt{28}{$F_2$} \fpt{40}{$F_2$}
+  \draw[objarrow] (-12,0) -- (-12,3);
+  \node[anchor=north east] at (56,-12.4) {\small 1 square $=$ 2 cm};
+\end{tikzpicture}
+\end{center}
+
+\worksp{5cm}
+
+\prob A converging lens with focal length 20 cm and a diverging lens
+with focal length $-30$ cm are 80 cm apart. A 1.5-cm-tall object is 30 cm
+in front of the converging lens, on the side away from the diverging
+lens. Find (a) where the converging lens puts its image, (b) the position
+of the final image, measured from the diverging lens, and (c) the total
+magnification and the final image height. Is the final image upright or
+inverted, real or virtual?
+
+\worksp{7.5cm}
+
+\prob Two converging lenses, with focal lengths 30 cm and 25 cm, are
+15 cm apart. A 1.0-cm-tall object is 20 cm in front of the 30-cm lens.
+(a) Where is the image made by the first lens? Is it real or virtual?
+(b) How far is that image from the second lens? (c) Where is the final
+image, and how tall is it? Could you catch it on a screen?
+
+\worksp{7.5cm}
+
+%============================================================
+\clearpage
+\partsec{D}{Double-Slit Interference}
+
+\noindent Bright fringes: $m\lambda = d\sin\theta$, with $m = 0, \pm1, \pm2,
+\dots$ For small angles, the bright fringes on a screen are evenly spaced,
+$\Delta y = \dfrac{\lambda L}{d}$.
+
+\vspace{3mm}
+
+\prob Quick ones. Light passes through two slits onto a distant screen.
+What happens to the spacing of the bright fringes if (a) the slit spacing
+$d$ is doubled? (b) red light is replaced by blue light? (c) the screen is
+moved farther away? (d) the whole set-up (light, slits and screen) is put
+under water, $n=1.33$?
+
+\worksp{4cm}
+
+\prob A blue laser ($\lambda=450$ nm) shines on two slits 0.30 mm apart,
+and the pattern lands on a screen 2.5 m away. Find (a) the spacing between
+neighboring bright fringes, (b) the distance from the central bright
+fringe to the third bright fringe, and (c) the distance between the two
+second-order bright fringes, one on each side of the center. (d) Was the
+small-angle step safe? Find the angle of the third bright fringe.
+
+\worksp{6cm}
+
+\prob Light from a lamp passes through two slits 0.25 mm apart. On a
+screen 2.0 m away, eight fringe spacings span 31 mm. (a) What is the
+wavelength? (b) Which hydrogen line is it: 656.3 nm (red), 486.1 nm
+(blue-green), or 434.0 nm (violet)?
+
+\worksp{6cm}
+
+\prob Light of wavelength 550 nm falls on two slits. On a screen 1.6 m
+away, the first \emph{dark} fringe is 2.2 mm from the center of the
+pattern. (a) How far apart are the slits? (b) What is the spacing of the
+bright fringes? (c) At a certain point on the screen, the path from one
+slit is 1375 nm longer than the path from the other. Is that point bright
+or dark?
+
+\worksp{6cm}
+
+%============================================================
+\partsec{E}{Single-Slit Diffraction}
+
+\noindent Light through one slit of width $a$ spreads into a wide central
+bright band with dark fringes on either side. Dark fringes:
+$m\lambda = a\sin\theta$, with $m = \pm1, \pm2, \dots$ (no $m=0$: the
+center is bright). It is the same form as the double slit's bright-fringe
+rule, but here it marks the \emph{dark} places. On a screen, the central
+bright band has width $w = \dfrac{2\lambda L}{a}$ (small angles).
+
+\vspace{3mm}
+
+\prob A red laser ($\lambda=633$ nm) shines through a single slit
+0.080 mm wide onto a screen 1.5 m away. (a) At what angle is the first
+dark fringe? (b) How far from the center of the pattern is it on the
+screen? (c) How wide is the central bright band? (d) Where is the second
+dark fringe?
+
+\worksp{6cm}
+
+\prob A green laser ($\lambda=532$ nm) shines through a single slit onto
+a screen 2.0 m away. The central bright band is 18 mm wide. (a) How wide
+is the slit? (b) The green laser is swapped for a red one
+($\lambda=650$ nm) with the same slit and screen. How wide is the central
+bright band now?
+
+\worksp{6cm}
+
+\prob Quick ones. A single slit makes a diffraction pattern on a distant
+screen. What happens to the width of the central bright band if (a) the
+slit is made narrower? (b) the wavelength is made longer? (c) The slit is
+made very wide, many thousands of wavelengths. What do you see on the
+screen?
+
+\worksp{4cm}
+
+\prob Light of wavelength 600 nm and a screen 1.5 m away are used twice:
+first with two very narrow slits whose centers are $d=0.12$ mm apart, then
+with a single slit of width $a=0.12$ mm. (a) For the two slits, how far
+from the center is the $m=1$ bright fringe? (b) For the single slit, how
+far from the center is the $m=1$ dark fringe? (c) The two equations look
+the same. What does each one locate, bright or dark, and why are they
+different? (d) A student says the single slit has its first bright
+fringe where $\lambda = a\sin\theta$. What is wrong with that? How wide is
+the single slit's central bright band?
+
+\worksp{7.5cm}
+
+%============================================================
+\clearpage
+\partsec{F}{Diffraction Gratings}
+
+\noindent A grating's bright lines obey the same rule as the double slit,
+$m\lambda = d\sin\theta$. A grating with $N$ lines per mm has
+$d=\dfrac{1\text{ mm}}{N}$. The angles are usually large, so do
+\emph{not} use the small-angle formula: find $\theta$ first, then
+$y = L\tan\theta$.
+
+\vspace{3mm}
+
+\prob A green laser ($\lambda=532$ nm) shines on a grating with 750
+lines/mm. (a) What is the line spacing $d$, in nm? (b) At what angles are
+the first- and second-order bright lines? (c) How many orders appear on
+each side of the center? (d) A screen is 0.80 m away. How far from the
+center is the first-order line? How far off would the small-angle formula
+$y = \dfrac{\lambda L}{d}$ be?
+
+\worksp{7.5cm}
+
+\prob The yellow helium line ($\lambda=587.6$ nm) appears in first order
+at $14.3^\circ$ from the center. (a) How many lines per mm does the
+grating have? (b) What is the highest order of this line you can see?
+At what angle is it?
+
+\worksp{6cm}
+
+\prob A mercury lamp shines on a grating with 400 lines/mm, 1.5 m from a
+screen. Mercury has a green line at 546.1 nm and a yellow line at
+577.0 nm. In \emph{second} order, (a) at what angle does each line
+appear, and (b) how far apart are the two lines on the screen?
+
+\worksp{7.5cm}
+
+\prob Quick ones. (a) A grating is swapped for one with more lines per
+mm. Do the bright lines move to larger or smaller angles? (b) Blue light
+is replaced by red light, same grating. Larger or smaller angles?
+(c) White light goes through a grating. In each order, which color is
+closest to the center? Is that the same as for a prism?
+
+\worksp{4cm}
+
+%============================================================
+\clearpage
+\partsec{G}{If We Get to It Monday: Polarization}
+
+\noindent Only if we covered this on Monday, Dec 7. Malus's law:
+$I = I_0\cos^2\theta$ for polarized light; unpolarized light through one
+polarizer comes out at $\tfrac12 I_0$.
+
+\vspace{3mm}
+
+\prob Unpolarized light of intensity 800 W/m$^2$ passes through a
+polarizer with its axis vertical, then through a second polarizer with
+its axis $35^\circ$ from vertical. Find the intensity (a) after the first
+polarizer and (b) after the second.
+
+\worksp{4.5cm}
+
+\prob Unpolarized light of intensity $I_0$ meets three polarizers in a
+row, with axes at $0^\circ$, $30^\circ$ and $90^\circ$. (a) What fraction
+of $I_0$ comes out? (b) What comes out if the middle polarizer is
+removed? (c) The middle one is put back and turned. At what angle does it
+let the most light through, and what fraction is that?
+
+\worksp{6cm}
+
+\prob (a) Polarized light passes through a polarizer, and only 30\% of
+its intensity gets through. What is the angle between the light's
+polarization and the polarizer's axis? (b) A light wave travels in the
+$-z$ direction. At one instant, at one point, its electric field $\vec E$
+points in the $+x$ direction. Which way does its magnetic field $\vec B$
+point at that point and instant?
+
+\worksp{6cm}
+
+\begin{answerkey}
+\begin{multicols}{2}
+
+\akpart{Part A --- Refraction, TIR \& Dispersion}
+\akitem{1}{(a) away from the normal\quad (b) no: TIR needs light going
+from higher $n$ to lower $n$\quad (c) speed and wavelength change; the
+frequency does not\quad (d) violet}
+\akitem{2}{(a) $n=1.56$\quad (b) $v=1.93\times10^8$ m/s\quad (c)
+$\lambda=407$ nm}
+\akitem{3}{(a) $37.2^\circ$\quad (b) $41.6^\circ$\quad (c) no: the oil
+drops out, $(1.00)\sin62^\circ=(1.33)\sin\theta_w$}
+\akitem{4}{(a) $\theta_c=69.8^\circ$\quad (b) $20.2^\circ$\quad (c)
+$\theta_c=38.1^\circ$; more rays are trapped}
+\akitem{5}{(a) $47^\circ$ above horizontal ($43.0^\circ$ from vertical)\quad
+(b) $41.2^\circ$ above horizontal (the cone's edge is $\theta_c=48.8^\circ$
+from vertical)}
+\akitem{6}{(a) $d_{\max}=R/n=3.3$ cm\quad (b) it meets the curved surface
+at $30^\circ$ and leaves at $48.6^\circ$ from the normal}
+\akitem{7}{(a) red $32.85^\circ$, violet $32.37^\circ$\quad (b) about
+$0.48^\circ$\quad (c) red}
+
+\akpart{Part B --- Lenses \& Mirrors with the Equation}
+\akitem{8}{(a) real, inverted, smaller\quad (b) virtual, upright,
+smaller\quad (c) virtual, upright, larger\quad (d) virtual, upright,
+smaller}
+\akitem{9}{(a) $s'=48$ cm\quad (b) $m=-2.0$\quad (c) $h'=-3.0$ cm\quad (d)
+real, inverted}
+\akitem{10}{(a) $s=5.4$ cm\quad (b) $s'=-13.5$ cm: 13.5 cm from the lens,
+on the same side as the object (virtual)}
+\akitem{11}{(a) $R=24$ cm\quad (b) $s=16$ cm\quad (c) $s'=48$ cm in front
+of the mirror; real, so yes}
+\akitem{12}{(a) $s'=-20$ cm (20 cm behind the mirror)\quad (b) $m=+0.20$,
+$h'=34$ cm; upright}
+\akitem{13}{(a) $s'=-10$ cm\quad (b) $f=-15$ cm, diverging}
+
+\akpart{Part C --- Ray Tracing}
+\akitem{14}{rays cross 24 cm right of the lens, 6.0 cm below the axis:
+$s'=24$ cm, $m=-2.0$, real, inverted, 6.0 cm tall}
+\akitem{15}{rays (extended back) meet 8.0 cm left of the lens, 2.0 cm
+up: $s'=-8.0$ cm, $m=+\frac13$, virtual, upright, 2.0 cm tall}
+\akitem{16}{dashed rays meet 24 cm behind the mirror, 12 cm up:
+$s'=-24$ cm, $m=+3.0$, virtual, upright, 12 cm tall}
+\akitem{17}{dashed rays meet 7.2 cm behind the mirror, 2.0 cm up:
+$s'=-7.2$ cm, $m=+0.40$, virtual, upright, 2.0 cm tall}
+\akitem{18}{lens 1: $s_1'=24$ cm, $m_1=-2.0$ (image 1 is 6.0 cm tall,
+inverted); $s_2=10$ cm; lens 2: $s_2'=15$ cm, $m_2=-1.5$. Final image 15 cm
+right of lens 2, $m_{\text{total}}=+3.0$, upright, 9.0 cm tall, real}
+\akitem{19}{(a) $s_1'=60$ cm, $m_1=-2.0$\quad (b) $s_2=20$ cm, $s_2'=-12$ cm:
+12 cm in front of the diverging lens\quad (c) $m_2=0.60$, $m_{\text{total}}=-1.2$,
+$h'=-1.8$ cm; inverted, virtual}
+\akitem{20}{(a) $s_1'=-60$ cm (60 cm in front of lens 1), virtual\quad (b)
+$s_2=75$ cm\quad (c) $s_2'=37.5$ cm past lens 2; $m_{\text{total}}=(3.0)(-0.50)=-1.5$,
+$h'=-1.5$ cm (inverted); real, so yes}
+
+\akpart{Part D --- Double-Slit Interference}
+\akitem{21}{(a) halves\quad (b) gets smaller\quad (c) gets larger\quad (d)
+gets smaller, divided by 1.33 ($\lambda$ in water is $\lambda/n$)}
+\akitem{22}{(a) $\Delta y=3.75$ mm\quad (b) 11.3 mm\quad (c) 15.0 mm\quad
+(d) $\theta\approx0.0045$ rad $=0.26^\circ$: safe}
+\akitem{23}{(a) $\lambda=484$ nm\quad (b) blue-green, 486.1 nm}
+\akitem{24}{(a) $d=0.20$ mm\quad (b) $\Delta y=4.4$ mm\quad (c)
+$1375\text{ nm}=2.5\lambda$: dark (the third dark fringe from the center)}
+
+\akpart{Part E --- Single-Slit Diffraction}
+\akitem{25}{(a) $\theta_1=0.45^\circ$ ($\sin\theta_1=0.0079$)\quad (b)
+11.9 mm\quad (c) $w=23.7$ mm\quad (d) 23.7 mm from the center}
+\akitem{26}{(a) $a=0.118$ mm\quad (b) $w=22.0$ mm}
+\akitem{27}{(a) wider\quad (b) wider\quad (c) a sharp bright strip the size
+of the slit (an ordinary shadow): no visible spreading}
+\akitem{28}{(a) 7.5 mm\quad (b) 7.5 mm\quad (c) for two slits it locates
+bright fringes (paths differ by $m\lambda$, waves in step); for one slit
+it locates dark fringes (the slit's two halves cancel in pairs)\quad (d)
+$a\sin\theta=\lambda$ is the first \emph{dark} fringe; the center is
+bright, and the central band is $w=15$ mm wide (twice the
+double-slit fringe spacing)}
+
+\akpart{Part F --- Diffraction Gratings}
+\akitem{29}{(a) $d=1333$ nm\quad (b) $\theta_1=23.5^\circ$,
+$\theta_2=52.9^\circ$\quad (c) two ($m\le d/\lambda=2.5$)\quad (d)
+$y=L\tan\theta_1=0.348$ m; small-angle gives 0.319 m, about 3 cm (8\%) low}
+\akitem{30}{(a) $d=2380$ nm, about 420 lines/mm\quad (b) $m=4$ (since
+$d/\lambda=4.05$), at $81^\circ$}
+\akitem{31}{$d=2500$ nm. (a) green $25.9^\circ$, yellow $27.5^\circ$\quad
+(b) $y=0.729$ m and $0.781$ m: 5.2 cm apart}
+\akitem{32}{(a) larger ($d$ smaller)\quad (b) larger\quad (c) violet is
+closest to the center (red bends most); a prism is the opposite (violet
+bends most)}
+
+\akpart{Part G --- Polarization (if covered)}
+\akitem{33}{(a) 400 W/m$^2$\quad (b) 268 W/m$^2$}
+\akitem{34}{(a) $\frac12\cos^2 30^\circ\cos^2 60^\circ=0.094$\quad (b)
+nothing (crossed)\quad (c) $45^\circ$, $\frac18=0.125$}
+\akitem{35}{(a) $56.8^\circ$\quad (b) $-y$ direction ($\vec E\times\vec B$
+points along the travel direction)}
+
+\end{multicols}
+\end{answerkey}
+
+\end{document}
