@@ -23,6 +23,8 @@ audit checklist** at the bottom against the catalog.
   bar/number (e.g. `|F|—5 N`); use a colon or parentheses instead. See
   `dash-vs-minus-convention` memory.
 
+- **Mechanics force symbols (decided 2026-12-04).** Normal force F_N, force of gravity F_G (say "force of gravity", not "weight", next to the symbol), tension F_T, static and kinetic friction f_s and f_k (lowercase), net force F_net. Never n, w, N or T for these forces. Extra labels go after a comma: F_{N, top}. Forces Lab, Circular Motion and Energy Track follow this; the book, after-class pages, drills and video decks use the same symbols.
+
 ## Sim shell / layout
 
 Reference implementation: `field-superposition-explorer` ("Electric Field
