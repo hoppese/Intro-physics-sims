@@ -1,0 +1,237 @@
+<div style="display:flex;gap:14px;align-items:flex-start;font-family:'Source Sans 3',system-ui,sans-serif;">
+<sc-if value="{{ big }}" hint-placeholder-val="{{ false }}">
+  <div style="width:212px;flex:none;background:#15212e;border:1px solid #dde1e5;border-radius:14px;padding:12px 11px;display:flex;flex-direction:column;gap:7px;">
+    <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:13px;color:#d9b968;padding:3px 5px 6px;">Tools &amp; help</div>
+    <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="4">
+      <button sc-camel-on-click="{{ mi.onClick }}" style="{{ mi.sideStyle }}"><span style="width:20px;text-align:center;font-size:15px;flex:none;">{{ mi.icon }}</span><span style="flex:1;text-align:left;">{{ mi.label }}</span><span style="{{ mi.dotStyle }}"></span></button>
+    </sc-for>
+  </div>
+</sc-if>
+
+<div data-bench-card="1" style="width:918px;max-width:100%;box-sizing:border-box;background:#fff;border:1px solid #dde1e5;border-radius:14px;overflow:hidden;position:relative;color:#23262b;">
+
+  <div style="background:#15212e;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#5bd0e0;flex:none;"></span>
+        <div>
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:15.5px;">Waves Lab</div>
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">{{ sceneNote }}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showRandom }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onRandom }}" title="{{ randomTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;padding:7px 12px;border-radius:20px;cursor:pointer;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.08);color:#dce6f2;white-space:nowrap;">{{ randomLabel }}</button></sc-if><button sc-camel-on-click="{{ onToggleValues }}" title="{{ valuesTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ valuesLabel }}</button><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+        <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
+        <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
+          <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="4">
+            <button sc-camel-on-click="{{ mi.onClick }}" style="{{ mi.rowStyle }}"><span style="width:18px;text-align:center;flex:none;">{{ mi.icon }}</span><span style="flex:1;text-align:left;">{{ mi.label }}</span><span style="{{ mi.dotStyle }}"></span></button>
+          </sc-for>
+        </div>
+      </sc-if></div></div>
+    </div>
+
+  <div style="display:flex;gap:0;align-items:stretch;flex-wrap:wrap;">
+
+    <div style="padding:11px 12px 10px;flex:0 1 588px;min-width:min(330px,100%);box-sizing:border-box;">
+      <div style="position:relative;user-select:none;-webkit-user-select:none;">
+        <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;height:auto;aspect-ratio:560/400;border-radius:10px;touch-action:none;"></canvas>
+        <sc-if value="{{ hasDim }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:7px;right:8px;display:flex;gap:4px;"><sc-for list="{{ dimBtns }}" as="db" hint-placeholder-count="2"><button sc-camel-on-click="{{ db.onClick }}" title="{{ db.title }}" style="{{ db.style }}">{{ db.label }}</button></sc-for></div></sc-if>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;">
+        <sc-if value="{{ hasClock }}" hint-placeholder-val="{{ true }}"><sc-for list="{{ clockBtns }}" as="cb" hint-placeholder-count="4"><button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#8a6310;min-width:84px;padding:0 3px;">{{ timeStr }}</span></sc-if>
+        <sc-if value="{{ showWatch }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onWatch }}" title="{{ watchTitle }}" style="{{ watchStyle }}">{{ watchLabel }}</button><span title="The stopwatch's reading" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:#2a3038;background:#f3f5f7;border:1px solid #e1e5e9;border-radius:6px;padding:3px 6px;min-width:58px;text-align:right;">{{ watchStr }}</span><button sc-camel-on-click="{{ onWatchClear }}" title="Clear the stopwatch" style="font-size:11px;font-weight:700;height:24px;padding:0 6px;border-radius:6px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#8a929b;">0</button></sc-if>
+        <span style="flex:1;"></span>
+        <sc-for list="{{ showChips }}" as="sc" hint-placeholder-count="2"><button sc-camel-on-click="{{ sc.onClick }}" title="{{ sc.title }}" style="{{ sc.style }}">{{ sc.label }}</button></sc-for>
+      </div>
+      <div title="{{ hint }}" style="font-size:10.5px;line-height:1.4;color:#8a929b;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ hint }}</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px;margin-top:6px;border-bottom:1px solid #15212e;">
+        <sc-for list="{{ graphTabs }}" as="gt" hint-placeholder-count="3"><button sc-camel-on-click="{{ gt.onClick }}" title="{{ gt.title }}" style="{{ gt.style }}">{{ gt.label }}</button></sc-for>
+      </div>
+      <div style="{{ graphBoxStyle }}">
+        <canvas ref="{{ setGraphCanvas }}" width="560" height="150" style="display:block;width:100%;height:150px;border-radius:0 0 10px 10px;touch-action:none;"></canvas>
+      </div>
+      <div style="font-size:10.5px;color:#9aa2ab;margin-top:2px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ graphHint }}</div>
+    </div>
+
+    <div style="flex:1;border-left:1px solid #e8ebee;padding:11px 13px;display:flex;flex-direction:column;gap:8px;min-width:286px;box-sizing:border-box;">
+      <div data-panel-head="" style="display:flex;flex-direction:column;gap:6px;">
+        <sc-if value="{{ showNav }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;gap:3px;flex-wrap:wrap;">
+            <sc-for list="{{ sceneTabs }}" as="st" hint-placeholder-count="4"><button sc-camel-on-click="{{ st.onClick }}" title="{{ st.title }}" style="{{ st.style }}">{{ st.label }}</button></sc-for>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <div style="position:relative;flex:1;min-width:0;">
+              <button sc-camel-on-click="{{ onTogglePresets }}" title="Choose a ready-made setup" style="{{ presetBtnStyle }}"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ presetName }}</span><span style="font-size:10px;color:#8a929b;">▾</span></button>
+              <sc-if value="{{ presetsOpen }}" hint-placeholder-val="{{ false }}">
+                <div sc-camel-on-click="{{ onClosePresets }}" style="position:fixed;inset:0;z-index:39;"></div>
+                <div style="position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:#fff;border:1px solid #d3d8dd;border-radius:10px;padding:5px;box-shadow:0 10px 28px rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:1px;max-height:330px;overflow:auto;">
+                  <sc-for list="{{ presetItems }}" as="pi" hint-placeholder-count="8"><button sc-camel-on-click="{{ pi.onClick }}" title="{{ pi.title }}" style="{{ pi.style }}">{{ pi.label }}</button></sc-for>
+                </div>
+              </sc-if>
+            </div>
+            <button sc-camel-on-click="{{ onStartOver }}" title="{{ startOverTitle }}" style="font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;white-space:nowrap;">↺ Start over</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ inTask }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:6px;align-items:center;"><span style="flex:1;font-size:12px;font-weight:700;color:#3a414a;">{{ presetName }}</span><button sc-camel-on-click="{{ onStartOver }}" title="{{ startOverTitle }}" style="font-size:11px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;white-space:nowrap;">↺ Start over</button></div>
+        </sc-if>
+        <div title="{{ presetNoteFull }}" style="font-size:11px;line-height:1.4;color:#5c646d;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:help;">{{ presetNote }}</div>
+        <sc-if value="{{ hasKindChips }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;"><sc-for list="{{ kindChips }}" as="kc" hint-placeholder-count="3"><button sc-camel-on-click="{{ kc.onClick }}" title="{{ kc.title }}" style="{{ kc.style }}">{{ kc.label }}</button></sc-for></div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ hasAdd }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;"><sc-if value="{{ hasEnv }}" hint-placeholder-val="{{ true }}"><span style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-right:3px;">g</span><sc-for list="{{ envChips }}" as="ec" hint-placeholder-count="3"><button sc-camel-on-click="{{ ec.onClick }}" title="{{ ec.title }}" style="{{ ec.style }}">{{ ec.label }}</button></sc-for><span style="width:6px;"></span></sc-if><sc-for list="{{ addChips }}" as="ac" hint-placeholder-count="3"><button sc-camel-on-click="{{ ac.onClick }}" title="{{ ac.title }}" style="{{ ac.style }}">{{ ac.label }}</button></sc-for></div>
+      </sc-if>
+
+      <sc-if value="{{ hasCard }}" hint-placeholder-val="{{ true }}">
+        <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;gap:6px;"><span style="{{ cardDotStyle }}"></span><span style="font-size:12.5px;font-weight:700;color:#2a3038;flex:1;">{{ cardTitle }}</span><sc-if value="{{ canRemove }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ onRemove }}" title="Take it away" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;cursor:pointer;border:1px solid #e0c4c4;background:#fff;color:#a33;">× Remove</button></sc-if></div>
+          <sc-if value="{{ hasCardChips }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:3px;"><sc-for list="{{ cardChips }}" as="cc" hint-placeholder-count="5"><button sc-camel-on-click="{{ cc.onClick }}" title="{{ cc.title }}" style="{{ cc.style }}">{{ cc.label }}</button></sc-for></div></sc-if>
+          <sc-for list="{{ fields }}" as="f" hint-placeholder-count="3">
+            <div style="display:grid;grid-template-columns:118px minmax(60px,1fr) 58px 34px;align-items:center;gap:5px;height:24px;">
+              <span style="display:flex;align-items:baseline;gap:4px;font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;overflow:hidden;">{{ f.label }} <x-formula data-tex="{{ f.tex }}" style="font-size:12px;color:#3a414a;"></x-formula></span>
+              <input type="range" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-input="{{ f.onSlide }}" style="width:100%;accent-color:#bf8a1e;margin:0;">
+              <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.text }}" sc-camel-on-input="{{ f.onType }}" sc-camel-on-change="{{ f.onCommit }}" style="width:100%;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
+              <span style="font-size:10.5px;color:#b89a5a;font-family:'JetBrains Mono',monospace;white-space:nowrap;">{{ f.unit }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showReadouts }}" hint-placeholder-val="{{ true }}">
+        <div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px;"><span style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;">{{ readHead }}</span><span title="{{ readNoteFull }}" style="font-size:10.5px;font-weight:600;color:{{ readNoteColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help;">{{ readNote }}</span></div>
+          <div style="{{ readGrid }}">
+            <sc-for list="{{ readRows }}" as="rr" hint-placeholder-count="6">
+              <span title="{{ rr.what }}" style="cursor:help;"><x-formula data-tex="{{ rr.tex }}" style="font-size:12.5px;color:{{ rr.col }};"></x-formula></span>
+              <span title="{{ rr.what }}" sc-camel-on-click="{{ rr.onPeek }}" style="{{ rr.valStyle }}">{{ rr.val }}</span>
+            </sc-for>
+          </div>
+          <sc-if value="{{ hasBadge }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;"><span style="font-size:11px;color:#6b737c;">{{ badgeRule }}</span><span style="{{ badgeStyle }}">{{ badgeText }}</span></div></sc-if>
+          <sc-if value="{{ hasFar }}" hint-placeholder-val="{{ false }}">
+            <button sc-camel-on-click="{{ onToggleFar }}" style="width:100%;text-align:left;margin-top:6px;font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;color:#8a6f2e;background:#f6f4ee;border:1px solid #e6dcc2;border-radius:8px;padding:5px 9px;cursor:pointer;">{{ farLabel }}</button>
+            <sc-if value="{{ farOpen }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:1px;align-items:center;margin-top:4px;"><sc-for list="{{ farRows }}" as="fr" hint-placeholder-count="3"><span title="{{ fr.what }}"><x-formula data-tex="{{ fr.tex }}" style="font-size:12.5px;color:#3a414a;"></x-formula></span><span title="{{ fr.what }}" style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;color:#2a3038;text-align:right;">{{ fr.val }}</span></sc-for></div>
+            <div style="font-size:10.5px;line-height:1.4;color:#8a929b;margin-top:3px;">{{ farNote }}</div></sc-if>
+          </sc-if>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{ showShare }}" hint-placeholder-val="{{ false }}">
+    <div sc-camel-on-click="{{ onCloseShare }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:32;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
+      <div sc-camel-on-click="{{ stop }}" style="max-width:448px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.94);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px 22px;cursor:default;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;">
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:17px;color:#fff;">Share this setup</div>
+          <button sc-camel-on-click="{{ onCloseShare }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
+        </div>
+        <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-bottom:14px;">This link opens this setup (with your changes), at t = 0.</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:13px;">
+          <input readonly="" value="{{ shareUrl }}" sc-camel-on-focus="{{ selectAll }}" style="flex:1;min-width:0;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;">
+          <button sc-camel-on-click="{{ onCopyShare }}" style="{{ copyBtnStyle }}">{{ copyLabel }}</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px;color:#d7e0e8;">
+          <input type="checkbox" checked="{{ shareHide }}" sc-camel-on-change="{{ onToggleShareHide }}" style="width:15px;height:15px;accent-color:#bf8a1e;cursor:pointer;">
+          <span>Open with the values hidden, so students work them out first</span>
+        </label>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showInfo }}" hint-placeholder-val="{{ false }}">
+    <div sc-camel-on-click="{{ onCloseInfo }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
+      <div ref="{{ setInfoBox }}" sc-camel-on-click="{{ stop }}" style="max-width:860px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:22px 26px;max-height:100%;overflow:auto;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.28) transparent;cursor:default;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;">
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:20px;color:#fff;">Waves Lab: oscillations and waves</div>
+          <button sc-camel-on-click="{{ onCloseInfo }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 24px;">
+          <div style="padding-right:22px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">What this shows</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:6px;"><b>Oscillator.</b> A force that pulls back towards the middle in proportion to the displacement gives simple harmonic motion, <i>x</i> = <i>A</i> cos(<i>ωt</i> + <i>φ</i><sub>0</sub>) with <i>ω</i> = 2π<i>f</i>: the shadow of a point going round a circle. The period depends on <i>m</i> and <i>k</i> (or <i>L</i> and <i>g</i>), not on the amplitude. Damping takes energy out; driving at the natural frequency puts it in (resonance).</li>
+              <li style="margin-bottom:6px;"><b>String.</b> A disturbance travels at <i>v</i> = √(<i>F</i><sub>T</sub>/<i>μ</i>), where <i>μ</i> is the string’s mass per length (kg/m). A repeating wave has <i>v</i> = <i>λf</i>. Waves reflect upside down from a fixed end, the right way up from a free one, and pass through each other: where they overlap the string is their sum. Waves going both ways make standing waves at <i>f</i><sub><i>n</i></sub> = <i>nv</i>/2<i>L</i>.</li>
+              <li style="margin-bottom:6px;"><b>Ripple tank.</b> Water waves from two sources add where their paths differ by a whole number of wavelengths and cancel where they differ by a half: the nodal lines. This is about water (and sound) waves; the same idea with light is in the optics sims.</li>
+              <li style="margin-bottom:6px;"><b>Sound.</b> Sound is the air pushed back and forth along the direction the wave goes; where it bunches up the pressure is high. Pipes have harmonics, two close notes beat, and a moving source is heard higher ahead and lower behind.</li>
+              <li>The model: springs and pendulums are exact (the pendulum is not a small-angle approximation); the string is solved on a grid with a step that keeps the wave speed exact; the ripple tank and sound are exact sums of waves. Heights on the string and in the 3D tank are drawn larger than real, and the canvas says by how much.</li>
+            </ul>
+          </div>
+          <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">How to use</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:6px;">Pick a scene and a ready-made set-up on the right. Each comes with one line on what to notice.</li>
+              <li style="margin-bottom:6px;"><b>Drag</b> a mass out and let go; shake the string’s end with the hand; drag the pink dot, the detector P, the sources, the barrier and the screen line. Click anything for its settings.</li>
+              <li style="margin-bottom:6px;"><b>Measure</b> with the 📏 ruler (drag its ends) and the ⏱ stopwatch (it reads the bench’s own clock, so it gives true times in slow motion). Hover over a graph to read a value; drag along it to go back to that moment.</li>
+              <li style="margin-bottom:6px;"><b>▶ Run</b> (or Space) starts the clock; the ½×, ¼× … button is slow motion. Sound is played only when you press 🔇 Sound off (Beats).</li>
+              <li><b>Hide values</b> takes every computed number away (the ruler, the stopwatch and the graphs stay), so students measure and work things out first; click a hidden number to see just that one.</li>
+            </ul>
+          </div>
+          <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 12px;">Relevant relationships</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 26px;">
+              <sc-for list="{{ infoFormulas }}" as="fm" hint-placeholder-count="8">
+                <div style="margin-bottom:10px;">
+                  <x-formula style="font-family:'Source Serif 4',serif;font-style:italic;font-size:15px;color:#fff;display:block;line-height:1.5;">{{ fm.expr }}</x-formula>
+                  <div style="font-size:11.5px;color:#b7c2cd;margin-top:3px;">{{ fm.desc }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <details style="margin-top:8px;border:1px solid rgba(150,125,230,0.55);background:rgba(106,85,201,0.14);border-radius:10px;padding:8px 12px;">
+              <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#cbb9ff;"><span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#6a55c9;color:#fff;text-align:center;line-height:18px;font-size:12px;margin-right:6px;">∫</span>Calculus: where these come from (optional)</summary>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 26px;margin-top:9px;">
+                <sc-for list="{{ calcSteps }}" as="cs" hint-placeholder-count="4">
+                  <div><x-formula style="font-size:14px;color:#fff;display:block;line-height:1.5;">{{ cs.expr }}</x-formula><div style="font-size:11.5px;color:#c9c0e8;margin-top:2px;">{{ cs.desc }}</div></div>
+                </sc-for>
+              </div>
+            </details>
+          </div>
+          <div data-example="1" style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 10px;">Worked example: a wave on a rope</div>
+            <div style="font-size:12.5px;line-height:1.6;color:#d7e0e8;">A rope with tension 12 N and mass per length 0.30 kg/m is shaken at one end by an oscillator at 4.0 Hz. How fast do the waves travel, and how long is one wavelength?</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px 26px;margin-top:9px;">
+              <sc-for list="{{ exampleSteps }}" as="ex" hint-placeholder-count="4">
+                <div><x-formula style="font-size:14px;color:#fff;display:block;line-height:1.5;">{{ ex.expr }}</x-formula><div style="font-size:11.5px;color:#b7c2cd;margin-top:2px;">{{ ex.desc }}</div></div>
+              </sc-for>
+            </div>
+            <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-top:8px;">Open “Measure λ and T” (String) to check: lay the ruler from one crest to the next on the snapshot (1.58 m), and time ten cycles of the pink dot with the stopwatch (2.5 s).</div>
+          </div>
+          <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 12px;">Learn more</div>
+            <div style="font-size:11px;color:#9fb0bf;margin:0 0 5px;">OpenStax <em>College&nbsp;Physics&nbsp;2e</em> — algebra</div>
+            <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;columns:2 240px;">
+              <li><a href="https://openstax.org/books/college-physics-2e/pages/16-3-simple-harmonic-motion-a-special-periodic-motion" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">16.3 Simple Harmonic Motion</a></li>
+              <li><a href="https://openstax.org/books/college-physics-2e/pages/16-4-the-simple-pendulum" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">16.4 The Simple Pendulum</a></li>
+              <li><a href="https://openstax.org/books/college-physics-2e/pages/16-5-energy-and-the-simple-harmonic-oscillator" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">16.5 Energy and the Simple Harmonic Oscillator</a></li>
+              <li><a href="https://openstax.org/books/college-physics-2e/pages/16-8-forced-oscillations-and-resonance" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">16.8 Forced Oscillations and Resonance</a></li>
+              <li><a href="https://openstax.org/books/college-physics-2e/pages/16-9-waves" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">16.9 Waves</a></li>
+              <li><a href="https://openstax.org/books/college-physics-2e/pages/16-10-superposition-and-interference" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">16.10 Superposition and Interference</a></li>
+              <li><a href="https://openstax.org/books/college-physics-2e/pages/17-4-doppler-effect-and-sonic-booms" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">17.4 Doppler Effect and Sonic Booms</a></li>
+              <li><a href="https://openstax.org/books/college-physics-2e/pages/17-5-sound-interference-and-resonance-standing-waves-in-air-columns" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">17.5 Standing Waves in Air Columns</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  
+<sc-if value="{{ showBug }}" hint-placeholder-val="{{ false }}">
+    <div sc-camel-on-click="{{ onCloseBug }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
+      <div sc-camel-on-click="{{ stopBug }}" style="max-width:460px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.96);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:20px 22px;cursor:default;">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;">
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:17px;color:#fff;">Report a problem</div>
+          <button sc-camel-on-click="{{ onCloseBug }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
+        </div>
+        <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-bottom:12px;">Say what looks wrong or confusing. The current setup and your browser are attached automatically.</div>
+        <textarea sc-camel-on-input="{{ onBugText }}" rows="4" placeholder="What happened? What did you expect?" style="width:100%;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;font-size:13px;line-height:1.5;color:#eef2f6;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;resize:vertical;margin-bottom:9px;"></textarea>
+        <input sc-camel-on-input="{{ onBugEmail }}" placeholder="Email (optional, for a reply)" style="width:100%;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;font-size:12.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:8px 11px;outline:none;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button sc-camel-on-click="{{ onSubmitBug }}" style="{{ bugBtnStyle }}">{{ bugBtnLabel }}</button>
+          <div style="font-size:12px;line-height:1.4;color:{{ bugMsgColor }};">{{ bugMsg }}</div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</div>
