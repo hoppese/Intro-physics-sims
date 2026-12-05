@@ -22,9 +22,9 @@
 .ctl label { font-weight: 600; }
 .ctl input[type=range] { width: 100%; accent-color: var(--good); }
 .nud { display: flex; gap: 4px; align-items: center; }
-.nud button { font: inherit; font-weight: 700; width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.nud button { font: inherit; font-weight: 700; width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .nud button:hover { border-color: var(--good); } .nud button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .nud button:disabled { opacity: .4; cursor: default; }
-.ctl input[type=number] { font: inherit; width: 76px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ctl input[type=number] { font: inherit; width: 92px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
 .hold { grid-column: 1 / -1; font-size: 14.5px; }
 .ssq { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .ssq b { font-size: 22px; }
@@ -57,7 +57,7 @@
         <svg id="plot" viewBox="0 0 480 300" role="img" aria-label="Height against time, with your curve"></svg>
         <svg id="resid" viewBox="0 0 480 130" role="img" aria-label="Residuals: each point minus the curve"></svg>
         <div class="ctl" id="ctl"></div>
-        <p class="hold" style="margin:0;color:var(--mute);font-size:14.5px">The − and + buttons move each number by 0.01.</p>
+        <p class="hold" style="margin:0;color:var(--mute);font-size:14.5px">The − and + buttons move each number by 0.001. Hold one down to keep it moving; it speeds up the longer you hold.</p>
         <div class="eq" id="eq"></div>
         <div class="ssq" aria-live="polite"><div>Sum of squared residuals: <b id="ssq"></b></div><span id="best"></span></div>
       </div>

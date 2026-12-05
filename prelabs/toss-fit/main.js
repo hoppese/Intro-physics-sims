@@ -38,10 +38,10 @@ let best = Infinity, sig = '';
 // the controls: one row for each number (slider, minus, box, plus)
 const ctl = $('#ctl');
 ctl.innerHTML = PARS.map((p) => `<label for="s-${p.id}">${p.sym}</label><input id="s-${p.id}" type="range" min="${p.min}" max="${p.max}" step="${p.step}">
-  <span class="nud"><button type="button" data-p="${p.id}" data-d="-0.01" aria-label="${p.sym} down by 0.01">−</button><input id="n-${p.id}" type="number" step="0.01" aria-label="${p.sym}, in ${p.unit}"><button type="button" data-p="${p.id}" data-d="0.01" aria-label="${p.sym} up by 0.01">+</button></span>`).join('');
+  <span class="nud"><button type="button" data-p="${p.id}" data-d="-1" title="A little less (hold to keep going)" aria-label="${p.sym} down">−</button><input id="n-${p.id}" type="number" step="0.001" aria-label="${p.sym}, in ${p.unit}"><button type="button" data-p="${p.id}" data-d="1" title="A little more (hold to keep going)" aria-label="${p.sym} up">+</button></span>`).join('');
 
 const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
-const fmt = (v, d = 2) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(d);
+const fmt = (v, d = 3) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(d);
 const E = (tag, a) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`;
 const T = (x, y, s, cls = 'tk', anchor = 'middle', extra = '') => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}" ${extra}>${s}</text>`;
 const curve = (t) => val.y0 + val.v0 * t - 0.5 * val.g * t * t;
@@ -97,5 +97,20 @@ for (const p of PARS) {
   $(`#s-${p.id}`).oninput = (e) => setPar(p.id, +e.target.value);
   $(`#n-${p.id}`).onchange = (e) => setPar(p.id, +e.target.value);
 }
-ctl.querySelectorAll('.nud button').forEach((x) => { x.onclick = () => setPar(x.dataset.p, Math.round((val[x.dataset.p] + +x.dataset.d) * 100) / 100); });
+// − and +: one press moves the number by 0.001. Held down, it keeps going, and goes faster the longer it is held
+// (0.001 a step, then 0.01 after a second and a half, then 0.1 after four seconds).
+let held = 0;
+const bump = (x, size) => setPar(x.dataset.p, Math.round((val[x.dataset.p] + +x.dataset.d * size) * 1000) / 1000);
+const letGo = () => { clearTimeout(held); held = 0; };
+ctl.querySelectorAll('.nud button').forEach((x) => {
+  x.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault(); x.focus({ preventScroll: true }); letGo();
+    const t0 = performance.now(), again = (ms) => { held = setTimeout(() => { const dt = performance.now() - t0; bump(x, dt > 4000 ? 0.1 : dt > 1500 ? 0.01 : 0.001); again(50); }, ms); };
+    bump(x, 0.001); again(400);
+  });
+  x.addEventListener('click', (e) => { if (e.detail === 0) bump(x, 0.001); });      // from the keyboard; the mouse and finger were handled when they went down
+  x.addEventListener('contextmenu', (e) => e.preventDefault());                      // a long press on a phone must not open a menu
+});
+for (const t of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(t, letGo);
 draw();
