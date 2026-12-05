@@ -205,10 +205,25 @@ class Renderer {
     for (const [kind, col, on] of [['nodal', 'rgba(255,138,152,0.85)', lab.show.nodal && lab.vis('nodal')], ['antinodal', 'rgba(127,224,164,0.75)', lab.show.antinodal && lab.vis('antinodal')]]) { if (!on) continue;
       for (const Ln of w.lines(kind)) { g.save(); g.strokeStyle = col; g.lineWidth = 1.6; g.setLineDash(kind === 'nodal' ? [6, 5] : [2, 4]); g.beginPath(); let on2 = false, last = null; for (const p of Ln.pts) { if (!p) { on2 = false; continue; } const q = this.P(p); if (on2) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); on2 = true; if (q.x > 30 && q.x < this.w - 12 && q.y > 14 && q.y < this.h - 14) last = q; } g.stroke(); g.restore();
         if (kind === 'nodal' && last && !lab.hides('nodal-number')) { const lbl = Fmt.ord(Ln.order); this.label(lbl, [{ x: last.x - 6, y: last.y + (last.y > this.h / 2 ? -10 : 10), align: 'right' }], { font: '600 11px ' + Renderer.MONO, color: '#ff9aa8', key: 'nl' + Ln.q, plate: true, optional: true }); } } }
+    // one slit: its dark directions a sin θ = mλ, as lines from the slit's centre (the far pattern: they start rStart out)
+    if (w.single && lab.show.nodal && lab.vis('nodal')) for (const Ln of w.minimaLines()) { g.save(); g.strokeStyle = 'rgba(255,138,152,0.85)'; g.lineWidth = 1.6; g.setLineDash([6, 5]); g.beginPath(); let last = null;
+      Ln.pts.forEach((p, i) => { const q = this.P(p); if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); if (q.x > 30 && q.x < this.w - 12 && q.y > 14 && q.y < this.h - 14) last = q; }); g.stroke(); g.restore();
+      const a0 = this.P(Ln.pts[0]), a1 = this.P(Ln.pts[Ln.pts.length - 1]); this.lines.push([a0.x, a0.y, a1.x, a1.y]);
+      if (last && !lab.hides('nodal-number')) this.label(Fmt.ord(Ln.order), [{ x: last.x - 6, y: last.y + (last.y > this.h / 2 ? -10 : 10), align: 'right' }], { font: '600 11px ' + Renderer.MONO, color: '#ff9aa8', key: 'mn' + Ln.m, plate: true, optional: true }); }
     // the barrier
     if (w.bar) { const b = w.bar, top = Setup.H / 2, segs = []; let y = top; const sl = w.slits.slice().sort((p, q) => q.y - p.y); for (const s of sl) { segs.push([y, s.y + s.w / 2]); y = s.y - s.w / 2; } segs.push([y, -top]);
       for (const [y0, y1] of segs) if (y0 - y1 > 1e-4) { const p0 = this.P({ x: b.x, y: y0 }), p1 = this.P({ x: b.x, y: y1 }); g.fillStyle = '#5a6b7c'; g.fillRect(p0.x - 3, p0.y, 6, p1.y - p0.y); g.strokeStyle = 'rgba(5,9,14,0.8)'; g.lineWidth = 1; g.strokeRect(p0.x - 3, p0.y, 6, p1.y - p0.y); this.lines.push([p0.x, p0.y, p1.x, p1.y]); }
       const mid = this.P({ x: b.x, y: top - 0.01 }); this.hit('barrier', { seg: [this.P({ x: b.x, y: top }), this.P({ x: b.x, y: -top })], r: 8 }); this.handles.push({ id: 'barrier', role: 'barrier', x: mid.x, y: mid.y + 6, r: 8 }); this.handle({ x: mid.x, y: mid.y + 6 }, 'barrier', 'barrier', 4.5); this.handles.pop();
+      // the slit width a, as a bracket on the near side of the barrier (on the upper slit when there are two)
+      { const sl = w.slits.slice().sort((p, q) => q.y - p.y)[0], A = this.P({ x: b.x, y: sl.y + sl.w / 2 }), B = this.P({ x: b.x, y: sl.y - sl.w / 2 }), xb = A.x - 12, col = 'rgba(159,216,255,0.85)';
+        if (B.y - A.y > 6) { this.line({ x: xb, y: A.y }, { x: xb, y: B.y }, col, 1.5); this.line({ x: xb - 4, y: A.y }, { x: xb + 4, y: A.y }, col, 1.5); this.line({ x: xb - 4, y: B.y }, { x: xb + 4, y: B.y }, col, 1.5);
+          const m = { x: xb, y: (A.y + B.y) / 2 }; this.label(vals && !lab.hides('spacing') ? Renderer.named('a', null, Fmt.cm(w.a)) : Renderer.sym('a', null), [{ x: xb - 8, y: m.y, align: 'right' }, { x: xb - 8, y: A.y - 12, align: 'right' }, { x: xb - 8, y: B.y + 12, align: 'right' }], { color: '#bfe3ff', key: 'aw', anchor: m }); } }
+      // the angle θ from straight through to P, for one slit
+      if (w.single && R.P.x > b.x + 0.01) { const c = this.P({ x: b.x, y: 0 }), Pc = this.P(R.P), th = Math.atan2(R.P.y, R.P.x - b.x), rr = Math.min(42, 0.6 * V.dist(c, Pc)), far = this.P({ x: Math.min(Setup.W + 0.1, b.x + 0.45), y: 0 });
+        this.line(c, far, 'rgba(232,238,244,0.45)', 1.2, [3, 4]); this.line(c, Pc, 'rgba(240,200,96,0.7)', 1.2);
+        g.save(); g.strokeStyle = '#f0c860'; g.lineWidth = 1.6; g.beginPath(); g.arc(c.x, c.y, rr, Math.min(0, -th), Math.max(0, -th)); g.stroke(); g.restore();
+        const mid = { x: c.x + (rr + 14) * Math.cos(-th / 2), y: c.y + (rr + 14) * Math.sin(-th / 2) };
+        this.label(vals && !lab.hides('angle') ? Renderer.named('θ', null, Fmt.deg(th * 180 / Math.PI, 1)) : Renderer.sym('θ', null), [{ x: mid.x + 4, y: mid.y, align: 'left' }, { x: mid.x, y: mid.y + (th > 0 ? -12 : 12) }], { color: '#f0c860', key: 'th1', anchor: mid }); }
       if (w.gain > 1.5) this.label('behind the barrier: colours ×' + Fmt.sig(w.gain, 2), [{ x: this.tank.b.x - 6, y: this.tank.b.y - 12, align: 'right' }], { font: '500 11px ' + Renderer.SANS, color: C.dim, plate: true, key: 'gain', optional: true }); }
     else if (R.plane) { const a = this.P({ x: 0.01, y: Setup.H / 2 - 0.01 }); this.label('plane wave →', [{ x: a.x + 4, y: a.y + 10, align: 'left' }], { font: '500 12px ' + Renderer.SANS, color: C.text, plate: true, key: 'pw', optional: true }); }
     // the screen line
@@ -229,7 +244,8 @@ class Renderer {
           const m = V.mul(V.add(A, B), 0.5); this.label(vals && !lab.hides('spacing') ? Renderer.named('d', null, Fmt.cm(w.d)) : Renderer.sym('d', null), [{ x: m.x + n.x * 12, y: m.y + n.y * 12, align: n.x < 0 ? 'right' : 'left' }, { x: m.x - n.x * 30, y: m.y - n.y * 30, align: n.x < 0 ? 'left' : 'right' }], { color: '#ffd66b', key: 'd', anchor: m }); } } }
     else if (w.bar && w.bar.n === 2 && vals && !lab.hides('spacing')) { const b = this.P({ x: w.bar.x, y: 0 }); this.label(Renderer.named('d', null, Fmt.cm(w.bar.d)), [{ x: b.x - 10, y: b.y, align: 'right' }], { color: '#ffd66b', key: 'd' }); }
     // the detector P, coloured by what happens there (green: bright, pink: dark, amber: between)
-    const col = !q || !vals || lab.hides('type') ? '#ffffff' : q.type === 'constructive' ? C.good : q.type === 'destructive' ? C.bad : C.mid;
+    const sa = Panel.slitAt(w, R.P);
+    const miss = q && q.type === 'constructive' && Panel.missingAt(w, R.P), col = miss && vals && !lab.hides('type') ? C.mid : sa && vals && !lab.hides('type') ? (sa.verdict === 'dark' ? C.bad : sa.verdict === 'central' ? C.good : C.mid) : !q || !vals || lab.hides('type') ? '#ffffff' : q.type === 'constructive' ? C.good : q.type === 'destructive' ? C.bad : C.mid;
     g.save(); this.circle(Pc, 9, 'rgba(15,23,34,0.55)', col, 2.5); g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(Pc.x - 14, Pc.y); g.lineTo(Pc.x - 5, Pc.y); g.moveTo(Pc.x + 5, Pc.y); g.lineTo(Pc.x + 14, Pc.y); g.moveTo(Pc.x, Pc.y - 14); g.lineTo(Pc.x, Pc.y - 5); g.moveTo(Pc.x, Pc.y + 5); g.lineTo(Pc.x, Pc.y + 14); g.stroke(); this.circle(Pc, 2, col); g.restore();
     this.hit('P', { x: Pc.x, y: Pc.y, r: 14 }); this.handles.push({ id: 'P', role: 'detector', x: Pc.x, y: Pc.y, r: 14 }); this.body({ x0: Pc.x - 14, y0: Pc.y - 14, x1: Pc.x + 14, y1: Pc.y + 14 });
     const head = q && vals && !lab.hides('pathdiff') ? [{ t: 'P  ', f: 'bold 13px ' + Renderer.SANS }, { t: 'Δ', f: 'italic 600 14px ' + Renderer.SERIF }, ...Renderer.sym('r', null), Renderer.val(' = ' + Fmt.sig(Math.abs(q.dr) / w.lambda, 3) + ' λ')] : [{ t: 'P', f: 'bold 13px ' + Renderer.SANS }];
@@ -238,7 +254,7 @@ class Renderer {
     const s0 = this.P({ x: 0.02, y: -Setup.H / 2 + 0.015 }), s1 = this.P({ x: 0.07, y: -Setup.H / 2 + 0.015 }); this.line(s0, s1, '#e8eef4', 2); this.line({ x: s0.x, y: s0.y - 4 }, { x: s0.x, y: s0.y + 4 }, '#e8eef4', 2); this.line({ x: s1.x, y: s1.y - 4 }, { x: s1.x, y: s1.y + 4 }, '#e8eef4', 2);
     this.label('5 cm', [{ x: (s0.x + s1.x) / 2, y: s0.y - 11 }], { font: '600 11px ' + Renderer.MONO, color: '#e8eef4', key: 'scale', plate: true, optional: true });
     if (vals && !lab.hides('wavelength')) this.label(Renderer.named('λ', null, Fmt.cm(w.lambda)), [{ x: this.tank.b.x - 8, y: this.tank.a.y + 12, align: 'right' }, { x: this.tank.b.x - 8, y: this.tank.b.y - 30, align: 'right' }, { x: this.tank.a.x + 8, y: this.tank.a.y + 12, align: 'left' }, { x: this.tank.b.x - 70, y: this.tank.a.y + 12, align: 'right' }], { key: 'lam', plate: true, optional: true });
-    this.hint = 'Drag P, the sources, the barrier or the screen line · click the water for the tank’s settings';
+    this.hint = w.single ? 'Dark lines: a sin θ = mλ, the far pattern (close to the slit it is not yet formed) · drag P' : 'Drag P, the sources, the barrier or the screen line · click the water for the tank’s settings';
   }
 
   // ================= sound =================

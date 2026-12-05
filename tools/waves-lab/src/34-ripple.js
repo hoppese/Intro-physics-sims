@@ -61,6 +61,25 @@ class Ripple {
   // the time-averaged intensity along the screen line x = xs (relative to its largest), n points from bottom to top
   screen(xs, n) { n = n || 200; const ys = [], I = []; let big = 0; for (let i = 0; i < n; i++) { const y = -this.H / 2 + this.H * i / (n - 1), a = this.amplitude(xs, y), v = a * a; ys.push(y); I.push(v); if (v > big) big = v; }
     const rel = I.map((v) => (big > 0 ? v / big : 0)), peaks = []; for (let i = 1; i < n - 1; i++) if (rel[i] >= rel[i - 1] && rel[i] > rel[i + 1] && rel[i] > 0.3) peaks.push(ys[i]); return { ys, I: rel, peaks, big }; }
+  // ---- one slit (and the envelope of two wide slits) ----
+  // Far from a slit of width a the dark directions are a sin θ = mλ (m = ±1, ±2, …): pair each strip of the slit's upper
+  // half with the strip a/2 below it; at those angles their paths differ by λ/2 and every pair cancels. Near the slit
+  // (closer than about a²/λ) the pattern is not yet this far pattern, so the drawn lines start rStart out.
+  get single() { return !!(this.bar && this.bar.n === 1); }
+  get a() { return this.bar ? this.bar.w : 0; }
+  // the dark directions: [{ m, theta (rad, + towards +y) }]
+  minima() { if (!this.bar) return []; const a = this.a, out = []; for (let m = 1; m * this.lambda < a * (1 - 1e-9); m++) { const th = Math.asin(m * this.lambda / a); out.push({ m, theta: th }, { m: -m, theta: -th }); } return out.sort((p, q) => p.m - q.m); }
+  get rStart() { const a = this.a; return Math.max(2 * a, a * a / (2 * this.lambda)); }
+  // the minima as lines from the slit's centre (polylines in metres, starting rStart out, to the edge of the water)
+  minimaLines() { if (!this.single) return []; const c = { x: this.bar.x, y: 0 }; return this.minima().map((q) => { const u = { x: Math.cos(q.theta), y: Math.sin(q.theta) }, pts = [];
+      for (let r = this.rStart; r < 1.2; r += 0.01) { const P = V.at(c, u, r); if (!this.inside(P.x, P.y)) break; pts.push(P); } return { m: q.m, order: Math.abs(q.m), theta: q.theta, pts }; }).filter((L) => L.pts.length > 1); }
+  // a point seen from the middle of the slit(s): θ from straight through, a sin θ and what it means
+  slitAngle(x, y) { if (!this.bar) return null; const th = Math.atan2(y, x - this.bar.x), a = this.a, ratio = a * Math.sin(th) / this.lambda, n = Math.round(ratio), fr = Math.abs(ratio - n);
+    const verdict = n !== 0 && fr < 0.08 ? 'dark' : Math.abs(ratio) < 1 - 0.08 ? 'central' : 'side'; return { theta: th, aSinTheta: a * Math.sin(th), ratio, verdict, m: verdict === 'dark' ? n : null }; }
+  // the single-slit envelope (sin β / β)², β = π a sin θ / λ, for a direction θ
+  envelope(th) { const b = Math.PI * this.a * Math.sin(th) / this.lambda; return Math.abs(b) < 1e-9 ? 1 : Math.pow(Math.sin(b) / b, 2); }
+  // two wide slits: bright orders d sin θ = mλ that fall on a single-slit minimum (only when d/a is near a whole number)
+  missingOrders() { if (!this.bar || this.bar.n !== 2) return []; const d = this.bar.d, a = this.a, out = []; for (let m = 1; m * this.lambda < d * (1 - 1e-9); m++) { const k = m * a / d; if (Math.abs(k - Math.round(k)) < 0.02 && Math.round(k) >= 1) out.push(m); } return out; }
   // the nearest bright or dark line, if P is within `tol` metres of one (Newton's method on r₂ − r₁)
   snap(x, y, tol) { const p = this.pair; if (!p) return null; const lam = this.lambda, dphi = (p[1].ph - p[0].ph) / TAU, g0 = Math.hypot(x - p[1].x, y - p[1].y) - Math.hypot(x - p[0].x, y - p[0].y), q0 = g0 / lam + dphi, q = Math.round(2 * q0) / 2, c = (q - dphi) * lam;
     if (Math.abs(c) >= this.d - 1e-4) return null; let X = x, Y = y;

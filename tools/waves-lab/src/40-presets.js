@@ -43,8 +43,10 @@ const PRESETS = [
     setup: { v: 0.3, f: 6, sources: [{ id: 's1', x: 0.06, y: 0.06, phase: 0, on: true }, { id: 's2', x: 0.06, y: -0.06, phase: 180, on: true }], plane: false, barrier: null, P: { x: 0.42, y: 0 }, screen: 0.52, decay: false, snap: true } },
   { key: 'twoslit', scene: 'ripple', label: 'Plane wave through two slits', graph: 'screen', speed: 0.25, show: { nodal: true }, note: 'Each slit acts as a new source, in step with the other: the same pattern as two sources d = 12.0 cm apart.',
     setup: { v: 0.3, f: 10, sources: [], plane: true, barrier: { x: 0.16, w: 0.012, d: 0.12, n: 2 }, P: { x: 0.45, y: 0.08 }, screen: 0.55, decay: false, snap: true } },
-  { key: 'oneslit', scene: 'ripple', label: 'One slit: spreading', graph: 'screen', speed: 0.25, note: 'λ = 2.50 cm through a 4.0 cm slit. Make the slit narrower: the wave spreads out more.',
-    setup: { v: 0.3, f: 12, sources: [], plane: true, barrier: { x: 0.2, w: 0.04, d: 0.1, n: 1 }, P: { x: 0.45, y: 0 }, screen: 0.55, decay: false, snap: true } },
+  { key: 'oneslit', scene: 'ripple', label: 'One slit: dark directions', graph: 'screen', speed: 0.25, show: { nodal: true }, note: 'λ = 2.00 cm through a 6.4 cm slit: dark where a sin θ = mλ, at 18.2° and 38.7°. Narrow the slit: the central band widens.',
+    setup: { v: 0.3, f: 15, sources: [], plane: true, barrier: { x: 0.18, w: 0.064, d: 0.12, n: 1 }, P: { x: 0.47, y: 0.06 }, screen: 0.55, decay: false, snap: false } },
+  { key: 'missing', scene: 'ripple', label: 'Two wide slits: a missing bright line', graph: 'screen', speed: 0.25, show: { antinodal: true }, note: 'd = 3a: the 3rd bright line (d sin θ = 3λ) falls on each slit’s first dark direction (a sin θ = λ), so it is missing.',
+    setup: { v: 0.3, f: 20, sources: [], plane: true, barrier: { x: 0.16, w: 0.035, d: 0.105, n: 2 }, P: { x: 0.45, y: 0.1376 }, screen: 0.45, decay: false, snap: false } },
   { key: 'onesrc', scene: 'ripple', label: 'One source: measure λ', graph: 'detector', speed: 0.25, note: 'Lay the ruler across ten crests to find λ; with the stopwatch on P, check v = λf = 25.0 cm/s.',
     setup: { v: 0.25, f: 8, sources: [{ id: 's1', x: 0.12, y: 0, phase: 0, on: true }], plane: false, barrier: null, P: { x: 0.4, y: 0.05 }, screen: null, decay: true, snap: false } },
   // ---- Sound ----

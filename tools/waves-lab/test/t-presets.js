@@ -42,7 +42,8 @@ has('pluck', '2.53 Hz'); near(st('pluck').harmonics(3)[1].f, 2.53, 0.005, 'pluck
 has('junction', '3.54 m/s'); has('junction', '−0.478'); near(st('junction').v2, 3.54, 0.005, 'junction: v₂'); near(st('junction').junctionRT.R, -0.478, 0.0005, 'junction: r');
 const rp = (k) => new Ripple(presetSetup(PRESET(k)));
 has('twosrc', '5.00 cm'); near(rp('twosrc').lambda, 0.05, 1e-12, 'twosrc: λ'); has('twoslit', '12.0 cm'); near(rp('twoslit').d, 0.12, 1e-12, 'twoslit: d');
-has('oneslit', '2.50 cm'); has('oneslit', '4.0 cm'); near(rp('oneslit').lambda, 0.025, 1e-12, 'oneslit: λ'); has('onesrc', '25.0 cm/s'); near(rp('onesrc').lambda * 8, 0.25, 1e-12, 'onesrc: λf = 25 cm/s');
+has('oneslit', '2.00 cm'); has('oneslit', '6.4 cm'); has('oneslit', '18.2°'); has('oneslit', '38.7°'); near(rp('oneslit').lambda, 0.02, 1e-12, 'oneslit: λ'); { const m = rp('oneslit').minima().filter((q) => q.m > 0); near(m[0].theta * 180 / Math.PI, 18.2, 0.05, 'oneslit: 1st minimum 18.2°'); near(m[1].theta * 180 / Math.PI, 38.7, 0.05, 'oneslit: 2nd minimum 38.7°'); ok(rp('oneslit').minimaLines().filter((l) => l.order <= 2).length === 4, 'oneslit: the first two minima on each side are on the water'); }
+has('missing', 'd = 3a'); ok(rp('missing').missingOrders()[0] === 3, 'missing: the 3rd order is the missing one'); has('onesrc', '25.0 cm/s'); near(rp('onesrc').lambda * 8, 0.25, 1e-12, 'onesrc: λf = 25 cm/s');
 const sd = (k) => new SoundSim(presetSetup(PRESET(k)));
 has('openpipe', '429 Hz'); near(sd('openpipe').f, 428.75, 1e-9, 'openpipe: 429 Hz'); has('closedpipe', '515 Hz'); near(sd('closedpipe').f, 514.5, 1e-9, 'closedpipe: 515 Hz'); ok(sd('closedpipe').h === 3, 'closedpipe: the 3rd harmonic');
 has('speaker', '85.8 cm'); near(sd('speaker').lambda, 0.8575, 1e-9, 'speaker: λ'); has('beats', '3 times'); near(sd('beats').fBeat, 3, 1e-9, 'beats: 3 Hz');

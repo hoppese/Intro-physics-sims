@@ -115,10 +115,18 @@ class Graphs {
     const Q = this.rows(rows, t0, t1, { cur: w.t, upto: up, time: true }); this.keep(Q, t0, t1, (u) => 't = ' + Fmt.fix(u, 3) + ' s', (v) => Fmt.sig(v, 3) + ' mm'); }
   screen(lab) { const w = lab.world, xs = lab.setup.ripple.screen; if (xs == null) return this.note('Switch the screen line on (pick the tank) to see the pattern along it.');
     const s = w.screen(xs, 300), cm = 100, pts = s.ys.map((y, i) => [y * cm, s.I[i]]), Py = lab.setup.ripple.P.y * cm, h = w.H / 2 * cm;
-    const P = this.rows([{ title: ['I', 'relative, along the screen line'], series: [{ pts, col: '#9fd8ff', glow: true }], lo: 0, hi: 1.05, marks: Math.abs(lab.setup.ripple.P.x - xs) < 0.01 ? [{ u: Py, col: '#f0c860' }] : [] }], -h, h, { xlab: 'y (cm)' });
+    const bar = w.bar, Lx = bar ? xs - bar.x : 0, marks = Math.abs(lab.setup.ripple.P.x - xs) < 0.01 ? [{ u: Py, col: '#f0c860' }] : [], extra = [];
+    // one slit: where a sin θ = mλ meets the screen; two wide slits: one slit's envelope (sin β/β)², faint
+    if (bar && Lx > 0.01 && w.single) for (const q of w.minima()) { const y = Lx * Math.tan(q.theta) * cm; if (Math.abs(y) < h) marks.push({ u: y, col: 'rgba(255,138,152,0.8)', dash: [4, 3] }); }
+    // (the side bands of one slit are faint: a ×10 copy shows them, and that they really go dark at the marks)
+    if (bar && Lx > 0.01 && w.single) extra.push({ pts: pts.map(([y, v]) => [y, Math.min(1.04, 10 * v)]), col: 'rgba(159,216,255,0.45)', width: 1.1, name: '×10' });
+    if (bar && Lx > 0.01 && bar.n === 2 && !lab.hides('envelope')) extra.push({ f: (y) => w.envelope(Math.atan2(y / cm, Lx)), col: 'rgba(240,200,96,0.6)', dash: [5, 4], width: 1.2, name: 'one slit’s envelope' });
+    const P = this.rows([{ title: ['I', 'relative'], series: [...extra, { pts, col: '#9fd8ff', glow: true }], lo: 0, hi: 1.05, marks }], -h, h, { xlab: 'y (cm)' });
     this.keep(P, -h, h, (u) => 'y = ' + Fmt.sig(u, 3) + ' cm', (v) => Fmt.fix(v, 2));
     // the old sim's screen strip: how bright the screen looks, along the bottom of the graph
-    const r = P[0], g = this.g, sy = r.rc.y1 - 9; for (let i = 0; i < s.ys.length - 1; i++) { const x = r.X(s.ys[i] * cm), x2 = r.X(s.ys[i + 1] * cm), I = s.I[i]; g.fillStyle = 'rgb(' + Math.round(14 + I * 70) + ',' + Math.round(22 + I * 180) + ',' + Math.round(33 + I * 188) + ')'; g.fillRect(x, sy, x2 - x + 0.6, 8); } }
+    const r = P[0], g = this.g, sy = r.rc.y1 - 9; for (let i = 0; i < s.ys.length - 1; i++) { const x = r.X(s.ys[i] * cm), x2 = r.X(s.ys[i + 1] * cm), I = s.I[i]; g.fillStyle = 'rgb(' + Math.round(14 + I * 70) + ',' + Math.round(22 + I * 180) + ',' + Math.round(33 + I * 188) + ')'; g.fillRect(x, sy, x2 - x + 0.6, 8); }
+    const miss = w.missingOrders().filter((m) => Math.abs(Lx * Math.tan(Math.asin(m * w.lambda / bar.d))) < w.H / 2), tx = w.single ? 'dashed: a sin θ = mλ (far from the slit)' : miss.length ? 'bright line m = ' + miss.join(', ') + ' falls on a minimum of one slit: missing' : bar && bar.n === 2 ? 'a bright line that falls on a minimum of the envelope is missing' : '';
+    if (tx) { g.font = "500 11px 'Source Sans 3', sans-serif"; const tw = g.measureText(tx).width; g.fillStyle = 'rgba(18,28,40,0.88)'; g.fillRect(r.rc.x1 - tw - 10, r.rc.y0 + 1, tw + 8, 16); g.fillStyle = Graphs.C.ink; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText(tx, r.rc.x1 - 6, r.rc.y0 + 3); } }
 
   // ---- sound ----
   tube(lab) { const w = lab.world, L = w.L, n = 240, s = [], p = []; for (let i = 0; i <= n; i++) { const x = L * i / n; s.push([x * 100, w.disp(x)]); p.push([x * 100, w.press(x)]); }

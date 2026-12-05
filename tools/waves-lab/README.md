@@ -7,7 +7,7 @@ look and one set of controls:
 | --- | --- | --- |
 | **Oscillator** (`osc`) | Up to three oscillators side by side: a mass on a horizontal spring, a mass hanging from a spring, a pendulum. Drag a mass or bob out and let go. Reference circle (a point going round at ω, its shadow beside the motion), forces F⃗_sp, F⃗_G, F⃗_T (and the damping and driving forces), energy bars. Damping chips (none, light, critical, heavy), a driving force. Planet chips for g. | T = 2π√(m/k), T = 2π√(L/g) and its error at big angles, x = A cos(ωt + φ₀), x v a against time, energy against time and against position, damping, resonance |
 | **String** (`string`) | A stretched string, its left end shaken by your hand, an oscillator or a pulse maker (or clamped); its right end fixed, free (a ring on a pole), absorbing (goes on for ever) or a second pulse maker. A pink dot whose y(t) is graphed beside the snapshot y(x). Optional second string (a junction), start in a harmonic, nodes N and antinodes A read off the string. | v = √(F_T/μ) (μ: mass per length), v = λf measured with the ruler and the stopwatch, reflections, superposition (each source's part drawn faintly), standing waves f_n = nv/2L and the fixed–free case |
-| **Ripple tank** (`ripple`) | Water seen from above (or as a tilted relief: the 2D/3D switch), one to four point sources (position, phase, on/off) or a plane wave through a barrier with one or two slits; the detector P with its y(t) graph; the two paths S₁→P, S₂→P drawn as waves; nodal and bright lines; a screen line with the intensity along it. | Δr = mλ and (m + ½)λ, nodal lines, two slits as two sources, single-slit spreading; about water and sound: the optics sims take the same idea on with light |
+| **Ripple tank** (`ripple`) | Water seen from above (or as a tilted relief: the 2D/3D switch), one to four point sources (position, phase, on/off) or a plane wave through a barrier with one or two slits; the detector P with its y(t) graph; the two paths S₁→P, S₂→P drawn as waves; nodal and bright lines; a screen line with the intensity along it. With one slit: its dark directions a sin θ = mλ as numbered lines (the "Minima" switch), the slit width a as a bracket, θ from straight through to P, minima marked on the screen graph; with two wide slits, one slit's envelope on the screen graph and the missing bright line. | Δr = mλ and (m + ½)λ, nodal lines, two slits as two sources, single-slit diffraction (a sin θ = mλ, the central band widening as the slit narrows), missing orders; about water and sound: the optics sims take the same idea on with light |
 | **Sound** (`sound`) | Three set-ups: **Tube** (air as dots in a tube: a travelling wave from a speaker, or the n-th harmonic of a pipe open at both ends, closed at one or both; s(x) and Δp(x) graphs), **Beats** (two tuning forks, a loudness meter, real sound behind a button that is off by default), **Doppler** (a moving source, its crests, two listeners who count them; supersonic gives the cone). | longitudinal waves, pressure vs displacement nodes, pipe harmonics, f_beat = \|f₁ − f₂\|, f′ = fv/(v ∓ v_s) |
 
 `waves-lab/index.html` is a generated bundle. Its page markup is `markup.html` and its script is the files in `src/`
@@ -28,7 +28,7 @@ made with `markup.py --create` (Circuit Lab's bundle as the donor). The 3D view 
 | `32-string.js` | `StringSim` | The string on a grid (leapfrog), ends, channels per source, snapshots for going back, the standing-wave reader. |
 | `34-ripple.js` | `Ripple` | Phasor sums for the tank, slits as Huygens rows, path difference, nodal/bright lines, the screen, snapping P. |
 | `36-sound.js` | `SoundSim` | Tube (travelling or standing), beats, Doppler crests and what each listener counts. |
-| `40-presets.js` | `PRESETS` | 25 presets, each with one line on what to notice. |
+| `40-presets.js` | `PRESETS` | 26 presets, each with one line on what to notice. |
 | `50-view.js` | `View`, `History` | Metres to pixels (heights stretched on the string); undo. |
 | `55-renderer.js` | `Renderer` | Every scene; labels placed clear of each other (Forces Lab's placer); the ruler. |
 | `56-ripple3d.js` | `Ripple3D` | The tank as a lit relief (G3 spheres for the posts). |
@@ -61,7 +61,13 @@ made with `markup.py --create` (Circuit Lab's bundle as the donor). The 3D view 
 - **Ripple tank**: steady state, beaches that reflect nothing, y = Σ a g(r) cos(kr − ωt + φ), g = 1 (ideal) or √(r₀/r)
   ("Spreading", r₀ = 2 cm). A plane wave cos(kx − ωt) is stopped by the barrier except at its slits, each a row of
   Huygens wavelets Δ cos(k(x_b + r) − ωt − π/4)(x − x_b)/r/√(λr) (a wide slit passes the plane wave on; tested). The
-  barrier's own reflection is left out. Colours behind a barrier are turned up (×gain, said on the canvas). The path
+  barrier's own reflection is left out. **One slit**: the dark directions far off are a sin θ = mλ (m = ±1, ±2, …), θ from
+  straight through, measured from the slit's centre; they are drawn from a²/2λ (and at least 2a) out, because nearer the
+  slit the pattern is not yet the far one (the README's tests: 3 m out the Huygens sum's minima are within 0.05° of the
+  lines; 35 cm out, in the tank, within 0.5°). For P beyond the barrier: θ, a sin θ and (a sin θ)/λ; dark when that is
+  within 0.08 of a whole number other than 0, the central bright band inside ±(1 − 0.08), a side band otherwise. **Two
+  wide slits**: the screen graph adds one slit's envelope (sin β/β)², β = π a sin θ/λ, θ from the middle of the slits; a
+  bright order d sin θ = mλ that falls on a minimum of it is missing (when d/a is close to a whole number). Colours behind a barrier are turned up (×gain, said on the canvas). The path
   difference uses two sources or the two slits' centres; q = Δr/λ + Δφ/360°; constructive when q is within 0.08 of a
   whole number, destructive within 0.08 of a half (the old two-source sim's tolerance). The 3D view draws heights ×12
   (÷ the number of sources).
@@ -92,7 +98,7 @@ number is clamped to its control's range; ids that are missing are made.
 ```
 
 Other parameters: `?preset=<key>` (spring, compare, hanging, bigswing, damping, resonance, energy, pulse, free, meet,
-travel, standing, pluck, junction, twosrc, antiphase, twoslit, oneslit, onesrc, openpipe, closedpipe, speaker, beats,
+travel, standing, pluck, junction, twosrc, antiphase, twoslit, oneslit, missing, onesrc, openpipe, closedpipe, speaker, beats,
 doppler, boom), `?scene=<osc|string|ripple|sound>`, `&values=0` (numbers off), `&hide=1` (the same, as a predict-first
 link), `&t=<s>` (run to that time and stop: screenshots, "look at this moment"), `&graph=<tab>`, `&sel=<id>`,
 `&view=3d`, `&speed=<x>`, `&ruler=1`, `&info=1` (open with the Info overlay).
@@ -107,7 +113,7 @@ words are ignored.
 | --- | --- |
 | `allow` | kinds that may be added: `spring`, `hang`, `pendulum` (oscillator), `source` (ripple tank). `allow=` or `allow=none`: nothing |
 | `lock` | a part's id (`o1`, `s2`, `P`, `left`, `right`, `string`, `marker`, `screen`, `barrier`, `tank`, `tube`, `beats`, `doppler`), one setting of one part (`o1.x0`, `beats.f1`), or a word: `scene` (always on in a task; also the sound set-up), `add` (no adding or removing), `all`, `view` (2D/3D), `tools` (ruler and stopwatch), `run` (no clock buttons), `hand`, `gravity`; field words `mass`, `k`, `length`, `amplitude` (x₀, θ₀, A, pulses, the starting shape), `damping`, `drive`, `tension`, `density` (μ, μ₂, the join), `frequency`, `speed` (wave speed, Spreading, v_s), `sources` (positions, on/off), `phase`, `spacing`, `barrier` (barrier, slits, plane wave), `detector` (P), `ends` (end kinds, pipe ends and mode), `harmonic` |
-| `show` / `hide` | `values` (every computed number), `graph`, `readouts`, `ruler`, `stopwatch`, layers (`phasor`, `forces`, `energy`, `parts`, `nodes`, `nodal`, `antinodal`, `paths`, `particles`, `crests`), and kinds of number: `period`, `frequency`, `wavelength`, `speed`, `position`, `energy`, `damping`, `amplitude`, `harmonic`, `reflection`, `pathdiff`, `spacing`, `phase`, `type` (constructive/destructive), `nodal-number`, `pressure`, `beat`, `heard`, `resonance` (the theory curve), `envelope` |
+| `show` / `hide` | `values` (every computed number), `graph`, `readouts`, `ruler`, `stopwatch`, layers (`phasor`, `forces`, `energy`, `parts`, `nodes`, `nodal`, `antinodal`, `paths`, `particles`, `crests`), and kinds of number: `period`, `frequency`, `wavelength`, `speed`, `position`, `energy`, `damping`, `amplitude`, `harmonic`, `reflection`, `pathdiff`, `spacing`, `angle` (θ of P from one slit), `phase`, `type` (constructive/destructive), `nodal-number`, `pressure`, `beat`, `heard`, `resonance` (the theory curve), `envelope` |
 
 Locks are enforced at every path (sliders, typing, chips, drags, add, remove, undo) and by one catch-all (`Lab.lawful`)
 that compares the set-up before and after any change and refuses what breaks a lock. Locked settings are not offered.
@@ -136,13 +142,13 @@ still counted from it).
 | --- | --- | --- |
 | osc | `{ id, kind: spring/hang/pendulum, m, k, x0, b, F0, fd }` or `{ id, kind: pendulum, L, m, th0, b }` | `g`; `oscillators: [{ id, kind, omega0, f0, T0, T (null when it does not oscillate), regime (undamped, under, critical, over), x, v, a, K, U, Us, Ug, E, b_critical, zeta, equilibriumStretch, drive: { f, F0, steadyAmplitude, fPeak } \| null }]`; pendulums add `theta_deg`, `smallAngleError` ((T − T₀)/T) |
 | string | `string` {L, FT, mu, mu2, xj, damp, start}, `left-end`, `right-end` {kind, …}, `marker` {x} | `v`, `v2`, `junction` {x, r, t}, `f`, `T`, `lambda` (oscillator only), `harmonics` [{n, f, lambda}], `standing`, `harmonic` (n read off the string), `nodes`, `antinodes`, `marker` {x, y}, `maxDisplacement` |
-| ripple | `tank` {v, f, plane, decay}, `source` {id, x, y, phase, on}, `barrier` {x, w, d, n}, `detector` {id: P, x, y}, `screen` {x} | `lambda`, `k`, `d`, `P` {x, y, amplitude (mm), height}, `paths` {r1, r2, dr (r₂ − r₁), drAbs, drOverLambda, phaseDifference, q, type: constructive/destructive/between, nodalLine (1, 2, … counted out from the middle, when destructive), brightLine}, `nodalLines` (how many), `screen` {x, peaks}, `gainBehindBarrier` |
+| ripple | `tank` {v, f, plane, decay}, `source` {id, x, y, phase, on}, `barrier` {x, w, d, n}, `detector` {id: P, x, y}, `screen` {x} | `lambda`, `k`, `d`, `P` {x, y, amplitude (mm), height}, `paths` {r1, r2, dr (r₂ − r₁), drAbs, drOverLambda, phaseDifference, q, type: constructive/destructive/between, nodalLine (1, 2, … counted out from the middle, when destructive), brightLine}, `nodalLines` (how many), `slit` (null without a barrier) {slits: 1 \| 2, a, aOverLambda, d, minima: [{m, thetaDeg}], centralBandWidthDeg, missingOrders, P: {thetaDeg, aSinTheta, ratio, verdict: dark/central/side, minimum} \| null (one slit, P beyond the barrier)}, `screen` {x, peaks}, `gainBehindBarrier` |
 | sound | `tube` {L, ends, mode, n, f} \| `beats` {f1, f2} \| `doppler` {f, vs} | tube: `v`, `f`, `lambda`, `harmonic`, `harmonics`, `displacementNodes`, `pressureNodes`, `pressureAmplitude`; beats: `fBeat`, `fAverage`, `beatPeriod`; doppler: `mach`, `ahead`/`behind` {x, heard (counted), predicted}, `source` {x} |
 
 SI throughout (m, kg, s, N, Hz, J; P's amplitude and height in mm). Six significant figures. Ids stay the same from one
 message to the next. A summary is a few kB.
 
-### Worked goal tests (one per scene; each is run in `test/t-protocol.js` exactly as written here)
+### Worked goal tests (one per scene, two in the tank; each is run in `test/t-protocol.js` exactly as written here)
 
 A goal is a list of checks, most important first; the first that fails gives the feedback.
 
@@ -178,6 +184,18 @@ F_T = 12 N, μ = 0.30 kg/m, fixed far end), URL `task=1&lock=length,tension,dens
 (|Δr| = 1.5λ = 7.5 cm passes. The page can switch the nodal lines off with `hide=nodal` to make it harder, or turn Snap
 off by the setup's `snap: false`.)
 
+**Ripple tank, one slit: "narrow the slit until the first minimum is at 30°".** Setup `{ scene: 'ripple', ripple: { v: 0.28,
+f: 16 /* λ = 1.75 cm */, plane: true, barrier: { x: 0.18, w: 0.06, n: 1 }, P: { x: 0.45, y: 0.1 }, screen: 0.55, snap: false } }`, URL
+`task=1&lock=frequency,speed,barrier.x,barrier.n,add&hide=angle&setup=…`.
+
+```js
+[ { test: (s) => s.derived.slit && s.derived.slit.slits === 1, say: 'Use the barrier with one slit.' },
+  { test: (s) => s.changed.ids.includes('barrier'), say: 'Change the width of the slit.' },
+  { test: (s) => { const m = s.derived.slit.minima.find((q) => q.m === 1); return !!m && Math.abs(m.thetaDeg - 30) <= 1; },
+    say: 'Not 30° yet. A narrower slit spreads the wave more: its first dark direction, a sin θ = λ, moves further out.' } ]
+```
+(a = 2λ = 3.5 cm passes; 5 cm gets the hint.)
+
 **Sound: "make a beat frequency of 3 Hz".** Setup: the `beats` preset with f₂ = 440.5 Hz, URL `task=1&lock=beats.f1&hide=beat&setup=…`.
 
 ```js
@@ -189,10 +207,10 @@ off by the setup's `snap: false`.)
 
 | Suite | Covers |
 | --- | --- |
-| `t-physics.js` | Spring T = 2π√(m/k), x, v, a = −(k/m)x, exact energy conservation, hanging spring (same T, mg/k, U_s + U_g = ½kx² + const); damped period, envelope e^{−bt/2m}, critical and heavy never pass the middle, critical returns first, the ODE holds (finite differences); driven steady amplitude, resonance peak (formula and scan); pendulum T₀, measured periods at 2°–120° against T₀/agm (and T₀(1 + θ₀²/16) at 2°), energy kept by RK4, the 70° preset numbers, ~10% error at 70°, under 0.2% at 10°; string speed timed from the simulation (10 m/s), pulse keeps its height, fixed end inverts, free end does not, absorbing end returns nothing, superposition exact (sum of runs alone, sum of drawn parts), standing-wave frequencies for fixed–fixed and fixed–free modes measured from zero crossings, nodes where they belong, the reader's n, driven resonance at f₃ (≥ 5× bigger than 12% off, read as n = 3), junction r and t (inverted into heavy, upright into light), hand-shaken stability, exact replay after going back, Courant number ≤ 1; ripple λ, the midline, every nodal line Δr = (m + ½)λ with no motion, bright lines 2A, nodal-line count and orders, snapping, the height as the sum, antiphase midline dark, two-slit maxima on the screen at Δr = mλ, a wide slit passes the plane wave, a narrow slit spreads more, 1/√r spreading; open, closed and closed–closed pipes (f, λ, nodes, end conditions), the travelling wave, beat frequency counted from loud moments and the envelope, Doppler counted crests ahead/behind = fv/(v ∓ v_s), Mach number. |
+| `t-physics.js` | Spring T = 2π√(m/k), x, v, a = −(k/m)x, exact energy conservation, hanging spring (same T, mg/k, U_s + U_g = ½kx² + const); damped period, envelope e^{−bt/2m}, critical and heavy never pass the middle, critical returns first, the ODE holds (finite differences); driven steady amplitude, resonance peak (formula and scan); pendulum T₀, measured periods at 2°–120° against T₀/agm (and T₀(1 + θ₀²/16) at 2°), energy kept by RK4, the 70° preset numbers, ~10% error at 70°, under 0.2% at 10°; string speed timed from the simulation (10 m/s), pulse keeps its height, fixed end inverts, free end does not, absorbing end returns nothing, superposition exact (sum of runs alone, sum of drawn parts), standing-wave frequencies for fixed–fixed and fixed–free modes measured from zero crossings, nodes where they belong, the reader's n, driven resonance at f₃ (≥ 5× bigger than 12% off, read as n = 3), junction r and t (inverted into heavy, upright into light), hand-shaken stability, exact replay after going back, Courant number ≤ 1; ripple λ, the midline, every nodal line Δr = (m + ½)λ with no motion, bright lines 2A, nodal-line count and orders, snapping, the height as the sum, antiphase midline dark, two-slit maxima on the screen at Δr = mλ, a wide slit passes the plane wave, a narrow slit spreads more, 1/√r spreading; one slit: every minimum satisfies a sin θ = mλ, as many as a/λ allows, the Huygens sum 3 m out darkest within 0.05° of each line (and nearly still), within 0.5° in the tank, the central band 2 asin(λ/a) measured from the field, narrower slit wider band, lines start at least a²/2λ out, the verdict for P (dark at ratio 1 ± 0.08, central band inside, side band between); two wide slits: d = 3a loses orders 3 (and 6) at 3 m and on the tank's screen, d = 2a loses order 2, d/a = 2.6 keeps it at the envelope's height; open, closed and closed–closed pipes (f, λ, nodes, end conditions), the travelling wave, beat frequency counted from loud moments and the envelope, Doppler counted crests ahead/behind = fv/(v ∓ v_s), Mach number. |
 | `t-presets.js` | Every preset loads, is clean, survives a share link, runs, its summary is small and finite, its graph tab exists; nothing a student computes is exactly 1; every number every note quotes; clamping of bad links. |
 | `t-bench.js` | Panel, canvas and every graph in every preset, part picked or not, values on and off, every layer, ruler, 3D, running, rewound; **no canvas label over another, over a reserved corner or off the canvas, in every preset at 560 × 400, 900 × 520, 700 × 450 and 366 × 290 (phone)**, set up, each part picked, values off, every layer, ruler, running; Values off leaves no "= number" on the canvas and ••• in every read-out (a click shows one); gestures: drag and let go of a mass and a bob, shaking the hand, the pink dot, P with and without Snap, a source, the ruler (true metres, not an undo step), locked P and sources stay put; the stopwatch in slow motion; going back in time and forward again; the open bench's menu order; Random problem. |
-| `t-protocol.js` | Parameter parsing (allow=, allow=none, broken setup, plain JSON setup, t=, sel=, graph=, view=, values=); task mode has no way out; every lock path and the catch-all; allow; hide words and no peeking in a task; no task, no limits; ready, size (once per change), state with a setup that restores, five a second at most, nothing when nothing changed, run/pause/get/reset/load, run-start and run-end events, wrong messages ignored; summary ids stable, six figures, small; the four worked goal tests above. |
+| `t-protocol.js` | Parameter parsing (allow=, allow=none, broken setup, plain JSON setup, t=, sel=, graph=, view=, values=); task mode has no way out; every lock path and the catch-all; allow; hide words and no peeking in a task; no task, no limits; ready, size (once per change), state with a setup that restores, five a second at most, nothing when nothing changed, run/pause/get/reset/load, run-start and run-end events, wrong messages ignored; summary ids stable, six figures, small; the five worked goal tests above, and the summary's `slit` block. |
 
 ## Where things came from
 

@@ -87,6 +87,23 @@ const goalNodal = [
   ok(/Drag/.test(check(goalNodal, lab.summary()).say), 'goal 3: P not moved yet'); lab.edit((t) => { t.ripple.P = { x: 0.45, y: 0.02 }; }); const q1 = lab.summary().derived.paths; ok(!check(goalNodal, lab.summary()).pass, 'goal 3: an arbitrary spot fails (' + q1.type + ')');
   const first = lab.world.lines('nodal').find((l) => l.order === 1).pts.filter(Boolean)[40]; lab.edit((t) => { t.ripple.P = { x: first.x, y: first.y }; }); ok(/not the second/.test(check(goalNodal, lab.summary()).say), 'goal 3: the first nodal line gets the counting hint (Δr/λ = ' + lab.summary().derived.paths.drOverLambda + ')');
   const Ln = lab.world.lines('nodal').find((l) => l.order === 2), p = Ln.pts.filter(Boolean)[40]; lab.edit((t) => { t.ripple.P = { x: p.x, y: p.y }; }); ok(check(goalNodal, lab.summary()).pass, 'goal 3: a point on the second nodal line (|Δr| = 1.5 λ) passes'); }
+// 5. Ripple tank, one slit: "narrow the slit until the first minimum is at 30°"
+const goalSlit = [
+  { test: (s) => s.derived.slit && s.derived.slit.slits === 1, say: 'Use the barrier with one slit.' },
+  { test: (s) => s.changed.ids.includes('barrier'), say: 'Change the width of the slit.' },
+  { test: (s) => { const m = s.derived.slit.minima.find((q) => q.m === 1); return !!m && Math.abs(m.thetaDeg - 30) <= 1; }, say: 'Not 30° yet. A narrower slit spreads the wave more: its first dark direction, a sin θ = λ, moves further out.' }];
+{ const s0 = Setup.normalize({ scene: 'ripple', ripple: { v: 0.28, f: 16, plane: true, barrier: { x: 0.18, w: 0.06, n: 1 }, P: { x: 0.45, y: 0.1 }, screen: 0.55, snap: false } }), lab = open('?task=1&lock=frequency,speed,barrier.x,barrier.n,add&hide=angle&setup=' + Setup.encode(s0));
+  near(lab.world.lambda, 0.0175, 1e-12, 'goal 5: λ = 1.75 cm'); ok(/Change the width/.test(check(goalSlit, lab.summary()).say), 'goal 5: nothing changed yet');
+  ok(!lab.setField('barrier', 'x', 0.3) && !lab.set('barrier', 'n', 2), 'goal 5: the barrier stays put, one slit');
+  lab.setField('barrier', 'w', 0.05); ok(/Not 30°/.test(check(goalSlit, lab.summary()).say), 'goal 5: 5 cm is too wide (first minimum ' + lab.summary().derived.slit.minima.find((q) => q.m === 1).thetaDeg + '°)');
+  lab.setField('barrier', 'w', 0.035); ok(check(goalSlit, lab.summary()).pass, 'goal 5: a = 2λ = 3.5 cm puts it at 30°');
+  const sl = lab.summary().derived.slit; ok(sl.a === 0.035 && sl.aOverLambda === 2 && sl.P && typeof sl.P.thetaDeg === 'number' && typeof sl.P.aSinTheta === 'number' && typeof sl.P.ratio === 'number' && ['dark', 'central', 'side'].includes(sl.P.verdict), 'the summary carries a, a/λ, θ, a sin θ, the ratio and the verdict for P');
+  near(sl.centralBandWidthDeg, 60, 1e-6, 'and the central band’s width (60°)');
+  const rows = new Panel(fakeApp(lab)).readouts().readRows; ok(rows.find((r) => r.tex === '\\theta').val === '•••', 'hide=angle hides θ'); }
+{ const lab = open('?preset=missing'), sl = lab.summary().derived.slit; ok(sl.slits === 2 && sl.missingOrders[0] === 3 && sl.P === null, 'two wide slits: the summary lists the missing order');
+  const ro = new Panel(fakeApp(lab)).readouts(); ok(ro.badgeText === 'Bright line, but missing' && ro.readNote === 'a missing bright line', 'P on the missing bright line: the badge says so, not “bright”');
+  const one = open('?preset=oneslit'); one.edit((t) => { t.ripple.P = { x: 0.18 + 0.3 * Math.cos(Math.asin(0.02 / 0.064)), y: 0.3 * 0.02 / 0.064 }; }); ok(new Panel(fakeApp(one)).readouts().badgeText === 'Dark (1st minimum)', 'one slit, P on the 1st minimum: Dark (1st minimum)');
+  one.edit((t) => { t.ripple.P = { x: 0.45, y: 0 }; }); ok(new Panel(fakeApp(one)).readouts().badgeText === 'Central bright band', 'straight through: Central bright band'); }
 // 4. Sound: "make a beat frequency of 3 Hz"
 const goalBeat = [{ test: (s) => s.changed.ids.includes('beats'), say: 'Change the second fork’s frequency.' }, { test: (s) => Math.abs(s.derived.fBeat - 3) < 0.05, say: 'Count the loud moments in a second: you need three.' }];
 { const s0 = presetSetup(PRESET('beats')); s0.sound.beats.f2 = 440.5; const lab = open('?task=1&lock=beats.f1&hide=beat&setup=' + Setup.encode(s0));

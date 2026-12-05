@@ -1,6 +1,6 @@
 // The physics against hand calculations: periods, energy, damping, resonance, the string's wave speed and
 // reflections, superposition, standing waves, the ripple tank's bright and dark lines, beats, Doppler, pipes.
-const L = require('./load.js'), { Setup, Spring, Pendulum, Oscillators, StringSim, Ripple, SoundSim, presetSetup, PRESET, TAU, agm, ok, near, done } = L;
+const L = require('./load.js'), { V, Setup, Spring, Pendulum, Oscillators, StringSim, Ripple, SoundSim, presetSetup, PRESET, TAU, agm, ok, near, done } = L;
 const osc = (parts, g) => new Oscillators(Setup.normalize({ scene: 'osc', osc: { g: g || 9.8, parts } }));
 // times the moving quantity crosses zero going one way (linear interpolation)
 const crossings = (f, t0, t1, dt, up) => { const out = []; let a = f(t0); for (let t = t0 + dt; t <= t1; t += dt) { const b = f(t); if (up ? a < 0 && b >= 0 : a > 0 && b <= 0) out.push(t - dt + dt * a / (a - b)); a = b; } return out; };
@@ -116,6 +116,33 @@ for (const [right, n, fn] of [['fixed', 2, (v, L) => 2 * v / (2 * L)], ['fixed',
   const spread = (w) => { const R = new Ripple(Setup.normalize({ scene: 'ripple', ripple: { v: 0.3, f: 12, plane: true, barrier: { x: 0.2, w, n: 1 } } })), s = R.screen(0.55, 600); let lo = 0; for (let i = 0; i < s.I.length; i++) if (s.I[i] > 0.5) { lo = Math.abs(s.ys[i]); break; } return lo; };
   ok(spread(0.02) > spread(0.06), 'a narrower slit spreads the wave out more'); }
 { const R = new Ripple(presetSetup(PRESET('onesrc'))); near(R.amplitude(0.12 + 0.02, 0), 1, 1e-9, 'spreading: amplitude A at r₀'); near(R.amplitude(0.12 + 0.08, 0), 0.5, 1e-9, 'and A/2 at 4 r₀ (1/√r)'); }
+
+// ---- one slit: dark directions a sin θ = mλ, from the condition and from the Huygens sum far off ----
+const slit = (a, f, n, d) => new Ripple(Setup.normalize({ scene: 'ripple', ripple: { v: 0.3, f, plane: true, barrier: { x: 0.2, w: a, d: d || 0.12, n: n || 1 } } }));
+const darkNear = (R, th0, r, span) => { let best = Infinity, bt = th0; for (let t = th0 - span; t <= th0 + span; t += 2e-4) { const A = R.amplitude(R.bar.x + r * Math.cos(t), r * Math.sin(t)); if (A < best) { best = A; bt = t; } } return { t: bt, A: best }; };
+for (const [a, f] of [[0.064, 15], [0.05, 13], [0.035, 16]]) { const R = slit(a, f), lam = 0.3 / f;
+  for (const q of R.minima()) { near(a * Math.sin(q.theta), q.m * lam, 1e-12, 'a = ' + a * 100 + ' cm: minimum m = ' + q.m + ' satisfies a sin θ = mλ'); }
+  ok(R.minima().length === 2 * Math.floor(a / lam * (1 - 1e-9)), 'a = ' + a * 100 + ' cm: as many minima each side as a/λ allows (' + R.minima().length / 2 + ')');
+  for (const q of R.minima().filter((x) => Math.abs(x.m) <= 2)) { const far = darkNear(R, q.theta, 3, 0.12), mid = R.amplitude(R.bar.x + 3, 0); near(far.t * 180 / Math.PI, q.theta * 180 / Math.PI, 0.05, 'a = ' + a * 100 + ' cm, 3 m out: the Huygens sum is darkest at the m = ' + q.m + ' line (' + (far.t * 180 / Math.PI).toFixed(2) + '°)'); ok(far.A < 0.03 * mid, '… and nearly still there'); }
+  // the central band: from the −1st to the +1st minimum, 2 asin(λ/a), measured from the field
+  const p1 = darkNear(R, Math.asin(lam / a), 3, 0.12).t, m1 = darkNear(R, -Math.asin(lam / a), 3, 0.12).t; near((p1 - m1) * 180 / Math.PI, 2 * Math.asin(lam / a) * 180 / Math.PI, 0.1, 'a = ' + a * 100 + ' cm: central band 2 asin(λ/a) wide (measured)'); }
+{ const wide = slit(0.064, 15), narrow = slit(0.04, 15); ok(narrow.minima().find((q) => q.m === 1).theta > wide.minima().find((q) => q.m === 1).theta, 'a narrower slit, a wider central band');
+  const R = slit(0.064, 15), L1 = R.minimaLines(); ok(L1.every((L) => V.dist(L.pts[0], { x: R.bar.x, y: 0 }) >= R.rStart - 1e-9 && R.rStart >= R.a * R.a / (2 * R.lambda)), 'the drawn minima start a²/2λ or more from the slit (the far pattern)');
+  // in the tank (0.35 m out) the field's minima are already within half a degree of the far lines
+  for (const q of R.minima().filter((x) => Math.abs(x.m) <= 2)) near(darkNear(R, q.theta, 0.35, 0.1).t * 180 / Math.PI, q.theta * 180 / Math.PI, 0.5, 'in the tank, 35 cm out: m = ' + q.m + ' within half a degree'); }
+// the verdict for P
+{ const R = slit(0.064, 15), th1 = Math.asin(0.02 / 0.064), at = (t) => R.slitAngle(R.bar.x + 0.3 * Math.cos(t), 0.3 * Math.sin(t));
+  ok(at(0).verdict === 'central' && at(th1 * 0.5).verdict === 'central', 'straight through and inside the first minima: central bright band'); ok(at(th1).verdict === 'dark' && at(th1).m === 1 && at(-th1).m === -1, 'on the 1st minimum: dark, m = ±1');
+  ok(at(Math.asin(1.05 * 0.02 / 0.064)).verdict === 'dark', 'within the tolerance (ratio 1.05): dark'); ok(at(Math.asin(1.5 * 0.02 / 0.064)).verdict === 'side', 'half way to the 2nd minimum: a side band'); ok(at(Math.asin(0.95 * 0.02 / 0.064)).verdict === 'dark' && at(Math.asin(0.9 * 0.02 / 0.064)).verdict === 'central', 'ratio 0.95 dark, 0.90 still the central band');
+  near(at(0.4).ratio, 0.064 * Math.sin(0.4) / 0.02, 1e-12, '(a sin θ)/λ by hand'); }
+// two wide slits: a bright order on a single-slit minimum is missing when d/a is whole
+{ const R = slit(0.035, 20, 2, 0.105), lam = 0.015, th = (m) => Math.asin(m * lam / 0.105), I = (t, r) => R.amplitude(R.bar.x + r * Math.cos(t), r * Math.sin(t)) ** 2;
+  ok(R.missingOrders().join() === '3,6', 'd = 3a: orders 3 and 6 are missing (on paper)'); ok(I(th(3), 3) < 0.03 * I(th(1), 3) && I(th(3), 3) < 0.05 * I(th(2), 3), 'd = 3a, 3 m out: the 3rd bright line is (almost) gone (' + (I(th(3), 3) / I(th(1), 3)).toFixed(4) + ' of the 1st)');
+  ok(I(th(3), 0.39) < 0.03 * I(0, 0.39), 'and on the tank’s screen line too');
+  near(R.envelope(th(3)), 0, 1e-12, 'the envelope is zero there'); near(R.envelope(0), 1, 1e-12, 'and 1 straight through');
+  const I2 = (R2, t) => R2.amplitude(R2.bar.x + 3 * Math.cos(t), 3 * Math.sin(t)) ** 2, twice = slit(0.0525, 20, 2, 0.105), notWhole = slit(0.0404, 20, 2, 0.105);
+  ok(twice.missingOrders()[0] === 2 && I2(twice, th(2)) < 0.01 * I2(twice, 0), 'd = 2a: the 2nd bright line is missing');
+  ok(notWhole.missingOrders().length === 0 && I2(notWhole, th(2)) > 0.6 * notWhole.envelope(th(2)) * I2(notWhole, 0), 'd/a = 2.6: none missing, the 2nd bright line is there at the envelope’s height'); }
 
 // ---- sound ----
 { const S = new SoundSim(presetSetup(PRESET('openpipe'))); near(S.f, 2 * 343 / 1.6, 1e-9, 'open pipe f₂ = 2v/2L'); near(S.lambda, 0.8, 1e-12, 'λ₂ = L');
