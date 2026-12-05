@@ -50,7 +50,7 @@
 
 \begin{center}
   {\LARGE\bfseries Equation Sheet: Optics}\\[2pt]
-  {\large Intro Physics II \quad\textbullet\quad Lectures 28--33 \quad\textbullet\quad Knight ch.\ 33--34}
+  {\large Intro Physics II \quad\textbullet\quad Test 5 \quad\textbullet\quad Knight ch.\ 31, 33--35}
 \end{center}
 \vspace{0.25em}
 
@@ -69,6 +69,7 @@ $n$ & index of refraction ($n = c/v$) & $s,s'$ & object / image distance (m) & $
 $\theta$ & angle from the normal / axis & $f$ & focal length (m)              & $d$ & slit separation or grating spacing (m) \\
 $\theta_c$ & critical angle            & $m$ & image magnification            & $a$ & single-slit width (m) \\
 $R$ & radius of curvature (m)          & $L$ & slit-to-screen distance (m)    & $c$ & $3.00\times10^{8}$ m/s \\
+$I$ & intensity (W/m$^2$)              & $y$ & position on the screen (m)     & $m$ & also the order: $0, \pm1, \pm2, \dots$ \\
 \end{tabular}
 \endgroup
 \vspace{0.1em}
@@ -84,6 +85,7 @@ $R$ & radius of curvature (m)          & $L$ & slit-to-screen distance (m)    & 
   \band{derived}
   \R{Critical angle\newline\footnotesize(only for $n_1 > n_2$; beyond $\theta_c$, total internal reflection)}{\sin\theta_c = \dfrac{n_2}{n_1}}
   \R{Normal incidence ($\theta_1 = 0$)}{\theta_2 = 0 \quad(\text{no bending, any } n_1, n_2)}
+  \R{Dispersion\newline\footnotesize($n$ is a little larger for violet than for red, so violet bends more in a prism)}{n = n(\lambda)}
 }
 
 %========================================================
@@ -96,6 +98,8 @@ $R$ & radius of curvature (m)          & $L$ & slit-to-screen distance (m)    & 
   \R{Spherical mirror focal length}{f = \dfrac{R}{2}}
   \R{Sign conventions\newline\footnotesize($s' > 0$ real image; $s' < 0$ virtual)}{f > 0:\ \text{converging lens / concave mirror};\ \ f < 0:\ \text{diverging / convex}}
   \R{Object inside the focal point ($s < f$, converging)}{\text{virtual, upright, enlarged} \quad (m > 1)}
+  \R{Ray tracing: the three principal rays\newline\footnotesize(the image is where they cross, or where they seem to come from)}{\parbox[t]{\linewidth}{\raggedright parallel to the axis $\to$ through the focal point;\\ through the center $\to$ straight on;\\ through the focal point $\to$ parallel to the axis}}
+  \R{Two lenses in a row\newline\footnotesize(the image made by lens 1 is the object for lens 2; lenses a distance $D$ apart)}{s_2 = D - s_1'\,,\qquad m_{\text{total}} = m_1\, m_2}
 }
 
 %========================================================
@@ -103,7 +107,7 @@ $R$ & radius of curvature (m)          & $L$ & slit-to-screen distance (m)    & 
 \eqtab{
   \band{fundamental}
   \R{Constructive / destructive interference\newline\footnotesize(path-length difference $\Delta r$)}{\Delta r = m\lambda \ (\text{bright}),\qquad \Delta r = \left(m + \tfrac12\right)\lambda \ (\text{dark})}
-  \R{Double slit --- bright fringes at angle $\theta$}{d\sin\theta = m\lambda\,,\quad m = 0, 1, 2, \dots}
+  \R{Double slit --- bright fringes at angle $\theta$}{m\lambda = d\sin\theta\,,\quad m = 0, \pm1, \pm2, \dots}
   \band{derived}
   \R{Fringe spacing on the screen (small angles)\newline\footnotesize(wider spacing for larger $\lambda$ or smaller $d$)}{\Delta y = \dfrac{\lambda L}{d}}
   \R{Position of the $m$th bright fringe}{y_m = \dfrac{m\lambda L}{d}}
@@ -113,17 +117,20 @@ $R$ & radius of curvature (m)          & $L$ & slit-to-screen distance (m)    & 
 \section{Diffraction gratings \& single-slit diffraction \quad {\normalfont\small (Knight 33.4--33.6)}}
 \eqtab{
   \band{fundamental}
-  \R{Grating --- bright maxima\newline\footnotesize(same form as the double slit, but the maxima are sharp and narrow; $d = 1/(\text{lines per unit length})$)}{d\sin\theta = m\lambda}
-  \R{Single slit --- \emph{dark} fringes\newline\footnotesize($a$ is the slit width; the central bright band spans $\pm\lambda/a$)}{a\sin\theta = m\lambda\,,\quad m = 1, 2, 3, \dots}
+  \R{Grating --- bright maxima\newline\footnotesize(same form as the double slit, but the maxima are sharp and narrow; $d = 1/(\text{lines per unit length})$)}{m\lambda = d\sin\theta}
+  \R{Single slit --- \emph{dark} fringes\newline\footnotesize($a$ is the slit width; same form as above, but it marks the \emph{dark} places; no $m = 0$)}{m\lambda = a\sin\theta\,,\quad m = \pm1, \pm2, \dots}
+  \R{Single slit --- width of the central bright band on the screen (small angles)\newline\footnotesize(a narrower slit spreads the light more)}{w = \dfrac{2\lambda L}{a}}
   \band{derived}
   \R{Highest observable grating order}{m_{\max} \le \dfrac{d}{\lambda} \quad (\sin\theta \le 1)}
   \R{White light through a grating}{\text{each order spreads into a spectrum; red bends most}}
 }
 
 %========================================================
-\section{Polarization \quad {\normalfont\small (Knight 33.7)}}
+\section{Electromagnetic waves \& polarization \quad {\normalfont\small (Knight 31.5, 31.7)}}
 \eqtab{
   \band{fundamental}
+  \R{Wave speed, wavelength and frequency\newline\footnotesize(in a medium $v = c/n$ and $\lambda_n = \lambda/n$; the frequency does not change)}{c = \lambda f}
+  \R{The fields in a light wave\newline\footnotesize($\vec E \perp \vec B$, both $\perp$ to the direction of travel, which is the direction of $\vec E \times \vec B$)}{E = cB}
   \R{Malus's law --- polarized light through an analyzer\newline\footnotesize($\theta$ between the light's polarization and the axis; zero when crossed)}{I = I_0 \cos^{2}\theta}
   \band{derived}
   \R{Unpolarized light through one polarizer\newline\footnotesize(output is polarized along the axis; independent of the axis angle)}{I = \tfrac12 I_0}
@@ -132,7 +139,6 @@ $R$ & radius of curvature (m)          & $L$ & slit-to-screen distance (m)    & 
 \vfill
 {\footnotesize\color{gray}\raggedright
 Companion simulations at \texttt{hoppese.github.io/Intro-physics-sims/}\,:
-\texttt{ray-optics}, \texttt{lens-ray-tracer}, \texttt{mirror-ray-tracer},
-\texttt{diffraction-pattern}, \texttt{polarization-malus}.\par}
+\texttt{optics-lab}, \texttt{two-source-interference}, \texttt{diffraction-pattern}, \texttt{polarization-malus}.\par}
 
 \end{document}
