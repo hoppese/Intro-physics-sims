@@ -15,7 +15,7 @@
 class Renderer {
   static C = { bg0: '#17283a', bg1: '#0a1119', grid: 'rgba(160,190,220,0.055)', grid5: 'rgba(160,190,220,0.13)', text: '#8fa1b3', ink: '#dfe7ef',
     rail: '#c9d3dd', back: '#7d8996', tie: [96, 108, 122], post: [128, 142, 158], earth: [74, 64, 48], zero: '#5fd0c4', eline: '#f0c860', v: '#eef3f8', ball: '#4f9d6b', hollow: '#d9822b', car: [192, 87, 79], start: '#f0c860' };
-  static FORCE = { weight: { l: 'w', s: '', col: '#ff7a7a' }, normal: { l: 'n', s: '', col: '#6cb8ff' }, kinetic: { l: 'f', s: 'k', col: '#ffc24d' }, static: { l: 'f', s: 's', col: '#ffc24d' } };
+  static FORCE = { weight: { l: 'F', s: 'G', col: '#ff7a7a' }, normal: { l: 'F', s: 'N', col: '#6cb8ff' }, kinetic: { l: 'f', s: 'k', col: '#ffc24d' }, static: { l: 'f', s: 's', col: '#ffc24d' } };
   static MONO = "'JetBrains Mono', monospace"; static SERIF = "'Source Serif 4', serif"; static SANS = "'Source Sans 3', sans-serif";
   static BALL = Ride.RDRAW;                   // m: the ball's radius as drawn (its turning is drawn for this radius)
   static FSCALE = 1.25;                       // m of arrow for a force of m g
@@ -172,9 +172,9 @@ class Renderer {
         const cost = (hits(b) ? 1000 : 0) + (crosses(b) ? 60 : 0) + r * 0.6 + Math.abs(turn) * 8; if (cost < bestCost) { bestCost = cost; best = { cx, cy, b }; } if (cost < 30) break; }
       this.boxes.push(best.b); let x = best.cx - w / 2;
       for (const pass of [0, 1]) { let xx = x; for (const r of L.runs) { g.font = r.f; g.textAlign = 'left'; g.textBaseline = 'middle'; if (!pass) { g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,16,24,0.92)'; g.strokeText(r.t, xx, best.cy + (r.dy || 0)); } else { g.fillStyle = r.col; g.fillText(r.t, xx, best.cy + (r.dy || 0)); } xx += g.measureText(r.t).width; } } } }
-  // Text with its symbols typeset: a lone K, U, E, m, g, h, v, n, r or θ is an italic serif variable, X_sub gets a lowered
+  // Text with its symbols typeset: a lone K, U, E, F, m, g, h, v, r or θ is an italic serif variable, X_sub gets a lowered
   // subscript (one letter italic, a word like rot or th upright), and an m right after a number is the unit, left upright.
-  static VARS = new Set(['K', 'U', 'E', 'm', 'g', 'h', 'v', 'n', 'r', 'θ']);
+  static VARS = new Set(['K', 'U', 'E', 'F', 'm', 'g', 'h', 'v', 'r', 'θ']);
   static rich(text, w, px, face, prev = '') { const out = [], plain = w + ' ' + px + 'px ' + face, it = 'italic ' + w + ' ' + (px * 1.12).toFixed(1) + 'px ' + Renderer.SERIF;
     const sub = (x) => (x.length === 1 && /[a-zθ]/.test(x) ? 'italic ' : '') + w + ' ' + (px * 0.74).toFixed(1) + 'px ' + (x.length === 1 && /[a-zθ]/.test(x) ? Renderer.SERIF : face);
     const re = /([A-Za-zθ]+)(?:_([A-Za-z0-9]+))?/g; let k = 0, mt; text = text.replace(/v₀/g, 'v_0');

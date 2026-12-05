@@ -48,13 +48,13 @@ class Panel {
     spring: 'Hooke’s law, both ways: the force is k times the stretch. Compressed, it pushes.',
     push: 'A steady applied force on the block. Drag the gold handle at its tail to aim it.',
   };
-  // each force's symbol (Knight's): the letter that carries the arrow, and its subscript
-  static SYM = { weight: ['w', ''], normal: ['n', ''], static: ['f', 's'], kinetic: ['f', 'k'], tension: ['T', ''], spring: ['F', 'sp'], applied: ['F', ''] };
+  // each force's symbol (the course's: F_G, F_N, F_T; friction f_s, f_k): the letter that carries the arrow, and its subscript
+  static SYM = { weight: ['F', 'G'], normal: ['F', 'N'], static: ['f', 's'], kinetic: ['f', 'k'], tension: ['F', 'T'], spring: ['F', 'sp'], applied: ['F', ''] };
   // the panel's darker cousins of the canvas colours
   static INK = { weight: '#d64545', normal: '#2f7fc8', static: '#b8860b', kinetic: '#b8860b', tension: '#3f8f2a', spring: '#8a4fb0', applied: '#d06a12' };
   // One vector read-out: the symbol typeset by KaTeX (\vec over an italic letter, roman subscript), the vector as
   // ⟨ x, y, 0 ⟩ in mono with its unit. What it is and its magnitude come up when the row is hovered (or tapped):
-  // a magnitude written as the plain letter (w = 29.4 N), no arrow and no bars; the net force's as F_net, since
+  // a magnitude written as the plain letter (F_G = 29.4 N), no arrow and no bars; the net force's as F_net, since
   // ΣF could be misread as a sum of magnitudes.
   static tex(letter, sub, pre, arrow) { const s = sub ? '_{' + (/^\d+$/.test(sub) ? sub : '\\text{' + sub + '}') + '}' : '';
     return (pre === 'Σ' ? '\\Sigma ' : '') + (arrow === false ? letter : '\\vec{' + letter + '}') + s; }
@@ -64,7 +64,7 @@ class Panel {
       symStyle: 'color:' + col + ';font-size:' + (o.size || 14.5) + 'px;flex:none;', tipOn: has && tipOn,
       rowStyle: 'position:relative;display:flex;align-items:baseline;gap:5px;white-space:nowrap;padding:0 4px;margin:0 -4px;border-radius:6px;line-height:1.35;cursor:' + (has ? 'help' : 'default') + ';background:' + (has && tipOn ? '#eef2f6' : 'transparent') + ';',
       onEnter: has && o.setTip ? () => o.setTip(key) : () => {}, onLeave: has && o.setTip ? () => o.setTip(null) : () => {}, onTap: has && o.setTip ? () => o.setTip(tipOn ? null : key) : () => {} }; }
-  static WHAT = { weight: 'weight', normal: 'normal force', static: 'static friction', kinetic: 'kinetic friction', tension: 'tension', spring: 'spring force', applied: 'applied force' };
+  static WHAT = { weight: 'force of gravity', normal: 'normal force', static: 'static friction', kinetic: 'kinetic friction', tension: 'tension', spring: 'spring force', applied: 'applied force' };
 
   constructor(app) { this.app = app; }
   get bench() { return this.app.bench; }
@@ -99,7 +99,7 @@ class Panel {
     const presetItems = PRESETS.map((p) => ({ label: p.label, title: p.note, rowStyle: UI.row, onClick: () => { b.loadPreset(p.key); close(); app.refresh(); } }));
     const viewItems = Panel.VIEW.map(([key, label, title]) => ({ label, title, mark: b.scene.opts[key] ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.toggleOpt(key)) }));
     // (after the arrows: their numbers, which can go while the arrows stay)
-    viewItems.splice(1, 0, { label: 'Values', title: 'The size of each force written beside its arrow (off: just the symbol, w, n, T, f …)', mark: b.values ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });
+    viewItems.splice(1, 0, { label: 'Values', title: 'The size of each force written beside its arrow (off: just the symbol, F_G, F_N, F_T, f …)', mark: b.values ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });
     return { addBtnStyle: UI.drop(!!st.addOpen), addOpen: !!st.addOpen, onToggleAdd: open('addOpen'), onCloseAdd: close, addItems,
       presetBtnStyle: UI.drop(!!st.presetsOpen), presetsOpen: !!st.presetsOpen, onTogglePresets: open('presetsOpen'), onClosePresets: close, presetItems,
       viewBtnStyle: UI.drop(!!st.viewOpen), viewOpen: !!st.viewOpen, onToggleView: open('viewOpen'), onCloseView: close, viewItems,
@@ -150,7 +150,7 @@ class Panel {
     if (el instanceof Block) { const body = w.body(el.id), L = b.scene.labels(), list = [];
       for (const f of w.forcesOn(el.id)) { const k = f.kind + '|' + (f.by ? f.by.id : ''), e = list.find((x) => x.k === k); if (e) e.F = V.add(e.F, f.F); else list.push({ k, kind: f.kind, F: { ...f.F }, by: f.by }); }
       forceHead = 'Forces on ' + L.get(el.id) + (b.started ? ' at t = ' + Fmt.time(b.time) : '');
-      forceRows = list.map((f, i) => { const [l, sub] = Panel.SYM[f.kind] || ['?', ''], what = Panel.WHAT[f.kind] + (f.kind === 'applied' ? '' : f.by ? ' from ' + (L.get(f.by.id) || f.by.name) : ' (gravity)');
+      forceRows = list.map((f, i) => { const [l, sub] = Panel.SYM[f.kind] || ['?', ''], what = Panel.WHAT[f.kind] + (f.kind === 'applied' || f.kind === 'weight' ? '' : f.by ? ' from ' + (L.get(f.by.id) || f.by.name) : '');
         return Panel.vec(l, sub, Fmt.vec(f.F), 'N', { col: Panel.INK[f.kind], what: what.charAt(0).toUpperCase() + what.slice(1), mag: Fmt.N(V.len(f.F)), key: 'f' + i + f.k, tip, setTip }); });
       // (hidden, not even which forces act: naming them is half of drawing the free-body diagram)
       if (hide) forceRows = [];
@@ -195,9 +195,9 @@ class Panel {
   info() { const app = this.app;
     return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
       { expr: '\\sum \\vec F = m\\vec a', desc: 'Newton’s second law: the net force on each block sets its acceleration' },
-      { expr: 'w = mg', desc: 'weight: the gravitational force of the Earth (or Moon, Mars, Jupiter)' },
-      { expr: 'f_s \\le \\mu_s n', desc: 'static friction: as big as it needs to be to stop sliding, up to a limit' },
-      { expr: 'f_k = \\mu_k n', desc: 'kinetic friction, against the sliding' },
+      { expr: 'F_{\\text{G}} = mg', desc: 'the force of gravity from the Earth (or Moon, Mars, Jupiter)' },
+      { expr: 'f_s \\le \\mu_s F_{\\text{N}}', desc: 'static friction: as big as it needs to be to stop sliding, up to a limit' },
+      { expr: 'f_k = \\mu_k F_{\\text{N}}', desc: 'kinetic friction, against the sliding' },
       { expr: 'F_{\\text{sp}} = k\\,|\\Delta s|', desc: 'Hooke’s law: a spring’s force grows with its stretch or compression' },
       { expr: '\\vec F_{A\\text{ on }B} = -\\vec F_{B\\text{ on }A}', desc: 'Newton’s third law: blocks in contact push on each other equally and oppositely' }] }; }
 

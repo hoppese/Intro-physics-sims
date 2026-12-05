@@ -17,7 +17,7 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `40-engine.js` | `World` | The bench in motion: contacts, the constrained solve, time steps, read-outs. |
 | `45-presets.js` | `PRESETS`, `Build` | Thirteen classic problems. |
 | `50-view-history.js`, `52-measure.js`, `64-share.js` | `View`, `History`, `Measure`, `ShareLink` | As in Optics Lab, in metres. |
-| `55-renderer.js` | `Renderer` | The bench, free-body arrows (Knight's symbols), labels placed clear of lines and blocks. |
+| `55-renderer.js` | `Renderer` | The bench, free-body arrows (the course's symbols: F_G, F_N, F_T, f_s, f_k), labels placed clear of lines and blocks. |
 | `60-workbench.js` | `Workbench`, `ADD_MENU` | Every change, the clock, joining things with ropes and springs, snapping blocks onto supports. |
 | `62-gestures.js` | `PointerTool` | Drag, handles, joining clicks, tape. |
 | `70-panel.js` | `UI`, `Panel` | Toolbar, clock, the selected element's card with its free-body table, block list, gravity. |

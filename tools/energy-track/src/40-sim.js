@@ -8,10 +8,10 @@
 // =====================================================================
 class Sim {
   static SPEEDS = [0.25, 0.5, 1];
-  static SHOW = [['forces', 'Forces', 'The weight, the normal force and friction, to scale'], ['v', 'Velocity', 'The velocity: along the track, or along the flight'],
+  static SHOW = [['forces', 'Forces', 'Gravity, the normal force and friction, to scale'], ['v', 'Velocity', 'The velocity: along the track, or along the flight'],
     ['eline', 'Energy line', 'The height the cart could reach if all its kinetic energy became potential energy: it turns back where the track meets this line'],
     ['height', 'Height', 'The cart’s height above the zero of potential energy'], ['trail', 'Trail', 'Where it has been in the last few seconds'],
-    ['nums', 'Values', 'The numbers on the arrows, the height and the energy bars (off: just the symbols, W, n, v, K …)']];
+    ['nums', 'Values', 'The numbers on the arrows, the height and the energy bars (off: just the symbols, F_G, F_N, v, K …)']];
   static P = { m: { key: 'm', label: 'Mass', sym: 'm', unit: 'kg', min: 1, max: 200, step: 1, init: 40 }, v0: { key: 'v0', label: 'Start speed', sym: 'v_0', unit: 'm/s', min: 0, max: 15, step: 0.1, init: 0 },
     r: { key: 'r', label: 'Loop radius', sym: 'r', unit: 'm', min: CircleLoop.RMIN, max: CircleLoop.RMAX, step: 0.1, init: 4 },
     mu: { key: 'mu', label: 'Friction', sym: '\\mu_{\\text{k}}', unit: '', min: 0.02, max: 0.5, step: 0.01, init: 0.12 }, y0: { key: 'y0', label: 'Zero of', sym: 'U_g', unit: 'm', min: -1, max: 20, step: 0.1, init: 0 } };
@@ -97,14 +97,14 @@ class Sim {
       if (r.th > 0.5) why += ' That is ' + Fmt.m(E[0].r.y + E[0].r.K / mg - r.y) + ' below its starting energy line: the ' + J(r.th) + ' of thermal energy ' + thSrc() + ' is no longer in K + U_g.'; }
     else if (ev.kind === 'fast') { title = 'Fastest: v = ' + v(d.v);
       why = (fr && r.th > 0.05 ? 'Friction puts the fastest point a little before the bottom: here the slope’s pull along the track has fallen to match friction’s drag. ' : 'The lowest point of this stretch (h = ' + h + '): U_g is smallest, so K is largest. ') + 'K = ' + J(r.K) + (roll ? ' and K_rot = ' + J(r.Kr || 0) + ' (' + bt + ' of K)' : '') + '.'
-        + (d.n > mg * 1.02 ? ' The track curves up here, so n = ' + Fmt.N(d.n) + ' is more than m g = ' + Fmt.N(mg) + ': it also supplies the centripetal force.' : ''); }
+        + (d.n > mg * 1.02 ? ' The track curves up here, so F_N = ' + Fmt.N(d.n) + ' is more than m g = ' + Fmt.N(mg) + ': it also supplies the centripetal force.' : ''); }
     else if (ev.kind === 'slow') { title = 'Slowest: v = ' + v(d.v);
-      why = d.Ny < -0.5 ? 'The top of the loop: U_g is largest, so K is smallest (' + J(r.K) + '). Upside down, n = m(v²/r − g) = ' + Fmt.N(d.n) + ': ' + (d.n > 1 ? 'still pushing, so it stays on.' : 'only just enough.')
-        : 'The top of this rise (h = ' + h + '): U_g is largest, so K is smallest, but not zero: K = ' + J(r.K) + ' is left to carry it over.' + (d.n < mg * 0.98 && d.n > 0 ? ' Over the crest n = ' + Fmt.N(d.n) + ', less than m g.' : ''); }
+      why = d.Ny < -0.5 ? 'The top of the loop: U_g is largest, so K is smallest (' + J(r.K) + '). Upside down, F_N = m(v²/r − g) = ' + Fmt.N(d.n) + ': ' + (d.n > 1 ? 'still pushing, so it stays on.' : 'only just enough.')
+        : 'The top of this rise (h = ' + h + '): U_g is largest, so K is smallest, but not zero: K = ' + J(r.K) + ' is left to carry it over.' + (d.n < mg * 0.98 && d.n > 0 ? ' Over the crest F_N = ' + Fmt.N(d.n) + ', less than m g.' : ''); }
     else if (ev.kind === 'leave') { const R = Math.abs(d.k) > 1e-9 ? 1 / Math.abs(d.k) : Infinity, a = d.v * d.v / R, gc = G * Math.abs(d.Ny);
-      title = 'Leaves the track: n = 0';
-      why = d.Ny >= 0 ? 'Over the crest the track bends down with radius r ≈ ' + Fmt.m(R) + '. To follow it the ' + who + ' needs a centripetal acceleration v²/r = ' + Fmt.acc(a) + ', and only gravity’s part toward the centre, g cos θ = ' + Fmt.acc(gc) + ', can give it: here they are equal, so n = m(g cos θ − v²/r) = 0. Any faster and the track would have to pull it down, which it cannot. It flies off as a projectile.'
-        : 'Upside down, it has slowed until v²/r = ' + Fmt.acc(a) + ' is no more than gravity’s own pull toward the centre, g |cos θ| = ' + Fmt.acc(gc) + ' (r ≈ ' + Fmt.m(R) + '). To keep it on the circle the track would have to pull it in, which it cannot: n = 0, and it falls away as a projectile.';
+      title = 'Leaves the track: F_N = 0';
+      why = d.Ny >= 0 ? 'Over the crest the track bends down with radius r ≈ ' + Fmt.m(R) + '. To follow it the ' + who + ' needs a centripetal acceleration v²/r = ' + Fmt.acc(a) + ', and only gravity’s part toward the centre, g cos θ = ' + Fmt.acc(gc) + ', can give it: here they are equal, so F_N = m(g cos θ − v²/r) = 0. Any faster and the track would have to pull it down, which it cannot. It flies off as a projectile.'
+        : 'Upside down, it has slowed until v²/r = ' + Fmt.acc(a) + ' is no more than gravity’s own pull toward the centre, g |cos θ| = ' + Fmt.acc(gc) + ' (r ≈ ' + Fmt.m(R) + '). To keep it on the circle the track would have to pull it in, which it cannot: F_N = 0, and it falls away as a projectile.';
       why += ' Leaving costs no energy: in flight only gravity does work, so K + U_g stays the same.'; }
     else if (ev.kind === 'apex') { title = 'Top of the flight';
       why = 'The vertical velocity is zero, but it still moves sideways at v_x = ' + v(d.vx) + ': nothing acts sideways in flight. So K = ½ m v_x² = ' + J(r.K) + ' is smallest but not zero, and it peaks at h = ' + h + ', below the height it could reach with all of K turned into U_g.' + (roll ? ' Its spin (K_rot = ' + J(r.Kr || 0) + ') is unchanged in flight.' : ''); }

@@ -64,7 +64,7 @@ class Ride {
     // the track would have to pull: find where n reaches zero (bisecting the step), and leave there
     if (!this.locked && this.forces(nx.u, nx.ud).n < 0) { let lo = 0, hi = h; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (this.forces(this.rk4(s, m).u, this.rk4(s, m).ud).n < 0) hi = m; else lo = m; }
       const at = this.rk4(s, lo), q = this.track.geo(at.u), v = q.sp * at.ud; this.st = { mode: 'air', p: q.p, v: { x: q.T.x * v, y: q.T.y * v }, th: at.th, tair: 0, nrm: q.N, w: -v, ang: s.ang || 0, left: { u: at.u, n: this.forces(at.u, at.ud).n } };
-      this.event = q.N.y < 0 ? 'Too slow up there: the track would have to pull it in (n < 0), which it cannot. It leaves the track and falls like a projectile.' : 'Too fast over the crest: staying on would take n < 0 (the track pulling it down), so it leaves the track and flies.';
+      this.event = q.N.y < 0 ? 'Too slow up there: the track would have to pull it in (F_N < 0), which it cannot. It leaves the track and falls like a projectile.' : 'Too fast over the crest: staying on would take F_N < 0 (the track pulling it down), so it leaves the track and flies.';
       this.trend = 0; this.note('leave', { v: Math.abs(v), k: q.k, Ny: q.N.y, y: q.p.y }); return; }
     // the moments worth stopping at: a turning point (v = 0), the fastest and the slowest point of a stretch (the speed stops rising, or falling)
     const turn = s.ud * nx.ud < 0, tr = this.trendAt(nx.u, nx.ud), qn = this.track.geo(nx.u), vn = Math.abs(qn.sp * nx.ud);

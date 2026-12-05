@@ -14,7 +14,7 @@ const UI = {
 };
 
 class Panel {
-  static TEX = { weight: 'w', normal: 'n', kinetic: 'f_{\\text{k}}', static: 'f_{\\text{s}}' };
+  static TEX = { weight: 'F_{\\text{G}}', normal: 'F_{\\text{N}}', kinetic: 'f_{\\text{k}}', static: 'f_{\\text{s}}' };
   constructor(app) { this.app = app; }
   get sim() { return this.app.sim; }
   get ui() { return this.app.state; }
@@ -73,8 +73,8 @@ class Panel {
       th ? { tex: 'E_{\\text{th}}', col: '#c2621f', val: hid ? H : Fmt.J(e.th), what: 'thermal energy made by friction (and landing jolts)' } : blank,
       { tex: 'E', col: '#23262b', val: hid ? H : Fmt.J(e.E), what: 'the total: K + U_g' + (th ? ' + E_th' : '') }];
     const mo = [{ tex: 'h', col: '#3a414a', val: Fmt.m(n.p.y - s.vals.y0), what: 'height above the zero of U_g' }, { tex: 'v', col: '#3a414a', val: Fmt.vel(n.speed), what: 'speed' },
-      n.mode !== 'air' ? { tex: 'n', col: '#2f7fc8', val: Fmt.N(n.n), what: n.n < -1e-6 ? 'the normal force: negative, the rail pulls the car toward it' : 'the normal force: ' + (n.n < mg * 0.995 ? 'less than m g' : n.n > mg * 1.005 ? 'more than m g' : 'about m g') } : { tex: 'n', col: '#2f7fc8', val: '0 (in the air)', what: 'in the air, nothing pushes on it' },
-      { tex: 'm g', col: '#c23b3b', val: Fmt.N(mg), what: 'the weight' }];
+      n.mode !== 'air' ? { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: Fmt.N(n.n), what: n.n < -1e-6 ? 'the normal force: negative, the rail pulls the car toward it' : 'the normal force: ' + (n.n < mg * 0.995 ? 'less than m g' : n.n > mg * 1.005 ? 'more than m g' : 'about m g') } : { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: '0 (in the air)', what: 'in the air, nothing pushes on it' },
+      { tex: 'm g', col: '#c23b3b', val: Fmt.N(mg), what: 'the force of gravity' }];
     const nowCells = []; for (let i = 0; i < Math.max(en.length, mo.length); i++) nowCells.push(en[i] || blank, mo[i] || blank);
     const same = Math.abs(e.E - E0) <= Math.max(0.05, 1e-5 * Math.abs(E0));
     return { nowCells, energyNote: hid ? 'Energies hidden: work out the kinetic, potential and total energy at the start and here, then press Show energies.' : same ? 'E is the same as at the start (' + Fmt.J(E0) + '): energy is conserved' : 'E is not the same as at the start (' + Fmt.J(E0) + ')',
@@ -87,21 +87,21 @@ class Panel {
     if (clean && !s.hidden) { const v = Math.sqrt(Math.max(0, s.vals.v0 * s.vals.v0 + 2 * G * (s.h0 - n.p.y) / (1 + b)));
       out.push(roll ? { tex: 'v = \\sqrt{v_0^2 + \\dfrac{2 g\\,\\Delta y}{1 + ' + bt + '}}', val: Fmt.vel(v), what: 'the speed energy predicts from the drop: rolling, ½ m v² (1 + β) with β = I/(m r²) = ' + bt + ' for a ' + (s.rider === 'ball' ? 'solid' : 'hollow') + ' ball. Mass and radius cancel; an ice cube would have √(v₀² + 2 g Δy)', mark: Math.abs(v - n.speed) < 2e-3 * Math.max(1, v) ? '✓' : '' }
         : { tex: 'v = \\sqrt{v_0^2 + 2 g\\,\\Delta y}', val: Fmt.vel(v), what: 'the speed energy predicts from the drop since the start (no friction)', mark: Math.abs(v - n.speed) < 2e-3 * Math.max(1, v) ? '✓' : '' }); }
-    // a perfect-circle loop: n at its bottom and top, from energy and the circle, beside what the ride itself gave as it passed
+    // a perfect-circle loop: F_N at its bottom and top, from energy and the circle, beside what the ride itself gave as it passed
     if (s.loopMode === 'circle' && !s.friction && !s.hidden) { const L = s.track.loop, r = L.r, v0 = s.vals.v0, seen = s.ride.seen || {}, m = n.m;
       const vb2 = v0 * v0 + 2 * G * (s.h0 - L.bottom) / (1 + b), vt2 = v0 * v0 + 2 * G * (s.h0 - L.y) / (1 + b), nb = m * (vb2 / r + G), nt = m * (vt2 / r - G);
       const check = (k, pred) => { const got = seen[k]; return !got ? '' : Math.abs(got.n - pred) <= 1e-3 * Math.max(1, Math.abs(pred)) ? '✓ = the ride' : '≠ the ride (' + Fmt.N(got.n) + ')'; };
-      out.push({ tex: 'n_{\\text{bottom}} = m(v_{\\text{b}}^2/r + g)', val: Fmt.N(nb), what: 'just inside the circle at the bottom, with v_b from energy (no friction); ✓ once the ride has passed and agrees', mark: check('bottom', nb) });
-      if (vt2 < 0) out.push({ tex: 'n_{\\text{top}}', val: 'never gets there', what: 'it has too little energy to reach the top', mark: '' });
-      else out.push({ tex: 'n_{\\text{top}} = m(v_{\\text{t}}^2/r - g)', val: Fmt.N(nt), what: 'at the top of the circle, with v_t from energy (no friction)' + (nt < 0 && s.rider !== 'car' ? ': negative, so the ' + s.who + ' leaves the track before the top' : nt < 0 ? ': negative, so the rail pulls the car up' : ''),
-        mark: nt < 0 && s.rider !== 'car' ? 'n < 0: leaves first' : check('top', nt) }); }
+      out.push({ tex: 'F_{\\text{N, bottom}} = m(v_{\\text{b}}^2/r + g)', val: Fmt.N(nb), what: 'just inside the circle at the bottom, with v_b from energy (no friction); ✓ once the ride has passed and agrees', mark: check('bottom', nb) });
+      if (vt2 < 0) out.push({ tex: 'F_{\\text{N, top}}', val: 'never gets there', what: 'it has too little energy to reach the top', mark: '' });
+      else out.push({ tex: 'F_{\\text{N, top}} = m(v_{\\text{t}}^2/r - g)', val: Fmt.N(nt), what: 'at the top of the circle, with v_t from energy (no friction)' + (nt < 0 && s.rider !== 'car' ? ': negative, so the ' + s.who + ' leaves the track before the top' : nt < 0 ? ': negative, so the rail pulls the car up' : ''),
+        mark: nt < 0 && s.rider !== 'car' ? 'F_N < 0: leaves first' : check('top', nt) }); }
     const lines = [], A = s.ahead(), who = s.who;
     if (A && !s.hidden) { if (A.turn) lines.push({ t: 'Energy line ' + Fmt.m(A.yE) + ': the ' + who + ' turns back where the track reaches it' + (A.top ? ' (after the ' + Fmt.m(A.top.y) + ' hilltop)' : '') + '.', full: 'The energy line is at ' + Fmt.m(A.yE) + ': the track ahead rises to meet it, so K reaches zero there and the ' + who + ' turns back.' });
       else lines.push({ t: 'Energy line ' + Fmt.m(A.yE) + ': above everything ahead, so it gets over.', full: 'The energy line is at ' + Fmt.m(A.yE) + ', above everything ahead' + (A.top ? ' (the highest hilltop is ' + Fmt.m(A.top.y) + ')' : '') + ': it has the energy to get over.' }); }
     const hm = s.track.hminFor(b), L = s.track.loop, free = s.rider !== 'car', fx = hm && hm.exact ? Fmt.num(hm.f, roll && s.rider === 'hollow' ? 2 : 1) : '';
     if (hm && hm.exact) { if (free) lines.push({ t: 'Lowest start (from rest, no friction): ' + fx + ' r above the bottom = ' + Fmt.m(hm.h) + (s.h0 >= hm.h - 1e-9 ? ' ✓' : ': this start is lower, so it leaves near the top') + '.',
       full: 'To stay on round the loop the ' + who + ' needs v² ≥ g r at the top. From rest with no friction that means starting at least ' + fx + ' r above the bottom: ' + Fmt.m(L.bottom) + ' + ' + fx + ' × ' + Fmt.m(L.r) + ' = ' + Fmt.m(hm.h) + '.' + (roll ? ' Rolling, it needs (1 + β) × ½ m v² of kinetic energy at the top, not ½ m v²: 2 r + (1 + ' + bt + ') r/2 instead of the sliding 2.5 r.' : '') }); }
-    else if (hm && free && s.h0 + s.vals.v0 * s.vals.v0 / (2 * G) > hm.y) lines.push({ t: 'Lowest start that keeps the ' + who + ' on (from rest, no friction): ' + Fmt.m(hm.h) + (s.h0 >= hm.h ? ' ✓' : ': this start is lower, so it leaves') + '.', full: 'Lowest start, from rest with no friction, that keeps n ≥ 0 everywhere on the track.' });
+    else if (hm && free && s.h0 + s.vals.v0 * s.vals.v0 / (2 * G) > hm.y) lines.push({ t: 'Lowest start that keeps the ' + who + ' on (from rest, no friction): ' + Fmt.m(hm.h) + (s.h0 >= hm.h ? ' ✓' : ': this start is lower, so it leaves') + '.', full: 'Lowest start, from rest with no friction, that keeps F_N ≥ 0 everywhere on the track.' });
     if (L && !L.exact && free) lines.push({ t: 'For a circle, ' + Fmt.num(2 + (1 + b) / 2, s.rider === 'hollow' ? 2 : 1) + ' r above the bottom would be ' + Fmt.m(L.bottom + (2 + (1 + b) / 2) * L.r) + ': this loop is not quite a circle.', full: 'The loop: top at ' + Fmt.m(L.y) + ', radius there r = ' + Fmt.m(L.r) + '. For a circle of radius r the rule is “start 2.5 r above the bottom” = ' + Fmt.m(L.bottom + 2.5 * L.r) + '; this spline loop is not quite a circle, so the exact lowest start differs.' });
     return { resultRows: out, aheadLines: lines }; }
 
@@ -138,7 +138,7 @@ class Panel {
       { expr: 'v = \\sqrt{v_0^2 + 2 g\\,\\Delta h}', desc: 'the speed after a drop Δh, whatever the shape of the track' },
       { expr: 'v = \\sqrt{v_0^2 + \\dfrac{2 g\\,\\Delta h}{1+\\beta}}', desc: 'rolling: slower, since part of the energy spins it; mass and radius cancel (a solid ball: √(10 g Δh/7) from rest)' },
       { expr: '\\Delta E_{\\text{th}} = f_k\\, d', desc: 'friction turns mechanical energy into thermal energy; the total, mechanical plus thermal, stays the same' },
-      { expr: 'n = m\\left(g\\cos\\theta \\pm \\dfrac{v^2}{r}\\right)', desc: 'the normal force on a curve of radius r: less than m g cosθ over a crest (−), more in a dip (+)' },
+      { expr: 'F_{\\text{N}} = m\\left(g\\cos\\theta \\pm \\dfrac{v^2}{r}\\right)', desc: 'the normal force on a curve of radius r: less than m g cosθ over a crest (−), more in a dip (+)' },
       { expr: 'h \\ge 2.5\\,r', desc: 'something sliding from rest gets round a circular loop of radius r (without friction) only from at least 2.5 r above the bottom: then v² ≥ g r at the top' },
       { expr: 'h \\ge 2.7\\,r', desc: 'a solid ball rolling from rest needs 2.7 r (2 r + 7/10 r): its spin takes part of the energy (a hollow ball needs 2.83 r)' }] }; }
 

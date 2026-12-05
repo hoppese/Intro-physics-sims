@@ -34,7 +34,7 @@ const PRESETS = (() => {
   { const r = { t: 'surface', id: 1, x: -3, y: 0, angle: 30, length: 3.2, muS: 0.25, muK: 0.15 }, b = Build.on(r, 1.4, { id: 2, mass: 3 }), p = Build.pulleyAtEnd(r, 0.3, 0.1, 3);
     out.push({ key: 'rampPulley', label: 'Ramp with a pulley', note: 'Which way will it go? Compare m₂ g with m₁ g sin θ', els: [r, b, p, Build.hangFrom(p, 0.9, { id: 4, mass: 2.5 }), { t: 'rope', id: 5, from: 2, to: 4, via: [3] }, floor(6, -3, 6)], graph: 'motion', axis: 's' }); }
   { const f = floor(1, -3, 11, [0.4, 0.3]);
-    out.push({ key: 'harder', label: 'Pushing harder and harder', note: 'The push grows by 4 N each second. Static friction keeps up until 15.7 N (μs n), then the crate breaks free and kinetic friction is only 11.8 N',
+    out.push({ key: 'harder', label: 'Pushing harder and harder', note: 'The push grows by 4 N each second. Static friction keeps up until 15.7 N (μs F_N), then the crate breaks free and kinetic friction is only 11.8 N',
       els: [f, Build.on(f, 2.5, { id: 2, mass: 4, w: 0.6, h: 0.5 }), { t: 'push', id: 3, on: 2, F: 0, angle: 0, rate: 4 }], view: { x0: -3, y0: 0, x1: 3, y1: 1 }, graph: 'forces' }); }
   { const f = floor(1, -3, 11), a = Build.on(f, 2, { id: 2, mass: 3, w: 0.5, h: 0.4 }), b = Build.on(f, 2.5, { id: 3, mass: 1.5, w: 0.5, h: 0.4 });
     out.push({ key: 'pair', label: 'Two blocks pushed', note: 'The push on block 2 is only m₂ a = 3 N of the 9 N: Newton’s third law pair at the contact', els: [f, a, b, { t: 'push', id: 4, on: 2, F: 9, angle: 0 }], view: { x0: -3, y0: 0, x1: 3, y1: 1 }, graph: 'forces' }); }

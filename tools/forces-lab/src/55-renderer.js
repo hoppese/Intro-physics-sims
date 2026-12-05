@@ -14,8 +14,8 @@ class Renderer {
     text: '#cdd8e3', dim: '#8496a8', gold: '#f0c860', halo: 'rgba(9,14,21,0.92)', surface: '#c9d3dd', hatch: 'rgba(201,211,221,0.35)', wedge: 'rgba(150,170,190,0.13)',
     rope: '#e8dcc0', spring: '#c9a0e8', pulley: '#9fb3c6' };
   // what each force is called (Knight's symbols) and its colour
-  static FORCE = { weight: { l: 'w', s: '', col: '#ff7a7a' }, normal: { l: 'n', s: '', col: '#6cb8ff' }, static: { l: 'f', s: 's', col: '#ffc24d' }, kinetic: { l: 'f', s: 'k', col: '#ffc24d' },
-    tension: { l: 'T', s: '', col: '#9be07a' }, spring: { l: 'F', s: 'sp', col: '#d99cf2' }, applied: { l: 'F', s: '', col: '#ff9f43' } };
+  static FORCE = { weight: { l: 'F', s: 'G', col: '#ff7a7a' }, normal: { l: 'F', s: 'N', col: '#6cb8ff' }, static: { l: 'f', s: 's', col: '#ffc24d' }, kinetic: { l: 'f', s: 'k', col: '#ffc24d' },
+    tension: { l: 'F', s: 'T', col: '#9be07a' }, spring: { l: 'F', s: 'sp', col: '#d99cf2' }, applied: { l: 'F', s: '', col: '#ff9f43' } };
   static MONO = "'JetBrains Mono', monospace"; static SERIF = "'Source Serif 4', serif"; static SANS = "'Source Sans 3', sans-serif";
   static LABEL = '600 13px ' + Renderer.MONO;
   // ---- math on the canvas, set as in print ----
@@ -23,7 +23,7 @@ class Renderer {
   // symbols in italic serif, vectors with an arrow drawn over the letter (not over its subscript), numbers in mono.
   static sym(letter, sub, o) { o = o || {}; const px = o.px || 14, out = [{ t: letter, f: 'italic 600 ' + px + 'px ' + Renderer.SERIF, vec: !!o.vec, px }];
     if (sub) out.push({ t: sub, f: 'italic 600 ' + Math.round(px * 0.7) + 'px ' + Renderer.SERIF, dy: px * 0.3 }); return out; }
-  // a magnitude, the way it is written by hand: w = 19.6 N (no arrow, no bars)
+  // a magnitude, the way it is written by hand: F_G = 19.6 N (no arrow, no bars)
   static magnitude(l, sub, value) { return [...Renderer.sym(l, sub), { t: ' = ' + value, f: '700 12px ' + Renderer.MONO }]; }
 
   draw(g, bench, tool) { const v = bench.view, sc = bench.scene, w = bench.world, C = Renderer.C; this.g = g; this.bench = bench; this.v = v; this.sc = sc; this.w = v.w; this.h = v.h; this.s = v.scale; this.world = w;
@@ -107,7 +107,7 @@ class Renderer {
   // A label keeps last frame's place when that is still as good, so nothing flickers while things move.
   put(str, cands, o) { const g = this.g, rich = Array.isArray(str); g.font = o.font || Renderer.LABEL; const tw = rich ? this.runsWidth(str) : g.measureText(str).width, th = rich ? 20 : 16, anchor = o.anchor, prev = o.key ? this.memory.get(o.key) : undefined;
     const all = cands.slice();
-    if (anchor) for (const r of [30, 44, 60, 80, 104]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, cx = Math.cos(a), cy = Math.sin(a);
+    if (anchor) for (const r of [30, 44, 60, 80, 104, 130]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, cx = Math.cos(a), cy = Math.sin(a);
       all.push({ x: anchor.x + cx * (r + tw / 2 * Math.abs(cx)), y: anchor.y + cy * (r + th / 2 * Math.abs(cy)), far: 30 + r, lead: true }); }
     let best = null, least = Infinity;
     for (let i = 0; i < all.length; i++) { const c = all[i]; let x0 = c.align === 'left' ? c.x : c.align === 'right' ? c.x - tw : c.x - tw / 2;
@@ -302,7 +302,7 @@ class Renderer {
     this.put(str, [{ x: m.x - n.x * 18, y: m.y - n.y * 18 }, { x: m.x - n.x * 34, y: m.y - n.y * 34 }, { x: a.x - n.x * 18, y: a.y - n.y * 18 }], { font: '600 11px ' + Renderer.MONO, color: selected ? '#f6e3ad' : Renderer.C.dim, anchor: m, key: 's' + s.id }); }
   ropeName(r, name) { const geo = r.rope.geo; if (!geo || geo.pts.length < 2) return; let best = null, bl = 0; for (let i = 0; i + 1 < geo.pts.length; i++) { const l = V.dist(geo.pts[i], geo.pts[i + 1]); if (l > bl) { bl = l; best = i; } }
     if (best === null || bl * this.s < 40) return; const a = this.P(geo.pts[best]), b = this.P(geo.pts[best + 1]), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, u = { x: (b.x - a.x) / (bl * this.s), y: (b.y - a.y) / (bl * this.s) };
-    this.put([...Renderer.sym('T', ''), ...(this.bench.values ? [{ t: ' = ' + Fmt.N(r.T), f: '600 11px ' + Renderer.MONO }] : [])], [{ x: m.x - u.y * 14 + 4, y: m.y + u.x * 14, align: 'left' }, { x: m.x + u.y * 14 - 4, y: m.y - u.x * 14, align: 'right' }], { font: '600 11px ' + Renderer.MONO, color: '#c7e8b3', anchor: m, key: 'r' + r.rope.id }); }
+    this.put([...Renderer.sym('F', 'T'), ...(this.bench.values ? [{ t: ' = ' + Fmt.N(r.T), f: '600 11px ' + Renderer.MONO }] : [])], [{ x: m.x - u.y * 14 + 4, y: m.y + u.x * 14, align: 'left' }, { x: m.x + u.y * 14 - 4, y: m.y - u.x * 14, align: 'right' }], { font: '600 11px ' + Renderer.MONO, color: '#c7e8b3', anchor: m, key: 'r' + r.rope.id }); }
 
   // ---- the motion diagram: where each block was every TRAIL seconds (the latest MAXIMG of them), a dot at its
   // centre and its velocity there, drawn as the distance it would cover in one interval ----

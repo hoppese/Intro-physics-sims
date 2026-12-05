@@ -17,7 +17,7 @@ for (const key of Object.keys(PRESETS)) for (const rider of ['ice', 'ball', 'hol
 
 // the panel: the energy rows add up, and hiding takes every energy away
 { const sim = new Sim(); sim.choose('valley'); const p = new Panel(app(sim)); sim.play(); for (let i = 0; i < 40; i++) sim.tick(1 / 60);
-  const e = p.energy(), val = (t) => (e.nowCells.find((c) => c.tex === t) || {}).val; ok(e.nowCells.length === 8 && /J$/.test(val('K')) && /J$/.test(val('U_g')) && /J$/.test(val('E')) && /m\/s$/.test(val('v')) && /conserved/.test(e.energyNote), 'panel: K, U_g, E beside h, v, n, m g, and the total is the same as at the start');
+  const e = p.energy(), val = (t) => (e.nowCells.find((c) => c.tex === t) || {}).val; ok(e.nowCells.length === 8 && /J$/.test(val('K')) && /J$/.test(val('U_g')) && /J$/.test(val('E')) && /m\/s$/.test(val('v')) && /conserved/.test(e.energyNote), 'panel: K, U_g, E beside h, v, F_N, m g, and the total is the same as at the start');
   ok(p.results().resultRows.some((x) => x.mark === '✓'), 'panel: the speed from the drop matches');
   sim.hide(true); const h = p.energy(); ok(h.nowCells.filter((c) => /J/.test(c.val)).length === 0 && !p.results().resultRows.some((x) => /sqrt/.test(x.tex)), 'panel: hidden, no energy or energy-based prediction is shown');
   ok(sim.snapshot().energy === null, 'snapshot: hidden energies are not reported'); }
@@ -32,7 +32,7 @@ for (const key of Object.keys(PRESETS)) for (const rider of ['ice', 'ball', 'hol
   ok(joules(on.said), 'Values on: the graph read-outs carry energies in J');
   sim.toggleShow('nums'); const off = draw(); ok(off.labels.length >= 3 && off.labels.every((t) => !/[0-9]/.test(t)), 'Values off: the arrows and the height keep their symbols, no numbers (' + off.labels.join(' | ') + ')');
   ok(!joules(off.said) && plain(on.said) - plain(off.said) >= 3, 'Values off: the energy bars and graph read-outs lose their numbers (the axis ticks stay)');
-  ok(off.labels.some((t) => /^w/i.test(t)) && off.labels.some((t) => /^n/.test(t)) && off.labels.some((t) => /^v/.test(t)), 'Values off: W, n and v are still labelled');
+  ok(off.labels.some((t) => /^FG/.test(t)) && off.labels.some((t) => /^FN/.test(t)) && off.labels.some((t) => /^v/.test(t)), 'Values off: F_G, F_N and v are still labelled');
   sim.toggleShow('nums'); const back = draw(); ok(back.labels.some((t) => num.test(t)), 'Values on again: the numbers come back');
   const a = new Sim(); a.choose('loop'); a.toggleShow('nums'); const u = Link.url(a), b = new Sim(); Link.apply(b, u.slice(u.indexOf('?'))); ok(u.includes('values=0') && b.show.nums === false, 'share link: Values off comes back off');
   const c = new Sim(); Link.apply(c, '?track=loop'); ok(c.show.nums === true, 'Values is on by default'); }

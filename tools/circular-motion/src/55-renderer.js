@@ -8,7 +8,7 @@
 // =====================================================================
 class Renderer {
   static C = { bg0: '#16273a', bg1: '#0b121b', v: '#eef3f8', a: '#e48cf2', path: '#f0c860', ink: '#dfe7ef', dim: '#9fb0c0', axis: '#b9c7d6', car: '#c0574f', puck: '#4f86c6', ball: '#4f9d6b' };
-  static FORCE = { weight: { l: 'w', s: '', col: '#ff7a7a' }, normal: { l: 'n', s: '', col: '#6cb8ff' }, static: { l: 'f', s: 's', col: '#ffc24d' }, kinetic: { l: 'f', s: 'k', col: '#ffc24d' }, tension: { l: 'T', s: '', col: '#8fd36b' }, gravity: { l: 'F', s: 'G', col: '#ff7a7a' } };
+  static FORCE = { weight: { l: 'F', s: 'G', col: '#ff7a7a' }, normal: { l: 'F', s: 'N', col: '#6cb8ff' }, static: { l: 'f', s: 's', col: '#ffc24d' }, kinetic: { l: 'f', s: 'k', col: '#ffc24d' }, tension: { l: 'F', s: 'T', col: '#8fd36b' }, gravity: { l: 'F', s: 'G', col: '#ff7a7a' } };
   static MONO = "'JetBrains Mono', monospace"; static SERIF = "'Source Serif 4', serif"; static SANS = "'Source Sans 3', sans-serif";
   static LIGHT = V3.unit({ x: -0.4, y: -0.5, z: 0.77 });
 

@@ -62,7 +62,7 @@ class FlatCurve extends Situation {
   get most() { return this.mu.s * this.vals.m * G; }
   get vmax() { return Math.sqrt(this.mu.s * G * this.vals.r); }
   check() { if (this.skid || this.need <= this.most + 1e-9) return; const k = Situation.round(this.vals.r, this.phi, this.vals.v, 0.6); this.skid = { p: k.p, v: k.v };
-    this.event = 'Too fast for a ' + this.mu.name.toLowerCase() + ': going round takes m v²/r = ' + Fmt.N(this.need) + ' of friction, but static friction can give at most μs n = ' + Fmt.N(this.most) + '. The tyres slide, and the car skids on in a nearly straight line.'; }
+    this.event = 'Too fast for a ' + this.mu.name.toLowerCase() + ': going round takes m v²/r = ' + Fmt.N(this.need) + ' of friction, but static friction can give at most μs F_N = ' + Fmt.N(this.most) + '. The tyres slide, and the car skids on in a nearly straight line.'; }
   step(h) { const { r, v } = this.vals; if (!this.skid) { this.phi += v / r * h; return; }
     const s = this.skid, sp = V3.len(s.v), dv = Math.min(sp, this.mu.k * G * h); if (sp > 0) s.v = V3.mul(s.v, (sp - dv) / sp); s.p = V3.at(s.p, s.v, h);
     if (Math.hypot(s.p.x, s.p.y) > r + FlatCurve.ROAD + 1) this.done = 'The car skidded off the road.'; else if (V3.len(s.v) < 1e-6) this.done = 'The car skidded to a stop.'; }
@@ -85,7 +85,7 @@ class BankedCurve extends Situation {
   // what it takes to go round: the normal force, and the friction along the bank (+ down it, toward the centre)
   get needs() { const { m, r, v } = this.vals, c = Math.cos(this.th), s = Math.sin(this.th), ac = v * v / r; return { n: m * (G * c + ac * s), f: m * (ac * c - G * s) }; }
   check() { const { n, f } = this.needs; if (Math.abs(f) <= this.mu.s * n + 1e-9) return; this.slip = f > 0 ? 'up' : 'down';
-    this.done = (f > 0 ? 'Too fast for this bank: it needs ' + Fmt.N(f) + ' of friction down the bank' : 'Too slow for this bank: it needs ' + Fmt.N(-f) + ' of friction up the bank') + ', but static friction can give at most μs n = ' + Fmt.N(this.mu.s * n) + '. The car slides ' + this.slip + ' the bank. Design speed (no friction needed): ' + Fmt.vel(this.design) + '.'; }
+    this.done = (f > 0 ? 'Too fast for this bank: it needs ' + Fmt.N(f) + ' of friction down the bank' : 'Too slow for this bank: it needs ' + Fmt.N(-f) + ' of friction up the bank') + ', but static friction can give at most μs F_N = ' + Fmt.N(this.mu.s * n) + '. The car slides ' + this.slip + ' the bank. Design speed (no friction needed): ' + Fmt.vel(this.design) + '.'; }
   // the bank at the car: unit vectors out of the road, and down the slope toward the centre
   frame(k) { const c = Math.cos(this.th), s = Math.sin(this.th); return { nhat: V3.add(V3.mul(V3.Z, c), V3.mul(k.rhat, s)), down: V3.sub(V3.mul(k.rhat, c), V3.mul(V3.Z, s)) }; }
   step(h) { if (this.slip) return; this.phi += this.vals.v / this.vals.r * h; }
@@ -133,7 +133,7 @@ class Vertical extends Situation {
     if (!this.free) { const f = (a, o) => [o, -G / r * Math.sin(a)]; const [k1a, k1o] = f(this.al, this.om), [k2a, k2o] = f(this.al + k1a * h / 2, this.om + k1o * h / 2), [k3a, k3o] = f(this.al + k2a * h / 2, this.om + k2o * h / 2), [k4a, k4o] = f(this.al + k3a * h, this.om + k3o * h);
       const al = this.al + (k1a + 2 * k2a + 2 * k3a + k4a) * h / 6, om = this.om + (k1o + 2 * k2o + 2 * k3o + k4o) * h / 6;
       if (this.pull(al, om) < 0) { const p = this.at(this.al), tv = { x: Math.cos(this.al), y: 0, z: Math.sin(this.al) }; this.free = { p, v: V3.mul(tv, this.om * r) };
-        this.event = this.variant === 'loop' ? 'Too slow up there: the track would have to pull the car in (n < 0), which it cannot. The car leaves the track and falls like a projectile.' : 'Too slow up there: the string would have to push (T < 0), which it cannot. It goes slack, and the ball falls like a projectile until the string is taut again.'; return; }
+        this.event = this.variant === 'loop' ? 'Too slow up there: the track would have to pull the car in (F_N < 0), which it cannot. The car leaves the track and falls like a projectile.' : 'Too slow up there: the string would have to push (F_T < 0), which it cannot. It goes slack, and the ball falls like a projectile until the string is taut again.'; return; }
       this.al = al; this.om = om; return; }
     const s = this.free; s.v = V3.add(s.v, { x: 0, y: 0, z: -G * h }); s.p = V3.at(s.p, s.v, h);
     const d = V3.sub(s.p, this.c), L = V3.len(d); if (L >= r) { const out = V3.mul(d, 1 / L), vr = V3.dot(s.v, out); s.p = V3.add(this.c, V3.mul(out, r));
