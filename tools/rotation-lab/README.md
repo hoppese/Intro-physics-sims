@@ -10,6 +10,32 @@ three scenes that share one look and one set of controls:
 | **Ramp** | up to four objects (solid disk, hoop, solid sphere, hollow sphere, an ice block that slides) let go together, one per lane | the race, a = g sin θ / (1 + c), v = R ω, energy split between moving and spinning; skidding when the ramp is too steep for its grip |
 | **Beam** | a beam on one pivot or two supports, loads on it, forces pulling it, and the point P that torques are taken about | ΣF = 0 and Στ = 0, support forces, torques about any point; out of balance it tips |
 
+### 2D and 3D
+
+A **2D / 3D** toggle (top right of the picture) shows the same bench either way; 2D is the default and is unchanged.
+Students' coordinates are the same in both: x and y in the plane of the 2D picture, z out of its page (⊙ = +z,
+⊗ = −z, x̂ × ŷ = ẑ). On the turntable z is the axle, pointing up; on the ramp and beam it points toward whoever looks
+at the 2D picture. The 3D view is a perspective camera drawn through the shared G3 kit (`tools/g3-kit.js`, inlined
+by `sim-script.py apply`): drag to orbit, scroll (or − / +) to zoom, ⟲ to reset, and three set views per scene —
+turntable: **Tilted**, **Above** (the 2D view), **Edge on**; ramp and beam: **Tilted**, **Front** (the 2D view),
+**Along z**. Depth cues: a fading floor grid, soft shadows, drop lines (a tilted force, the hovering ring), far
+things dimmer and thinner, cone heads that show whether an arrow points at you or away, an x y z triad.
+
+- **Turntable**: the platform on a post. ω⃗ and L⃗ (on one side of the axle) and τ⃗_net and α⃗ (on the other) are drawn
+  parallel to it, each to a scale fixed for the run, all meeting one level just above the hub: one pointing up
+  starts there, one pointing down ends there, so none hides under the platform. τ⃗_net ∥ α⃗ always; L⃗ keeps its length
+  while ω⃗ grows when the weights slide in or shrinks when the ring lands. The **r × F** switch draws, for the picked
+  force (or the first): r⃗ from the axle, F⃗, the parallelogram they span, the angle θ, a curl from r⃗ toward F⃗ (the
+  fingers) round τ⃗ = r⃗ × F⃗ (the thumb), and for a tilted force the part of τ⃗ along the axle (dashed), the only part
+  a fixed axle lets act. A force can be tilted out of the platform's plane (`tilt`, −80° to 80°).
+- **Ramp**: the lanes go back into the page; each object's ω⃗ = ⟨0, 0, −ω⟩ along its axle (into the page when it rolls
+  to the right). Forces on a rolling object are drawn in 2D only.
+- **Beam**: a beam on its supports with its forces; with **r × F** on, each force's torque about P as a vector along z,
+  side by side, and Στ⃗; a picked load or force gets r⃗ from P and the right-hand curl.
+- In 3D a press on the canvas picks and any drag orbits: parts are moved in 2D or by typing.
+- The panel adds ω⃗, L⃗, τ⃗_net, α⃗ as ⟨x, y, z⟩; a picked force's card gives r⃗, F⃗ and τ⃗ = r⃗ × F⃗; the beam's torque
+  column becomes τ⃗ as ⟨0, 0, τ⟩; a picked ramp object gives ω⃗.
+
 `rotation-lab/index.html` is a generated bundle. Its page markup is `markup.html` and its script is the files in
 `src/` joined in filename order. **Edit the files here, never the bundle**, then from the repo root:
 
@@ -25,9 +51,11 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
 | `30-turntable.js` | `Turntable` | The platform in motion. |
 | `32-ramp.js` | `RampRace` | The race, phase by phase. |
 | `34-beam.js` | `Beam` | Statics, and tipping when out of balance. |
-| `40-presets.js` | `PRESETS` | Fourteen presets, each with a one-line note. |
+| `40-presets.js` | `PRESETS` | Nineteen presets, each with a one-line note; five open in 3D. |
 | `50-view.js` | `View`, `History` | Metres to pixels; undo. |
+| `52-camera.js` | `V3`, `Camera` | 3-vectors; the 3D view's orbit camera and its set views. |
 | `55-renderer.js` | `Renderer` | The three scenes; labels placed clear of each other (Forces Lab's placer); ⊙/⊗ marks drawn, never typed. |
+| `56-renderer3d.js` | `Renderer3D` | The same scenes in perspective (G3 kit), with the vectors of turning; reuses the label placer. |
 | `57-graphs.js` | `Graphs` | θ ω α / I L K (turntable), speeds / energy (ramp), torque bars / tilt (beam). |
 | `60-lab.js` | `Lab` | The page's state: set-up, world, clock, editing, drags, task rules, **the state summary**. |
 | `62-pointer.js` | `Pointer` | What a press and a drag on the canvas mean. |
@@ -62,13 +90,14 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
 
 | Parameter | Meaning |
 | --- | --- |
-| `preset=<key>` | a preset (its scene follows): `chair`, `ringDrop`, `spinUp`, `angled`, `spinDown`, `combo`, `race`, `sizes`, `slideRoll`, `skid`, `seesaw`, `plank`, `walkOut`, `angledPull` |
+| `preset=<key>` | a preset (its scene follows): `chair`, `ringDrop`, `spinUp`, `angled`, `spinDown`, `combo`, `whichWay`, `speedSlow`, `lStays`, `alongR`, `tilted` (these five open in 3D), `race`, `sizes`, `slideRoll`, `skid`, `seesaw`, `plank`, `walkOut`, `angledPull` |
 | `scene=turntable\|ramp\|beam` | that scene's first preset |
 | `lab=<code>` | a set-up someone built (share link), same format as `setup=` |
 | `hide=1` | values hidden (predict first) · `values=0`: arrows without numbers |
 | `t=<s>` | run straight to that time and stop there (0 to 60 s) |
 | `graph=<tab>` | `rotation`, `spin` (turntable); `race`, `energy` (ramp); `torques`, `tilt` (beam); `off` |
 | `sel=<id>` | open with that part picked (`scene`: the platform, ramp or beam) |
+| `view=3d` | open in 3D (absent or `2d`: the 2D view, as before) · `cam=tilt\|flat\|edge` or `cam=yaw,pitch[,zoom]` (degrees) |
 
 ## Task protocol, version 1 (docs/BENCH-TASKS.md)
 
@@ -79,8 +108,8 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
   `block`. Beam: `support`, `weight`, `force`. Absent: everything.
 - `lock=` part ids, or words. Turntable: `platform` (shape, M, R), `omega0`, `friction`, `slide`. Ramp: `ramp` (all four),
   `angle`, `length`, `friction` (μs and μk). Beam: `beam` (L, M, h), `supports` (move, add or remove), `pivot` (P).
-  Everywhere: `gravity`, `view` (no pan or zoom), `all`. A locked part cannot be dragged, typed into or deleted.
-- `show=` / `hide=` words: switches `forces`, `motion`, `arms` (lever arms), `values`; and `graphs`, `vectors` (arrows),
+  Everywhere: `gravity`, `view` (no pan, zoom or orbit, and the camera stays put), `dimension` (no 2D/3D toggle; put `view=3d` in the link to fix it in 3D), `all`. A locked part cannot be dragged, typed into or deleted.
+- `show=` / `hide=` words: switches `cross` (r × F), `forces`, `motion`, `arms` (lever arms), `values`; and `graphs`, `vectors` (arrows),
   `table` (turntable before/after table), `omega`, `L`, `I`, `K`, `tau`, `alpha`, `theta`, `supports` (support forces),
   `torques` (beam table), `times` (race times), `energy`, `pivot` (P), `mass`. A hidden word stays hidden (its switch goes too).
 - Messages to `window.parent` (only in a frame), each `{ source: 'bench', v: 1, lab: 'rotation-lab', ... }`:
@@ -109,7 +138,7 @@ it stays). Everything is clamped to its field's range; unknown keys and kinds ar
 
 ### The state summary
 
-    { v: 1, lab: 'rotation-lab', scene, preset (key or null), g,
+    { v: 1, lab: 'rotation-lab', scene, preset (key or null), view: '2d' | '3d', camera? { view, yaw, pitch, zoom } (3D only), g,
       parts:    [ { kind, id, name, ...its quantities in SI } ],         // turntable: the platform first, with its I
       settings: { ... },                                                  // the scene's own settings
       derived:  { ... },                                                  // see below
@@ -117,14 +146,15 @@ it stays). Everything is clamped to its field's range; unknown keys and kinds ar
       changed:  { count, ids } }                                          // setting groups and part ids changed since the set-up
 
 - **turntable** `derived`: `I, omega, L, K, alpha, tau_net, theta (rad), turns`; `torques: [{ id, kind: applied|friction, tau, on }]`;
+  `vectors: { omega, L, alpha, tau_net }` as [x, y, z] (along z);
   `start: { I, omega, L, K }` (t = 0); `drop: { at, done, before, after, K_lost }` and `slide: { at, until, done, before, after }`
   (null if none; worked out from the set-up, `done` says whether this run has reached it); `end` (when the run ends).
   Parts: platform `{ shape, M, R, I }`, weight `{ m, r, r_to, angle_deg, I }`, drop `{ shape, m, R, at, I }`,
-  force `{ F, r, angle_deg, position_deg, at, duration, torque }`.
+  force `{ F, r, angle_deg, position_deg, tilt_deg, at, duration, torque, r_vec, F_vec, tau_vec }` (torque is τ_z, what turns it; tau_vec = r_vec × F_vec).
 - **ramp** `derived.objects: [{ id, rolls, a, alpha, friction, friction_kind, mu_needed, t_bottom, v_bottom,
-  now: { s, v, omega, K_trans, K_rot, U_g, finished, t_finish } }]`, `predicted_order`. Parts `{ kind, lane, m, R, c, I }`.
+  now: { s, v, omega, omega_vec, K_trans, K_rot, U_g, finished, t_finish } }]`, `predicted_order`. Parts `{ kind, lane, m, R, c, I }`.
 - **beam** `derived`: `balanced`, `tips` (`{ about, way: cw|ccw }` or null), `lifts`, `supports: [{ id, x, Fx, Fy }]`,
-  `forces: [{ id, kind: gravity|support|applied|floor, x, Fx, Fy, torque }]` (torques about P), `pivot_x`, `net_torque`,
+  `forces: [{ id, kind: gravity|support|applied|floor, x, Fx, Fy, torque, tau_vec }]` (torques about P; tau_vec = [0, 0, torque]), `pivot_x`, `net_torque`,
   `net_force`, `angle_deg`, `omega`, `alpha`. Parts: beam `{ L, M }`, support `{ x }`, weight `{ m, x }`, force `{ F, x, angle_deg }`.
 
 Numbers are rounded to six significant figures; ids never change from one message to the next.
@@ -150,6 +180,7 @@ The page's checks, most important first (the same function is run in `test/t-sce
 
 | Suite | Covers |
 | --- | --- |
-| `t-physics.js` | I of each shape and of a combination; τ = r F sin θ, α = τ/I, θ ω under steady α, coasting, work = τΔθ; two forces' net torque; axle friction (stopping time and angle, holding still, beating it); L kept to 1e-12 through the slide, both ways, θ against a fine sum; L kept and K lost when a ring or disk lands; the goal example's numbers; the recording and rewinding; ramp a for each shape ((2/3) g sin θ for the disk), s = ½at², v = Rω, energy kept while rolling, K_rot/K_trans = c, race order and finish times, ties, the ice block, skidding (the μs needed, its a, rolling again on the floor, heat); beam support forces (seesaw, plank 633 N / 347 N, an angled pull), Στ = 0 about any point, ΣF = 0, a rod let go (α = 3g/2L, pivot force Mg/4), tipping (energy kept, stop angle, floor force). |
+| `t-physics.js` | τ⃗ = r⃗ × F⃗ against hand calculations (⟨0, 0, 4⟩, the sign flip when F reverses, zero for F along r, a 50° tilt) and 200 random forces (⊥ r, ⊥ F, size r F sin θ); a tilted push spins it up with τ_z / I; α⃗ along ω⃗ while speeding up, against it while slowing (sampled through a run that reverses); L⃗ the same vector through the slide and the drop while ω⃗ changes. I of each shape and of a combination; τ = r F sin θ, α = τ/I, θ ω under steady α, coasting, work = τΔθ; two forces' net torque; axle friction (stopping time and angle, holding still, beating it); L kept to 1e-12 through the slide, both ways, θ against a fine sum; L kept and K lost when a ring or disk lands; the goal example's numbers; the recording and rewinding; ramp a for each shape ((2/3) g sin θ for the disk), s = ½at², v = Rω, energy kept while rolling, K_rot/K_trans = c, race order and finish times, ties, the ice block, skidding (the μs needed, its a, rolling again on the floor, heat); beam support forces (seesaw, plank 633 N / 347 N, an angled pull), Στ = 0 about any point, ΣF = 0, a rod let go (α = 3g/2L, pivot force Mg/4), tipping (energy kept, stop angle, floor force). |
 | `t-scenes.js` | The set-up format (clamping, ids, bad codes); every preset loads, shares, runs to an end, has a small summary, no derived quantity of exactly 1, and gives the numbers its note promises; task parameters (allow, lock, show, hide, t, sel, scene, graph, share links); the message protocol (ready, get, reset, run, pause, events, at most five states a second, stable ids); the README's goal test; undo, redo, add, remove. |
+| `t-3d.js` | The 2D/3D toggle keeps the bench and the clock; share links and tasks carry the view and camera (old links open in 2D); `lock=dimension` and `lock=view`; every preset draws in 3D from every set view, picked, hidden, running, ended; no label over another in 3D for the vector presets and others at four sizes and zooms and three views, r × F on and off; on screen x right, y up, z at the viewer from the 2D direction; the axis vectors drawn the way their signs say and to scale; the pointer picks and orbits without moving anything; hidden values leave no number on the 3D canvas. |
 | `t-bench.js` | The panel, canvas and graphs draw in every state of every preset; no canvas label over another or over the clock and zoom boxes, at 560×400, 900×520, 700×450 at 50% and 250%, picked or not, lever arms on, values off, running; dragging weights, force tips and tails, loads, supports, P and the ramp; locked parts stay put; hidden values leave no number on the canvas or in the read-outs. |

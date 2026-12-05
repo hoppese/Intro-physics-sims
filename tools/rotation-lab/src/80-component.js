@@ -10,8 +10,9 @@ class Component extends DCLogic {
   _obBig = /[?&]big=1(&|$)/.test((typeof location !== 'undefined' && location.search) || '');
   lab = new Lab();
   renderer = new Renderer();
+  renderer3 = new Renderer3D();
   graphs = new Graphs();
-  pointer = new Pointer(this.lab, this.renderer);
+  pointer = new Pointer(this.lab, this.renderer, this.renderer3);
   panel = new Panel(this);
   shown = '';
 
@@ -46,7 +47,7 @@ class Component extends DCLogic {
     if (s.notice && Date.now() - s.notice.at < 4200) s.dirty = true;
     if (s.dirty) this.draw(); if (this.stamp !== this.shown) this.refresh();
     if (this.protocol) this.protocol.pump(Date.now()); }
-  draw() { const g = this.ctx, s = this.lab; s.view.resize(this._cw, this._ch); s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.renderer.draw(g, s); this.drawGraphs(); }
+  draw() { const g = this.ctx, s = this.lab; s.view.resize(this._cw, this._ch); s.cam.resize(this._cw, this._ch); s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); if (s.is3d) this.renderer3.draw(g, s); else this.renderer.draw(g, s); this.drawGraphs(); }
   drawGraphs() { const c = this.gcanvas, g = this.gctx, s = this.lab; if (!c || !g || s.graph === 'off') return; if (c.style.maxWidth) c.style.removeProperty('max-width'); const dpr = window.devicePixelRatio || 1, w = Math.round(c.clientWidth) || 560, h = Graphs.H;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); this.graphs.draw(g, s, w, h); }
@@ -63,7 +64,7 @@ class Component extends DCLogic {
   onHover = (e) => { if (this.pointer.busy || e.pointerType === 'touch') return; const c = this.pointer.cursor(this.at(e)); if (this.canvas.style.cursor !== c) this.canvas.style.cursor = c; };
   onUp = () => { if (!this.pointer.busy) return; this.pointer.up(); if (this.canvas) this.canvas.style.cursor = 'grab'; this.lab.dirty = true; this.refresh(); };
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
-  onWheel = (e) => { if (this.lab.locks.has('view') || (this.framed && !e.ctrlKey && !e.metaKey)) return; e.preventDefault(); const p = this.at(e); this.lab.view.zoomAt(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004), p.x, p.y); this.lab.bump(); this.refresh(); };
+  onWheel = (e) => { if (this.lab.locks.has('view') || (this.framed && !e.ctrlKey && !e.metaKey)) return; e.preventDefault(); const p = this.at(e), k = Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004); if (this.lab.is3d) this.lab.cam.zoomBy(k); else this.lab.view.zoomAt(k, p.x, p.y); this.lab.bump(); this.refresh(); };
 
   // ---- keyboard ----
   get overlayOpen() { const s = this.state; return s.showShare || s.showInfo || s.showBug; }
@@ -77,7 +78,7 @@ class Component extends DCLogic {
     else if ((key === 'Delete' || key === 'Backspace') && s.sel && s.sel !== 'scene') { e.preventDefault(); s.remove(s.sel); this.refresh(); } };
 
   publish() { try { const s = this.lab, now = Date.now(); if (now - (this._pub || 0) < 500 && s.playing) return; this._pub = now; window.simState = { sim: 'rotation-lab', ...s.summary() };
-    window.simAPI = { get: () => s.summary(), set: () => {}, hideValues: (on) => { s.hide(on); this.refresh(); }, preset: (k) => { const a = PRESET_ANY(String(k)); if (!a) return false; s.load(a.scene, a.p.key); this.refresh(); return true; }, share: () => TaskLink.url(s, s.hidden) }; } catch (e) {} }
+    window.simAPI = { get: () => s.summary(), set: () => {}, hideValues: (on) => { s.hide(on); this.refresh(); }, preset: (k) => { const a = PRESET_ANY(String(k)); if (!a) return false; s.load(a.scene, a.p.key); this.refresh(); return true; }, share: () => TaskLink.url(s, s.hidden), view: (d) => { s.setDim(d === '3d'); this.refresh(); } }; } catch (e) {} }
   copyShare() { const url = TaskLink.url(this.lab, this.state.shareHide), done = () => this.setState({ shareCopied: true });
     try { const r = navigator.clipboard && navigator.clipboard.writeText(url); if (r && r.then) r.then(done, done); else done(); } catch (e) { done(); } }
   submitBug() { const st = this.state, text = (st.bugText || '').trim(); if (text.length < 3) { this.setState({ bugResult: 'err:Please describe the problem first.' }); return; } if (st.bugSending) return;

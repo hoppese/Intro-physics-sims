@@ -49,8 +49,9 @@ const SCENES = {
         make: (s) => ({ shape: 'ring', m: 1, R: Math.round(s.platform.R * 80) / 100, at: 2 }) },
       force: { name: 'Force', max: 3, fields: [F('F', 'Size of the force', 'F', 'N', 0, 200, 0.5), F('r', 'Distance from the axle to where it pushes', 'r', 'm', 0, (s) => s.platform.R, 0.01),
         F('dir', 'Angle from the radius to the force (90° pushes straight across)', '\\theta', '°', -180, 180, 1), F('pos', 'Where around the axle it pushes', '\\phi', '°', -180, 180, 1),
-        F('at', 'Starts pushing at', 't_{\\text{on}}', 's', 0, 30, 0.1), F('dur', 'Pushes for', '\\Delta t', 's', 0.05, 60, 0.05)],
-        make: (s) => ({ F: 5, r: s.platform.R, dir: 90, pos: -90, at: 0, dur: 2 }) },
+        F('at', 'Starts pushing at', 't_{\\text{on}}', 's', 0, 30, 0.1), F('dur', 'Pushes for', '\\Delta t', 's', 0.05, 60, 0.05),
+        F('tilt', 'Tilt out of the platform’s plane (+ is up, along +z); only the part in the plane turns it', '\\beta', '°', -80, 80, 1)],
+        make: (s) => ({ F: 5, r: s.platform.R, dir: 90, pos: -90, at: 0, dur: 2, tilt: 0 }) },
     },
   },
   ramp: {
@@ -81,7 +82,7 @@ const BASE = {
   beam: () => ({ beam: { L: 4, M: 20, h: 0.5 }, pivot: 2 }),
 };
 // the words `lock=` understands in each scene (besides part ids); `scene` and `view` work everywhere
-const LOCK_WORDS = { turntable: ['platform', 'omega0', 'friction', 'slide', 'gravity'], ramp: ['ramp', 'angle', 'length', 'friction', 'gravity'], beam: ['beam', 'supports', 'pivot', 'gravity'] };
+const LOCK_WORDS = { turntable: ['platform', 'omega0', 'friction', 'slide', 'gravity', 'dimension'], ramp: ['ramp', 'angle', 'length', 'friction', 'gravity', 'dimension'], beam: ['beam', 'supports', 'pivot', 'gravity', 'dimension'] };
 // which setting each lock word covers
 const LOCK_KEYS = { platform: ['platform.shape', 'platform.M', 'platform.R'], omega0: ['omega0'], friction: ['fric', 'ramp.muS', 'ramp.muK'], slide: ['slide.at', 'slide.dur'],
   ramp: ['ramp.angle', 'ramp.length', 'ramp.muS', 'ramp.muK'], angle: ['ramp.angle'], length: ['ramp.length'], beam: ['beam.L', 'beam.M', 'beam.h'], pivot: ['pivot'], gravity: ['g'] };

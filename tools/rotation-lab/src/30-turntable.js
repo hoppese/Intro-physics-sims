@@ -42,7 +42,12 @@ class Turntable {
   I(t, dropped) { let I = this.Ip; for (const w of this.weights) { const r = this.rOf(w, t); I += w.m * r * r; } if (dropped == null ? this.dropped : dropped) I += this.Idrop; return I; }
   dI(t) { let d = 0; for (const w of this.weights) d += 2 * w.m * this.rOf(w, t) * this.rDot(w, t); return d; }
   // each applied force's torque about the axle, τ = r F sin θ (+ counter-clockwise)
-  static torque(f) { return f.r * f.F * Math.sin(Angle.rad(f.dir)); }
+  static torque(f) { return f.r * f.F * Math.sin(Angle.rad(f.dir)) * Math.cos(Angle.rad(f.tilt || 0)); }
+  // the same force as 3-vectors (x, y in the platform's plane, z up the axle): r⃗ from the axle to where it pushes,
+  // F⃗, and τ⃗ = r⃗ × F⃗. A fixed axle lets only τ_z turn the platform; the bearings take τ_x and τ_y.
+  static rVec(f) { const u = V.polar(f.pos, f.r); return { x: u.x, y: u.y, z: 0 }; }
+  static FVec(f) { const b = Angle.rad(f.tilt || 0), u = V.polar(f.pos + f.dir, f.F * Math.cos(b)); return { x: u.x, y: u.y, z: f.F * Math.sin(b) }; }
+  static tauVec(f) { const r = Turntable.rVec(f), F = Turntable.FVec(f); return { x: r.y * F.z - r.z * F.y, y: r.z * F.x - r.x * F.z, z: r.x * F.y - r.y * F.x }; }
   on(f, t) { return t >= f.at - 1e-12 && t < f.at + f.dur - 1e-12; }
   tauApp(t) { let T = 0; for (const f of this.forces) if (this.on(f, t)) T += Turntable.torque(f); return T; }
   // the friction torque now (with L and the applied torque as they are)

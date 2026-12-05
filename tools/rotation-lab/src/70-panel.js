@@ -75,7 +75,8 @@ class Panel {
       if (!p) return 'I = ' + { disk: '½MR²', ring: 'MR²', rod: '(1/12)ML²' }[P.shape] + (show ? ' = ' + n(c * P.M * P.R * P.R, 'kg·m²') : '') + '. Drag the weights; pick a force to aim it.';
       if (p.kind === 'weight') return 'I = m r²' + (show ? ' = ' + n(p.m * p.r * p.r, 'kg·m²') : '') + (Math.abs(p.to - p.r) > 1e-9 ? '; slides to ' + n(p.to, 'm') + ' at ' + Fmt.time(set.slide.at) : '') + '.';
       if (p.kind === 'drop') return 'I = ' + (p.shape === 'ring' ? 'mR²' : '½mR²') + (show ? ' = ' + n(SHAPES[p.shape].c * p.m * p.R * p.R, 'kg·m²') : '') + '. It lands without spinning and turns with the platform from then on.';
-      return 'τ = r F sin θ' + (show ? ' = ' + Fmt.sig(p.r) + ' × ' + Fmt.sig(p.F) + ' × sin ' + Fmt.deg(p.dir) + ' = ' + n(Turntable.torque(p), 'N·m') : '') + '. Drag the gold dots.'; }
+      if (s.is3d) { const rv = Turntable.rVec(p), Fv = Turntable.FVec(p), tv = Turntable.tauVec(p), c = (v) => Renderer3D.comp(v); return 'r = ' + c(rv) + ' m, F = ' + (show ? c(Fv) : '•••') + ' N, τ = r × F = ' + (show ? c(tv) : '•••') + ' N·m' + (p.tilt ? '; only τ_z turns it' : '') + '.'; }
+      return 'τ = r F sin θ' + (p.tilt ? ' cos β' : '') + (show ? ' = ' + Fmt.sig(p.r) + ' × ' + Fmt.sig(p.F) + ' × sin ' + Fmt.deg(p.dir) + (p.tilt ? ' × cos ' + Fmt.deg(p.tilt) : '') + ' = ' + n(Turntable.torque(p), 'N·m') : '') + '. Drag the gold dots.'; }
     if (set.scene === 'ramp') { if (!p) return 'Rolling needs μs ≥ c tan θ / (1 + c). Drag the gold dot to tilt the ramp.'; const w = s.world, b = w.bodies.find((x) => x.id === p.id), pr = w.predict(b);
       return p.kind === 'block' ? 'Slides on ice: a = g sin θ' + (show ? ' = ' + n(pr.a, 'm/s²') : '') + '.' : 'I = ' + { disk: '½', hoop: '', sphere: '⅖', shell: '⅔' }[p.kind] + 'mR², so a = g sin θ / (1 + c)' + (show ? ' = ' + n(pr.a, 'm/s²') : '') + (b.rolls ? '' : '. Not enough grip: it skids') + '.'; }
     if (!p) return 'Drag P (the gold point) to take torques about another point.' + (show ? ' Gravity on the beam, Mg = ' + n(set.beam.M * set.g, 'N') + ', acts at its middle.' : '');
@@ -92,15 +93,20 @@ class Panel {
       const rows = [['I', 'I', 'kg·m²'], ['\\omega', 'omega', 'rad/s'], ['L', 'L', 'kg·m²/s'], ['K', 'K', 'J']].filter(([, k]) => s.vis(k === 'omega' ? 'omega' : k));
       out.ttHeads = cols.map((c) => ({ label: c.head })); out.ttCols = 'auto ' + cols.map(() => 'minmax(0,1fr)').join(' ');
       out.ttRows = rows.map(([tex, k, u]) => ({ tex, unit: u, cells: cols.map((c) => ({ v: c.now || c.done === undefined || c.done ? (show || (c.head === 't = 0' && !s.hidden) ? Fmt.sig(Math.abs(c.st[k]) < 5e-7 ? 0 : c.st[k]) : H) : '–', style: 'text-align:right;white-space:nowrap;' + (c.now ? 'font-weight:700;color:#2a3038;' : 'color:#6f7781;') })) }));
+      // (3D: the vectors in full; they lie along z, the axle)
+      const vv = (tex, v, u, key) => (s.vis(key) ? { tex, v: show ? '⟨ 0, 0, ' + Fmt.sig(Math.abs(v) < 5e-7 ? 0 : v) + ' ⟩' : '⟨ •••, •••, ••• ⟩', unit: u } : null);
+      out.ttVecs = s.is3d ? [vv('\\vec\\omega', w.omega, 'rad/s', 'omega'), vv('\\vec L', w.L, 'kg·m²/s', 'L'), vv('\\vec\\tau_{\\text{net}}', w.tauNet, 'N·m', 'tau'), vv('\\vec\\alpha', w.alpha, 'rad/s²', 'alpha')].filter(Boolean) : []; out.hasVecs = out.ttVecs.length > 0;
       out.hasTable = s.vis('table'); out.ttLine = [s.vis('tau') ? { tex: '\\tau_{\\text{net}}', v: val(w.tauNet, 'N·m') } : null, s.vis('alpha') ? { tex: '\\alpha', v: val(w.alpha, 'rad/s²') } : null, s.vis('theta') ? { tex: '\\theta', v: val(w.th, 'rad') } : null].filter(Boolean);
+      if (s.is3d) out.ttLine = out.ttLine.filter((x) => x.tex === '\\theta');
       out.ttNote = dr && w.dropped && show ? 'Kinetic energy lost when it landed: ' + Fmt.q(dr.before.K - dr.after.K, 'J') + '.' : w.sliding && w.t >= s.setup.slide.at + s.setup.slide.dur && show ? 'K changed by ' + Fmt.q(cols[1].st.K - cols[0].st.K, 'J') + ': pulling in does work.' : ''; }
     if (sc === 'ramp') { const done = (b) => b.tFinish != null && b.tFinish <= w.t + 1e-9;
       out.rampRows = w.bodies.map((b) => { const p = w.predict(b); return { name: s.labels.get(b.id).sub, nameStyle: 'font-size:11px;font-weight:700;color:' + Panel.ink(b.lane) + ';white-space:nowrap;', a: val(p.a, ''), v: val(b.v, ''), fin: done(b) ? (s.vis('times') && show ? Fmt.fix(b.tFinish, 2) + ' s' : '') + ' ' + s.place(b.id) : '–', grip: b.c === 0 ? 'slides' : b.rolls ? 'rolls' : 'skids' }; });
       const sel = w.bodies.find((b) => b.id === s.sel), e = sel ? w.energy(sel) : null;
-      out.rampLine = sel && s.vis('energy') ? s.labels.get(sel.id).name + ': K_moving ' + val(e.K, 'J') + ', K_spinning ' + val(e.Kr, 'J') + ', U_g ' + val(e.U, 'J') : 'Pick an object to see where its energy goes.'; out.hasRampRows = out.rampRows.length > 0; }
+      out.rampLine = sel && s.vis('energy') ? s.labels.get(sel.id).name + (s.is3d ? ': ω = ⟨ 0, 0, ' + (show ? Fmt.sig(sel.w > 1e-9 ? -sel.w : 0) : '•••') + ' ⟩ rad/s;' : ':') + ' K_moving ' + val(e.K, 'J') + ', K_spinning ' + val(e.Kr, 'J') + ', U_g ' + val(e.U, 'J') : 'Pick an object to see where its energy goes.'; out.hasRampRows = out.rampRows.length > 0; }
     if (sc === 'beam') { const xp = s.setup.pivot, T = w.torques(xp).filter((f) => V.len(f.F) > 1e-9 || f.kind === 'support'), L = s.labels, sup = !(s.hidden && s.time > 0);
       out.beamRows = T.map((f) => { const nm = f.id === 'beam' ? 'G,beam' : f.id === 'floor' ? 'N,floor' : (f.kind === 'support' ? 'N,' : f.kind === 'gravity' ? 'G,' : '') + L.get(f.id).sub, hideIt = f.kind === 'support' && (!s.vis('supports') || !sup);
-        return { tex: 'F_{\\text{' + nm + '}}', F: hideIt ? H : val(V.len(f.F), ''), d: show ? Fmt.sig(f.d) : H, tau: hideIt || !s.vis('torques') ? H : val(f.tau, '') }; });
+        return { tex: 'F_{\\text{' + nm + '}}', F: hideIt ? H : val(V.len(f.F), ''), d: show ? Fmt.sig(f.d) : H, tau: hideIt || !s.vis('torques') ? H : s.is3d ? (show ? '⟨0,0,' + Fmt.sig(Math.abs(f.tau) < 1e-9 ? 0 : f.tau) + '⟩' : H) : val(f.tau, '') }; });
+      out.tauHead = s.is3d ? 'τ as a vector (N·m)' : 'τ (N·m)';
       const net = T.reduce((a, f) => a + f.tau, 0), Fn = T.reduce((a, f) => V.add(a, f.F), { x: 0, y: 0 });
       out.beamSum = s.vis('torques') ? 'Στ = ' + val(net, 'N·m') + '    ΣF = ⟨ ' + (show ? Fmt.sig(Math.abs(Fn.x) < 1e-7 ? 0 : Fn.x) + ', ' + Fmt.sig(Math.abs(Fn.y) < 1e-7 ? 0 : Fn.y) : '•••, •••') + ', 0 ⟩ N' : '';
       const st = w.statics, tip = st.tips ? 'tips ' + (st.tips.way > 0 ? 'counter-clockwise' : 'clockwise') + ' about ' + (L.get(st.tips.about) || { name: '' }).name.toLowerCase() : '';
@@ -112,12 +118,16 @@ class Panel {
   // ---- the canvas: clock (bottom left), zoom (bottom right), what is drawn, the graph tabs ----
   canvas() { const app = this.app, s = this.lab, sp = s.speed, box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
     const zoom = (label, title, fn) => ({ label, title, style: UI.zoom, onClick: app.run(fn) }), canView = !s.locks.has('view');
-    return { setCanvas: app.setCanvas, setGraph: app.setGraph, clockBoxStyle: box('left'), viewBoxStyle: box('right') + (canView ? '' : 'display:none;'),
+    const top = 'position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
+    const dimBtns = s.canDim ? [['2d', '2D', 'The flat picture: ⊙ and ⊗ for what points out of or into the page'], ['3d', '3D', 'In perspective: drag to turn it, scroll to zoom; spin, torque and angular momentum as arrows']].map(([k, label, title]) => ({ label, title, style: UI.tool(s.is3d === (k === '3d')), onClick: app.run(() => s.setDim(k === '3d')) })) : [];
+    const camBtns = s.is3d && canView ? Camera.NAMES[s.cam.kind].map(([k, label, title]) => ({ label, title, style: UI.tool(s.cam.view === k), onClick: app.run(() => s.camView(k)) })) : [];
+    return { setCanvas: app.setCanvas, setGraph: app.setGraph, clockBoxStyle: box('left'), viewBoxStyle: box('right') + (canView ? '' : 'display:none;'), topBoxStyle: top + (dimBtns.length || camBtns.length ? '' : 'display:none;'), dimBtns, camBtns, hasCam: camBtns.length > 0,
       clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) },
         { label: '↺', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) },
         { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Lab.SPEEDS.indexOf(sp); s.speed = Lab.SPEEDS[(k + 1) % 3]; s.bump(); }) }],
       timeStr: 't = ' + Fmt.time(s.time),
-      viewBtns: [zoom('−', 'Zoom out', () => { s.view.zoomAt(1 / 1.25, s.view.w / 2, s.view.h / 2); s.bump(); }), zoom('⤢', 'Fit everything in view', () => s.fit()), zoom('+', 'Zoom in', () => { s.view.zoomAt(1.25, s.view.w / 2, s.view.h / 2); s.bump(); })],
+      viewBtns: s.is3d ? [zoom('−', 'Zoom out', () => { s.cam.zoomBy(1 / 1.25); s.bump(); }), zoom('⟲', 'Back to the starting view', () => { s.cam.setView('tilt'); s.fit3d(); }), zoom('+', 'Zoom in', () => { s.cam.zoomBy(1.25); s.bump(); })]
+        : [zoom('−', 'Zoom out', () => { s.view.zoomAt(1 / 1.25, s.view.w / 2, s.view.h / 2); s.bump(); }), zoom('⤢', 'Fit everything in view', () => s.fit()), zoom('+', 'Zoom in', () => { s.view.zoomAt(1.25, s.view.w / 2, s.view.h / 2); s.bump(); })],
       showChips: Lab.SHOW.filter(([k]) => s.vis(k) && !(k === 'arms' && s.scene === 'ramp')).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })),
       graphTabs: s.vis('graphs') ? [...Graphs.TABS[s.scene], ['off', 'Off', 'Hide the graphs']].map(([k, label, title]) => ({ label, title, style: UI.chip(s.graph === k), onClick: app.run(() => s.setGraph(k)) })) : [],
       graphStyle: (s.graph === 'off' || !s.vis('graphs') ? 'display:none;' : 'display:block;') + 'width:100%;height:' + Graphs.H + 'px;margin-top:7px;border-radius:10px;cursor:ew-resize;touch-action:none;',
@@ -130,6 +140,8 @@ class Panel {
 
   info() { const app = this.app;
     return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
+      { expr: '\\vec\\tau = \\vec r \\times \\vec F', desc: 'torque as a vector: right-hand rule. Point your fingers along r, curl them toward F: your thumb points along τ. Its size is r F sin θ' },
+      { expr: '\\vec\\tau_{\\text{net}} = I\\vec\\alpha,\\ \\ \\vec L = I\\vec\\omega', desc: 'α points along the net torque; ω, α, L and τ all lie along the axle, perpendicular to the plane of the turning' },
       { expr: '\\tau = r F \\sin\\theta', desc: 'torque: how hard a force turns something; θ is the angle between the radius and the force, so r sin θ is the lever arm r⊥' },
       { expr: '\\tau_{\\text{net}} = I \\alpha', desc: 'Newton’s second law for turning (counter-clockwise +)' },
       { expr: 'I = \\textstyle\\sum m r^2', desc: 'moment of inertia of point masses; it adds up for a combination' },

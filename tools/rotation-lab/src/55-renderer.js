@@ -26,7 +26,7 @@ class Renderer {
   static named(letter, sub, value, o) { o = o || {}; return value == null ? Renderer.sym(letter, sub, { vec: o.vec !== false, roman: o.roman }) : [...Renderer.sym(letter, sub, { roman: o.roman }), Renderer.val(' = ' + value)]; }
 
   draw(g, lab) { const v = lab.view; this.g = g; this.lab = lab; this.v = v; this.w = v.w; this.h = v.h; this.s = v.scale;
-    this.boxes = [{ x0: 0, y0: this.h - 50, x1: 262, y1: this.h }, { x0: this.w - 140, y0: this.h - 50, x1: this.w, y1: this.h }, { x0: 0, y0: 0, x1: 0, y1: 0 }];
+    this.boxes = [{ x0: 0, y0: this.h - 50, x1: 262, y1: this.h }, { x0: this.w - 140, y0: this.h - 50, x1: this.w, y1: this.h }, { x0: 0, y0: 0, x1: 0, y1: 0 }, { x0: this.w - 96, y0: 0, x1: this.w, y1: 40 }];
     this.bodies = []; this.lines = []; this.labels = []; this.hits = []; this.handles = []; this.seen = new Set();
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.fillStyle = Renderer.C.bg; g.fillRect(0, 0, this.w, this.h); this.grid();
     const sc = lab.setup.scene; if (sc === 'turntable') this.turntable(); else if (sc === 'ramp') this.ramp(); else this.beam();
@@ -157,10 +157,10 @@ class Renderer {
     this.label(nm + (vals ? ' ' + Fmt.q(P.M, 'kg') + ', ' + (P.shape === 'rod' ? 'L = ' + Fmt.q(2 * P.R, 'm') : 'R = ' + Fmt.q(P.R, 'm')) : ''), [{ x: O.x - Rpx * 0.72 - 6, y: O.y + Rpx * 0.72 + 12, align: 'right' }, { x: O.x + Rpx * 0.72 + 6, y: O.y + Rpx * 0.72 + 12, align: 'left' }, { x: O.x, y: O.y + Rpx + 14 }, { x: O.x - Rpx * 0.72 - 6, y: O.y - Rpx * 0.72 - 12, align: 'right' }, { x: O.x + Rpx * 0.72 + 6, y: O.y - Rpx * 0.72 - 12, align: 'left' }, { x: O.x, y: O.y - Rpx - 14 }],
       { key: 'plat', color: '#b9cde0', font: '600 12px ' + Renderer.MONO, anchor: { x: O.x, y: O.y + Rpx } }); }
   ttForce(f, O) { const lab = this.lab, w = lab.world, C = Renderer.C, sc = this.s, on = w.on(f, w.t), done = w.t >= f.at + f.dur - 1e-12, sel = lab.sel === f.id;
-    const A = this.P(V.polar(f.pos, f.r)), u = V.polar(f.pos + f.dir), len = Math.max(14, f.F * lab.k.F * sc), tip = { x: A.x + u.x * len, y: A.y - u.y * len }, alpha = on ? 1 : done ? 0.3 : 0.45, lb = lab.labels.get(f.id), vals = this.values;
+    const A = this.P(V.polar(f.pos, f.r)), u = V.polar(f.pos + f.dir), len = Math.max(14, f.F * Math.cos(Angle.rad(f.tilt || 0)) * lab.k.F * sc), tip = { x: A.x + u.x * len, y: A.y - u.y * len }, alpha = on ? 1 : done ? 0.3 : 0.45, lb = lab.labels.get(f.id), vals = this.values;
     if (!lab.vis('vectors') || !lab.show.forces) { this.hit(f.id, { seg: [A, tip], r: 8 }); return; }
     // r⃗ from the axle, and with Lever arms on (or the force picked), the lever arm r⊥ and the angle θ
-    if (sel || lab.show.arms) { this.arrow(O, A, 'rgba(232,220,192,0.8)', { width: 1.6, head: 8, hw: 4 }); this.label(Renderer.sym('r', lb.sub, { vec: true, roman: true }), [{ x: (O.x + A.x) / 2 + 10, y: (O.y + A.y) / 2, align: 'left' }, { x: (O.x + A.x) / 2 - 10, y: (O.y + A.y) / 2, align: 'right' }], { key: 'r' + f.id, color: C.arm, anchor: V.mul(V.add(O, A), 0.5) });
+    if (sel || lab.show.arms || (lab.show.cross && (!Setup.part(lab.setup, lab.sel) && w.forces[0] === f))) { this.arrow(O, A, 'rgba(232,220,192,0.8)', { width: 1.6, head: 8, hw: 4 }); this.label(Renderer.sym('r', lb.sub, { vec: true, roman: true }), [{ x: (O.x + A.x) / 2 + 10, y: (O.y + A.y) / 2, align: 'left' }, { x: (O.x + A.x) / 2 - 10, y: (O.y + A.y) / 2, align: 'right' }], { key: 'r' + f.id, color: C.arm, anchor: V.mul(V.add(O, A), 0.5) });
       const foot = V.add(O, V.mul({ x: u.x, y: -u.y }, V.dot(V.sub(O, A), { x: u.x, y: -u.y }))), F = V.add(A, V.sub(foot, A)), arm = V.dist(O, F);
       if (arm > 3 && lab.show.arms) { this.line(A, F, 'rgba(255,179,92,0.55)', 1.2, [4, 4]); this.line(O, F, C.torque, 1.8, [6, 4]); this.label([...Renderer.sym('r', '⊥', { roman: true }), ...(vals ? [Renderer.val(' = ' + Fmt.q(f.r * Math.abs(Math.sin(Angle.rad(f.dir))), 'm'))] : [])], Renderer.around(V.mul(V.add(O, F), 0.5), 14), { key: 'arm' + f.id, color: C.torque, anchor: V.mul(V.add(O, F), 0.5) }); }
       if (sel) { const g = this.g, a0 = Math.atan2(A.y - O.y, A.x - O.x), a1 = Math.atan2(tip.y - A.y, tip.x - A.x); g.save(); g.strokeStyle = C.gold; g.lineWidth = 1.4; g.setLineDash([]); g.beginPath(); g.arc(A.x, A.y, 20, a0, a1, Angle.wrap(f.dir) > 0); g.stroke();

@@ -101,4 +101,31 @@ const run = (w, t) => { w.advance(t); return w; };
   const fl = w.forces(), S = fl.reduce((a, f) => ({ x: a.x + f.F.x, y: a.y + f.F.y }), { x: 0, y: 0 }); near(S.y, 0, 1e-9, 'at rest on the floor the forces balance again'); ok(fl.some((f) => f.kind === 'floor' && f.F.y > 0), 'the floor pushes up on the end');
   const sv = new Beam(Setup.normalize({ ...presetSetup('beam', 'seesaw'), parts: [{ kind: 'support', x: 2 }, { kind: 'weight', m: 30, x: 0.5 }, { kind: 'weight', m: 40, x: 3.2 }] }));
   near(sv.alpha, (30 * 1.5 - 40 * 1.2) * 9.8 / (20 * 16 / 12 + 30 * 2.25 + 40 * 1.44), 1e-12, 'a child moved in: α = τ / I about the pivot'); }
+
+// ---- torque as a vector: τ⃗ = r⃗ × F⃗ against hand calculations ----
+{ const T = (o) => Turntable.tauVec({ r: 0.5, F: 8, pos: -90, dir: 90, tilt: 0, ...o }), { V3 } = L;
+  let t = T({}); near(t.x, 0, 1e-12, 'r = ⟨0, −0.5, 0⟩, F = ⟨8, 0, 0⟩: τx = 0'); near(t.y, 0, 1e-12, 'τy = 0'); near(t.z, 4, 1e-12, 'τ = ⟨0, 0, 4⟩ N·m: up the axle, counter-clockwise');
+  t = T({ dir: -90 }); near(t.z, -4, 1e-12, 'the force reversed: τ flips to ⟨0, 0, −4⟩');
+  t = T({ dir: 0 }); near(V3.len(t), 0, 1e-12, 'F along r (pushing straight out): no torque at all'); t = T({ dir: 180 }); near(V3.len(t), 0, 1e-12, 'nor pulling straight in');
+  t = T({ dir: 30 }); near(t.z, 0.5 * 8 * 0.5, 1e-12, 'at 30°: τ = r F sin θ = 2.0 N·m');
+  t = T({ F: 10, tilt: 50 }); near(t.x, -0.5 * 10 * Math.sin(50 * Math.PI / 180), 1e-12, 'tilted 50° up: τx = r_y F_z = −3.83 N·m (the bearings take it)'); near(t.y, 0, 1e-12, 'τy = 0'); near(t.z, 0.5 * 10 * Math.cos(50 * Math.PI / 180), 1e-12, 'τz = r F cos 50° = 3.21 N·m');
+  near(Turntable.torque({ r: 0.5, F: 10, dir: 90, tilt: 50 }), t.z, 1e-12, 'and only τz drives the platform');
+  for (let i = 0; i < 200; i++) { const f = { r: Math.random(), F: 50 * Math.random(), pos: 360 * Math.random() - 180, dir: 360 * Math.random() - 180, tilt: 160 * Math.random() - 80 }, r = Turntable.rVec(f), F = Turntable.FVec(f), tv = Turntable.tauVec(f), c = V3.cross(r, F);
+    if (V3.len(V3.sub(tv, c)) > 1e-9 || Math.abs(V3.dot(tv, r)) > 1e-9 || Math.abs(V3.dot(tv, F)) > 1e-9 || Math.abs(V3.len(tv) - V3.len(r) * V3.len(F) * Math.sin(Math.acos(Math.max(-1, Math.min(1, V3.dot(r, F) / (V3.len(r) * V3.len(F) || 1)))))) > 1e-9) { ok(false, 'random force ' + i + ': τ = r × F, ⊥ r, ⊥ F, |τ| = r F sin θ'); break; } }
+  ok(true, '200 random forces: τ = r × F is perpendicular to both, with size r F sin θ');
+  const w = new Turntable(Setup.normalize({ scene: 'turntable', platform: { shape: 'disk', M: 12, R: 0.5 }, parts: [{ kind: 'force', F: 10, r: 0.5, dir: 90, pos: -90, at: 0, dur: 3, tilt: 50 }] })); run(w, 1);
+  near(w.omega, 0.5 * 10 * Math.cos(50 * Math.PI / 180) / 1.5, 1e-12, 'a tilted push spins it up with α = τz / I'); }
+
+// ---- α⃗ along ω⃗ while it speeds up, against it while it slows ----
+{ const w = new Turntable(presetSetup('turntable', 'speedSlow')); let bad = 0, n = 0, last = Math.abs(w.omega);
+  for (let i = 0; i < 400; i++) { w.advance(1 / 60); const sp = Math.abs(w.omega), a = w.alpha; if (Math.abs(a) > 1e-9 && Math.abs(w.omega) > 1e-6) { n++; if (Math.sign(sp - last) !== Math.sign(a * w.omega)) bad++; } last = sp; }
+  ok(n > 200 && bad <= 2, 'speeding up: α along ω; slowing down: α against it (' + bad + ' of ' + n + ' samples off, at the switch-overs)');
+  const v = new Turntable(presetSetup('turntable', 'speedSlow')); run(v, 1); ok(v.alpha > 0 && v.omega > 0, 'at 1 s both point up (+z)'); run(v, 3); ok(v.alpha < 0 && v.omega > 0, 'at 4 s α points down while ω still points up: slowing');
+  run(v, 1.2); ok(v.alpha < 0 && v.omega < 0, 'at 5.2 s ω has turned over: both down, speeding up the other way');
+  const s = new Turntable(presetSetup('turntable', 'spinDown')); run(s, 2); ok(s.alpha < 0 && s.omega > 0, 'friction: α against ω'); }
+
+// ---- L⃗ = I ω⃗ the same vector through the slide and the drop ----
+{ const { Lab } = L; for (const key of ['lStays', 'ringDrop']) { const lab = new Lab(); lab.load('turntable', key); const v0 = lab.summary().derived.vectors.L; lab.play(); for (let i = 0; i < 300 && lab.playing; i++) lab.tick(1 / 30);
+    const d = lab.summary().derived; ok(JSON.stringify(d.vectors.L) === JSON.stringify(v0) && v0[0] === 0 && v0[1] === 0, key + ': L = ' + JSON.stringify(v0) + ' before and after');
+    ok(Math.abs(d.vectors.omega[2] - v0[2] / d.I) < 1e-4 && d.vectors.omega[2] !== lab.summary().derived.start.omega, key + ': while ω changed to L / I'); } }
 done('physics');

@@ -7,9 +7,9 @@
 // =====================================================================
 class Lab {
   static SPEEDS = [1, 0.5, 0.25];
-  static SHOW = [['forces', 'Forces', 'Forces and torques as arrows'], ['motion', 'Motion', 'Spin, angular momentum and velocity'], ['arms', 'Lever arms', 'The radius r and the lever arm r⊥ of each force (on the beam: its distance from P)'],
+  static SHOW = [['cross', 'r × F', 'The cross product for the picked force (or the first): r, F, the parallelogram they span and τ = r × F with the right-hand rule'], ['forces', 'Forces', 'Forces and torques as arrows'], ['motion', 'Motion', 'Spin, angular momentum and velocity'], ['arms', 'Lever arms', 'The radius r and the lever arm r⊥ of each force (on the beam: its distance from P)'],
     ['values', 'Values', 'Numbers beside the arrows (off: just the symbols)']];
-  constructor() { this.view = new View(); this.show = { forces: true, motion: true, arms: false, values: true }; this.hidden = false; this.playing = false; this.speed = 1;
+  constructor() { this.view = new View(); this.show = { cross: false, forces: true, motion: true, arms: false, values: true }; this.is3d = false; this.cam = new Camera(); this.k3 = { w: 0.1, L: 0.1, a: 0.1, t: 0.1, F: 0.01 }; this.hidden = false; this.playing = false; this.speed = 1;
     this.graph = 'spin'; this.sel = null; this.rev = 0; this.dirty = true; this.history = new History(); this.task = null; this.locks = new Set(); this.allow = null; this.hideKeys = new Set();
     this.outbox = []; this.notice = null; this.hint = ''; this.k = { F: 0.01, v: 0.2 }; this.load('turntable', 'chair'); }
   get scene() { return this.setup.scene; }
@@ -19,21 +19,29 @@ class Lab {
   say(text) { this.notice = { text, at: Date.now() }; this.dirty = true; }
 
   // ---- choosing what is on the bench ----
-  load(scene, key) { if (!SCENES[scene]) return false; const p = PRESET(scene, key) || PRESETS[scene][0]; this.use(presetSetup(scene, p.key), true); this.presetKey = p.key; this.graph = p.graph || Graphs.TABS[scene][0][0]; return true; }
+  load(scene, key) { if (!SCENES[scene]) return false; const p = PRESET(scene, key) || PRESETS[scene][0]; this.use(presetSetup(scene, p.key), true); this.presetKey = p.key; this.graph = p.graph || Graphs.TABS[scene][0][0];
+    if (p.view === '3d' && !this.locks.has('dimension')) { this.is3d = true; this.fit3d(); } if (p.cam && this.is3d) this.cam.setView(p.cam); if (p.cross) this.show.cross = true; this.bump(); return true; }
   // a whole set-up (a preset, a share link, a task); `fresh` makes it the one "changed" is measured from
   use(setup, fresh) { const was = this.setup && this.setup.scene; this.setup = Setup.normalize(setup); if (this.setup.preset && !PRESET(this.setup.scene, this.setup.preset)) delete this.setup.preset;
     if (fresh) { this.origin = Setup.clone(this.setup); this.history.clear(); this.presetKey = this.setup.preset || null; }
     if (was !== this.setup.scene) this.graph = Graphs.TABS[this.setup.scene][0][0];
-    this.sel = null; this.playing = false; this.build(); this.scales(); this.fit(); }
+    this.sel = null; this.playing = false; this.build(); this.scales(); this.fit(); this.fit3d(); }
   get preset() { return this.setup.preset ? PRESET(this.scene, this.setup.preset) : null; }
   build() { const s = this.setup; this.world = s.scene === 'turntable' ? new Turntable(s) : s.scene === 'ramp' ? new RampRace(s) : new Beam(s); this.labels = Setup.labels(s); this.seen = 0; this._ahead = null;
     this.hint = s.scene === 'ramp' && !s.parts.length ? 'Use + Add to put something at the top of the ramp' : ''; this.bump(); }
   // the whole run worked out ahead (the turntable's events: what the panel predicts and the task summary reports)
   get ahead() { if (!this._ahead) { const w = this.scene === 'turntable' ? new Turntable(this.setup) : this.scene === 'ramp' ? new RampRace(this.setup) : new Beam(this.setup); w.advance(Turntable.TMAX); this._ahead = w; } return this._ahead; }
   // arrow scales, fixed when a set-up is loaded (so that editing a value changes an arrow's length, not the scale)
-  scales() { const s = this.setup; if (s.scene === 'turntable') this.k.F = 0.55 * s.platform.R / Math.max(4, ...Setup.ofKind(s, 'force').map((f) => f.F));
+  scales() { const s = this.setup; this.scales3(); if (s.scene === 'turntable') this.k.F = 0.55 * s.platform.R / Math.max(4, ...Setup.ofKind(s, 'force').map((f) => f.F));
     else if (s.scene === 'ramp') { const w = this.world, vmax = Math.max(1, ...w.bodies.map((b) => w.predict(b).vBottom)); this.k.v = Math.min(0.25, 0.9 / vmax); }
     else { const fs = this.world.forces().map((f) => V.len(f.F)); this.k.F = 0.8 / Math.max(10, ...fs); } }
+  // the 3D view's arrow scales (metres per unit), fixed when a set-up is loaded so that lengths compare over a run
+  scales3() { const s = this.setup, k = this.k3, big = (xs) => Math.max(1e-9, ...xs.map(Math.abs));
+    if (s.scene === 'turntable') { const R = s.platform.R, rec = this.ahead.rec, fs = Setup.ofKind(s, 'force');
+      k.w = 0.8 * R / big(rec.map((r) => r.w)); k.L = 0.8 * R / big(rec.map((r) => r.L)); k.a = 0.6 * R / big(rec.map((r) => r.a)); k.t = 0.6 * R / big([...rec.map((r) => r.tau), ...fs.map((f) => V3.len(Turntable.tauVec(f)))]);
+      k.F = 0.55 * R / Math.max(4, ...fs.map((f) => f.F)); }
+    else if (s.scene === 'ramp') { const w = this.world; k.w = 0.45 / big(w.bodies.map((b) => w.predict(b).wBottom)); }
+    else { const w = this.world; k.t = 0.75 / big(w.torques(s.pivot).map((f) => f.tau)); } }
   box() { const s = this.setup;
     if (s.scene === 'turntable') { const R = Math.max(s.platform.R, ...Setup.ofKind(s, 'drop').map((d) => d.R)); return { x0: -1.5 * R, x1: 1.5 * R, y0: -1.18 * R, y1: 1.18 * R }; }
     if (s.scene === 'ramp') { const w = this.world, x0 = -0.3, x1 = w.wall + 0.05, span = x1 - x0; return { x0, x1: x1 + 0.08 * span, y0: -0.15, y1: w.H + 0.25 + 0.07 * span }; }
@@ -44,11 +52,25 @@ class Lab {
     return { x0: Math.min(-0.45, ...tips.map((x) => x - 0.35)), x1: Math.max(s.beam.L + 0.45, ...tips.map((x) => x + 0.35)), y0: -0.12 - down, y1: s.beam.h + up }; }
   fit() { this.view.fit(this.box()); this.dirty = true; }
 
+  // ---- the 3D view ----
+  // students' coordinates (x, y in the 2D picture, z out of its page) -> the camera's frame (Z up)
+  toCam(p) { return this.scene === 'turntable' ? p : { x: p.x, y: -p.z, z: p.y }; }
+  fromCam(p) { return this.scene === 'turntable' ? p : { x: p.x, y: p.z, z: -p.y }; }
+  setDim(on) { on = !!on; if (on === this.is3d || this.locks.has('dimension')) return false; this.is3d = on; if (on) this.fit3d(); this.bump(); return true; }
+  // frame the camera on the scene; keep the view the student picked
+  fit3d() { const s = this.setup, c = this.cam, kind = s.scene === 'turntable' ? 'turntable' : 'side', newKind = c.kind !== kind; c.kind = kind; let tgt, size;
+    if (s.scene === 'turntable') { const R = Math.max(s.platform.R, ...Setup.ofKind(s, 'drop').map((d) => d.R)); tgt = { x: 0, y: 0, z: 0.95 * s.platform.R }; size = 1.12 * R; }
+    else { const b = this.box(), depth = s.scene === 'ramp' ? Lab.LANE * SCENES.ramp.lanes : 0.3; tgt = this.toCam({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z: -depth / 2 }); size = 0.5 * Math.hypot(b.x1 - b.x0, b.y1 - b.y0, depth) * (s.scene === 'ramp' ? 0.6 : 0.62); }
+    if (newKind || !c.view) c.setView(c.view && !newKind ? c.view : 'tilt'); c.frame(tgt, size); this.dirty = true; }
+  camView(k) { if (this.locks.has('view')) return false; const ok = this.cam.setView(k); this.bump(); return ok; }
+  static LANE = 0.32;
+
   // ---- the rules of a task ----
   // lock words cover settings; a part is locked by its id
   lockedKey(key) { if (this.locks.has('all')) return true; for (const w of this.locks) { const ks = LOCK_KEYS[w]; if (ks && ks.includes(key)) return true; } if (key === 'g' && this.locks.has('gravity')) return true;
     return false; }
   canEdit(key) { return !this.lockedKey(key); }
+  get canDim() { return !this.locks.has('dimension'); }
   canEditPart(id) { if (this.locks.has('all') || this.locks.has(id)) return false; const p = Setup.part(this.setup, id); return !(p && p.kind === 'support' && this.locks.has('supports')); }
   canDrag(id) { return id === 'pivot' ? this.canEdit('pivot') : this.canEditPart(id); }
   kinds() { return Object.keys(SCENES[this.scene].parts).filter((k) => !this.allow || this.allow.includes(k)); }
@@ -88,7 +110,7 @@ class Lab {
     if (s.scene === 'turntable') { const R = s.platform.R, r = Math.min(R, Lab.snap(V.len(p), 0.01)), ang = Angle.wrap(Lab.snap(Angle.of(p), 5));
       if (part.kind === 'weight') return this.edit((q) => { const w = Setup.part(q, id), still = Math.abs(w.to - w.r) < 1e-9; w.r = r; w.ang = ang; if (still) w.to = r; });
       if (part.kind === 'force' && role === 'tail') return this.edit((q) => { const f = Setup.part(q, id); f.r = r; f.pos = ang; });
-      if (part.kind === 'force' && role === 'tip') { const A = V.polar(part.pos, part.r), d = V.sub(p, A), F = Math.min(200, Lab.snap(V.len(d) / this.k.F, 0.5)), dir = Angle.wrap(Lab.snap(Angle.of(d) - part.pos, 5));
+      if (part.kind === 'force' && role === 'tip') { const A = V.polar(part.pos, part.r), d = V.sub(p, A), F = Math.min(200, Lab.snap(V.len(d) / this.k.F / Math.cos(Angle.rad(part.tilt || 0)), 0.5)), dir = Angle.wrap(Lab.snap(Angle.of(d) - part.pos, 5));
         return this.edit((q) => { const f = Setup.part(q, id); f.F = F; f.dir = dir; }); }
       return false; }
     if (s.scene === 'beam') { const x = Math.max(0, Math.min(s.beam.L, Lab.snap(p.x, 0.05)));
@@ -124,23 +146,25 @@ class Lab {
   setGraph(k) { const ok = k === 'off' || Graphs.TABS[this.scene].some(([x]) => x === k); if (!ok) return false; this.graph = k; this.bump(); return true; }
 
   // ---- the state summary, for the page that set the task (see README) ----
-  summary() { const s = this.setup, w = this.world, r = Fmt.r6, L = this.labels, sum = { v: 1, lab: 'rotation-lab', scene: s.scene, preset: s.preset || null, g: s.g, parts: [], settings: {}, derived: {}, run: { running: this.playing, t: r(w.t), ended: !!w.ended }, changed: Setup.diff(this.origin, s) };
+  summary() { const s = this.setup, w = this.world, r = Fmt.r6, L = this.labels, sum = { v: 1, lab: 'rotation-lab', scene: s.scene, preset: s.preset || null, view: this.is3d ? '3d' : '2d', g: s.g, parts: [], settings: {}, derived: {}, run: { running: this.playing, t: r(w.t), ended: !!w.ended }, changed: Setup.diff(this.origin, s) };
     const name = (id) => (L.get(id) || { name: id }).name;
     if (s.scene === 'turntable') { const P = s.platform; sum.settings = { omega0: s.omega0, friction_torque: s.fric, slide_at: s.slide.at, slide_duration: s.slide.dur };
       sum.parts.push({ kind: 'platform', id: 'platform', shape: P.shape, M: P.M, R: P.R, I: r(w.Ip) });
       for (const p of s.parts) { if (p.kind === 'weight') sum.parts.push({ kind: 'weight', id: p.id, name: name(p.id), m: p.m, r: p.r, r_to: p.to, angle_deg: p.ang, I: r(p.m * p.r * p.r) });
         else if (p.kind === 'drop') sum.parts.push({ kind: 'drop', id: p.id, name: name(p.id), shape: p.shape, m: p.m, R: p.R, at: p.at, I: r(SHAPES[p.shape].c * p.m * p.R * p.R) });
-        else sum.parts.push({ kind: 'force', id: p.id, name: name(p.id), F: p.F, r: p.r, angle_deg: p.dir, position_deg: p.pos, at: p.at, duration: p.dur, torque: r(Turntable.torque(p)) }); }
+        else sum.parts.push({ kind: 'force', id: p.id, name: name(p.id), F: p.F, r: p.r, angle_deg: p.dir, position_deg: p.pos, tilt_deg: p.tilt || 0, at: p.at, duration: p.dur, torque: r(Turntable.torque(p)),
+          r_vec: V3.arr(Turntable.rVec(p)), F_vec: V3.arr(Turntable.FVec(p)), tau_vec: V3.arr(Turntable.tauVec(p)) }); }
       const a = this.ahead, ev = (n) => a.events.find((e) => e.name === n), drop = ev('drop'), st = (o) => (o ? Lab.r6({ I: o.I, omega: o.omega, L: o.L, K: o.K }) : null);
       const t0 = new Turntable(s), start = { I: t0.Inow, omega: t0.omega, L: t0.L, K: t0.K };
       sum.derived = { I: r(w.Inow), omega: r(w.omega), L: r(w.L), K: r(w.K), alpha: r(w.alpha), tau_net: r(w.tauNet), theta: r(w.th), turns: r(w.th / (2 * Math.PI)),
         torques: [...w.forces.map((f) => ({ id: f.id, kind: 'applied', tau: r(Turntable.torque(f)), on: w.on(f, w.t) })), ...(s.fric ? [{ id: 'friction', kind: 'friction', tau: r(w.tauFr(w.t)) }] : [])],
+        vectors: { omega: [0, 0, r(w.omega)], L: [0, 0, r(w.L)], alpha: [0, 0, r(w.alpha)], tau_net: [0, 0, r(w.tauNet)] },
         start: Lab.r6(start), drop: drop ? { at: r(drop.t), done: w.dropped, before: st(drop.before), after: st(drop.after), K_lost: r(drop.before.K - drop.after.K) } : null, slide: null, end: st(a.state()) };
       if (a.sliding) { const t1 = s.slide.at, t2 = s.slide.at + s.slide.dur, b = new Turntable(s); b.advance(t1); const bs = b.state(); b.advance(t2 - t1); sum.derived.slide = { at: t1, until: r(t2), done: w.t >= t2 - 1e-9, before: st(bs), after: st(b.state()) }; } }
     else if (s.scene === 'ramp') { sum.settings = { angle_deg: s.ramp.angle, length: s.ramp.length, mu_s: s.ramp.muS, mu_k: s.ramp.muK, start_distance: r(w.D) };
       for (const b of w.bodies) { const p = w.predict(b), e = w.energy(b); sum.parts.push({ kind: b.kind, id: b.id, name: name(b.id), lane: b.lane + 1, m: b.m, R: b.R, c: r(b.c), I: r(b.I) });
         (sum.derived.objects = sum.derived.objects || []).push({ id: b.id, rolls: b.rolls, a: r(p.a), alpha: r(p.alpha), friction: r(p.friction), friction_kind: p.frictionKind, mu_needed: r(p.needMu), t_bottom: r(p.tBottom), v_bottom: r(p.vBottom),
-          now: { s: r(b.u), v: r(b.v), omega: r(b.w), K_trans: r(e.K), K_rot: r(e.Kr), U_g: r(e.U), finished: b.tFinish != null, t_finish: b.tFinish == null ? null : r(b.tFinish) } }); }
+          now: { s: r(b.u), v: r(b.v), omega: r(b.w), omega_vec: [0, 0, r(-b.w)], K_trans: r(e.K), K_rot: r(e.Kr), U_g: r(e.U), finished: b.tFinish != null, t_finish: b.tFinish == null ? null : r(b.tFinish) } }); }
       sum.derived.objects = sum.derived.objects || []; sum.derived.predicted_order = w.bodies.slice().sort((a, b) => w.predict(a).tBottom - w.predict(b).tBottom || a.lane - b.lane).map((b) => b.id);
       sum.run.order = w.order; }
     else { sum.settings = { L: s.beam.L, M: s.beam.M, h: s.beam.h, pivot_x: s.pivot };
@@ -149,7 +173,7 @@ class Lab {
       const T = w.torques(s.pivot), net = T.reduce((a, f) => V.add(a, f.F), { x: 0, y: 0 }), st = w.statics;
       sum.derived = { balanced: st.balanced, tips: st.tips ? { about: st.tips.about, way: st.tips.way > 0 ? 'ccw' : 'cw' } : null, lifts: !!st.lifts,
         supports: T.filter((f) => f.kind === 'support').map((f) => ({ id: f.id, x: f.x, Fx: r(f.F.x), Fy: r(f.F.y) })),
-        forces: T.map((f) => ({ id: f.id, kind: f.kind, x: r(f.x), Fx: r(f.F.x), Fy: r(f.F.y), torque: r(f.tau) })), pivot_x: s.pivot, net_torque: r(T.reduce((a, f) => a + f.tau, 0)), net_force: { x: r(net.x), y: r(net.y) },
+        forces: T.map((f) => ({ id: f.id, kind: f.kind, x: r(f.x), Fx: r(f.F.x), Fy: r(f.F.y), torque: r(f.tau), tau_vec: [0, 0, r(f.tau)] })), pivot_x: s.pivot, net_torque: r(T.reduce((a, f) => a + f.tau, 0)), net_force: { x: r(net.x), y: r(net.y) },
         angle_deg: r(Angle.deg(w.phi)), omega: r(w.w), alpha: r(w.alpha) }; }
-    return sum; }
+    if (this.is3d) sum.camera = this.cam.state; return sum; }
 }

@@ -39,6 +39,11 @@
           </sc-for>
           <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#f0c860;min-width:66px;padding:0 4px;">{{ timeStr }}</span>
         </div>
+        <div style="{{ topBoxStyle }}">
+          <sc-for list="{{ dimBtns }}" as="db" hint-placeholder-count="2"><button sc-camel-on-click="{{ db.onClick }}" title="{{ db.title }}" style="{{ db.style }}">{{ db.label }}</button></sc-for>
+          <sc-if value="{{ hasCam }}" hint-placeholder-val="{{ false }}"><span style="width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;"></span>
+            <sc-for list="{{ camBtns }}" as="cm" hint-placeholder-count="3"><button sc-camel-on-click="{{ cm.onClick }}" title="{{ cm.title }}" style="{{ cm.style }}">{{ cm.label }}</button></sc-for></sc-if>
+        </div>
         <div style="{{ viewBoxStyle }}">
           <sc-for list="{{ viewBtns }}" as="vb" hint-placeholder-count="3">
             <button sc-camel-on-click="{{ vb.onClick }}" title="{{ vb.title }}" style="{{ vb.style }}">{{ vb.label }}</button>
@@ -128,6 +133,8 @@
             </sc-for>
           </div>
         </sc-if>
+        <sc-if value="{{ hasVecs }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:2px;">
+          <sc-for list="{{ ttVecs }}" as="tv" hint-placeholder-count="4"><span style="display:flex;align-items:baseline;gap:5px;white-space:nowrap;"><x-formula data-tex="{{ tv.tex }}" style="font-size:13px;color:#3a414a;min-width:30px;"></x-formula><span style="color:#aab2b9;">=</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#2a3038;">{{ tv.v }}</span><span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#8a929b;">{{ tv.unit }}</span></span></sc-for></div></sc-if>
         <div style="display:flex;flex-wrap:wrap;gap:3px 14px;align-items:baseline;"><sc-for list="{{ ttLine }}" as="tl" hint-placeholder-count="3"><span style="display:flex;align-items:baseline;gap:4px;white-space:nowrap;"><x-formula data-tex="{{ tl.tex }}" style="font-size:12.5px;color:#3a414a;"></x-formula><span style="color:#aab2b9;">=</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#2a3038;">{{ tl.v }}</span></span></sc-for></div>
         <div style="font-size:11px;color:#6f7781;">{{ ttNote }}</div>
       </sc-if>
@@ -147,9 +154,9 @@
       <sc-if value="{{ isBeam }}" hint-placeholder-val="{{ false }}">
         <sc-if value="{{ hasBeamRows }}" hint-placeholder-val="{{ true }}">
           <div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;column-gap:8px;row-gap:2px;align-items:baseline;font-family:'JetBrains Mono',monospace;font-size:11px;color:#2a3038;">
-            <span></span><span style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">F (N)</span><span title="Position along the beam, from P (+ to the right)" style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">from P (m)</span><span title="Torque about P, counter-clockwise +" style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">τ (N·m)</span>
+            <span></span><span style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">F (N)</span><span title="Position along the beam, from P (+ to the right)" style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">from P (m)</span><span title="Torque about P, counter-clockwise + (in 3D, as a vector: it points along z)" style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;white-space:nowrap;">{{ tauHead }}</span>
             <sc-for list="{{ beamRows }}" as="br" hint-placeholder-count="4">
-              <x-formula data-tex="{{ br.tex }}" style="font-size:12px;color:#3a414a;"></x-formula><span style="text-align:right;">{{ br.F }}</span><span style="text-align:right;">{{ br.d }}</span><span style="text-align:right;font-weight:600;">{{ br.tau }}</span>
+              <x-formula data-tex="{{ br.tex }}" style="font-size:12px;color:#3a414a;"></x-formula><span style="text-align:right;">{{ br.F }}</span><span style="text-align:right;">{{ br.d }}</span><span style="text-align:right;font-weight:600;white-space:nowrap;">{{ br.tau }}</span>
             </sc-for>
           </div>
         </sc-if>
@@ -205,7 +212,16 @@
               <li style="margin-bottom:6px;">Pick a scene and a <b>preset</b> on the right. Each preset says what to notice.</li>
               <li style="margin-bottom:6px;"><b>Click</b> anything to see and type its values; <b>drag</b> weights, loads and supports. A picked force has two <b>gold dots</b>: drag its tip to aim it, its tail to move where it pushes. On the beam, drag the gold point <i>P</i> to take torques about another point.</li>
               <li style="margin-bottom:6px;"><b>▶ Run</b> (or Space) starts the clock; <b>↺</b> goes back to the start; <b>⏭</b> steps; <b>1×</b> switches to slow motion. Drag along the graphs to go back in time.</li>
+              <li style="margin-bottom:6px;"><b>2D / 3D</b> (top right of the picture): 3D shows the same bench in perspective, with spin, torque and angular momentum as arrows along the axle; drag to turn it, scroll to zoom, or pick <b>3D</b>, <b>Above</b> or <b>Edge on</b>. <b>r × F</b> draws the cross product for the picked force.</li>
               <li><b>Hide values</b> takes away every number and the graphs, to predict first. <b>Lever arms</b> shows <x-formula data-tex="\vec r"></x-formula> and the lever arm <x-formula data-tex="r_\perp"></x-formula> for each force.</li>
+            </ul>
+          </div>
+          <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">Newton’s laws for turning (press 3D to see the vectors)</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.6;color:#d7e0e8;">
+              <li><b>First law.</b> With no net torque, <x-formula data-tex="\vec L"></x-formula> stays the same, in size and direction. Pull the weights in and <i>I</i> falls, so <x-formula data-tex="\vec\omega"></x-formula> grows to keep <x-formula data-tex="\vec L = I\vec\omega"></x-formula>.</li>
+              <li><b>Second law.</b> <x-formula data-tex="\vec\tau_{\text{net}} = I\vec\alpha"></x-formula>: the angular acceleration points along the net torque, along the axle, at right angles to the circle of turning. Along <x-formula data-tex="\vec\omega"></x-formula>, it speeds up; opposite, it slows down.</li>
+              <li><b>Third law.</b> Two bodies twist each other with equal and opposite torques. When the ring lands, the platform twists it forward and it twists the platform back just as hard, so the total <x-formula data-tex="\vec L"></x-formula> stays the same (while kinetic energy is lost).</li>
             </ul>
           </div>
           <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">
