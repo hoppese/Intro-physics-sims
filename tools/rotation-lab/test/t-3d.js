@@ -59,4 +59,11 @@ for (const [sc, key] of presets) { const lab = new Lab(); lab.load(sc, key); lab
 { let texts = []; const rec = new Proxy({}, { get: (t, k) => k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? () => ({ width: 30 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]), set: (t, k, v) => { t[k] = v; return true; } });
   for (const [sc, key] of presets) { const lab = new Lab(); lab.load(sc, key); lab.setDim(true); lab.cam.resize(700, 450); lab.show.cross = true; lab.hide(true); lab.play(); for (let i = 0; i < 20; i++) lab.tick(0.05); texts = []; new Renderer3D().draw(rec, lab);
     const leak = texts.filter((x) => /\d/.test(x) && / (N|J|rad\/s|kg·m²\/s|m\/s|N·m|m)$/.test(x)); ok(!leak.length, key + ': hidden, no value on the 3D canvas (' + leak.join(' | ') + ')'); } }
+
+// ---- a label that names a vector carries its arrow: every ⟨x, y, z⟩ on the canvas, in every preset, both views ----
+{ let bad = ''; for (const [sc, key] of presets) for (const d3 of [true, false]) { const lab = new Lab(); lab.load(sc, key); lab.setDim(d3); lab.cam.resize(700, 450); lab.view.resize(700, 450); lab.show.cross = true; lab.show.arms = true;
+    const r = d3 ? new Renderer3D() : new Renderer(); for (const sel of [null, ...lab.setup.parts.map((p) => p.id)]) { lab.select(sel); r.draw(fake(), lab);
+      for (const l of r.labels) { if (!Array.isArray(l.str)) continue; const txt = l.str.map((x) => x.t || '').join(''); if (/⟨/.test(txt) && !l.str.some((x) => x.vec) && !bad) bad = key + (d3 ? ' 3D: ' : ' 2D: ') + txt; } }
+    lab.play(); for (let i = 0; i < 15; i++) lab.tick(0.1); r.draw(fake(), lab); for (const l of r.labels) { if (!Array.isArray(l.str)) continue; const txt = l.str.map((x) => x.t || '').join(''); if (/⟨/.test(txt) && !l.str.some((x) => x.vec) && !bad) bad = key + ' running: ' + txt; } }
+  ok(!bad, 'every label written as ⟨x, y, z⟩ carries the vector arrow ' + bad); }
 done('3d');

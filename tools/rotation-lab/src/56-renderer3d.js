@@ -44,6 +44,8 @@ class Renderer3D extends Renderer {
   // a vector's label at its tip, with its value
   vlabel(key, tip, runs, col) { this.label(runs, Renderer.around(tip, 14), { key, color: col, anchor: tip }); }
   // on a narrow canvas a label gives the size only (the arrow shows the direction; the panel has the full vector)
+  // a label naming the vector itself (its symbol alone, or ⟨x, y, z⟩) carries the arrow; one giving only a size does not
+  vflag(vals) { return !vals || this.w >= 460; }
   vt(v, u) { return this.w < 460 ? Fmt.q(V3.len(v), u) : Renderer3D.comp(v, u); }
   static comp(v, u) { return '⟨ ' + [v.x, v.y, v.z].map((x) => Fmt.sig(Math.abs(x) < 1e-9 ? 0 : x, 3)).join(', ') + ' ⟩' + (u ? ' ' + u : ''); }
   // an x y z triad in the corner, turning with the camera
@@ -102,8 +104,11 @@ class Renderer3D extends Renderer {
     if (show && lab.show.motion) { add('L', w.L, k.L, C.L, 'L', '', 'kg·m²/s', -2, lab.vis('L')); add('om', w.omega, k.w, C.omega, 'ω', '', 'rad/s', -1, lab.vis('omega')); }
     if (show && lab.show.forces) { add('tau', w.tauNet, k.t, C.tau, 'τ', 'net', 'N·m', 1, lab.vis('tau')); add('al', w.alpha, k.a, C.alpha, 'α', '', 'rad/s²', 2, lab.vis('alpha')); }
     return out; }
-  axisArrow(a) { const r = this.vec(a.a, a.b, a.col, { lw: 3.4, head: 12, glow: a.key === 'al' ? 6 : 0 }); if (!r) return; const vals = this.values;
-    this.vlabel('ax' + a.key, r.B, [...Renderer.sym(a.sym, a.sub, { vec: !vals, roman: true }), ...(vals ? [Renderer.val(' = ' + this.vt({ x: 0, y: 0, z: a.val }, a.unit))] : [])], a.col); }
+  axisArrow(a) { const r = this.vec(a.a, a.b, a.col, { lw: 3.4, head: 12, glow: a.key === 'al' ? 6 : 0 }); if (!r) return; const vals = this.values, B = r.B;
+    // (L and α, the outer ones, label to their own side; ω and τ_net, the inner ones, above their tips, then outward: no label across a neighbour's arrow)
+    const out = a.key === 'L' || a.key === 'om' ? -1 : 1, side = { x: B.x + out * 12, y: B.y, align: out < 0 ? 'right' : 'left' }, above = { x: B.x, y: B.y - (a.down ? -16 : 16) }, wide = { x: B.x + out * 30, y: B.y - 14, align: out < 0 ? 'right' : 'left' };
+    const at = a.key === 'L' || a.key === 'al' ? [side, wide, above] : [above, wide, side];
+    this.label([...Renderer.sym(a.sym, a.sub, { vec: this.vflag(vals), roman: true }), ...(vals ? [Renderer.val(' = ' + this.vt({ x: 0, y: 0, z: a.val }, a.unit))] : [])], at, { key: 'ax' + a.key, color: a.col, anchor: B }); }
   // a curved arrow round the axle, in the platform's plane: the sense of the turning
   spinCurl(c, r, ccw, col) { const pts = []; for (let i = 0; i <= 28; i++) { const a = (ccw ? 1 : -1) * (i / 28) * 1.5 * Math.PI + 0.3; pts.push(this.P3({ x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a), z: c.z })); }
     G3.tube(this.g, pts.slice(0, -2), 2.4, col, { flat: true }); G3.arrow(this.g, pts[pts.length - 4], pts[pts.length - 1], col, { lw: 2.4, head: 10, outline: false }); }
@@ -115,7 +120,7 @@ class Renderer3D extends Renderer {
     if (Math.abs(F.z) > 1e-9) { const foot = { ...tip, z: zt }; this.seg(tip, foot, 'rgba(255,159,67,0.55)', 1.2, [3, 4]); this.seg(A, foot, 'rgba(255,159,67,0.45)', 1.2, [3, 4]); }
     if (cross) { const Fk = V3.mul(F, k.F), q = [Os, A, V3.add(A, Fk), V3.add(Os, Fk)].map((p) => this.P3(p));
       G3.surface(this.g, q, C.plane, { alpha: 0.13, rim: 1, dash: [4, 3] });
-      const rr = this.vec(Os, A, C.r, { lw: 2.4, head: 9 }); if (rr) this.vlabel('rv' + f.id, { x: (rr.A.x + rr.B.x) / 2, y: (rr.A.y + rr.B.y) / 2 }, [...Renderer.sym('r', lb.sub, { vec: true, roman: true }), ...(vals ? [Renderer.val(' = ' + this.vt(r, 'm'))] : [])], C.r);
+      const rr = this.vec(Os, A, C.r, { lw: 2.4, head: 9 }); if (rr) this.vlabel('rv' + f.id, { x: (rr.A.x + rr.B.x) / 2, y: (rr.A.y + rr.B.y) / 2 }, [...Renderer.sym('r', lb.sub, { vec: this.vflag(vals), roman: true }), ...(vals ? [Renderer.val(' = ' + this.vt(r, 'm'))] : [])], C.r);
       // θ between r⃗ and F⃗, at the point where it pushes
       const ur = V3.unit(r), uF = V3.unit(F), ang = Math.acos(Math.max(-1, Math.min(1, V3.dot(ur, uF)))); if (ang > 0.05 && ang < Math.PI - 0.05) { const n = V3.unit(V3.cross(ur, uF)), m = V3.cross(n, ur), rad = 0.16 * lab.setup.platform.R, arc = [];
         for (let i = 0; i <= 16; i++) { const t = ang * i / 16; arc.push(this.P3(V3.add(A, V3.add(V3.mul(ur, rad * Math.cos(t)), V3.mul(m, rad * Math.sin(t)))))); }
@@ -126,13 +131,13 @@ class Renderer3D extends Renderer {
         for (let i = 0; i <= 22; i++) { const t = i / 22 * 1.6 * Math.PI; curl.push(this.P3(V3.add(c0, V3.add(V3.mul(e1, cr * Math.cos(t)), V3.mul(e2, cr * Math.sin(t)))))); }
         G3.tube(this.g, curl.slice(0, -2), 2, C.plane, { flat: true }); G3.arrow(this.g, curl[curl.length - 4], curl[curl.length - 1], C.plane, { lw: 2, head: 8, outline: false });
         const tt = this.vec(base, end, C.tau, { lw: 3.2, head: 12, glow: 6 });
-        if (tt) this.vlabel('tv' + f.id, tt.B, [...Renderer.sym('τ', lb.sub, { vec: true, roman: true }), ...(vals ? [Renderer.val(' = ' + this.vt(tv, 'N·m'))] : [])], C.tau);
+        if (tt) this.vlabel('tv' + f.id, tt.B, [...Renderer.sym('τ', lb.sub, { vec: this.vflag(vals), roman: true }), ...(vals ? [Renderer.val(' = ' + this.vt(tv, 'N·m'))] : [])], C.tau);
         if (Math.abs(tv.x) + Math.abs(tv.y) > 1e-6 * tl && Math.abs(tv.z) > 1e-9) { const zc = V3.at(base, V3.Z, tv.z * k.t); this.vec(base, zc, C.tau, { lw: 2, head: 9, dash: [5, 4], alpha: 0.8 }); this.seg(end, zc, 'rgba(255,179,92,0.5)', 1, [2, 3]);
           this.vlabel('tz' + f.id, this.P3(zc), [...Renderer.sym('τ', 'z', { roman: false }), ...(vals ? [Renderer.val(' = ' + Fmt.q(tv.z, 'N·m'))] : []), { t: ' along the axle', f: '500 11px ' + Renderer.SANS }], C.tau); } } }
     const ff = this.vec(A, tip, C.F, { lw: 4, head: 13, alpha: on ? 1 : done ? 0.3 : 0.5 }); const S = this.P3(A); this.circle(S, 3.5, C.F, 'rgba(5,9,14,0.8)', 1);
     this.hit(f.id, { seg: [S, ff ? ff.B : S], r: 9 }); if (lab.sel === f.id) this.circle(S, 7, null, Renderer.C.gold, 2);
     const when = on ? '' : done ? ' (stopped)' : ' (from ' + Fmt.time(f.at) + ')', tipS = ff ? ff.B : S;
-    this.vlabel('F' + f.id, tipS, [...Renderer.sym('F', lb.sub, { vec: !vals, roman: true }), ...(vals ? [Renderer.val(' = ' + (cross ? this.vt(F, 'N') : Fmt.q(f.F, 'N')))] : []), ...(when ? [{ t: when, f: '500 11px ' + Renderer.SANS }] : [])], '#ffc58a'); }
+    this.vlabel('F' + f.id, tipS, [...Renderer.sym('F', lb.sub, { vec: !vals || (cross && this.vflag(vals)), roman: true }), ...(vals ? [Renderer.val(' = ' + (cross ? this.vt(F, 'N') : Fmt.q(f.F, 'N')))] : []), ...(when ? [{ t: when, f: '500 11px ' + Renderer.SANS }] : [])], '#ffc58a'); }
   platformName3() { const s = this.lab.setup, P = s.platform, at = this.P3({ x: P.R * 0.7, y: -P.R * 0.7, z: 0.95 * P.R }), nm = { disk: 'Disk', ring: 'Ring', rod: 'Rod' }[P.shape];
     this.label(nm + (this.values ? ' ' + Fmt.q(P.M, 'kg') : ''), Renderer.around(at, 18), { key: 'plat', color: '#b9cde0', font: '600 12px ' + Renderer.MONO, anchor: at }); }
 
@@ -163,7 +168,7 @@ class Renderer3D extends Renderer {
     if (b.kind !== 'block') { const a = -b.phi + Math.PI / 2; G3.tube(g, [S, shade(R * 0.85 * Math.cos(a), R * 0.85 * Math.sin(a))], 2, '#fff3cf', { plain: true }); }
     if (sel) this.circle(S, Math.max(4, R * S.s) + 4, null, Renderer.C.gold, 2);
     this.body({ x0: S.x - R * S.s, y0: S.y - R * S.s, x1: S.x + R * S.s, y1: S.y + R * S.s }); this.hit(b.id, { x: S.x, y: S.y, r: Math.max(8, R * S.s + 4) });
-    if (showW) { const r = this.vec(c, V3.at(c, wv, lab.k3.w), C.omega, { lw: 2.8, head: 10, glow: sel ? 5 : 0 }); if (r && (sel || w.bodies.length <= 2)) this.vlabel('om' + b.id, r.B, [...Renderer.sym('ω', '', { vec: !vals }), ...(vals ? [Renderer.val(' = ' + this.vt(wv, 'rad/s'))] : [])], C.omega); }
+    if (showW) { const r = this.vec(c, V3.at(c, wv, lab.k3.w), C.omega, { lw: 2.8, head: 10, glow: sel ? 5 : 0 }); if (r && (sel || w.bodies.length <= 2)) this.vlabel('om' + b.id, r.B, [...Renderer.sym('ω', '', { vec: this.vflag(vals) }), ...(vals ? [Renderer.val(' = ' + this.vt(wv, 'rad/s'))] : [])], C.omega); }
     const fin = b.tFinish != null && b.tFinish <= w.t + 1e-9 ? lab.place(b.id) : '';
     this.label(lb.name + (fin ? ' · ' + fin : ''), Renderer.around({ x: S.x, y: S.y - R * S.s - 4 }, 12), { key: 'n' + b.id, color: Renderer.shade(col, 1.5), font: '600 12px ' + Renderer.MONO, anchor: S }); }
 
@@ -197,11 +202,11 @@ class Renderer3D extends Renderer {
     const net = T.reduce((a, f) => a + f.tau, 0), list = lab.show.cross || pickF ? T.filter((f) => Math.abs(f.tau) > 1e-9 && (!pickF || f === pickF)) : [];
     list.forEach((f, i) => { const off = (i - (list.length - 1) / 2) * 0.09, base = { x: Pp.x + ux.x * off, y: Pp.y + ux.y * off, z: Pp.z }, end = V3.at(base, V3.Z, f.tau * k), col = f.kind === 'gravity' ? Renderer.C.gravity : f.kind === 'applied' ? C.F : Renderer.C.normal;
       const r = this.vec(base, end, col, { lw: 2.6, head: 10 }); const nm = f.id === 'beam' ? 'G,beam' : f.id === 'floor' ? 'N,floor' : (f.kind === 'support' ? 'N,' : f.kind === 'gravity' ? 'G,' : '') + L.get(f.id).sub;
-      if (r) this.vlabel('tq' + f.id, r.B, [...Renderer.sym('τ', nm, { vec: !vals, roman: true }), ...(vals ? [Renderer.val(' = ' + this.vt({ x: 0, y: 0, z: f.tau }, 'N·m'))] : [])], col);
+      if (r) this.vlabel('tq' + f.id, r.B, [...Renderer.sym('τ', nm, { vec: this.vflag(vals), roman: true }), ...(vals ? [Renderer.val(' = ' + this.vt({ x: 0, y: 0, z: f.tau }, 'N·m'))] : [])], col);
       if (f === pickF) { // r⃗ from P to where it acts, the curl from r⃗ toward F⃗, the thumb along τ⃗
         const at = { ...w.pos(f.x), z: Wd / 2 + 0.02 }; this.vec(Pp, at, C.r, { lw: 2, head: 9 }); const cr = 0.12, c0 = V3.at(base, V3.Z, f.tau * k * 0.4), e1 = { x: ux.x * Math.sign(f.d || 1), y: ux.y * Math.sign(f.d || 1), z: 0 }, e2 = V3.cross(V3.mul(V3.Z, Math.sign(f.tau)), e1), curl = [];
         for (let j = 0; j <= 22; j++) { const t = j / 22 * 1.6 * Math.PI; curl.push(this.P3(V3.add(c0, V3.add(V3.mul(e1, cr * Math.cos(t)), V3.mul(e2, cr * Math.sin(t)))))); }
         G3.tube(this.g, curl.slice(0, -2), 2, C.plane, { flat: true }); G3.arrow(this.g, curl[curl.length - 4], curl[curl.length - 1], C.plane, { lw: 2, head: 8, outline: false }); } });
     if (lab.show.cross && !pickF) { const end = V3.at(Pp, V3.Z, net * k), r = Math.abs(net) > 1e-6 ? this.vec({ ...Pp, z: Pp.z + 0.001 }, end, '#e8eef4', { lw: 3.4, head: 12, glow: 6 }) : null;
-      this.vlabel('tnet', r ? r.B : { x: PS.x, y: PS.y - 26 }, [{ t: 'Στ', f: 'italic 600 14px ' + Renderer.SERIF }, ...(vals ? [Renderer.val(' = ' + this.vt({ x: 0, y: 0, z: Math.abs(net) < 1e-6 ? 0 : net }, 'N·m'))] : [])], '#e8eef4'); } }
+      this.vlabel('tnet', r ? r.B : { x: PS.x, y: PS.y - 26 }, [{ t: 'Σ', f: '600 14px ' + Renderer.SERIF }, ...Renderer.sym('τ', '', { vec: this.vflag(vals) }), ...(vals ? [Renderer.val(' = ' + this.vt({ x: 0, y: 0, z: Math.abs(net) < 1e-6 ? 0 : net }, 'N·m'))] : [])], '#e8eef4'); } }
 }
