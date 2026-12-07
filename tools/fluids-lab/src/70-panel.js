@@ -19,6 +19,8 @@ const UI = {
 // A number inside [min, max] is followed live; anything else ("1" on the way to "10", "-", "1.") waits. Enter (which
 // blurs the box) or leaving it clamps to [min, max] and commits (any rounding is the setter's own, as before).
 // `slot` is the app-state key holding the draft.
+// a value for a number box: `dec` decimals, or more when the value has them (999.9 typed must not read 1000)
+function boxText(v, dec) { const t = Fmt.fix(v, dec).replace(Fmt.MINUS, '-'); return Math.abs(Number(t) - v) > 1e-9 * Math.max(1, Math.abs(v)) ? String(Math.round(v * 1e4) / 1e4) : t; }
 function typedBox(app, p, slot, draft, set) {
   return {
     onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
@@ -70,7 +72,7 @@ class Panel {
 
   // ---- the selected part ----
   card() { const app = this.app, b = this.b, f = b.selected, st = this.ui, d = st.draft; if (!f) return { hasCard: false, cardTitle: '', cardChips: [], hasCardChips: false, fields: [], canRemove: false, onRemove: () => {}, cardDotStyle: '' };
-    const el = f.el, id = b.selId, chips = [], lockF = (key) => b.task.locked(id) || b.task.lockedField(f.kind, key), chip = (label, on, fn, title) => chips.push({ label, title: title || '', style: UI.chip(on), onClick: app.run(fn) });
+    const el = f.el, id = b.selId, chips = [], lockF = (key) => b.task.locked(id) || b.task.lockedField(f.kind, key, id), chip = (label, on, fn, title) => chips.push({ label, title: title || '', style: UI.chip(on), onClick: app.run(fn) });
     let title = '', col = '#bf8a1e';
     if (f.kind === 'vessel') { const i = b.sub.vessels.indexOf(el) + 1; title = 'Vessel ' + i + ' · ' + Data.find(Tank.SHAPES, el.shape)[1]; col = b.env.colour;
       if (el.shape !== 'utube' && !lockF('shape')) for (const [k, n] of Tank.SHAPES) if (k !== 'utube') chip(n, el.shape === k, () => b.setChoice(id, 'shape', k));
@@ -89,12 +91,12 @@ class Panel {
     else if (f.kind === 'roof') { title = 'The roof'; col = '#8a5a44'; }
     else if (f.kind === 'gas') { title = 'The gas · ' + Data.gas(el.gas)[1]; col = Data.gas(el.gas)[3]; if (!lockF('gas')) for (const [k, n, M] of GASES) chip(n, el.gas === k, () => b.setChoice(id, 'gas', k), n + ': ' + M + ' g/mol'); }
     const fields = b.fields(id).filter((x) => !lockF(x.key)).map((p) => { const dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : p.step >= 0.01 ? 2 : 3, v = clamp(p.value, p.min, p.max);
-      return { label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === id && d.key === p.key ? d.text : Fmt.fix(v, dec).replace(Fmt.MINUS, '-'),
+      return { label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === id && d.key === p.key ? d.text : boxText(v, dec),
         onSlide: (e) => { b.edit(id, p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id, key: p.key, text }), (v) => b.edit(id, p.key, v)) }; });
     // the pipe as a whole (Q, p₁) rides along with whichever section or gauge is selected
     if (f.kind === 'section' || f.kind === 'gauge') for (const p of b.fields('pipe').filter((x) => !b.task.lockedField('pipe', x.key))) { const dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2, v = clamp(p.value, p.min, p.max);
-      fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'pipe' && d.key === p.key ? d.text : Fmt.fix(v, dec), onSlide: (e) => { b.edit('pipe', p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id: 'pipe', key: p.key, text }), (v) => b.edit('pipe', p.key, v)) }); }
-    if (f.kind === 'hole') for (const p of b.fields('tank').filter((x) => !b.task.lockedField('leak', x.key))) { const v = clamp(p.value, p.min, p.max); fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'tank' && d.key === p.key ? d.text : Fmt.fix(v, 2), onSlide: (e) => { b.edit('tank', p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id: 'tank', key: p.key, text }), (v) => b.edit('tank', p.key, v)) }); }
+      fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'pipe' && d.key === p.key ? d.text : boxText(v, dec), onSlide: (e) => { b.edit('pipe', p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id: 'pipe', key: p.key, text }), (v) => b.edit('pipe', p.key, v)) }); }
+    if (f.kind === 'hole') for (const p of b.fields('tank').filter((x) => !b.task.lockedField('leak', x.key))) { const v = clamp(p.value, p.min, p.max); fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'tank' && d.key === p.key ? d.text : boxText(v, 2), onSlide: (e) => { b.edit('tank', p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id: 'tank', key: p.key, text }), (v) => b.edit('tank', p.key, v)) }); }
     return { hasCard: true, cardTitle: title, cardChips: chips, hasCardChips: chips.length > 0, fields, canRemove: b.canRemove(id), onRemove: app.run(() => b.remove(id)), cardDotStyle: 'display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:' + col + ';border:1px solid rgba(0,0,0,0.2);' }; }
 
   // ---- the numbers: rows of { tex, val, what, col } ----

@@ -91,17 +91,20 @@ parent's `reset`) go back to the task's own setup. `setup=` as above. Unknown pa
 | parameter | words this bench knows |
 | --- | --- |
 | `allow` | kinds that may be added: `probe`, `straight`, `funnel`, `bottle`, `slant`, `utube` (or `vessel` for any of them), `block`, `gauge`, `section`, `hole` |
-| `lock` | a part's id (`b1`, `v2`, `s3`, `g1`, `h1`, `p1`, …), or `liquid`, `gravity` (the planet), `scene` (also the flow set-up), `add` (no adding or removing), `move` (no dragging), `run`, `connected`; field words `density` (a block's ρ, mass, material; the roof's mass), `size` (widths, heights, depths, N), `fill` (liquid heights, the oil, keep-full), `flow` (Q), `pressure` (p₁, a U-tube's gas), `shape` (vessel shape, pipe sections, hole height), `temperature`, `volume` (the piston), `hang`, `wind`, `gas` |
+| `lock` | a part's id (`b1`, `v2`, `s3`, `g1`, `h1`, `p1`, …), one setting of one part (`b1.rho`: a block's density, mass and material go together; `b1.w`; such a part cannot be removed), or `liquid`, `gravity` (the planet), `scene` (also the flow set-up), `add` (no adding or removing), `move` (no dragging), `run`, `connected`; field words `density` (a block's ρ, mass, material; the roof's mass), `size` (widths, heights, depths, N), `fill` (liquid heights, the oil, keep-full), `flow` (Q), `pressure` (p₁, a U-tube's gas), `shape` (vessel shape, pipe sections, hole height), `temperature`, `volume` (the piston), `hang`, `wind`, `gas` |
 | `show` / `hide` | `values` (every number), `forces` (the arrows), `graph`, `readouts` (the panel's list), `pressure`, `speed`, `depth`, `buoyant` (F_B's number), `scale` (the scale's reading), `volume`, `level`, `range`, `fraction`, `theory`, `size`, `flow` |
 
 A hidden number reads `•••` in the panel and is left off the canvas (the symbol stays). `show` only matters for
 something a `hide` also names.
 
-**Messages.** To `window.parent`, each with `{ source: 'bench', v: 1, lab: 'fluids-lab' }`: `ready` once, then
-`state` (right after `ready`, after changes at most five a second, and at the start, stop and end of a run), and
+**Messages** (only with `task=1` and inside a frame; messages are taken only from `window.parent`). To `window.parent`,
+each with `{ source: 'bench', v: 1, lab: 'fluids-lab' }`: `ready` once, then `state` with `{ state, setup }` (`setup`:
+the bench now as a set-up code, for the page to save; right after `ready`, after changes at most five a second, and at
+the start, stop and end of a run), `size` with `{ width, height }` (the card, `[data-bench-card]`, whenever it changes), and
 `event` with `name` = `run-start`, `run-stop`, `run-end`, `settled` (blocks at rest), `land` (a block hit the
 bottom, `data.id`), `hole-dry`, `drained`. From the parent, with `{ source: 'task', v: 1 }`: `get`, `reset`, `run`,
-`pause`.
+`pause`, and `{ type: 'load', setup }` (a student's saved work back on the bench; refused if it is another scene or set-up
+or breaks a lock (`Task.lawful`); Start over and `changed` still go from the task's setup).
 
 ## The state summary
 

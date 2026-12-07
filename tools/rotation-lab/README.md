@@ -106,18 +106,23 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
 - `setup=<code>`: base64url of the set-up JSON below (`Setup.encode`).
 - `allow=` kinds the student may add. Turntable: `weight`, `drop`, `force`. Ramp: `disk`, `hoop`, `sphere`, `shell`,
   `block`. Beam: `support`, `weight`, `force`. Absent: everything.
-- `lock=` part ids, or words. Turntable: `platform` (shape, M, R), `omega0`, `friction`, `slide`. Ramp: `ramp` (all four),
+- `lock=` part ids, one setting of one part (`f1.F`, `w1.r`: that part can then not be deleted either), or words. Turntable: `platform` (shape, M, R), `omega0`, `friction`, `slide`. Ramp: `ramp` (all four),
   `angle`, `length`, `friction` (μs and μk). Beam: `beam` (L, M, h), `supports` (move, add or remove), `pivot` (P).
   Everywhere: `gravity`, `view` (no pan, zoom or orbit, and the camera stays put), `dimension` (no 2D/3D toggle; put `view=3d` in the link to fix it in 3D), `all`. A locked part cannot be dragged, typed into or deleted.
 - `show=` / `hide=` words: switches `cross` (r × F), `forces`, `motion`, `arms` (lever arms), `values`; and `graphs`, `vectors` (arrows),
   `table` (turntable before/after table), `omega`, `L`, `I`, `K`, `tau`, `alpha`, `theta`, `supports` (support forces),
   `torques` (beam table), `times` (race times), `energy`, `pivot` (P), `mass`. A hidden word stays hidden (its switch goes too).
-- Messages to `window.parent` (only in a frame), each `{ source: 'bench', v: 1, lab: 'rotation-lab', ... }`:
-  `{ type: 'ready' }` then `{ type: 'state', state }`; states while something changes (at most five a second, and at
+- Messages to `window.parent` (only with `task=1` and in a frame), each `{ source: 'bench', v: 1, lab: 'rotation-lab', ... }`:
+  `{ type: 'ready' }` then `{ type: 'state', state, setup }` (`setup`: the bench now as a set-up code, for the page to save);
+  `{ type: 'size', width, height }` (the card, `[data-bench-card]`, at the start and whenever it changes); states while something changes (at most five a second, and at
   once when a run starts, pauses or ends); events `run-start`, `paused`, `run-end`, `landed` (the ring; with
   `before` and `after`: I, omega, L, K), `stopped` (turntable stopped by friction, or a ramp object at the end stop,
   with `id`), `finish` (ramp, with `id`), `tipped` and `settled` (beam). From the parent, `{ source: 'task', v: 1, type }`
-  with `get`, `reset`, `run`, `pause`.
+  with `get`, `reset`, `run`, `pause`, and `{ type: 'load', setup }` (a student's saved work back on the bench; refused if it is
+  another scene or breaks a lock; Start over and `changed` still go from the task's set-up).
+- Every change, whatever makes it (typing, chips, drags, add, delete, undo, `load`), goes through one catch-all (`Lab.lawful`)
+  that refuses what breaks a lock or adds a kind not allowed. With `hide=values` the graphs are hidden too (they carry
+  numbers and the faint rest of the run) unless the link also says `show=graphs`.
 
 ### The set-up format (presets, share links, tasks)
 

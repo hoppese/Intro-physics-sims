@@ -35,7 +35,7 @@ class Camera {
   resize(w, h) { if (w === this.w && h === this.h) return false; this.w = w; this.h = h; this.update(); return true; }
   frame(target, size) { this.target = target; this.size = size; this.update(); }
   setView(k) { const v = (Camera.VIEWS[this.kind] || {})[k]; if (!v) return false; this.view = k; [this.yaw, this.pitch] = v; this.zoom = 1; this.update(); return true; }
-  orbit(dx, dy) { this.yaw -= dx * 0.4; this.pitch = Math.max(-30, Math.min(89, this.pitch + dy * 0.4)); this.view = null; this.update(); }
+  orbit(dx, dy) { this.yaw = Angle.wrap(this.yaw - dx * 0.4); this.pitch = Math.max(-30, Math.min(89, this.pitch + dy * 0.4)); this.view = null; this.update(); }
   zoomBy(k) { this.zoom = Math.max(0.4, Math.min(4, this.zoom * k)); this.update(); }
   get focal() { return (this.h / 2) / Math.tan(Camera.FOV * Math.PI / 360); }
   update() { const y = this.yaw * Math.PI / 180, p = this.pitch * Math.PI / 180, f = this.focal;

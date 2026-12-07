@@ -113,7 +113,9 @@ Added, all backward compatible (a bench or page that ignores them still works):
    compares the scene before and after any change and takes back what breaks a lock. Locked values show as plain text.
 4. Messages exactly as above, only with `task=1` and inside a frame: `ready`, `size`, `state { state, setup }`
    (throttled to about 5 a second, only when changed), `event`; accept `get`, `reset`, `run`, `pause`, `load` from
-   `window.parent` only.
+   `window.parent` only (check `event.source === window.parent`). A bench that is framed WITHOUT `task=1` sends
+   nothing. `size` needs a `data-bench-card` element in `markup.html`. (Rotation Lab and Fluids Lab were first built
+   without `size`, `setup` and `load`; found in testing on 2026-12-07.)
 5. The summary (`parts`, `derived`, `run`, `changed`) in SI, six significant figures, stable ids, under 50 kB,
    documented in the bench's README with one worked goal test.
 6. Without `task=1` nothing changes: a test that the open bench's panel and presets are as before.

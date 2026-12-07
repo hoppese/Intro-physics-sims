@@ -10,7 +10,7 @@ const PRESETS = [
     { scene: 'tank', tank: { connected: false, vessels: [{ id: 'v1', shape: 'straight', x: 0.35, w: 0.5, H: 0.75, fill: 0.6 }], probes: [{ id: 'p1', x: 0.35, y: 0.15 }] } }),
   P_('shapes', 'Only h matters', 'Four shapes, one depth (35 cm): the pressure at every bottom is the same, 104.8 kPa. The liquid’s weight is not.',
     { scene: 'tank', tank: { connected: false, vessels: [{ id: 'v1', shape: 'straight', x: 0, w: 0.16, H: 0.5, fill: 0.35 }, { id: 'v2', shape: 'funnel', x: 0.5, w: 0.16, H: 0.5, fill: 0.35 }, { id: 'v3', shape: 'bottle', x: 1.0, w: 0.24, H: 0.5, fill: 0.35 }, { id: 'v4', shape: 'slant', x: 1.38, w: 0.12, H: 0.5, fill: 0.35 }],
-      probes: [{ id: 'p1', x: 0, y: 0.02 }, { id: 'p2', x: 1.0, y: 0.02 }] } }),
+      probes: [{ id: 'p1', x: 0, y: 0 }, { id: 'p2', x: 1.0, y: 0 }] } }),
   P_('connected', 'Connected vessels', 'Joined at the bottom, the liquid stands at one level in every vessel, whatever its shape: drag one surface and they all follow.',
     { scene: 'tank', tank: { connected: true, vessels: [{ id: 'v1', shape: 'straight', x: 0, w: 0.16, H: 0.5, fill: 0.32 }, { id: 'v2', shape: 'funnel', x: 0.5, w: 0.16, H: 0.5, fill: 0.32 }, { id: 'v3', shape: 'bottle', x: 1.0, w: 0.24, H: 0.5, fill: 0.32 }, { id: 'v4', shape: 'slant', x: 1.38, w: 0.12, H: 0.5, fill: 0.32 }],
       probes: [{ id: 'p1', x: 0.5, y: 0.12 }] } }),

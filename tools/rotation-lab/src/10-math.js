@@ -28,6 +28,9 @@ const Angle = {
   rad: (deg) => deg * Math.PI / 180,
   deg: (rad) => rad * 180 / Math.PI,
   of: (v) => Math.atan2(v.y, v.x) * 180 / Math.PI,
+  // sine and cosine of an angle in degrees, exact at multiples of 90 (sin 180° is 0, not 1.2e-16)
+  sin(deg) { const v = Math.sin(deg * Math.PI / 180); return Math.abs(v) < 1e-15 ? 0 : Math.abs(Math.abs(v) - 1) < 1e-15 ? Math.sign(v) : v; },
+  cos(deg) { const v = Math.cos(deg * Math.PI / 180); return Math.abs(v) < 1e-15 ? 0 : Math.abs(Math.abs(v) - 1) < 1e-15 ? Math.sign(v) : v; },
   // into (-180, 180]
   wrap(deg) { let a = deg % 360; if (a <= -180) a += 360; if (a > 180) a -= 360; return Math.round(a * 1e6) / 1e6; },
 };
@@ -47,5 +50,5 @@ const Fmt = {
   // a number for a text box: plain digits, at most 4 decimals, a hyphen minus (it is typed back in)
   plain(x) { if (!isFinite(x)) return ''; const r = Math.round(x * 1e4) / 1e4; return String(Math.abs(r) < 1e-9 ? 0 : r); },
   // six significant figures, for the state summary
-  r6(x) { return isFinite(x) ? Number(Number(x).toPrecision(6)) : null; },
+  r6(x) { return !isFinite(x) ? null : Math.abs(x) < 1e-12 ? 0 : Number(Number(x).toPrecision(6)); },
 };

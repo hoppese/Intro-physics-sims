@@ -18,7 +18,11 @@ class Bench {
   constructor() { this.values = true; this.forces = true; this.speed = 1; this.task = Task.none(); this.events = []; this.rev = 0; this.dirty = true; this.selId = null; this.graph = null; this.view = new View(); this.loadPreset(DEFAULT_PRESET); }
   // fit the view to the scene (more room above for a pipe's gauges, a scale, the gas's captions)
   fit() { const k = this.scene === 'flow' ? this.sub.kind : this.scene, pad = { pipe: { t: 56, b: 40 }, float: { t: 40, b: 36 }, leak: { b: 26 + 21 * ((this.sub.leak && this.sub.leak.holes.length) || 1), r: 78, t: 30 }, gas: { t: 40, b: 46, r: 30 }, roof: { t: 26, b: 34 } }[k];
-    this.view.fit(this.model.bounds(), pad); }
+    this.view.fit(this.model.bounds(), pad);
+    // (Buoyancy: room under the floor for the F_G arrow of a block that sits on the bottom, drawn down from its centre at the renderer's scale)
+    if (k === 'float') { const S = this.sub, sc = this.view.s, g = this.env.g, fs = Math.max(1, ...S.blocks.map((b) => Float.mass(b) * g)), k0 = Math.min(95, 0.32 * S.H * sc) / fs;
+      const need = Math.max(0, ...S.blocks.filter((b) => b.rho >= this.env.rho && !b.hang).map((b) => k0 * Float.mass(b) * g - b.h / 2 * sc + 24));
+      if (need > pad.b) this.view.fit(this.model.bounds(), { ...pad, b: Math.min(need, 0.3 * this.view.h) }); } }
 
   // ---- loading ----
   load(setup, keepBase) { const s = Bench.clean(setup); this.setup = s; if (!keepBase) this.base = JSON.parse(JSON.stringify(s)); this.build(); this.selId = this.defaultSel(); if (!this.graphTabs().some((t) => t[0] === this.graph)) this.graph = (this.graphTabs()[0] || [null])[0]; this.bump(); return true; }
@@ -111,7 +115,7 @@ class Bench {
 
   // set a field (in shown units, as typed or slid); returns false if the task forbids it
   // (snap: a drag, which lands on the control's step; typed and slid values are taken as they are)
-  edit(id, key, shown, snap) { const f = this.find(id); if (!f || !isFinite(shown)) return false; if (this.task.locked(id) || this.task.lockedField(f.kind, key)) return false;
+  edit(id, key, shown, snap) { const f = this.find(id); if (!f || !isFinite(shown)) return false; if (this.task.locked(id) || this.task.lockedField(f.kind, key, id)) return false;
     const spec = this.fields(id).find((x) => x.key === key); if (!spec) return false; if (snap) shown = Number((Math.round(shown / spec.step) * spec.step).toFixed(6)); const v = clamp(Number(shown), spec.min, spec.max) / spec.k, el = f.el;
     if (key === 'mass') { el.rho = clamp(v / Float.V(el), 100, 22000); el.mat = Bench.matFor(el.rho); }
     else if (f.kind === 'gas' && key === 'T') this.model.setT(v);
@@ -134,7 +138,7 @@ class Bench {
   setPlanet(key) { if (this.task.locked('gravity') || !Data.find(PLANETS, key)) return false; this.setup.planet = key; this.refit(); return true; }
   // after a change of liquid or planet the U-tubes' ranges move
   refit() { this.build(); if (this.scene === 'tank') for (const v of this.sub.vessels) if (v.shape === 'utube') this.after({ kind: 'vessel', el: v }, 'gas'); this.build(); this.bump(); }
-  setChoice(id, key, value) { const f = this.find(id); if (!f || this.task.locked(id) || this.task.lockedField(f.kind, key)) return false; const el = f.el;
+  setChoice(id, key, value) { const f = this.find(id); if (!f || this.task.locked(id) || this.task.lockedField(f.kind, key, id)) return false; const el = f.el;
     if (f.kind === 'block' && key === 'mat') { const M = Data.material(value); if (!M) return false; el.mat = value; el.rho = M[2]; }
     else if (f.kind === 'block' && key === 'hang') { el.hang = !!value; if (el.hang) { const b = this.model.body(el.id), y = b ? b.y : el.y || 0; el.y = y > 0.005 ? y : clamp(this.model.h - el.h - 0.03, 0.02, this.sub.H); } else el.y = null; }
     else if (f.kind === 'vessel' && key === 'shape') { if (!Data.find(Tank.SHAPES, value) || (value === 'utube') !== (el.shape === 'utube')) return false; el.shape = value; }
@@ -162,7 +166,7 @@ class Bench {
     else if (kind === 'section') { const last = s.pipe.sections[s.pipe.sections.length - 1]; el = { id: this.nextId(s.pipe.sections, 's'), d: last.d, y: last.y }; s.pipe.sections.push(el); }
     else if (kind === 'hole') { const ys = s.leak.holes.map((q) => q.y); let y = 0.3; for (const c of [0.15, 0.4, 0.65, 0.9]) if (ys.every((q) => Math.abs(q - c * s.leak.H) > 0.08)) { y = c * s.leak.H; break; } el = { id: this.nextId(s.leak.holes, 'h'), y, d: 0.012 }; s.leak.holes.push(el); }
     if (!el) return null; Bench.fix(this.setup); this.build(); this.selId = el.id; this.bump(); return el.id; }
-  canRemove(id) { const f = this.find(id); if (!f || this.task.locked(id) || this.task.locked('add')) return false; const s = this.sub;
+  canRemove(id) { const f = this.find(id); if (!f || this.task.locked(id) || this.task.locked('add') || this.task.fieldLocked(id)) return false; const s = this.sub;
     return { vessel: s.vessels && s.vessels.length > 1, probe: true, block: true, gauge: true, section: s.pipe && s.pipe.sections.length > 2, hole: s.leak && s.leak.holes.length > 1 }[f.kind] || false; }
   remove(id) { if (!this.canRemove(id)) return false; const s = this.sub, out = (list) => { const i = list.findIndex((x) => x.id === id); if (i >= 0) list.splice(i, 1); };
     const f = this.find(id); ({ vessel: () => out(s.vessels), probe: () => out(s.probes), block: () => out(s.blocks), gauge: () => out(s.pipe.gauges), section: () => out(s.pipe.sections), hole: () => out(s.leak.holes) })[f.kind]();
@@ -184,7 +188,8 @@ class Bench {
   // a handle dragged to p (m); done: the pointer let go
   drag(h, p, done) { const s = this.sub, f = this.find(h.id); let M = this.model; if (!f) return;
     switch (h.kind) {
-      case 'probe': f.el.x = clamp(Math.round(p.x * 1000) / 1000, -3, 9); f.el.y = clamp(Math.round(p.y * 1000) / 1000, 0, 14); this.bump(); return;
+      // (a probe stays near the vessels: flung off the canvas it could not be found again)
+      case 'probe': { const bb = M.bounds(true), m = 0.12 * Math.max(0.3, bb.x1 - bb.x0); f.el.x = clamp(Math.round(p.x * 1000) / 1000, Math.max(-3, bb.x0 - m), Math.min(9, bb.x1 + m)); f.el.y = clamp(Math.round(p.y * 1000) / 1000, 0, Math.min(14, bb.y1 + 0.05)); this.bump(); return; }
       case 'fill': this.edit(h.id, 'fill', p.y, true); return;
       case 'move': f.el.x = clamp(Math.round(p.x * 100) / 100, -3, 6); this.build(); this.bump(); return;
       case 'surface': this.edit('tank', 'fill', (s.fill + (p.y - M.h)) * 100, true); return;

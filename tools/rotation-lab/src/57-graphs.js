@@ -20,7 +20,8 @@ class Graphs {
 
   draw(g, lab, W, H) { const C = Graphs.C; this.g = g; this.W = W; this.H = H; this.area = null; g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
     const kind = lab.graph, w = lab.world; if (!kind || kind === 'off') return;
-    if (lab.hidden || !lab.vis('graphs')) { this.note('Graphs hidden: predict first, then press Show values.'); return; }
+    // (a task that hides the values hides the graphs too, unless it shows them: they carry numbers, and the faint rest of the run)
+    if (lab.hidden || !lab.vis('graphs') || (!lab.vis('values') && !lab.showKeys.has('graphs'))) { this.note(lab.task ? 'Graphs hidden for this task.' : 'Graphs hidden: predict first, then press Show values.'); return; }
     if (kind === 'torques') return this.torques(lab);
     const R = w.rec, M = Graphs.M; if (!R.length) return; const tEnd = R[R.length - 1].t, ts = Graphs.step(Math.max(tEnd, 2), 6), tmax = Math.max(2, Math.ceil(tEnd / ts - 1e-9) * ts);
     this.area = { x0: M.l, x1: W - M.r, tmax }; this.cur = w.t; const col = (vals) => vals;
@@ -44,7 +45,7 @@ class Graphs {
     const vs = Graphs.step(hi - lo, Math.max(2, Math.floor((rc.y1 - rc.y0) / 18))); g.font = "10.5px 'JetBrains Mono', monospace"; g.fillStyle = C.text; g.textAlign = 'right'; g.textBaseline = 'middle';
     for (let v = Math.ceil(lo / vs) * vs; v <= hi + 1e-9; v += vs) { const y = Math.round(Y(v)) + 0.5; g.strokeStyle = Math.abs(v) < vs * 1e-6 ? C.zero : C.grid; g.beginPath(); g.moveTo(rc.x0, y); g.lineTo(rc.x1, y); g.stroke(); if (y > rc.y0 + 5 && y < rc.y1 - 5) g.fillText(Fmt.sig(Math.abs(v) < vs * 1e-6 ? 0 : v, 3), rc.x0 - 5, y); }
     if (o.last) { g.textAlign = 'center'; g.textBaseline = 'top'; for (let t = 0; t <= tmax + 1e-9; t += ts) g.fillText(Fmt.num(t, 2), X(t), rc.y1 + 4); g.textAlign = 'right'; g.fillText('t (s)', rc.x0 - 6, rc.y1 + 4); }
-    for (const s of series) { g.strokeStyle = s.col; g.lineWidth = 2; g.setLineDash(s.dash || []); g.beginPath(); let on = false; R.forEach((r, i) => { const v = s.vals[i]; if (!isFinite(v) || r.t > this.cur + 1e-9) return; const x = X(r.t), y = Y(v); if (on) g.lineTo(x, y); else { g.moveTo(x, y); on = true; } }); g.stroke();
+    g.lineJoin = 'round'; for (const s of series) { g.strokeStyle = s.col; g.lineWidth = 2; g.setLineDash(s.dash || []); g.beginPath(); let on = false; R.forEach((r, i) => { const v = s.vals[i]; if (!isFinite(v) || r.t > this.cur + 1e-9) return; const x = X(r.t), y = Y(v); if (on) g.lineTo(x, y); else { g.moveTo(x, y); on = true; } }); g.stroke();
       g.globalAlpha = 0.3; g.beginPath(); on = false; R.forEach((r, i) => { const v = s.vals[i]; if (!isFinite(v) || r.t < this.cur - 1e-9) return; const x = X(r.t), y = Y(v); if (on) g.lineTo(x, y); else { g.moveTo(x, y); on = true; } }); g.stroke(); g.globalAlpha = 1; g.setLineDash([]); }
     const x = X(this.cur); g.strokeStyle = C.cursor; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, rc.y0); g.lineTo(x, rc.y1); g.stroke();
     // the panel's title, and a legend for several series

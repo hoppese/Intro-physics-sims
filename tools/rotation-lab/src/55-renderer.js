@@ -221,7 +221,7 @@ class Renderer {
   // ================= the beam, from the side =================
   beam() { const lab = this.lab, s = lab.setup, w = lab.world, g = this.g, C = Renderer.C, sc = this.s, L = lab.labels, vals = this.values, T = 0.1, showNow = !lab.hidden || lab.time === 0;
     // the floor
-    const f0 = this.P({ x: -2, y: 0 }), f1 = this.P({ x: w.L + 2, y: 0 }); g.fillStyle = '#1c2a38'; g.fillRect(0, f0.y, this.w, this.h - f0.y); this.line(f0, f1, '#c9d3dd', 2);
+    const fy = this.P({ x: 0, y: 0 }).y, f0 = { x: 0, y: fy }, f1 = { x: this.w, y: fy }; g.fillStyle = '#1c2a38'; g.fillRect(0, f0.y, this.w, this.h - f0.y); this.line(f0, f1, '#c9d3dd', 2);
     g.save(); g.strokeStyle = 'rgba(201,211,221,0.25)'; g.lineWidth = 1; g.beginPath(); for (let x = Math.floor(f0.x / 14) * 14; x < this.w; x += 14) { g.moveTo(x, f0.y + 2); g.lineTo(x - 8, f0.y + 10); } g.stroke(); g.restore();
     // supports: a pin (a triangle) and a roller (a triangle on wheels)
     w.supports.forEach((q, i) => { const top = this.P({ x: q.x, y: w.h - T / 2 }), bot = this.P({ x: q.x, y: 0 }), hw = Math.max(10, 0.16 * sc), roller = i === 1 && w.supports.length > 1 && Math.abs(w.supports[1].x - w.supports[0].x) > 1e-9;

@@ -58,4 +58,16 @@ const drag = (lab, ptr, r, from, to) => { r.draw(g, lab); ptr.down(at(lab, from)
   for (const [sc, key] of presets) { const lab = new Lab(); lab.view.resize(700, 450); lab.load(sc, key); lab.hide(true); lab.play(); for (let i = 0; i < 30; i++) lab.tick(0.05); const r = new Renderer(), pan = new Panel(fakeApp(lab));
     texts = []; r.draw(rec, lab); const leak = texts.filter((x) => /\d/.test(x) && / (N|J|rad\/s|kg·m²\/s|m\/s|N·m)$/.test(x)); ok(!leak.length, key + ': hidden, no value with a unit on the canvas (' + leak.join(' | ') + ')');
     const ro = pan.readouts(), cells = JSON.stringify([ro.ttRows && ro.ttRows.map((x) => x.cells.slice(1).map((c) => c.v)), ro.rampRows && ro.rampRows.map((x) => [x.v, x.a]), ro.beamRows && ro.beamRows.map((x) => [x.tau])]); ok(!/\d/.test(cells), key + ': and none in the read-outs ' + cells.slice(0, 80)); } }
+// ---- a task that hides the values hides the graphs too (they carry numbers and the faint rest of the run), unless it shows them (2026-12-07) ----
+{ const texts = []; const gt = new Proxy({}, { get: (t, k) => k === 'measureText' ? () => ({ width: 30 }) : k === 'fillText' ? (x) => texts.push(String(x)) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]), set: (t, k, v) => { t[k] = v; return true; } });
+  const code = Setup.encode(Setup.normalize({ scene: 'turntable', platform: { shape: 'disk', M: 4, R: 0.5 }, omega0: 2.5, parts: [{ kind: 'drop', id: 'drop', shape: 'ring', m: 1.5, R: 0.4, at: 1 }] }));
+  const hid = TaskLink.apply(new Lab(), TaskLink.read('?task=1&hide=values&setup=' + code)), gr = new Graphs();
+  for (const k of ['rotation', 'spin']) { hid.graph = k; texts.length = 0; gr.draw(gt, hid, 560, Graphs.H); ok(texts.length === 1 && !/\d/.test(texts[0]), 'hide=values: the ' + k + ' graph shows no number, just a note (' + texts.join(' / ') + ')'); }
+  const shown = TaskLink.apply(new Lab(), TaskLink.read('?task=1&hide=values&show=graphs&setup=' + code)); shown.graph = 'spin'; texts.length = 0; gr.draw(gt, shown, 560, Graphs.H); ok(texts.length > 3, 'hide=values&show=graphs: the graphs are drawn'); }
+// ---- a skidding object's card gives the skidding a, not g sin θ / (1 + c); the energy line counts the heat (2026-12-07) ----
+{ const lab = new Lab(); lab.view.resize(560, 400); lab.load('ramp', 'skid'); const pan = new Panel(fakeApp(lab));
+  const hoop = pan.cardNote(Setup.part(lab.setup, 'r2')), disk = pan.cardNote(Setup.part(lab.setup, 'r1'));
+  ok(/μk/.test(hoop) && /4\.42/.test(hoop) && !/1 \+ c/.test(hoop), 'skidding hoop: a = g (sin θ − μk cos θ) = 4.42 m/s² (' + hoop + ')');
+  ok(/1 \+ c/.test(disk) && /4\.2/.test(disk), 'rolling disk: a = g sin θ / (1 + c) (' + disk + ')');
+  lab.select('r2'); lab.play(); for (let i = 0; i < 30; i++) lab.tick(1 / 30); const line = pan.all().rampLine; ok(/heat/.test(line) && !/_/.test(line), 'the energy line names the heat, in words (' + line + ')'); }
 done('bench');

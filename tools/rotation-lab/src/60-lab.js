@@ -10,7 +10,7 @@ class Lab {
   static SHOW = [['cross', 'r × F', 'The cross product for the picked force (or the first): r, F, the parallelogram they span and τ = r × F with the right-hand rule'], ['forces', 'Forces', 'Forces and torques as arrows'], ['motion', 'Motion', 'Spin, angular momentum and velocity'], ['arms', 'Lever arms', 'The radius r and the lever arm r⊥ of each force (on the beam: its distance from P)'],
     ['values', 'Values', 'Numbers beside the arrows (off: just the symbols)']];
   constructor() { this.view = new View(); this.show = { cross: false, forces: true, motion: true, arms: false, values: true }; this.is3d = false; this.cam = new Camera(); this.k3 = { w: 0.1, L: 0.1, a: 0.1, t: 0.1, F: 0.01 }; this.hidden = false; this.playing = false; this.speed = 1;
-    this.graph = 'spin'; this.sel = null; this.rev = 0; this.dirty = true; this.history = new History(); this.task = null; this.locks = new Set(); this.allow = null; this.hideKeys = new Set();
+    this.graph = 'spin'; this.sel = null; this.rev = 0; this.dirty = true; this.history = new History(); this.task = null; this.locks = new Set(); this.allow = null; this.hideKeys = new Set(); this.showKeys = new Set();
     this.outbox = []; this.notice = null; this.hint = ''; this.k = { F: 0.01, v: 0.2 }; this.load('turntable', 'chair'); }
   get scene() { return this.setup.scene; }
   get time() { return this.world.t; }
@@ -44,12 +44,14 @@ class Lab {
     else { const w = this.world; k.t = 0.75 / big(w.torques(s.pivot).map((f) => f.tau)); } }
   box() { const s = this.setup;
     if (s.scene === 'turntable') { const R = Math.max(s.platform.R, ...Setup.ofKind(s, 'drop').map((d) => d.R)); return { x0: -1.5 * R, x1: 1.5 * R, y0: -1.18 * R, y1: 1.18 * R }; }
-    if (s.scene === 'ramp') { const w = this.world, x0 = -0.3, x1 = w.wall + 0.05, span = x1 - x0; return { x0, x1: x1 + 0.08 * span, y0: -0.15, y1: w.H + 0.25 + 0.07 * span }; }
+    if (s.scene === 'ramp') { const w = this.world, x0 = -0.3, x1 = w.wall + 0.05, span = x1 - x0; return { x0, x1: x1 + 0.03 * span, y0: -0.15, y1: w.H + 0.25 + 0.07 * span, px: { r: 22 * SCENES.ramp.lanes } }; }
     // (the beam: room under it for the support forces, drawn up to it, and above it for the loads and any force pointing up)
     const w = this.world, up = Math.max(0.55, ...w.loads.map((p) => 0.2 * Math.cbrt(p.m / 10) + 0.35), ...w.pushes.map((f) => Beam.push(f).y * this.k.F + 0.3)),
       down = Math.max(0, ...w.forces().filter((f) => f.kind === 'support').map((f) => Math.max(0, f.F.y) * this.k.F - s.beam.h + 0.15));
     const tips = w.pushes.map((f) => f.x + Beam.push(f).x * this.k.F);
-    return { x0: Math.min(-0.45, ...tips.map((x) => x - 0.35)), x1: Math.max(s.beam.L + 0.45, ...tips.map((x) => x + 0.35)), y0: -0.12 - down, y1: s.beam.h + up }; }
+    // (a beam that tips: room for where it ends up, its high end and the load on it)
+    const a = w.pivot ? this.ahead : null, ends = a ? [a.pos(0), a.pos(s.beam.L)] : [], top = Math.max(s.beam.h + up, ...ends.map((e) => e.y + up));
+    return { x0: Math.min(-0.45, ...tips.map((x) => x - 0.35), ...ends.map((e) => e.x - 0.45)), x1: Math.max(s.beam.L + 0.45, ...tips.map((x) => x + 0.35), ...ends.map((e) => e.x + 0.45)), y0: -0.12 - down, y1: top }; }
   fit() { this.view.fit(this.box()); this.dirty = true; }
 
   // ---- the 3D view ----
@@ -72,17 +74,29 @@ class Lab {
   canEdit(key) { return !this.lockedKey(key); }
   get canDim() { return !this.locks.has('dimension'); }
   canEditPart(id) { if (this.locks.has('all') || this.locks.has(id)) return false; const p = Setup.part(this.setup, id); return !(p && p.kind === 'support' && this.locks.has('supports')); }
+  // one setting of one part (lock=w1.m)
+  canEditField(id, key) { return this.canEditPart(id) && !this.locks.has(id + '.' + key); }
+  fieldLocked(id) { for (const w of this.locks) if (w.startsWith(id + '.')) return true; return false; }
   canDrag(id) { return id === 'pivot' ? this.canEdit('pivot') : this.canEditPart(id); }
   kinds() { return Object.keys(SCENES[this.scene].parts).filter((k) => !this.allow || this.allow.includes(k)); }
   canAdd(kind) { const S = SCENES[this.scene], K = S.parts[kind]; if (!K || (this.allow && !this.allow.includes(kind)) || this.locks.has('all')) return false; if (this.scene === 'beam' && kind === 'support' && this.locks.has('supports')) return false;
     return K.lane ? this.setup.parts.length < S.lanes : Setup.ofKind(this.setup, kind).length < K.max; }
-  canRemove(id) { const p = Setup.part(this.setup, id); if (!p || !this.canEditPart(id)) return false; const K = SCENES[this.scene].parts[p.kind]; return !(K.min && Setup.ofKind(this.setup, p.kind).length <= K.min); }
+  canRemove(id) { const p = Setup.part(this.setup, id); if (!p || !this.canEditPart(id) || this.fieldLocked(id)) return false; const K = SCENES[this.scene].parts[p.kind]; return !(K.min && Setup.ofKind(this.setup, p.kind).length <= K.min); }
   vis(key) { return !this.hideKeys.has(key); }
+  // Is the change from set-up a to set-up b allowed by the task's rules? The catch-all behind every edit, whatever made it.
+  lawful(a, b) { if (!a || !b || a.scene !== b.scene) return false;
+    for (const f of SCENES[b.scene].settings) if (JSON.stringify(Setup.get(a, f.key)) !== JSON.stringify(Setup.get(b, f.key)) && this.lockedKey(f.key)) return false;
+    if (a.g !== b.g && !this.canEdit('g')) return false;
+    const A = new Map(a.parts.map((p) => [p.id, p])), B = new Map(b.parts.map((p) => [p.id, p])), lockedPart = (p) => this.locks.has('all') || this.locks.has(p.id) || (p.kind === 'support' && this.locks.has('supports'));
+    for (const [id, p] of A) { const q = B.get(id); if ((!q || JSON.stringify(p) !== JSON.stringify(q)) && lockedPart(p)) return false; if (!q && this.fieldLocked(id)) return false;
+      if (q) for (const k of Object.keys(p)) if (JSON.stringify(p[k]) !== JSON.stringify(q[k]) && this.locks.has(id + '.' + k)) return false; }
+    for (const [id, q] of B) if (!A.has(id) && (lockedPart(q) || (this.allow && !this.allow.includes(q.kind)))) return false;
+    return true; }
 
   // ---- editing (each change starts the clock again from t = 0) ----
   edit(fn) { const before = JSON.stringify(this.setup), s = Setup.clone(this.setup); fn(s); const next = Setup.normalize(s); if (this.setup.preset && JSON.stringify({ ...next, preset: 0 }) !== JSON.stringify({ ...this.setup, preset: 0 })) delete next.preset;
-    if (JSON.stringify(next) === before) return false; if (!this.dragging) this.history.record(before); else this.dragChanged = true; this.setup = next; this.playing = false; this.build(); return true; }
-  setField(id, key, v) { if (id) { const p = Setup.part(this.setup, id); if (!p || !this.canEditPart(id)) return false; const f = Setup.fields(this.scene, p.kind).find((x) => x.key === key); if (!f) return false;
+    if (JSON.stringify(next) === before) return false; if ((this.task || this.locks.size) && !this.lawful(this.setup, next)) { this.say('That is fixed for this task.'); return false; } if (!this.dragging) this.history.record(before); else this.dragChanged = true; this.setup = next; this.playing = false; this.build(); return true; }
+  setField(id, key, v) { if (id) { const p = Setup.part(this.setup, id); if (!p || !this.canEditField(id, key)) return false; const f = Setup.fields(this.scene, p.kind).find((x) => x.key === key); if (!f) return false;
       const c = Setup.clean(f, v, this.setup); if (c === undefined) return false; return this.edit((s) => { const q = Setup.part(s, id); const same = q.kind === 'weight' && this.scene === 'turntable' && key === 'r' && Math.abs(q.to - q.r) < 1e-9; q[key] = c; if (same) q.to = c; }); }
     if (key === 'g') { if (!this.canEdit('g')) return false; return this.edit((s) => { s.g = Number(v); }); }
     const f = Setup.fields(this.scene).find((x) => x.key === key); if (!f || !this.canEdit(key)) return false; const c = Setup.clean(f, v, this.setup); if (c === undefined) return false;
@@ -95,6 +109,11 @@ class Lab {
   select(id) { this.sel = id || null; this.bump(); }
   undo() { const s = this.history.undo(JSON.stringify(this.setup)); if (!s) return false; this.setup = JSON.parse(s); this.playing = false; if (this.sel && this.sel !== 'scene' && !Setup.part(this.setup, this.sel)) this.sel = null; this.build(); return true; }
   redo() { const s = this.history.redo(JSON.stringify(this.setup)); if (!s) return false; this.setup = JSON.parse(s); this.playing = false; this.build(); return true; }
+  // a student's saved work (a set-up code) put back on the bench; "changed" and Start over still go from the task's set-up.
+  // Refused (false) if it is not a set-up, or in a task if it is another scene or breaks a lock.
+  restore(code) { const o = typeof code === 'string' ? Setup.decode(code) : code && typeof code === 'object' ? code : null; if (!o) return false; const next = Setup.normalize(o);
+    if (this.task && (next.scene !== this.scene || !this.lawful(this.origin, next))) return false;
+    const was = this.scene; this.setup = next; this.playing = false; if (was !== next.scene) this.graph = Graphs.TABS[next.scene][0][0]; this.sel = null; this.history.clear(); this.build(); this.scales(); this.fit(); this.fit3d(); return true; }
   // back to where this bench started: the task's set-up, or the preset
   restart() { const p = this.preset; if (this.task || !p) this.use(Setup.clone(this.origin), false); else this.load(this.scene, p.key); this.history.clear(); }
 
@@ -119,7 +138,7 @@ class Lab {
     return false; }
 
   // ---- the clock ----
-  play() { if (this.world.ended) this.build(); if (this.world.t < (this.world.rec[this.world.rec.length - 1] || { t: 0 }).t - 1e-9) this.world.truncate(); this.playing = true; this.outbox.push({ type: 'event', name: 'run-start', data: { t: Fmt.r6(this.time) } }); this.bump(); }
+  play() { if (this.world.ended) this.build(); if (this.scene === 'beam' && this.world.pivot && this.view.auto && !this.is3d) this.fit(); if (this.world.t < (this.world.rec[this.world.rec.length - 1] || { t: 0 }).t - 1e-9) this.world.truncate(); this.playing = true; this.outbox.push({ type: 'event', name: 'run-start', data: { t: Fmt.r6(this.time) } }); this.bump(); }
   pause() { if (!this.playing) return; this.playing = false; this.outbox.push({ type: 'event', name: 'paused', data: { t: Fmt.r6(this.time) } }); this.bump(); }
   toggle() { if (this.playing) this.pause(); else this.play(); }
   reset() { this.playing = false; this.build(); }

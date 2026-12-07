@@ -104,6 +104,9 @@ class Tank {
     return { vessels: vs, probes, connected: this.joined }; }
 
   // ---- what to show: the box the view fits ----
-  bounds() { let x0 = Infinity, x1 = -Infinity, y1 = 0; for (const v of this.vessels) { const e = Tank.extent(v), bulb = v.shape === 'utube' && v.gas != null ? 0.06 + Math.max(0.05, 0.6 * v.w) + 0.06 : 0; x0 = Math.min(x0, e.x0 - bulb); x1 = Math.max(x1, e.x1); y1 = Math.max(y1, v.H + (bulb ? 0.1 : 0)); }
-    if (!isFinite(x0)) { x0 = 0; x1 = 1; y1 = 0.5; } return { x0, x1, y0: 0, y1 }; }
+  bounds(vesselsOnly) { let x0 = Infinity, x1 = -Infinity, y1 = 0; for (const v of this.vessels) { const e = Tank.extent(v), bulb = v.shape === 'utube' && v.gas != null ? 0.06 + Math.max(0.05, 0.6 * v.w) + 0.06 : 0; x0 = Math.min(x0, e.x0 - bulb); x1 = Math.max(x1, e.x1); y1 = Math.max(y1, v.H + (bulb ? 0.1 : 0)); }
+    if (!isFinite(x0)) { x0 = 0; x1 = 1; y1 = 0.5; }
+    // (vessels only: where a probe may be dragged to; with the probes: what the view shows, so a probe typed far away is still seen)
+    if (vesselsOnly) return { x0, x1, y0: 0, y1 };
+    for (const q of this.probes) { x0 = Math.min(x0, q.x - 0.05); x1 = Math.max(x1, q.x + 0.05); y1 = Math.max(y1, q.y + 0.05); } return { x0, x1, y0: 0, y1 }; }
 }

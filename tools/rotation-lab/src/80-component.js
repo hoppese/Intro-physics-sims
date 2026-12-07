@@ -19,10 +19,17 @@ class Component extends DCLogic {
   renderVals() { return this.panel.all(); }
   componentDidMount() { window.__rotationLab = this; if (!document.title) document.title = 'Rotation Lab';
     try { TaskLink.apply(this.lab, TaskLink.read()); } catch (e) { console.error(e); }
-    if (this.framed) { this.protocol = new Protocol(this.lab, (m) => { try { window.parent.postMessage(m, '*'); } catch (e) {} }); window.addEventListener('message', this.onMessage); this.protocol.ready(); }
+    // (the task protocol: only in a task, and only inside a frame)
+    if (this.framed && this.lab.task) { this.protocol = new Protocol(this.lab, (m) => { try { window.parent.postMessage(m, '*'); } catch (e) {} }); window.addEventListener('message', this.onMessage); this.protocol.ready(); this.watchSize(); }
     this.publish(); this.refresh(); }
+  // the bench's card in CSS pixels, to the page around it whenever it changes (so it can size its frame exactly)
+  watchSize() { const go = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(go, 200); return; }
+      try { this.sizeObs = new ResizeObserver(() => this.sendSize()); this.sizeObs.observe(card); this.sizeObs.observe(document.body); } catch (e) {} this.sendSize(); };
+    go(); window.addEventListener('resize', this.sendSize); }
+  sendSize = () => { const card = document.querySelector('[data-bench-card]'); if (!card || !this.protocol) return; const c = card.getBoundingClientRect(), w = Math.ceil(c.right + window.scrollX), h = Math.ceil(c.bottom + window.scrollY);
+    if (!(w > 0 && h > 0) || w + 'x' + h === this.sizeWH) return; this.sizeWH = w + 'x' + h; this.protocol.send({ type: 'size', width: w, height: h }); };
   componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); }
+  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.sendSize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown]]; }
   onMessage = (e) => { if (!this.protocol || e.source !== window.parent) return; if (this.protocol.receive(e.data)) this.refresh(); };
 

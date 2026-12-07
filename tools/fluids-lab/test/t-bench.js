@@ -78,4 +78,21 @@ const ready = (b, W, H) => { b.view.resize(W || 560, H || 400); b.fit(); };
 // ---- the canvas head read-out reports what everything depends on ----
 { const b = new Bench(); b.loadPreset('barometer'); ready(b); const g = fakeCanvas(); new Renderer().draw(g, b, new PointerTool(b)); ok(g.__texts[0].includes('Mercury') && g.__texts[0].includes('101.3 kPa'), 'the head read-out names the liquid, g and p0'); }
 
+// ---- a typed 999.9 kg/m³ reads 999.9 in its box after Enter, not 1000 (the block floats at 999.9, sinks at 1000.1) (2026-12-07) ----
+{ const b = new Bench(); b.loadPreset('float'); ready(b); b.select('b1'); b.edit('b1', 'rho', 999.9); const f = new Panel(fakeApp(b)).card().fields.find((x) => x.label === 'Density');
+  ok(f && f.text === '999.9', 'density box shows 999.9 (' + (f && f.text) + ')'); b.edit('b1', 'rho', 1200); const g = new Panel(fakeApp(b)).card().fields.find((x) => x.label === 'Density'); ok(g && g.text === '1200', 'and a whole number stays whole (' + (g && g.text) + ')'); }
+
+// ---- every force arrow ends on the canvas: a heavy block on the bottom drew F_G off the bottom edge (2026-12-07) ----
+{ let worst = ''; for (const [W, H] of [[560, 400], [900, 520], [366, 290]]) for (const setup of [{ scene: 'float', liquid: 'water', float: { W: 0.8, H: 0.5, D: 0.2, fill: 0.3, blocks: [{ id: 'b1', mat: 'steel', rho: 7850, w: 0.1, h: 0.1, d: 0.1, x: 0.4, y: null }] } },
+    { scene: 'float', liquid: 'water', float: { W: 0.9, H: 0.5, D: 0.2, fill: 0.3, blocks: [{ id: 'b1', mat: 'gold', rho: 19300, w: 0.2, h: 0.2, d: 0.2, x: 0.2, y: null }, { id: 'b2', mat: 'pine', rho: 500, w: 0.1, h: 0.1, d: 0.1, x: 0.6, y: null }] } },
+    ...PRESETS.filter((p) => p.setup.scene === 'float').map((p) => p.setup)]) {
+    const b = new Bench(); b.load(setup); ready(b, W, H); const r = new Renderer(), tips = []; r.arrow = function (a, t) { tips.push(t); }; r.draw(fakeCanvas(), b, new PointerTool(b));
+    for (const t of tips) if ((t.y > H || t.y < 0) && !worst) worst = W + 'x' + H + ' ' + JSON.stringify(setup.float.blocks.map((x) => x.mat)) + ' tip at y = ' + Math.round(t.y); }
+  ok(!worst, 'every force arrow ends on the canvas ' + worst); }
+
+// ---- a probe flung far off the canvas stays near the vessels; one typed far away is still in view (2026-12-07) ----
+{ const b = new Bench(); b.loadPreset('shapes'); ready(b); const h = b.handles().find((x) => x.id === 'p1'); b.drag(h, { x: 40, y: -20 }, true); const q = b.sub.probes[0], bb = b.model.bounds(true);
+  ok(q.x <= bb.x1 + 0.12 * (bb.x1 - bb.x0) + 1e-9 && q.y >= 0, 'dragged far right and down, the probe stops beside the vessels (x = ' + q.x + ')');
+  b.edit('p1', 'x', 8); ready(b); const c = b.view.toCanvas({ x: 8, y: q.y }); ok(c.x > 0 && c.x < 560, 'typed x = 8 m: the view takes it in (canvas x ' + Math.round(c.x) + ')'); }
+
 done('bench');

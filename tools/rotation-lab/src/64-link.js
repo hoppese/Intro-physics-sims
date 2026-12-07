@@ -29,7 +29,7 @@ const TaskLink = {
     if (k.task) { lab.task = { setup: Setup.clone(lab.setup) }; lab.locks = new Set(['scene', ...k.lock]); lab.allow = k.allow ? k.allow.filter((x) => SCENES[lab.scene].parts[x]) : null; }
     else if (k.lock.length) lab.locks = new Set(k.lock);
     for (const w of k.hide) { lab.hideKeys.add(w); if (w in lab.show) lab.show[w] = false; }
-    for (const w of k.show) { if (w in lab.show) lab.show[w] = true; lab.hideKeys.delete(w); }
+    for (const w of k.show) { if (w in lab.show) lab.show[w] = true; lab.hideKeys.delete(w); lab.showKeys.add(w); }
     if (k.hidden) lab.hide(true); if (!k.values) lab.show.values = false;
     if (k.graph) lab.setGraph(k.graph); if (k.t) lab.runTo(k.t); if (k.sel && (k.sel === 'scene' || Setup.part(lab.setup, k.sel))) lab.select(k.sel); return lab; },
   url(lab, hidden) { const p = new URLSearchParams(); p.set('lab', Setup.encode(lab.setup)); if (hidden) p.set('hide', '1'); if (!lab.show.values) p.set('values', '0'); if (lab.is3d) { const c = lab.cam; p.set('view', '3d'); p.set('cam', c.view || [Math.round(c.yaw), Math.round(c.pitch), Math.round(c.zoom * 100) / 100].join(',')); }
@@ -40,14 +40,16 @@ class Protocol {
   static GAP = 200;                     // ms between state messages (at most five a second)
   constructor(lab, post) { this.lab = lab; this.post = post; this.last = -Infinity; this.text = ''; this.due = false; }
   send(msg) { this.post({ source: 'bench', v: 1, lab: 'rotation-lab', ...msg }); }
-  state() { const st = this.lab.summary(); this.text = JSON.stringify(st); this.send({ type: 'state', state: st }); }
+  // (each state carries the bench as a set-up code, for the page to save and send back with `load` after a reload)
+  state() { const st = this.lab.summary(); this.text = JSON.stringify(st); this.send({ type: 'state', state: st, setup: Setup.encode(this.lab.setup) }); }
   ready() { this.send({ type: 'ready' }); this.state(); this.last = Date.now(); }
   // a message from the page: answers go out through post
   receive(d) { if (!d || typeof d !== 'object' || d.source !== 'task' || d.v !== 1) return false; const lab = this.lab;
-    if (d.type === 'get') this.state(); else if (d.type === 'reset') { lab.restart(); this.state(); } else if (d.type === 'run') lab.play(); else if (d.type === 'pause') lab.pause(); else return false; return true; }
+    if (d.type === 'get') this.state(); else if (d.type === 'reset') { lab.restart(); this.state(); } else if (d.type === 'run') lab.play(); else if (d.type === 'pause') lab.pause();
+    else if (d.type === 'load') { if (!lab.restore(d.setup)) return false; this.state(); } else return false; return true; }
   // called every frame: events out at once; the state when it has changed, at most every GAP ms (and at once when a run starts, stops or ends)
   pump(now) { const lab = this.lab, out = lab.outbox.splice(0); let force = false;
     for (const m of out) { this.send(m); if (['run-start', 'run-end', 'paused'].includes(m.name)) force = true; }
     if (!force && now - this.last < Protocol.GAP) return; const st = lab.summary(), text = JSON.stringify(st); if (text === this.text && !force) { this.last = now; return; }
-    this.text = text; this.last = now; this.send({ type: 'state', state: st }); }
+    this.text = text; this.last = now; this.send({ type: 'state', state: st, setup: Setup.encode(lab.setup) }); }
 }

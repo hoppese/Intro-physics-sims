@@ -114,7 +114,9 @@ class Renderer {
     const h = M.h, tl = this.P({ x: 0, y: S.H }), br = this.P({ x: S.W, y: 0 });
     // the liquid (behind the blocks), the level with no blocks in it
     this.liquid([{ x: 0, y: 0 }, { x: 0, y: h }, { x: S.W, y: h }, { x: S.W, y: 0 }], col, 0.5);
-    const fs = Math.max(1, ...M.bodies.map((b) => Float.mass(b.el) * env.g)), k = Math.min(95, 0.32 * (br.y - tl.y)) / fs;
+    // (one scale for every arrow, small enough that each block's F_G, drawn down from its centre, ends on the canvas)
+    const fs = Math.max(1, ...M.bodies.map((b) => Float.mass(b.el) * env.g)), room = (b) => this.h - 22 - this.P({ x: 0, y: (b.el.rho >= env.rho && !b.el.hang ? 0 : Math.max(0, b.y)) + b.el.h / 2 }).y;
+    const k = Math.min(Math.min(95, 0.32 * (br.y - tl.y)) / fs, ...M.bodies.map((b) => Math.max(12, room(b)) / Math.max(1e-9, Float.mass(b.el) * env.g)));
     for (const b of M.bodies) this.block(b, k);
     // the front of the liquid, over the parts of the blocks that are under
     const top = this.P({ x: 0, y: h }); g.fillStyle = Renderer.tone(Renderer.rgb(col), 0.9, 0.2); g.fillRect(tl.x, top.y, br.x - tl.x, br.y - top.y);
@@ -165,8 +167,10 @@ class Renderer {
     this.liquid([...bot, ...top.slice().reverse()], env.colour, 0.55);
     // tracer dots, each with a streak behind it as long as it goes in 0.06 s: the faster, the longer
     const Lp = this.P({ x: 1, y: 0 }).x - this.P({ x: 0, y: 0 }).x; void Lp;
-    if (this.b.shows('speed') || true) { g.save(); for (const q of M.dots) { const s = M.shape(q.x), v = P.Q / s.A, y = s.y + q.f * s.d, c = this.P({ x: q.x, y }), back = this.P({ x: Math.max(0, q.x - v * 0.06), y: M.shape(Math.max(0, q.x - v * 0.06)).y + q.f * M.shape(Math.max(0, q.x - v * 0.06)).d });
-        g.strokeStyle = 'rgba(225,242,255,0.45)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(back.x, back.y); g.lineTo(c.x, c.y); g.stroke(); this.dot(c, 1.7, 'rgba(240,250,255,0.95)'); } g.restore(); }
+    // (the streak follows the pipe, through its bends, and is at most half a section long: a fast jet drew one straight line back over a hill)
+    if (this.b.shows('speed') || true) { g.save(); const at = (x, f) => { const sh = M.shape(x); return this.P({ x, y: sh.y + f * sh.d }); };
+      for (const q of M.dots) { const s = M.shape(q.x), v = P.Q / s.A, c = at(q.x, q.f), x0 = Math.max(0, q.x - Math.min(v * 0.06, 0.5 * P.L));
+        g.strokeStyle = 'rgba(225,242,255,0.45)'; g.lineWidth = 1.4; g.beginPath(); for (let i = 0; i <= 6; i++) { const p = at(x0 + (q.x - x0) * i / 6, q.f); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); } g.stroke(); this.dot(c, 1.7, 'rgba(240,250,255,0.95)'); } g.restore(); }
     // the walls: metal
     for (const edge of [top, bot]) { this.poly(edge, false); g.strokeStyle = '#5b6b7c'; g.lineWidth = 5; g.stroke(); this.poly(edge, false); g.strokeStyle = '#b8c7d6'; g.lineWidth = 2; g.stroke(); }
     for (const edge of [top, bot]) for (let i = 4; i < edge.length; i += 4) { const a = this.P(edge[i - 4]), c = this.P(edge[i]); this.lines.push([a.x, a.y, c.x, c.y]); }

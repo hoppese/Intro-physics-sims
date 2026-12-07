@@ -54,6 +54,20 @@ const goal40 = (s) => { const water = s.liquid.key === 'water', blocks = s.deriv
   P.receive({ source: 'task', v: 1, type: 'run' }); P.receive({ source: 'task', v: 1, type: 'pause' }); ok(!b.playing, 'pause stops the clock');
   ok(!P.receive({ source: 'other', v: 1, type: 'run' }) && !P.receive({ source: 'task', v: 2, type: 'get' }) && !P.receive(null) && !P.receive({ source: 'task', v: 1, type: 'dance' }), 'other messages are ignored'); }
 
+// ---- every state carries the set-up; load puts a student's saved work back; lock=id.setting (2026-12-07) ----
+{ const sent = []; const b = open('?task=1&lock=liquid,b1.w&allow=block&preset=float'), P = new Protocol(b, (m) => sent.push(m), () => 0);
+  P.ready(); ok(typeof sent[1].setup === 'string' && B64.dec(sent[1].setup).scene === 'float', 'the state carries the set-up as a code');
+  const saved = JSON.parse(JSON.stringify(b.setup)); saved.float.blocks[0].rho = 700; saved.float.blocks[0].mat = 'custom'; sent.length = 0;
+  ok(P.receive({ source: 'task', v: 1, type: 'load', setup: B64.enc(saved) }) && b.sub.blocks[0].rho === 700, 'load puts the saved work back');
+  ok(sent.length === 1 && sent[0].type === 'state' && sent[0].state.changed.ids.includes('b1'), 'and answers with a state; changed still counts from the task');
+  b.restart(); ok(b.sub.blocks[0].rho === 500, 'Start over still goes back to the task set-up');
+  const bad = JSON.parse(JSON.stringify(b.setup)); bad.liquid = 'mercury'; ok(!P.receive({ source: 'task', v: 1, type: 'load', setup: B64.enc(bad) }) && b.setup.liquid === 'water', 'a load that changes a locked liquid is refused');
+  const bad2 = JSON.parse(JSON.stringify(b.setup)); bad2.float.blocks[0].w = 0.2; ok(!P.receive({ source: 'task', v: 1, type: 'load', setup: B64.enc(bad2) }), 'a load that changes a locked setting (b1.w) is refused');
+  const other = JSON.parse(JSON.stringify(PRESETS.find((q) => q.key === 'venturi').setup)); ok(!P.receive({ source: 'task', v: 1, type: 'load', setup: B64.enc(other) }) && b.scene === 'float', 'a load of another scene is refused');
+  ok(!P.receive({ source: 'task', v: 1, type: 'load', setup: '!!nonsense' }), 'nonsense is refused');
+  ok(!b.edit('b1', 'w', 20) && b.edit('b1', 'h', 20), 'lock=b1.w: the width is fixed, the height is not'); ok(!b.canRemove('b1'), 'and b1 cannot be removed');
+  const pan = new Panel(fakeApp(b)); b.select('b1'); ok(!pan.card().fields.some((x) => x.label === 'Width') && pan.card().fields.some((x) => x.label === 'Height'), 'the panel leaves out the locked width'); }
+
 // ---- the summary: ids stay the same from one message to the next, numbers rounded, SI throughout ----
 { for (const p of PRESETS) { const b = new Bench(); b.loadPreset(p.key); const a = b.summary(); if (b.hasClock) { b.play(); for (let i = 0; i < 30; i++) b.tick(1 / 60); } const c = b.summary();
     ok(JSON.stringify(a.parts.map((x) => x.id)) === JSON.stringify(c.parts.map((x) => x.id)), p.key + ': ids stay the same');

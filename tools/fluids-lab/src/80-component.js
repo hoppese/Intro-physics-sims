@@ -21,11 +21,18 @@ class Component extends DCLogic {
   componentDidMount() { window.__fluids = this; if (!document.title || document.title === 'Circuit Lab') document.title = 'Fluids Lab'; const b = this.bench, link = Link.read();
     Link.apply(b, link);
     const framed = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
-    this.proto = new Protocol(b, framed ? (msg) => { try { window.parent.postMessage(msg, '*'); } catch (e) {} } : null);
-    window.addEventListener('message', this.onMessage); this.proto.ready(); this.publish(); this.refresh(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); }
+    // (the task protocol: only in a task, and only inside a frame)
+    this.proto = new Protocol(b, framed && b.task.on ? (msg) => { try { window.parent.postMessage(msg, '*'); } catch (e) {} } : null);
+    if (framed && b.task.on) { window.addEventListener('message', this.onMessage); this.proto.ready(); this.watchSize(); } this.publish(); this.refresh(); }
+  // the bench's card in CSS pixels, to the page around it whenever it changes (so it can size its frame exactly)
+  watchSize() { const go = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(go, 200); return; }
+      try { this.sizeObs = new ResizeObserver(() => this.sendSize()); this.sizeObs.observe(card); this.sizeObs.observe(document.body); } catch (e) {} this.sendSize(); };
+    go(); window.addEventListener('resize', this.sendSize); }
+  sendSize = () => { const card = document.querySelector('[data-bench-card]'); if (!card || !this.proto) return; const c = card.getBoundingClientRect(), w = Math.ceil(c.right + window.scrollX), h = Math.ceil(c.bottom + window.scrollY);
+    if (!(w > 0 && h > 0) || w + 'x' + h === this.sizeWH) return; this.sizeWH = w + 'x' + h; this.proto.send('size', { width: w, height: h }); };
+  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.sendSize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown]]; }
-  onMessage = (e) => { const d = e && e.data; if (!d || d.source !== 'task') return; if (this.proto && this.proto.receive(d)) this.refresh(); };
+  onMessage = (e) => { const d = e && e.data; if (!d || d.source !== 'task' || e.source !== window.parent) return; if (this.proto && this.proto.receive(d)) this.refresh(); };
 
   run(fn) { return () => { fn(); this.refresh(); }; }
   refresh() { this.shown = this.stamp; this.forceUpdate(); }

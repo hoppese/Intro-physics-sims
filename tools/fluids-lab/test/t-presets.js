@@ -17,7 +17,7 @@ const d = (key) => load(key).summary().derived;
 // pressure
 { const D = d('depth'); ok(Fmt.p(D.probes[0].p) === '105.7 kPa' && Fmt.p(1000 * 9.8 * 0.1) === '980 Pa', 'depth: 105.7 kPa at 45 cm; 0.980 kPa per 10 cm'); near(D.probes[0].depth, 0.45, 1e-9, 'depth: the probe is 45 cm down'); }
 { const D = d('shapes'); ok(D.vessels.every((v) => Fmt.p(v.bottomPressure) === '104.8 kPa'), 'shapes: every bottom at 104.8 kPa'); const w = D.vessels.map((v) => v.liquidWeight); ok(new Set(w.map((x) => x.toFixed(3))).size >= 3, 'shapes: the liquids weigh different amounts');
-  near(D.probes[0].p, D.probes[1].p, 1e-9, 'shapes: the two probes, same depth, same pressure'); }
+  near(D.probes[0].p, D.probes[1].p, 1e-9, 'shapes: the two probes, same depth, same pressure'); ok(D.probes.every((q) => Fmt.p(q.p) === '104.8 kPa'), 'shapes: the probes, at the bottoms, read the 104.8 kPa the note quotes'); }
 { const D = d('connected'); ok(D.connected && D.vessels.every((v) => v.level === D.vessels[0].level), 'connected: one level'); }
 { const D = d('manometer'); ok(Fmt.len(Math.abs(D.vessels[0].levelDifference)) === '30.0 cm' && Fmt.p(D.vessels[0].gasGauge) === '2.94 kPa', 'manometer: 2.94 kPa, 30.0 cm'); }
 { const D = d('oilwater'), v = D.vessels[0]; ok(Fmt.len(v.levelDifference) === '11.0 cm', 'oilwater: 11.0 cm of water'); ok(Fmt.len(v.levelRight + v.oil - v.levelLeft) === '0.960 cm', 'oilwater: oil top 0.96 cm higher (' + Fmt.len(v.levelRight + v.oil - v.levelLeft) + ')'); }

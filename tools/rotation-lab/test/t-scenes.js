@@ -75,6 +75,32 @@ for (const sc of SCENE_KEYS) for (const p of PRESETS[sc]) { const s = presetSetu
   lab.setField(null, 'omega0', 5); sent.length = 0; pr.receive({ source: 'task', v: 1, type: 'reset' }); ok(lab.setup.omega0 === 2.5 && sent[sent.length - 1].type === 'state', 'reset → back to the task set-up, and the state');
   pr.receive({ source: 'task', v: 1, type: 'run' }); pr.receive({ source: 'task', v: 1, type: 'pause' }); ok(!lab.playing, 'pause'); }
 
+// ---- every state carries the set-up; load puts a student's saved work back (2026-12-07) ----
+{ const sent = [], s = Setup.normalize({ scene: 'turntable', platform: { shape: 'disk', M: 4, R: 0.5 }, omega0: 2.5, parts: [{ kind: 'drop', id: 'drop', shape: 'ring', m: 1.5, R: 0.4, at: 1 }] });
+  const lab = TaskLink.apply(new Lab(), TaskLink.read('?task=1&lock=platform,drop&setup=' + Setup.encode(s))), pr = new Protocol(lab, (m) => sent.push(m));
+  pr.ready(); ok(typeof sent[1].setup === 'string' && Setup.decode(sent[1].setup).omega0 === 2.5, 'the state carries the set-up as a code');
+  const saved = Setup.clone(lab.setup); saved.omega0 = 3.55; sent.length = 0; ok(pr.receive({ source: 'task', v: 1, type: 'load', setup: Setup.encode(saved) }), 'load is taken');
+  ok(lab.setup.omega0 === 3.55 && sent.length === 1 && sent[0].type === 'state' && sent[0].state.changed.ids.includes('omega0'), 'load puts the saved work back; changed still counts from the task');
+  lab.restart(); ok(lab.setup.omega0 === 2.5, 'after a load, Start over still goes to the task set-up');
+  const bad = Setup.clone(lab.setup); Setup.part(bad, 'drop').m = 3; ok(!pr.receive({ source: 'task', v: 1, type: 'load', setup: Setup.encode(bad) }) && Setup.part(lab.setup, 'drop').m === 1.5, 'a load that breaks a lock is refused');
+  ok(!pr.receive({ source: 'task', v: 1, type: 'load', setup: Setup.encode(presetSetup('beam', 'plank')) }) && lab.scene === 'turntable', 'a load of another scene is refused');
+  ok(!pr.receive({ source: 'task', v: 1, type: 'load', setup: '!!nonsense' }), 'a load of nonsense is refused');
+  // the catch-all: whatever path makes the change, a locked thing stays put
+  ok(!lab.edit((q) => { q.platform.M = 9; }) && lab.setup.platform.M === 4, 'catch-all: a locked setting cannot change by any path');
+  ok(!lab.edit((q) => { q.parts = []; }) && lab.setup.parts.length === 1, 'catch-all: a locked part cannot be removed by any path');
+  const al = TaskLink.apply(new Lab(), TaskLink.read('?task=1&allow=weight&setup=' + Setup.encode(s)));
+  ok(!al.edit((q) => { q.parts.push({ kind: 'force', id: 'f9', F: 5, r: 0.4, dir: 90, pos: 0, at: 0, dur: 1 }); }) && !Setup.part(al.setup, 'f9'), 'catch-all: a kind not allowed cannot be added');
+  ok(!!al.add('weight'), 'an allowed kind can'); }
+// ---- lock=id.setting: one setting of one part (2026-12-07) ----
+{ const s = presetSetup('turntable', 'spinUp'), lab = TaskLink.apply(new Lab(), TaskLink.read('?task=1&lock=f1.F&setup=' + Setup.encode(s)));
+  ok(!lab.setField('f1', 'F', 9) && Setup.part(lab.setup, 'f1').F === 6, 'lock=f1.F: F cannot be typed'); ok(lab.setField('f1', 'dir', 60) && Setup.part(lab.setup, 'f1').dir === 60, 'but its angle can');
+  ok(!lab.canRemove('f1') && !lab.remove('f1'), 'and the force cannot be deleted'); ok(!lab.edit((q) => { Setup.part(q, 'f1').F = 2; }), 'catch-all: F cannot change by any other path');
+  ok(!lab.restore(Setup.encode({ ...lab.setup, parts: [{ ...Setup.part(lab.setup, 'f1'), F: 3 }] })), 'nor by a load'); }
+
+// ---- tiny crumbs read 0: a force straight in along r has no torque ----
+{ const lab = new Lab(); lab.load('turntable', 'spinUp'); lab.setField('f1', 'dir', 180); const st = lab.summary();
+  ok(st.parts[1].torque === 0 && st.derived.tau_net === 0 && st.derived.alpha === 0, 'F along −r: τ, τ_net and α are exactly 0 (not 1e-16)'); }
+
 // ---- the README's worked goal test: "make the turntable spin at 2.4 rad/s after the ring drops" ----
 { const goal = (st) => { const d = st.derived.drop;
     if (!d) return { pass: false, say: 'The ring has gone: start over.' };
