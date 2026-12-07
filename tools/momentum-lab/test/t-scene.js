@@ -47,7 +47,7 @@ for (const mode of Object.keys(PRESETS)) for (const p of PRESETS[mode]) { const 
   const e = new Lab(); Link.apply(e, '?mode=nonsense'); ok(e.mode === 'track' && e.setup.preset === 'equal', 'share link: nonsense leaves the default');
   const f = new Lab(); Link.apply(f, '?mode=track&preset=equal&restitution=7&bodies=A,0.5,-0.9,3,0.8,9,0.09;B,0.5,0.1,0,0,0,0.09'); ok(f.setup.e === 1 && f.body('A').y === 0 && f.body('A').vy === 0, 'share link: values clamped, carts kept on the track'); }
 // the panel's table: ✓ momentum kept after a run; values hidden after the start when asked
-{ const s = new Lab(); s.load('table', 'crossing'); s.play(); for (let i = 0; i < 600 && s.playing; i++) s.tick(1 / 60); const t = new Panel(app(s)).table(); ok(t.briefRows.some((r) => r.name === 'Total' && / ✓$/.test(r.p)), 'table: total momentum before → now, ✓ kept');
+{ const s = new Lab(); s.load('table', 'crossing'); s.play(); for (let i = 0; i < 600 && s.playing; i++) s.tick(1 / 60); const t = new Panel(app(s)).table(); ok(t.briefRows.some((r) => r.name === 'Total' && /\s✓$/.test(r.p)), 'table: total momentum before → now, ✓ kept');
   s.hide(true); const h = new Panel(app(s)).table(); ok(h.tableRows.filter((x) => x.isPair && x.label === 'now').every((x) => x.val === Fmt.HIDE) && h.tableRows.some((x) => x.isPair), 'hidden: every “now” value is hidden'); }
 // an arrow-tip handle maps back to the velocity it shows (arrows start at the body's edge on the table)
 { const s = new Lab(); s.load('table', 'glancing'); s.view.resize(600, 400); r.draw(g, s); const h = r.handles.find((q) => q.id === 'A'), dx = h.x - h.ax, dy = h.y - h.ay, l = Math.hypot(dx, dy), m = (l - h.gap) / h.k;

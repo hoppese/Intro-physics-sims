@@ -59,4 +59,45 @@ for (const key of ['moon', 'pluto', 'binary', 'binary2']) { const s = setupOf('s
 { const w = one(0.6, 0.4, 0.9, 0.05); near((w.main[1].v.x - w.main[0].v.x) / 0.9, 0.05, 3e-3, 'restitution 0.05 is stable'); }
 // sticking at a glance: the contact impulse plus the lock-up jolt is each body's change of momentum
 { const w = run(setupOf('table', 'crossing'), 20), R = w.rec; for (const i of [0, 1]) for (const c of ['x', 'y']) { let J = R[R.length - 1].b[i].J[c] + R[R.length - 1].b[i].jolt[c]; const dp = R[R.length - 1].b[i].m * R[R.length - 1].b[i].v[c] - R[0].b[i].m * R[0].b[i].v[c]; near(J, dp, 1e-9 * Math.max(1, Math.abs(dp)), 'crossing: impulse + jolt = Δp (' + 'AB'[i] + ', ' + c + ')'); } }
+// ---- reliability (2026-12-07): elastic collisions keep K to a millionth; fast, grazing and nearly sticky hits neither
+// tunnel nor blow up; bodies set down on top of each other are pulled apart before the clock starts ----
+{ const { Lab, Panel, Graphs, Link } = L, app = (lab) => ({ lab, state: {}, big: false, detail: false, toggleDetail() {}, graphs: new Graphs(), run: (fn) => fn, refresh() {}, setState() {}, setCanvas() {}, setGraph() {}, zoom() {}, copyShare() {}, submitBug() {} });
+  for (const [mode, key] of [['track', 'equal'], ['track', 'heavyLight'], ['track', 'lightHeavy'], ['track', 'chase'], ['table', 'pool']]) { const w = new World(setupOf(mode, key)), K0 = w.K; while (!w.done && w.t < 8) w.advance(1 / 60);
+    ok(Math.abs(w.K - K0) < 1e-6 * K0, mode + '/' + key + ': an elastic collision keeps K to a millionth (' + ((w.K - K0) / K0).toExponential(1) + ')'); }
+  { const w = new World(setupOf('table', 'pool')); while (!w.done) w.advance(1 / 60); let a = Math.abs(V.deg(w.main[0].v) - V.deg(w.main[1].v)); near(a, 90, 0.01, 'pool: equal masses leave at 90° (to a hundredth of a degree)'); }
+  { const s = new Lab(); s.load('table', 'pool'); s.play(); for (let i = 0; i < 600 && s.playing; i++) s.tick(1 / 60); const c = new Panel(app(s)).table().tableChecks.find((x) => /Delta K/.test(x.tex)); ok(c && c.val === '0' && /elastic/.test(c.mark), 'pool: the table says ΔK 0 ✓ elastic'); }
+  const hit = (mode, e, A, B) => { const s = setupOf(mode, mode === 'track' ? 'equal' : 'pool'); s.e = e; s.bodies = [{ ...s.bodies[0], ...A }, { ...s.bodies[1], ...B }]; const w = new World(s), P0 = w.P, K0 = w.K; while (!w.done && w.t < 5) w.advance(1 / 60); return { w, P0, K0 }; };
+  for (const [what, mode, e, A, B] of [['track: 100 m/s into −100 m/s, bouncy', 'track', 1, { vx: 100 }, { vx: -100 }], ['track: 50 m/s, Velcro', 'track', 0, { vx: 50 }, { vx: 0 }], ['track: 5 g at 80 m/s into 50 kg, e = 0.6', 'track', 0.6, { vx: 80, m: 0.005 }, { vx: 0, m: 50 }],
+    ['table: small pucks head on at 100 m/s', 'table', 1, { vx: 100, y: 0, R: 0.012 }, { y: 0, R: 0.012 }], ['table: a graze (miss by a hair)', 'table', 1, { vx: 3, y: 0, R: 0.05 }, { y: 0.0999, R: 0.05 }], ['table: a fast graze, e = 0.6', 'table', 0.6, { vx: 30, y: 0, R: 0.02 }, { y: 0.039, R: 0.02 }]]) {
+    const { w, P0, K0 } = hit(mode, e, A, B), a = w.main[0], b = w.main[1], pb = Math.max(V.len(P0), a.m * V.len(a.v), b.m * V.len(b.v));
+    ok(V.len(V.sub(w.P, P0)) < 1e-12 * pb && isFinite(w.K), what + ': momentum kept, nothing infinite'); ok(w.K <= K0 * (1 + 1e-5), what + ': no kinetic energy made from nothing');
+    if (mode === 'track') ok(a.p.x < b.p.x && a.v.x <= b.v.x + 1e-9, what + ': no cart passes through the other'); else ok(w.log.length === 1, what + ': exactly one collision'); }
+  { const s = setupOf('track', 'equal'); s.e = 0.02; const w = new World(s); while (!w.done && w.t < 5) w.advance(1 / 60); ok(w.steps < 80000, 'nearly sticky (e = 0.02): the clock stays quick (' + w.steps + ' steps for 5 s)'); }
+  // bodies on top of each other: typed, in a link, or in a task set-up, they are set down clear; nothing flies apart
+  { const s = new Lab(); s.load('table', 'pool'); s.setVec('A', 'v', 'x', '0'); s.setVec('B', 'r', 'x', '-0.79'); s.setVec('B', 'r', 'y', '0'); const A = s.body('A'), B = s.body('B'); ok(V.dist(A, B) >= A.R + B.R, 'typing a position on top of another puck sets it down clear');
+    s.play(); for (let i = 0; i < 60; i++) s.tick(1 / 60); ok(s.world.K === 0, 'and nothing flies apart');
+    const t = new Lab(); Link.apply(t, '?mode=table&preset=pool&bodies=A,0.17,0,0,0,0,0.05;B,0.17,0.01,0,0,0,0.05'); ok(V.dist(t.body('A'), t.body('B')) >= 0.1, 'a share link with pucks on top of each other: set down clear');
+    t.play(); for (let i = 0; i < 60; i++) t.tick(1 / 60); ok(t.world.K === 0, 'and they stay at rest');
+    const u = new Lab(); Link.apply(u, '?mode=track&preset=equal&bodies=A,0.5,0,0,0,0;B,0.5,0,0,0,0'); ok(Math.abs(u.body('A').x - u.body('B').x) >= 0.18, 'carts typed at the same place on the track: set down clear'); }
+  // a body dragged or typed past the edge of the track or table stops at the edge (it used to vanish off the canvas)
+  { const s = new Lab(); s.load('track', 'equal'); s.place('A', { x: -11, y: 0 }); near(s.body('A').x, -1.5 + 0.09 + 0.006, 1e-9, 'track: a cart dragged off the end stops at it');
+    s.setVec('A', 'r', 'x', '5'); ok(s.body('A').x + 0.09 < 1.5 && s.world.done === null, 'track: a position typed past the end stops at it, and the clock can run');
+    s.load('table', 'pool'); s.place('B', { x: 3, y: -2 }); const B = s.body('B'); ok(B.x + B.R < 1.2 && B.y - B.R > -0.7, 'table: a puck dragged off the corner stays on the table');
+    s.load('track', 'explosion'); s.place('B', { x: 9, y: 0 }); near(s.body('B').x - s.body('A').x, 0.2, 1e-9, 'a latched pair dragged to the end stays together'); ok(s.body('B').x + 0.09 < 1.5, 'and on the track'); }
+  // space: two bodies of radius 0 falling straight at each other crash at their cores instead of flinging each other off to
+  // infinity (energy from nothing, at the point where gravity is infinite)
+  { const s = new Lab(); s.load('space', 'moon'); s.setField('A', 'R', '0'); s.setField('B', 'R', '0'); s.setVec('A', 'v', 'y', '0'); s.setVec('B', 'v', 'y', '0.01'); s.play();
+    for (let i = 0; i < 3000 && s.playing; i++) s.tick(1 / 60); const w = s.world, P = w.main.reduce((q, b) => q + b.m * V.len(b.v), 0);
+    ok(w.main[0].g === w.main[1].g && w.K + w.U <= w.E0 * (1 - 1e-6), 'space: point masses falling together crash and stick; no energy from nowhere');
+    ok(V.len(V.sub(w.P, s.before.P)) < 1e-12 * 7.342e22 * 1000, 'and the total momentum is what it was'); }
+  // a latched pair made to overlap (a bigger radius) is pulled apart before the clock starts (it used to fly apart with
+  // a hundred times the spring's energy); + Add beside a lone rocket gives a real body (it used to be NaN)
+  { const s = new Lab(); s.load('table', 'split'); s.setField('A', 'R', '0.2'); const A = s.body('A'), B = s.body('B'); ok(V.dist(A, B) >= A.R + B.R, 'a latched pair made to overlap is set apart');
+    s.play(); for (let i = 0; i < 300 && s.playing; i++) s.tick(1 / 60); ok(s.world.K <= s.world.E0 * (1 + 1e-4), 'and gets no more energy than the spring had');
+    const r = new Lab(); r.load('space', 'rocket'); const id = r.add(), b = r.body(id); ok(id && [b.x, b.y, b.vx, b.vy].every(isFinite) && V.dist(b, r.body('A')) > 0, '+ Add beside a lone rocket: a real body, away from it');
+    r.play(); for (let i = 0; i < 120; i++) r.tick(1 / 60); ok(isFinite(r.world.K) && r.world.main.every((x) => isFinite(x.p.x)), 'and the clock runs');
+    const t = new Lab(); t.load('track', 'equal'); t.setVec('A', 'v', 'x', '1e6'); ok(t.body('A').vx === 100, 'a typed speed is kept to 100 m/s on the track'); }
+  // arrow scales: an explosion from rest scales its arrows by the momenta the spring will give (not by zero)
+  { const s = new Lab(); s.load('track', 'explosion'); const p = Math.sqrt(2 * 0.12 * 0.8 * 0.3 / 1.1); near(s.ref.p, p, 1e-9, 'explosion from rest: the momentum scale is what the spring will give'); ok(s.ref.v > 0.5 && s.ref.v < 2, 'and the velocity scale too');
+    s.setVec('A', 'v', 'x', '0'); const t = new Lab(); t.load('track', 'equal'); t.edit((S) => { S.bodies.forEach((b) => { b.vx = 0; }); }); t.scales(); ok(t.ref.p >= 0.5 && t.ref.v === 1, 'everything at rest, nothing to push: 1 m/s sets the scale'); } }
 done('physics');

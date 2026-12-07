@@ -10,20 +10,28 @@ class Lab {
     ['forces', 'Forces', 'The forces the bodies exert on each other: always in equal and opposite pairs'], ['v', 'Velocity', 'Each body’s velocity'], ['trails', 'Paths', 'Where each body has been'],
     ['nums', 'Numbers', 'The size of each arrow written beside it (off: just the symbol, p, v, F, P …; the table keeps its numbers)']];
   static MAX = 6;
+  // the fastest a body may be set going, in m/s: on the track and the table 100 m/s (faster than any cart, and the fastest
+  // hit the contact springs can follow); in space 1000 km/s
+  static VMAX(mode) { return mode === 'space' ? 1e6 : 100; }
   constructor() { this.view = new View(); this.show = { p: true, P: true, cm: true, forces: true, v: false, trails: true, nums: true }; this.hidden = false; this.playing = false; this.speed = 1;
-    this.graph = 'momentum'; this.axis = 'x'; this.close = false; this.sel = null; this.rev = 0; this.dirty = true; this.load('track', 'equal'); }
+    this.graph = 'momentum'; this.axis = 'x'; this.close = false; this.sel = null; this.rev = 0; this.dirty = true;
+    this.task = null; this.trusted = false;   // task mode (66-task.js): { rules, setup, base }, or null for the open bench
+    this.load('track', 'equal'); }
   get M() { return MODES[this.mode]; }
   get oneD() { return this.M.oneD; }
   bump() { this.rev++; this.dirty = true; }
 
   // ---- choosing ----
-  load(mode, key) { if (!MODES[mode]) return false; this.mode = mode; this.setup = setupOf(mode, key); this.sel = null; this.playing = false; this.close = false; if (this.oneD) this.axis = 'x';
+  load(mode, key) { if (!MODES[mode] || (this.task && !this.trusted)) return false; this.mode = mode; this.setup = setupOf(mode, key); this.sel = null; this.playing = false; this.close = false; if (this.oneD) this.axis = 'x';
     this.build(); this.scales(); this.view.frame(this.setup.view); this.bump(); return true; }
   get preset() { return PRESET(this.mode, this.setup.preset); }
   build() { this.world = new World(this.setup); const w = this.world;
     this.before = { bodies: w.main.map((b) => ({ id: b.id, name: b.name, m: b.m, v: { ...b.v }, p: V.mul(b.v, b.m), K: 0.5 * b.m * V.dot(b.v, b.v) })), P: w.P, K: w.K, U: w.U, cmv: V.mul(w.P, 1 / w.M) }; this.bump(); }
   // arrow scales, fixed when a preset is loaded (so that editing a value changes the arrow's length, not the scale)
-  scales() { const w = this.world, p = Math.max(1e-30, ...w.main.map((b) => b.m * V.len(b.v)), V.len(w.P)), v = Math.max(1e-30, ...w.main.map((b) => V.len(b.v)));
+  // (a latched spring counts with the momenta it will give; with everything at rest and nothing to push, 1 m/s (or 1 km/s) sets the scale)
+  scales() { const w = this.world, kick = w.charges.map((c) => { const p = Math.sqrt(2 * c.E * c.a.m * c.b.m / (c.a.m + c.b.m)); return { p, v: p / Math.min(c.a.m, c.b.m) }; });
+    let p = Math.max(0, ...w.main.map((b) => b.m * V.len(b.v)), V.len(w.P), ...kick.map((k) => k.p)), v = Math.max(0, ...w.main.map((b) => V.len(b.v)), ...kick.map((k) => k.v));
+    if (!(p > 0)) p = Math.max(...w.main.map((b) => b.m)) * this.M.L; if (!(v > 0)) v = this.M.L;
     let F = 0; const w1 = Math.PI / (2 * w.tc);
     for (let i = 0; i < w.main.length; i++) for (let j = i + 1; j < w.main.length; j++) { const a = w.main[i], b = w.main[j], mu = a.m * b.m / (a.m + b.m); if (this.mode !== 'space') F = Math.max(F, mu * w1 * V.dist(a.v, b.v)); }
     for (const c of w.charges) { const mu = c.a.m * c.b.m / (c.a.m + c.b.m), ws = Math.PI / (2 * World.TS); F = Math.max(F, Math.sqrt(2 * c.E * mu * ws * ws)); }
@@ -31,7 +39,34 @@ class Lab {
     this.ref = { p, v, F: Math.max(F, 1e-30) }; }
 
   // ---- editing the setup (each change starts again from t = 0) ----
-  edit(fn) { this.playing = false; fn(this.setup); this.setup.edited = true; this.build(); return true; }
+  // (in a task, a change to something the task fixes is taken back, whatever made it)
+  edit(fn) { this.playing = false; const was = this.task && !this.trusted ? JSON.stringify(this.setup) : null; fn(this.setup);
+    if (was && !this.task.rules.lawful(JSON.parse(was), this.setup)) { this.setup = JSON.parse(was); this.build(); return this.refuse(); }
+    this.setup.edited = true; this.build(); return true; }
+  refuse() { this.world.say(TaskRules.NO, 2); this.bump(); return false; }
+
+  // ---- task mode: what the student may change (TaskRules); with no task everything may ----
+  can(id, key) { return !this.task || this.task.rules.canEdit(id, key); }
+  canMove(id) { return !this.task || this.task.rules.canMove(id); }
+  canV(id) { return !this.task || this.task.rules.canV(id); }
+  canRemove(id) { return !this.task || this.task.rules.canRemove(id); }
+  canAdd() { return !this.task || this.task.rules.canAdd(); }
+  looks(look) { const R = this.task && this.task.rules; return !R || !R.hides(look); }
+  // open set up for a task (p: TaskParams.read()); with no usable setup= the bench as it opened is the task's set-up
+  startTask(p) { const s = TaskSetup.read(p.setup) || { setup: JSON.parse(JSON.stringify(this.setup)), view: null, graph: this.graph, axis: this.axis };
+    this.task = { rules: new TaskRules(p, s.setup), setup: s, base: JSON.parse(JSON.stringify(s.setup)) }; const R = this.task.rules;
+    for (const [w, k] of Object.entries(TaskRules.SWITCH)) { if (R.hides(w)) this.show[k] = false; else if (R.shows(w)) this.show[k] = true; }
+    if (R.hides('values')) this.hidden = true; else if (R.shows('values')) this.hidden = false;
+    this.resetTask(); return true; }
+  // back to the task's own set-up (the menu, or the page's reset message)
+  resetTask() { const t = this.task; if (!t) return false; const s = t.setup; this.mode = s.setup.mode; this.setup = JSON.parse(JSON.stringify(s.setup)); this.sel = null; this.playing = false; this.close = false;
+    if (this.oneD) this.axis = 'x'; else if (s.axis) this.axis = s.axis; if (s.graph) this.graph = s.graph; if (t.rules.hides('graphs')) this.graph = 'off';
+    this.build(); this.scales(); this.view.frame(this.setup.view); this.bump(); return true; }
+  // a set-up sent by the page (a student's saved work): it replaces the bench if the task allows it; Reset still goes back to the task's
+  loadTask(code) { const t = this.task, s = TaskSetup.read(code); if (!t || !s || s.setup.mode !== t.base.mode || !t.rules.lawful(t.base, s.setup)) return false;
+    this.setup = s.setup; this.sel = null; this.playing = false; this.build(); this.bump(); return true; }
+  // the bench as it is now, as a setup code (the plain form)
+  setupCode() { return TaskSetup.encode(TaskSetup.of(this.setup, this)); }
   body(id) { return this.setup.bodies.find((b) => b.id === id) || null; }
   select(id) { this.sel = id && this.body(id) ? id : null; this.bump(); }
   // the editable values of a body: { key, label, sym, unit, k (display units per SI), min, max }
@@ -40,37 +75,55 @@ class Lab {
     if (b && b.rocket) out.push({ key: 'fuel', label: 'Fuel', sym: 'm', sub: 'fuel', unit: 'kg', k: 1, min: 0, max: 1e7, rk: true }, { key: 'rate', label: 'Burn rate', sym: 'R', unit: 'kg/s', k: 1, min: 0.01, max: 1e5, rk: true },
       { key: 'u', label: 'Exhaust speed', sym: 'u', unit: M.vu, k: L, min: 1, max: 2e4, rk: true }, { key: 'ang', label: 'Points at', sym: 'θ', unit: '°', k: 1, min: -360, max: 360, rk: true }, { key: 'start', label: 'Fires at', sym: 't', unit: 's', k: 1, min: 0, max: 600, rk: true });
     return out; }
-  setField(id, key, val) { const b = this.body(id), f = this.fields(b).find((x) => x.key === key); val = Number(val); if (!b || !f || !isFinite(val)) return false; val = Math.max(f.min, Math.min(f.max, val)) * f.k;
+  setField(id, key, val) { const b = this.body(id), f = this.fields(b).find((x) => x.key === key); val = Number(val); if (!b || !f || !isFinite(val)) return false; if (!this.can(id, key)) return this.refuse(); val = Math.max(f.min, Math.min(f.max, val)) * f.k;
     return this.edit(() => { if (key === 'fuel') { const dry = b.m - b.rocket.fuel; b.rocket.fuel = val; b.m = dry + val; } else if (f.rk) b.rocket[key] = val; else b[key] = val;
       if (key === 'm' && b.rocket) b.rocket.fuel = Math.min(b.rocket.fuel, 0.95 * b.m); if (key === 'R') this.unstick(b); }); }
   // r⃗₀ and v⃗₀, one component at a time (in display units)
-  setVec(id, which, c, val) { const b = this.body(id); val = Number(val); if (!b || !isFinite(val) || (this.oneD && c === 'y')) return false; const L = this.M.L;
-    return this.edit(() => { if (which === 'r') { const d = val * L - b[c]; this.moveWith(b, c === 'x' ? { x: d, y: 0 } : { x: 0, y: d }); } else b[c === 'x' ? 'vx' : 'vy'] = val * L; }); }
+  setVec(id, which, c, val) { const b = this.body(id); val = Number(val); if (!b || !isFinite(val) || (this.oneD && c === 'y')) return false; const L = this.M.L; if (!this.can(id, which === 'r' ? c : 'v' + c)) return this.refuse();
+    // (a position typed onto another body is set down clear of it, as a drag is: overlapping bodies would fly apart)
+    const big = which === 'r' ? (this.mode === 'space' ? 1e13 : 10) : Lab.VMAX(this.mode); val = Math.max(-big, Math.min(big, val * L)) / L;   // (the share link's ranges)
+    return this.edit(() => { if (which === 'r') { const d = val * L - b[c]; this.moveWith(b, c === 'x' ? { x: d, y: 0 } : { x: 0, y: d }); Lab.keepIn(this.setup, b); this.unstick(b); Lab.keepIn(this.setup, b); } else b[c === 'x' ? 'vx' : 'vy'] = val * L; }); }
   // drag a body (and anything latched to it) to p; it is set down clear of the others
-  place(id, p) { const b = this.body(id); if (!b) return false; const sn = this.snap, q = { x: sn ? Math.round(p.x / sn) * sn : p.x, y: this.oneD ? 0 : sn ? Math.round(p.y / sn) * sn : p.y };
-    return this.edit(() => { this.moveWith(b, V.sub(q, b)); this.unstick(b); }); }
-  setV0(id, v) { const b = this.body(id); if (!b) return false; const k = this.vsnap; return this.edit(() => { b.vx = Math.round(v.x / k) * k; b.vy = this.oneD ? 0 : Math.round(v.y / k) * k; }); }
+  place(id, p) { const b = this.body(id); if (!b) return false; if (!this.canMove(id)) return this.refuse(); const sn = this.snap, q = { x: sn ? Math.round(p.x / sn) * sn : p.x, y: this.oneD ? 0 : sn ? Math.round(p.y / sn) * sn : p.y };
+    return this.edit(() => { this.moveWith(b, V.sub(q, b)); Lab.keepIn(this.setup, b); this.unstick(b); Lab.keepIn(this.setup, b); }); }
+  setV0(id, v) { const b = this.body(id); if (!b) return false; if (!this.canV(id)) return this.refuse(); const k = this.vsnap; return this.edit(() => { b.vx = Math.round(v.x / k) * k; b.vy = this.oneD ? 0 : Math.round(v.y / k) * k; }); }
   get snap() { return this.M.snap || Lab.nice(this.view.width / 300); }
   get vsnap() { return this.mode === 'space' ? Lab.nice(this.ref.v / 200) : 0.01; }
   static nice(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m < 2 ? 1 : m < 5 ? 2 : 5) * p; }
-  partners(b) { const ids = new Set([b.id]); let more = true; while (more) { more = false; for (const c of this.setup.charges) if (ids.has(c.a) !== ids.has(c.b)) { ids.add(c.a); ids.add(c.b); more = true; } } return this.setup.bodies.filter((x) => ids.has(x.id)); }
-  moveWith(b, d) { for (const x of this.partners(b)) { x.x += d.x; x.y += d.y; } }
+  partners(b) { return Lab.partnersIn(this.setup, b); }
+  moveWith(b, d) { Lab.moveIn(this.setup, b, d); }
+  unstick(b) { Lab.unstickIn(this.setup, b); }
+  static partnersIn(S, b) { const ids = new Set([b.id]); let more = true; while (more) { more = false; for (const c of S.charges) if (ids.has(c.a) !== ids.has(c.b)) { ids.add(c.a); ids.add(c.b); more = true; } } return S.bodies.filter((x) => ids.has(x.id)); }
+  static moveIn(S, b, d) { for (const x of Lab.partnersIn(S, b)) { x.x += d.x; x.y += d.y; } }
+  // keep a body (and anything latched to it) on the track or the table: one dragged or typed past the edge stops at it
+  // (out there the clock would stop at once, and the body would be out of sight)
+  static keepIn(S, b) { const B = S.bounds; if (!B) return; const mine = Lab.partnersIn(S, b), gap = 0.002 * (B.x1 - B.x0); let dx = 0, dy = 0;
+    const lo = (k, r) => Math.max(...mine.map((x) => B[k + '0'] + x.R + gap - x[k])), hi = (k) => Math.min(...mine.map((x) => B[k + '1'] - x.R - gap - x[k]));
+    for (const k of ['x', 'y']) { if (k === 'y' && MODES[S.mode].oneD) continue; const a = lo(k), z = hi(k); const d = a > 0 ? a : z < 0 ? z : 0; if (k === 'x') dx = d; else dy = d; }
+    if (dx || dy) Lab.moveIn(S, b, { x: dx, y: dy }); }
+  // set every body down clear of the others (a setup from a link or a task may have them overlapping)
+  static tidy(S) { for (const b of S.bodies) Lab.unstickIn(S, b); return S; }
   // push a body (and its partners) out of any other it overlaps, along the line between them
-  unstick(b) { const mine = this.partners(b); for (let k = 0; k < 8; k++) { let moved = false;
-      for (const o of this.setup.bodies) { if (mine.includes(o)) continue; for (const x of mine) { const d = V.dist(x, o), need = x.R + o.R + 1e-3 * (this.mode === 'space' ? 1e3 : 1); if (d >= need) continue;
-        const n = d > 1e-12 ? V.mul(V.sub(x, o), 1 / d) : { x: 1, y: 0 }; this.moveWith(b, V.mul(this.oneD ? { x: Math.sign(n.x) || 1, y: 0 } : n, need - d)); moved = true; } }
+  static unstickIn(S, b) { const mine = Lab.partnersIn(S, b), oneD = MODES[S.mode].oneD, pad = 1e-3 * (S.mode === 'space' ? 1e3 : 1);
+    // (two bodies latched by a spring must not overlap either: made bigger, the second is moved out along the line between them)
+    for (const c of S.charges) { const x = S.bodies.find((q) => q.id === c.a), y = S.bodies.find((q) => q.id === c.b); if (!x || !y || !mine.includes(x)) continue; const d = V.dist(x, y), need = x.R + y.R + pad; if (d >= need) continue;
+      const n = d > 1e-12 ? V.mul(V.sub(y, x), 1 / d) : { x: 1, y: 0 }, m = V.mul(oneD ? { x: Math.sign(n.x) || 1, y: 0 } : n, need - d); y.x += m.x; y.y += m.y; }
+    for (let k = 0; k < 8; k++) { let moved = false;
+      for (const o of S.bodies) { if (mine.includes(o)) continue; for (const x of mine) { const d = V.dist(x, o), need = x.R + o.R + 1e-3 * (S.mode === 'space' ? 1e3 : 1); if (d >= need) continue;
+        const n = d > 1e-12 ? V.mul(V.sub(x, o), 1 / d) : { x: 1, y: 0 }; Lab.moveIn(S, b, V.mul(oneD ? { x: Math.sign(n.x) || 1, y: 0 } : n, need - d)); moved = true; } }
       if (!moved) return; } }
-  setE(e) { e = Math.max(0, Math.min(1, Number(e))); if (!isFinite(e)) return false; return this.edit((s) => { s.e = Math.round(e * 100) / 100; }); }
-  setCharge(key, val) { val = Number(val); const c = this.setup.charges[0]; if (!c || !isFinite(val)) return false; return this.edit(() => { c[key] = Math.max(key === 'E' ? 0.001 : 0, Math.min(key === 'E' ? 50 : 30, val)); }); }
-  add() { const S = this.setup, n = S.bodies.length; if (n >= Lab.MAX) return null; const id = NAMES.find((x) => !S.bodies.some((b) => b.id === x)), i = NAMES.indexOf(id);
+  setE(e) { e = Math.max(0, Math.min(1, Number(e))); if (!isFinite(e)) return false; if (!this.can(null, 'e')) return this.refuse(); return this.edit((s) => { s.e = Math.round(e * 100) / 100; }); }
+  setCharge(key, val) { val = Number(val); const c = this.setup.charges[0]; if (!c || !isFinite(val)) return false; if (!this.can(null, 'spring.' + key)) return this.refuse(); return this.edit(() => { c[key] = Math.max(key === 'E' ? 0.001 : 0, Math.min(key === 'E' ? 50 : 30, val)); }); }
+  add() { const S = this.setup, n = S.bodies.length; if (n >= Lab.MAX) return null; if (!this.canAdd()) { this.refuse(); return null; } const id = NAMES.find((x) => !S.bodies.some((b) => b.id === x)), i = NAMES.indexOf(id);
     let b; if (this.mode === 'space') { const big = S.bodies.reduce((a, x) => (x.m > a.m ? x : a), S.bodies[0]) || { m: 5.972e24, x: 0, y: 0, R: 6.371e6, vx: 0, vy: 0 };
-      const far = Math.max(big.R * 3, ...S.bodies.map((x) => V.dist(x, big))) * 1.4, m = big.m * 0.004, v = Math.sqrt(GRAV * big.m / far);
+      const far = Math.max(big.R * 3, ...S.bodies.map((x) => V.dist(x, big)), this.view.width * 0.15) * 1.4,   // (never 0: a lone rocket or satellite has no size)
+       m = big.m * 0.004, v = Math.sqrt(GRAV * big.m / far);
       b = body(i, m, Math.max(big.R * 0.25, 0), big.x, big.y + far, big.vx - v, big.vy, { kind: 'planet' }); }
     else { const R = this.M.size; b = body(i, this.oneD ? 0.5 : 0.2, R, 0, 0, 0, 0); const ok = (x, y) => S.bodies.every((o) => V.dist({ x, y }, o) > o.R + R + 0.02);
       const spots = []; if (this.oneD) for (let x = -1.2; x <= 1.21; x += 0.1) spots.push({ x, y: 0 }); else for (let y = 0.45; y >= -0.46; y -= 0.15) for (let x = -0.9; x <= 0.91; x += 0.15) spots.push({ x, y });
       const s = spots.find((q) => ok(q.x, q.y)); if (!s) return null; b.x = Math.round(s.x * 100) / 100; b.y = Math.round(s.y * 100) / 100; }
     this.edit(() => S.bodies.push(b)); this.sel = b.id; return b.id; }
-  remove(id) { const S = this.setup; if (!this.body(id) || S.bodies.length <= 1) return false; this.sel = null; return this.edit(() => { S.bodies = S.bodies.filter((b) => b.id !== id); S.charges = S.charges.filter((c) => c.a !== id && c.b !== id); }); }
+  remove(id) { const S = this.setup; if (!this.body(id) || S.bodies.length <= 1) return false; if (!this.canRemove(id)) return this.refuse(); this.sel = null; return this.edit(() => { S.bodies = S.bodies.filter((b) => b.id !== id); S.charges = S.charges.filter((c) => c.a !== id && c.b !== id); }); }
 
   // ---- the clock ----
   get time() { return this.world.t; }

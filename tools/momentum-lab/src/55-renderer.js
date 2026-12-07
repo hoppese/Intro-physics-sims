@@ -234,7 +234,7 @@ class Renderer {
       for (const a of [0, Math.PI]) { g.beginPath(); g.moveTo(C.x, C.y); g.arc(C.x, C.y, r, a, a + Math.PI / 2); g.closePath(); g.fill(); } g.strokeStyle = 'rgba(247,241,226,0.85)'; g.lineWidth = 0.9; g.beginPath(); g.arc(C.x, C.y, r + 1.6, 0, 2 * Math.PI); g.stroke(); g.restore();
       this.boxes.push({ x0: C.x - r - 2, y0: C.y - r - 2, x1: C.x + r + 2, y1: C.y + r + 2 }); this.labels.push({ runs: [{ t: 'cm', f: '600 11px ' + Renderer.SANS, col: '#e8dcbc' }], at: C, dir: { x: 0.8, y: 0.6 }, gap: r }); } }
   // the tip of an arrow you can drag (before the clock starts) to set the body's v⃗₀; k = px per (m/s)
-  handle(b, A, B, k, gap) { gap = gap || 0; const H = B || { x: A.x + gap + 16, y: A.y }, g = this.g; g.save(); g.beginPath(); g.arc(H.x, H.y, 6, 0, 2 * Math.PI); g.fillStyle = 'rgba(240,200,96,0.28)'; g.fill(); g.strokeStyle = 'rgba(10,16,24,0.85)'; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = Renderer.C.handle; g.lineWidth = 1.6; g.stroke();
+  handle(b, A, B, k, gap) { if (this.lab.canV && !this.lab.canV(b.id)) return; gap = gap || 0; const H = B || { x: A.x + gap + 16, y: A.y }, g = this.g; g.save(); g.beginPath(); g.arc(H.x, H.y, 6, 0, 2 * Math.PI); g.fillStyle = 'rgba(240,200,96,0.28)'; g.fill(); g.strokeStyle = 'rgba(10,16,24,0.85)'; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = Renderer.C.handle; g.lineWidth = 1.6; g.stroke();
     g.fillStyle = Renderer.C.handle; g.beginPath(); g.arc(H.x, H.y, 1.6, 0, 2 * Math.PI); g.fill(); g.restore();
     this.handles.push({ id: b.id, x: H.x, y: H.y, ax: A.x, ay: A.y, k, gap }); }
 

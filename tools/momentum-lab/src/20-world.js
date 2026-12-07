@@ -29,11 +29,15 @@ class World {
   static TS = 0.05;          // s: how long a released spring takes to push its bodies apart
   static MAXREC = 24000;     // moments kept for the graphs (older ones are thinned out)
   static MAXPUFF = 360;      // exhaust puffs kept (the oldest are merged in pairs)
+  static FINE = 0.005;        // during a collision each step is at most this fraction of a radian of the contact spring's swing
 
   constructor(setup) { const s = setup; this.mode = s.mode; this.e = s.e == null ? 1 : s.e; this.gravity = !!s.gravity; this.tc = World.TC[s.mode] || 0.01;
     // (the step is short enough for the stiffest spring there will be: the unloading spring of a nearly-sticky collision)
     const w2 = Math.PI / (2 * this.tc) / (this.e >= 0.02 ? Math.min(1, this.e) : 1); this.h = s.mode === 'space' ? s.h : Math.min(s.h, 0.3 / w2); this.bounds = s.bounds || null; this.tMax = s.tMax || Infinity;
     this.t = 0; this.done = null; this.event = null; this.steps = 0;
+    // (what happened, for whoever reads the run: each collision with the two bodies' velocities before and after it, the
+    // moments worth knowing about, the whole system once the last collision is over, and why the clock stopped)
+    this.log = []; this.news = []; this.after = null; this.settle = false; this.why = null;
     this.bodies = s.bodies.map((b, i) => ({ id: b.id, name: b.name, kind: b.kind, col: b.col, m: b.m, R: b.R, p: { x: b.x, y: b.y }, v: { x: b.vx, y: b.vy }, F: { x: 0, y: 0 }, i, g: i, main: true,
       rk: b.rocket ? { fuel: b.rocket.fuel, rate: b.rocket.rate, u: b.rocket.u, ang: b.rocket.ang, start: b.rocket.start || 0, m0: b.m, v0: { x: b.vx, y: b.vy }, thrust: 0 } : null }));
     this.main = this.bodies.slice(); this.exhaust = []; this.puff = null; this.puffEvery = s.puffEvery || 1 / 15;
@@ -71,38 +75,66 @@ class World {
   // ---- the forces at this moment (each pair: equal and opposite) ----
   forces() { const bs = this.main, e = this.e, w1 = Math.PI / (2 * this.tc); for (const b of this.bodies) b.F = { x: 0, y: 0 }; this.pairs = [];
     const push = (a, b, F, kind) => { a.F = V.sub(a.F, F); b.F = V.add(b.F, F); this.pairs.push({ a, b, F, kind }); };     // F: the force on b from a
-    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j], key = a.id + '|' + b.id, d = V.dist(a.p, b.p), squeeze = a.R + b.R - d;
-      if (squeeze <= 0 || a.g === b.g) { this.contacts.delete(key); continue; }
-      if (this.mode === 'space') { this.weld(a, b); this.say(a.name + ' and ' + b.name + ' crash together and stay together: a perfectly inelastic collision.', Infinity); continue; }
+    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j], key = a.id + '|' + b.id, d = V.dist(a.p, b.p), squeeze = this.reach(a, b) - d;
+      if (squeeze <= 0 || a.g === b.g) { const was = this.contacts.get(key); if (was) { this.contacts.delete(key); this.ended(a, b, was, a.g === b.g ? 'stick' : 'bounce'); } continue; }
+      if (this.mode === 'space') { const pre = this.pair(a, b); this.weld(a, b); this.ended(a, b, { t0: this.t, pre }, 'crash'); this.say(a.name + ' and ' + b.name + ' crash together and stay together: a perfectly inelastic collision.', Infinity); continue; }
       let s = this.contacts.get(key); const mu = a.m * b.m / (a.m + b.m);
-      if (!s) { s = { dmax: 0, unl: false, k1: mu * w1 * w1, U: 0 }; this.contacts.set(key, s); this.hits++; }
+      // (a fast hit meets stiffer bumpers: however fast they come together, they squash at most 30% of the way to their centres)
+      if (!s) { const w = this.w1(a, b, w1); s = { dmax: 0, unl: false, k1: mu * w * w, w: w / (e >= 0.02 ? Math.min(1, e) : 1), U: 0, t0: this.t, pre: this.pair(a, b) }; this.contacts.set(key, s); this.hits++; }
       let F;
       if (!s.unl) { if (squeeze >= s.dmax) { s.dmax = squeeze; F = s.k1 * squeeze; s.U = 0.5 * s.k1 * squeeze * squeeze; }
-        else if (e < 0.02) { this.weld(a, b); this.contacts.delete(key); this.say(a.name + ' and ' + b.name + ' stick together and move on as one: a perfectly inelastic collision.', 1.4); continue; }
+        else if (e < 0.02) { this.weld(a, b); this.contacts.delete(key); this.ended(a, b, s, 'stick'); this.say(a.name + ' and ' + b.name + ' stick together and move on as one: a perfectly inelastic collision.', 1.4); continue; }
         else s.unl = true; }
       if (s.unl) { const k2 = s.k1 / (e * e), d0 = s.dmax * (1 - e * e), x = Math.max(0, squeeze - d0); F = k2 * x; s.U = 0.5 * k2 * x * x;
         if (F > s.k1 * squeeze) { s.unl = false; s.dmax = squeeze; F = s.k1 * squeeze; s.U = 0.5 * F * squeeze; } }
-      const n = d > 1e-12 ? V.mul(V.sub(b.p, a.p), 1 / d) : { x: 1, y: 0 }; push(a, b, V.mul(n, F), 'contact');
+      s.F = F; const n = d > 1e-12 ? V.mul(V.sub(b.p, a.p), 1 / d) : { x: 1, y: 0 }; push(a, b, V.mul(n, F), 'contact');
       this.say('While they touch, ' + a.name + ' pushes on ' + b.name + ' exactly as hard as ' + b.name + ' pushes back on ' + a.name + ', at every instant.', 0.8); }
-    for (const c of this.charges) { if (c.state !== 'pushing') continue; const d = V.dist(c.a.p, c.b.p), x = c.L - d; if (x <= 0) { c.state = 'spent'; continue; }
+    for (const c of this.charges) { if (c.state !== 'pushing') continue; const d = V.dist(c.a.p, c.b.p), x = c.L - d; if (x <= 0) { c.state = 'spent'; this.ended(c.a, c.b, { t0: c.t0, pre: c.pre }, 'explosion'); continue; }
       const n = d > 1e-12 ? V.mul(V.sub(c.b.p, c.a.p), 1 / d) : { x: 1, y: 0 }; push(c.a, c.b, V.mul(n, c.k * x), 'spring'); }
     if (this.gravity) for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j]; if (a.g === b.g) continue; const d = V.dist(a.p, b.p);
       push(a, b, V.mul(V.sub(a.p, b.p), GRAV * a.m * b.m / (d * d * d)), 'gravity'); } }
 
+  // the two bodies' velocities, and the whole system's momentum and kinetic energy, at this moment
+  pair(a, b) { return { P: this.P, K: this.K, v: { [a.id]: { ...a.v }, [b.id]: { ...b.v } } }; }
+  // a collision (or a spring's push) is over: log it with before and after; once nothing touches, the system is "after"
+  ended(a, b, s, kind) { this.log.push({ kind, a: a.id, b: b.id, t0: s.t0, t: this.t, before: s.pre, after: this.pair(a, b) }); if (this.log.length > 40) this.log.shift();
+    this.news.push({ t: this.t, name: kind === 'explosion' ? 'explosion' : 'collision', data: { a: a.id, b: b.id, kind } }); this.settle = true; }
   say(text, hold) { this.event = { text, until: this.t + (hold == null ? 1.5 : hold) }; }
   get note() { return this.done || (this.event && this.t <= this.event.until ? this.event.text : ''); }
 
   // ---- the clock: kick, drift, kick (each step adds equal and opposite impulses) ----
-  advance(dt) { if (this.done) return; const n = Math.max(1, Math.round(dt / this.h)); for (let i = 0; i < n && !this.done; i++) this.step(); }
+  advance(dt) { if (this.done) return; const n = Math.max(1, Math.round(dt / this.h)); for (let i = 0; i < n && !this.done; i++) { const k = this.fine(); if (k === 1) this.step(this.h); else for (let j = 0; j < k && !this.done; j++) this.step(this.h / k); } }
+  // the contact spring for a and b: its angular frequency (stiffer than the bumpers' own for a hit faster than they can take)
+  w1(a, b, w0) { const n = V.unit(V.sub(b.p, a.p)), closing = Math.max(0, -V.dot(V.sub(b.v, a.v), n)); return Math.max(w0, closing / (0.3 * (a.R + b.R))); }
+  // How finely to cut the next step: during a collision, or just before one, into pieces short enough for the contact
+  // spring (Verlet then keeps an elastic collision's energy to about a millionth, and no hit is missed between steps).
+  // In space: how close two bodies' centres can come before they crash. A body set to radius 0 still has a core (as
+  // dense as 20 tonnes per cubic metre, denser than any planet), so two point masses never meet at a point where gravity
+  // is infinite. The presets' real radii are all bigger than their cores.
+  static core(b) { return Math.cbrt(3 * b.m / (4 * Math.PI * 2e4)); }
+  reach(a, b) { return this.mode === 'space' ? Math.max(a.R + b.R, World.core(a) + World.core(b)) : a.R + b.R; }
+  // in space, a close pass is cut finely too: each piece a fiftieth of the pair's own time scale, sqrt(d³ / G M) or d / v
+  fineSpace() { if (!this.gravity) return 1; const bs = this.main; let k = 1;
+    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j]; if (a.g === b.g) continue; const d = Math.max(V.dist(a.p, b.p), this.reach(a, b));
+      const tau = Math.min(Math.sqrt(d * d * d / (GRAV * (a.m + b.m))), d / Math.max(1e-30, V.dist(a.v, b.v))); k = Math.max(k, Math.ceil(this.h / (0.02 * tau))); }
+    return Math.min(2000, k); }
+  fine() { if (this.mode === 'space') return this.fineSpace(); let w = 0; const bs = this.main, w0 = Math.PI / (2 * this.tc), e = this.e, k = e >= 0.02 ? Math.min(1, e) : 1;
+    // (a contact that has stopped pushing while the two drift apart, after a nearly sticky hit, needs no fine steps)
+    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j]; if (a.g === b.g) continue; const d = V.dist(a.p, b.p), gap = d - a.R - b.R, n = d > 1e-12 ? V.mul(V.sub(b.p, a.p), 1 / d) : { x: 1, y: 0 };
+      const closing = -V.dot(V.sub(b.v, a.v), n), s = this.contacts.get(a.id + '|' + b.id);
+      if (s && (s.F > 0 || closing > 0)) w = Math.max(w, s.w); else if (!s && (gap <= 0 || (closing > 0 && gap < 2 * closing * this.h))) w = Math.max(w, this.w1(a, b, w0) / k); }
+    return w ? Math.min(4000, Math.max(1, Math.ceil(w * this.h / World.FINE))) : 1; }
   kick(k) { for (const b of this.main) b.J = V.add(b.J || V.O, V.mul(b.F, k));   // (J: the impulse of the forces on each body so far, exactly as the clock applies it)
     for (const grp of this.groups.values()) { let F = V.O, M = 0; for (const b of grp) { F = V.add(F, b.F); M += b.m; } const dv = V.mul(F, k / M); for (const b of grp) b.v = V.add(b.v, dv); } }
-  step() { const h = this.h; this.kick(h / 2);
+  step(hh) { const h = hh || this.h; this.kick(h / 2);
     for (const b of this.bodies) b.p = V.at(b.p, b.v, h); if (this.puff) this.puff.X = V.at(this.puff.X, this.puff.P, h);
     this.t += h; this.steps++;
     for (const c of this.charges) if (c.state === 'latched' && this.t >= c.at - 1e-9) this.release(c);
     this.forces(); this.kick(h / 2); this.burn(h);
-    const busy = this.busy; if (this.steps % this.recEvery === 0 || busy || this.wasBusy) this.record(); this.wasBusy = busy; this.check(); }
-  release(c) { this.part(c.a); const mu = c.a.m * c.b.m / (c.a.m + c.b.m), w = Math.PI / (2 * World.TS); c.k = mu * w * w; c.L = V.dist(c.a.p, c.b.p) + Math.sqrt(2 * c.E / c.k); c.state = 'pushing';
+    const busy = this.busy; if (this.steps % this.recEvery === 0 || busy || this.wasBusy) this.record(); this.wasBusy = busy;
+    if (this.settle && !busy) { this.settle = false; this.after = { t: this.t, P: this.P, K: this.K, bodies: this.main.map((x) => ({ id: x.id, m: x.m, v: { ...x.v } })) }; }
+    this.check(); }
+  release(c) { c.t0 = this.t; c.pre = this.pair(c.a, c.b); this.part(c.a); const mu = c.a.m * c.b.m / (c.a.m + c.b.m), w = Math.PI / (2 * World.TS); c.k = mu * w * w; c.L = V.dist(c.a.p, c.b.p) + Math.sqrt(2 * c.E / c.k); c.state = 'pushing';
     this.say('The spring is let go: it pushes ' + c.a.name + ' and ' + c.b.name + ' apart, with equal and opposite forces.', 1.5); }
   // a rocket throws out exhaust at speed u (relative to itself) behind it; what the exhaust takes backward, the rocket gains forward
   burn(h) { for (const b of this.main) { const r = b.rk; if (!r) continue; r.thrust = 0; if (r.fuel <= 1e-12 || this.t < r.start) continue;
@@ -111,13 +143,14 @@ class World {
       if (!this.puff) this.puff = { m: 0, P: V.O, X: V.O, t0: this.t };
       this.puff.m += dm; this.puff.P = V.add(this.puff.P, V.mul(ve, dm)); this.puff.X = V.add(this.puff.X, V.mul(b.p, dm));
       if (this.t - this.puff.t0 >= this.puffEvery - 1e-9 || r.fuel <= 1e-12) this.emit();
-      if (r.fuel <= 1e-12) { r.fuel = 0; this.say('Out of fuel: the rocket coasts. The rocket and its exhaust together still have the momentum they started with.', 6); } } }
+      if (r.fuel <= 1e-12) { r.fuel = 0; this.news.push({ t: this.t, name: 'fuel-out', data: { id: b.id } }); this.say('Out of fuel: the rocket coasts. The rocket and its exhaust together still have the momentum they started with.', 6); } } }
   emit() { const q = this.puff; this.puff = null; if (!q || q.m <= 0) return; const b = { id: 'x' + this.exhaust.length + '-' + this.steps, name: 'exhaust', kind: 'exhaust', col: '#f0a868', m: q.m, R: 0, p: V.mul(q.X, 1 / q.m), v: V.mul(q.P, 1 / q.m), F: { x: 0, y: 0 }, main: false, born: this.t };
     b.i = this.bodies.length; b.g = 'x' + b.i; this.bodies.push(b); this.exhaust.push(b); this.groups.set(b.g, [b]);
     if (this.exhaust.length > World.MAXPUFF) { const [p, q2] = this.exhaust, m = p.m + q2.m; q2.p = V.mul(V.add(V.mul(p.p, p.m), V.mul(q2.p, q2.m)), 1 / m); q2.v = V.mul(V.add(V.mul(p.v, p.m), V.mul(q2.v, q2.m)), 1 / m); q2.m = m;
       this.exhaust.shift(); this.bodies.splice(this.bodies.indexOf(p), 1); this.groups.delete(p.g); this.bodies.forEach((x, i) => { x.i = i; }); } }
-  check() { if (this.t >= this.tMax - 1e-9) { this.done = 'Time is up.'; return; } const B = this.bounds; if (!B) return;
+  check() { if (this.t >= this.tMax - 1e-9) { this.done = 'Time is up.'; this.why = { why: 'time' }; return; } const B = this.bounds; if (!B) return;
     for (const b of this.main) { const out = b.p.x - b.R < B.x0 || b.p.x + b.R > B.x1 || b.p.y - b.R < B.y0 || b.p.y + b.R > B.y1; if (!out) continue;
+      this.why = { why: 'edge', id: b.id }; this.news.push({ t: this.t, name: { track: 'left-the-track', table: 'left-the-table', space: 'left-the-picture' }[this.mode], data: { id: b.id } });
       this.done = { track: b.name + ' reached the end of the track.', table: b.name + ' reached the edge of the table.', space: b.name + ' has gone out of the picture.' }[this.mode] + ' The clock stops here.'; return; } }
 
   // ---- the recording the graphs read ----
