@@ -15,15 +15,22 @@ class Component extends DCLogic {
 
   renderVals() { return this.panel.all(); }
 
-  componentDidMount() { window.__motion = this; if (!document.title) document.title = 'Motion Lab'; Link.apply(this.sim); this.publish(); this.refresh(); }
+  componentDidMount() { window.__motion = this; if (!document.title) document.title = 'Motion Lab'; Link.apply(this.sim);
+    // bench-task mode (?task=1, docs/BENCH-TASKS.md; 66-task.js): only then is any of it set up. (Not Sim.task, the
+    // Match activity's drive-or-sketch choice.) Without it the lab is exactly as it always was.
+    const bp = BenchParams.read(); if (bp.on) { this.bench = new BenchTask(this.sim, bp); this.benchLink(); }
+    else if (bp.setup) { const o = BenchSetup.read(bp.setup); if (o) BenchSetup.put(this.sim, o); }      // (?setup= alone opens the open lab on that set-up)
+    this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn);
+    if (this.onBenchMsg) window.removeEventListener('message', this.onBenchMsg); if (this.onBenchResize) window.removeEventListener('resize', this.onBenchResize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['keyup', this.onKeyUp], ['blur', this.onBlur]]; }
 
   run(fn) { return () => { fn(); this.refresh(); }; }
-  refresh() { this.shown = this.stamp; this.forceUpdate(); }
+  // (in a bench task every change passes the catch-all first: one that breaks a lock is taken back here)
+  refresh() { if (this.bench) this.bench.guard(); this.shown = this.stamp; this.forceUpdate(); }
   // everything the panel depends on: when it changes, the panel is drawn again (the clock's numbers ten times a second)
-  get stamp() { const s = this.sim; return s.rev + '|' + Math.floor(s.t * 10) + '|' + (s.result ? s.result.pct : '') + '|' + (s.driving ? Math.round(s.driver.cmd * 100) + ',' + (s.liveScore ? s.liveScore.pct : '') : ''); }
+  get stamp() { return this.sim.shownStamp + '|' + (this.bench ? this.bench.notice : ''); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; if (el.style.maxWidth) el.style.removeProperty('max-width'); this.ctx = el.getContext('2d');
     el.addEventListener('pointerdown', this.onDown); el.addEventListener('pointermove', this.onHover);
@@ -41,9 +48,10 @@ class Component extends DCLogic {
       let bottom = 0; for (const k of col.children) bottom = Math.max(bottom, k.getBoundingClientRect().bottom); bottom += parseFloat(getComputedStyle(col).paddingBottom) || 0;
       const tail = Math.max(0, doc.scrollHeight - (row.getBoundingClientRect().bottom + y)), room = (window.innerHeight || 800) - tail - (bottom + y) - 1;
       return Math.round(clamp(h + room, 430, Math.min(680, Math.max(430, w * 1.05)))); } catch (e) { return null; } }
-  frame() { const s = this.sim; if (!this.ctx) return; const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
+  frame() { const s = this.sim; if (!this.ctx) return; if (this.bench) this.bench.guard();      // (before drawing: a change that breaks a lock is never drawn)
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
     if (this.obResize()) s.dirty = true; s.tick(Math.min(dt, 0.1));
-    if (s.dirty) this.draw(); if (this.stamp !== this.shown) this.refresh(); }
+    if (s.dirty) this.draw(); if (this.stamp !== this.shown) this.refresh(); if (this.bridge) this.bridge.pump(); }
   draw() { const g = this.ctx, s = this.sim; s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.renderer.draw(g, s, this._cw, this._ch); }
 
   // ---- pointer: on the track, drag the cart; on the graph being sketched, draw; elsewhere on the graphs, scrub ----
@@ -68,7 +76,7 @@ class Component extends DCLogic {
     if (tag === 'INPUT' && e.target.dataset && e.target.dataset.lnGuess && key === 'Enter') { e.preventDefault(); s.lnGuess(e.target.value); s.lnGo(); this.refresh(); return; }       // (or launches)
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); s.toggle(); this.refresh(); }
+    if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); if (this.bench && this.bench.rules.hides('clock')) return; s.toggle(); this.refresh(); }      // (a task that hides the clock keeps Space off it too)
     else if (s.driving && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.driver.drag = null; s.driver.keys = key === 'ArrowRight' ? 1 : -1; }
     else if (s.driving && key === 'ArrowDown') { e.preventDefault(); s.stopCart(); this.refresh(); }
     else if (key === 'Escape' && (this.state.menuOpen || this.state.openMenu)) this.setState({ menuOpen: false, openMenu: null }); };
@@ -76,8 +84,22 @@ class Component extends DCLogic {
   onBlur = () => { this.sim.driver.keys = 0; };
 
   publish() { try { const s = this.sim, snap = s.snapshot(); window.simState = { sim: 'motion-lab', ...snap };
-    window.simAPI = { get: () => s.snapshot(), set: () => {}, preset: (k) => { const ok = s.choose(k); this.refresh(); return ok; }, share: () => Link.url(s) };
+    window.simAPI = { get: () => s.snapshot(), set: () => {}, preset: (k) => { if (this.bench) return false; const ok = s.choose(k); this.refresh(); return ok; }, share: () => Link.url(s) };
     if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'sim-state', sim: 'motion-lab', ...snap }, '*'); } catch (e) {} }
+
+  // ---- a bench task: Reset, and the messages of protocol version 1 with the page around the frame ----
+  benchReset() { if (!this.bench) return; this.bench.reset(); this.refresh(); }
+  benchLink() { let framed = false; try { framed = window.parent && window.parent !== window; } catch (e) { framed = true; } if (!framed) return; const s = this.sim, t = this.bench;
+    this.bridge = new BenchBridge({ post: (m) => window.parent.postMessage(m, '*'), card: () => document.querySelector('[data-bench-card]'),
+      summary: () => BenchSummary.of(s, t), code: () => BenchSetup.encode(BenchSetup.of(s)), marks: () => BenchSummary.marks(s),
+      reset: () => this.benchReset(), run: () => { s.play(); this.refresh(); }, pause: () => { s.pause(); this.refresh(); }, load: (c) => { t.load(c); this.refresh(); } });
+    // (only the page around the frame may speak to it)
+    this.onBenchMsg = (e) => { if (e.source !== window.parent) return; this.bridge.receive(e.data); };
+    window.addEventListener('message', this.onBenchMsg); this.bridge.start();
+    // (the page sizes its frame to the lab's card, so nothing is cut off and there is no grey margin)
+    const watch = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(watch, 200); return; }
+      try { this.sizeObs = new ResizeObserver(() => this.bridge.size()); this.sizeObs.observe(card); this.sizeObs.observe(document.body); } catch (e) {} this.bridge.size(); };
+    watch(); this.onBenchResize = () => this.bridge.size(); window.addEventListener('resize', this.onBenchResize); }
 
   copyShare() { const url = Link.url(this.sim), done = () => this.setState({ shareCopied: true });
     try { const r = navigator.clipboard && navigator.clipboard.writeText(url); if (r && r.then) r.then(done, done); else done(); } catch (e) { done(); } }

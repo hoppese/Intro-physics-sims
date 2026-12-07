@@ -161,4 +161,12 @@ const round = (a) => { const url = Link.url(a), b = new Sim(); Link.apply(b, url
     const ff = new Sim(); Link.apply(ff, '?activity=launch&game=free&H=3.2&speed=9.5&angle=-25&g=3.7'); ok(ff.launch.H === 3.2 && ff.launch.speed === 9.5 && ff.launch.angle === -25 && ff.launch.g === 3.7, 'link: a free launch, aimed down'); }
   { const s = Lg('cliff'); const p = new Panel(app(s, {})).all(); ok(p.lnGameChips.length === 4 && p.lnGChips.length === 3 && !p.lnKindChips.length, 'launch: four games, three worlds'); p.lnGameChips[2].onClick(); ok(s.launch.game === 'target', 'a game chip picks it');
     const q = new Panel(app(s, {})).all(); ok(q.lnKindChips.length === 2, 'target: bucket or basket'); q.lnKindChips[1].onClick(); ok(s.launch.tgt.kind === 'wall', '... picks the basket'); ok(q.actMenu.items.some((it) => /projectiles/.test(it.label)), 'the activity menu lists Launch'); } }
+// (a bug found in the browser) in Meet in the air, ball A's arrows were drawn over its name and its v_y label: no label
+// of a ball (its name, its v_y and a_y) sits on an arrow, at any moment of a toss. (The scene's own labels, the roof and the
+// meeting height, stay put and a moving ball's arrow may pass over them.)
+{ let worst = '', frames = 0; for (const game of ['meet', 'shelf', 'free']) for (const seed of [3, 11, 40]) { const s = new Sim(); s.choose('toss'); s.setGame(game);
+    if (game !== 'free') { s.toss.seed = seed; s.newTarget(true); s.setGuess(game === 'meet' ? '20' : '7.5'); s.tossIt(); } else s.play();
+    for (let i = 0; i < 400 && s.playing; i++) { s.tick(1 / 60); if (i % 6) continue; for (const [W, H] of [[600, 600], [560, 430], [360, 540]]) { r.draw(g, s, W, H); frames++;
+        for (const a of r.keep) for (const b of r.boxes.slice(r.ballFrom)) if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.5 && !worst) worst = game + ' ' + W + 'x' + H + ' t=' + s.t.toFixed(2); } } }
+  ok(frames > 100 && !worst, 'toss: no label on an arrow (' + (worst || frames + ' frames') + ')'); }
 done('scene');

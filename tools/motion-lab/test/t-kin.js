@@ -215,4 +215,10 @@ for (const [H, D, g] of [[12.4, 17.36, 9.8], [23.7, 9.41, 1.6], [7.3, 21.08, 3.7
   ok(s.launch.scored.seen && !s.launch.scored.hit && s.launch.scored.answer === 'same' && s.launch.tally.n === 1 && s.launch.tally.hits === 0, '"left first" is scored wrong: they land together');
   const [A, B] = s.bodies(); for (const t of [0.4, 1, 1.5]) near(A.at(t).y, B.at(t).y, 1e-12, 'the same height at t = ' + t); ok(A.at(1).x === 0 && B.at(1).x > 2, 'one falls straight down, the other moves across');
   s.lnPick('same'); s.lnGo(); for (let i = 0; i < 900 && s.playing; i++) s.tick(1 / 60); ok(s.launch.last.hit && !s.launch.scored.hit, 'then "together" is practice: right, but the score stands'); }
+// (a bug found by playing: Meet in the air gave targets where the right answer, worked to 3 significant figures, missed:
+// H = 20.8 m, h = 5.22 m needs v0 = 11.665 m/s, and 11.7 m/s meets 9.4 cm high) every random target is fair
+{ let bad = 0, n = 0; for (const g of [9.8, 1.6, 3.7, 24.5]) for (let seed = 1; seed <= 300; seed++) { for (const game of ['shelf', 'meet']) { const T = Toss.target(game, seed, g); if (!T) continue; n++;
+      const v = Number((game === 'shelf' ? Toss.shelfV0(T.h, g) : Toss.meetV0(T.H, T.h, g)).toPrecision(3)); if (!(game === 'shelf' ? Toss.shelf(T.h, v, g) : Toss.meet(T.H, T.h, v, g)).hit) bad++; } }
+  ok(n > 2000 && bad === 0, 'toss targets: the answer to 3 significant figures always hits (' + bad + ' of ' + n + ' missed)');
+  const T = Toss.target('meet', 5, 9.8, { H: 20.8 }); ok(T && T.H === 20.8 && Toss.meet(T.H, T.h, Number(Toss.meetV0(T.H, T.h, 9.8).toPrecision(3)), 9.8).hit, 'a roof height from the link still gets a fair meeting height'); }
 done('kin');

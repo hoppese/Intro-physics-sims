@@ -135,11 +135,14 @@ const Toss = {
   near1: (x) => Math.abs(x - Math.round(x)) < 0.02 || Math.abs(x - 1) < 0.05,
   target(game, seed, g, want) { want = want || {}; const r = Toss.rng(((seed >>> 0) * 31 + ({ shelf: 1, meet: 2, planet: 3 }[game] || 0)) >>> 0), R = Toss.round;
     for (let k = 0; k < 500; k++) {
-      if (game === 'shelf') { const h = want.h != null ? want.h : R(1.2 + 4.8 * r(), 2); if (want.h == null && (Toss.even(h, 1) || Toss.near1(Toss.shelfV0(h, g)))) continue; return { h }; }
+      // (a target is fair: the answer worked to 3 significant figures hits it, as in the Launch games)
+      if (game === 'shelf') { const h = want.h != null ? want.h : R(1.2 + 4.8 * r(), 2); if (want.h == null && (Toss.even(h, 1) || Toss.near1(Toss.shelfV0(h, g)) || !Toss.shelf(h, Number(Toss.shelfV0(h, g).toPrecision(3)), g).hit)) continue; return { h }; }
       if (game === 'meet') { let H = want.H, h = want.h;
         if (H == null) { const lo = Math.max(14, h != null ? h * 1.4 : 0), hi = Math.max(lo + 4, Math.min(60, h != null ? h * 3 : 40)); H = R(lo + (hi - lo) * r(), 1); if (Toss.even(H, 0)) continue; }
         if (h == null) { h = R(H * (0.25 + 0.5 * r()), 2); if (Toss.even(h, 1)) continue; }
-        if (!(h > 0 && h < H)) return null; if (want.h == null && want.H == null && Toss.near1(Toss.meetV0(H, h, g))) continue; return { H, h }; }
+        if (!(h > 0 && h < H)) return null; if (want.h == null && want.H == null && Toss.near1(Toss.meetV0(H, h, g))) continue;
+        // (the meeting height is sensitive to v0: a v0 rounded to 3 significant figures could miss by 10 cm)
+        if ((want.h == null || want.H == null) && !Toss.meet(H, h, Number(Toss.meetV0(H, h, g).toPrecision(3)), g).hit) continue; return { H, h }; }
       if (game === 'planet') { const gp = R(2 + 23 * r(), 2); if (Toss.even(gp, 1) || [1.6, 3.7, 9.8, 10].some((q) => Math.abs(gp - q) < 0.3)) continue;
         const v0 = R(gp * (1.1 + 1.4 * r()), 1); if (Toss.even(v0, 0)) continue; return { g: gp, v0 }; }
       return null; }

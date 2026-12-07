@@ -40,15 +40,23 @@ class Panel {
   constructor(app) { this.app = app; }
   get sim() { return this.app.sim; }
   get ui() { return this.app.state; }
-  all() { return { ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.toss(), ...this.launch(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
+  // a bench task (?task=1, 66-task.js), if the page opened the lab for one; not Sim.task (drive or sketch)
+  get bt() { return this.app.bench || null; }
+  can(id, key) { const t = this.bt; return !t || t.can(id, key); }
+  hides(k) { const t = this.bt; return !!t && t.rules.hides(k); }
+  all() { return { benchMode: !!this.bt, openLab: !this.bt, ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.toss(), ...this.launch(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
 
   header() { const app = this.app, st = this.ui;
     const row = (a) => "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;color:#dbe6ef;background:" + (a ? 'rgba(191,138,30,0.36)' : 'transparent') + ';border:none;border-radius:7px;padding:8px 9px;cursor:pointer;text-align:left;';
     const side = (a) => "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:600;color:#dbe6ef;background:" + (a ? 'rgba(191,138,30,0.36)' : 'rgba(255,255,255,0.05)') + ';border:1px solid ' + (a ? 'rgba(224,184,90,0.6)' : 'rgba(255,255,255,0.08)') + ';border-radius:8px;padding:9px 11px;cursor:pointer;text-align:left;';
     const dot = (a) => (a ? 'display:inline-block;width:7px;height:7px;border-radius:50%;background:#e0b85a;flex:none;' : 'display:inline-block;width:7px;height:7px;flex:none;');
     const mk = (icon, label, onClick, active) => ({ icon, label, onClick, rowStyle: row(active), sideStyle: side(active), dotStyle: dot(active) });
-    const menuItems = [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), mk('ⓘ', 'Info', () => app.setState((x) => ({ showInfo: !x.showInfo, menuOpen: false })), !!st.showInfo),
-      mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false })), mk('🐞', 'Submit bug', () => app.setState({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false }))];
+    const bug = mk('🐞', 'Submit bug', () => app.setState({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false })), info = mk('ⓘ', 'Info', () => app.setState((x) => ({ showInfo: !x.showInfo, menuOpen: false })), !!st.showInfo);
+    // (a bench task keeps the student in the task: no other sims, no share link; the open lab is a new tab)
+    const menuItems = this.bt ? [info, mk('↺', 'Reset the task', () => { app.benchReset(); app.setState({ menuOpen: false }); }),
+      mk('⤢', 'Open the full lab (ungraded)', () => { try { window.open(location.pathname, '_blank', 'noopener'); } catch (e) {} app.setState({ menuOpen: false }); }), bug]
+      : [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), info,
+      mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false })), bug];
     return { big: app.big, menuItems, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;' }; }
 
@@ -61,13 +69,16 @@ class Panel {
   activities() { const app = this.app, s = this.sim, full = s.mode === 'match' ? Panel.NOTES.match[s.task] : Panel.NOTES[s.mode];
     return { actMenu: this.menu('act', Sim.ACTIVITIES.map(([k, label, icon]) => ({ key: k, label, icon, pick: () => s.choose(k) })), s.mode),
       isMatch: s.mode === 'match', isCars: s.mode === 'cars', isProgram: s.mode === 'program', isDiagram: s.mode === 'diagram', isToss: s.mode === 'toss', isLaunch: s.mode === 'launch',
-      note: full, noteFull: full }; }
+      note: (this.bt && this.bt.notice) || full, noteFull: full }; }
 
   // a number field with its slider: spec { label, tex, unit, min, max, step }, the value, what to call on a change; `id` keeps a half-typed draft
-  field(spec, v, set, id) { const app = this.app, d = this.ui.draft, dec = spec.step >= 1 ? 0 : spec.step >= 0.1 ? 1 : 2;
-    return { label: spec.label || '', title: (spec.label || '') + ' (' + spec.min + ' to ' + spec.max + ' ' + spec.unit + ')', tex: spec.tex, unit: spec.unit, min: spec.min, max: spec.max, step: spec.step, value: String(v), text: d && d.id === id ? d.text : Fmt.fix(v, dec).replace('−', '-'),     // (a number box wants an ASCII minus)
-     
+  // (fixed: a bench task does not let it change, so it shows as a plain value, with no box or slider)
+  field(spec, v, set, id, fixed) { const app = this.app, d = this.ui.draft, dec = Panel.places(v, spec.step >= 1 ? 0 : spec.step >= 0.1 ? 1 : 2), shown = Fmt.fix(v, dec);
+    return { label: spec.label || '', title: (spec.label || '') + ' (' + spec.min + ' to ' + spec.max + ' ' + spec.unit + ')', tex: spec.tex, unit: spec.unit, min: spec.min, max: spec.max, step: spec.step, value: String(v), text: d && d.id === id ? d.text : shown.replace('−', '-'),     // (a number box wants an ASCII minus)
+      isInput: !fixed, isFixed: !!fixed, fixedText: shown,
       onSlide: (e) => { set(e.target.value); app.refresh(); }, ...typedBox(app, spec, 'draft', (text) => ({ id, text }), set) }; }
+  // decimals to show: the step's, or more (up to 3) for a typed value that has them (7.1 s in a box that steps by 1 s is 7.1, not 7)
+  static places(v, dec) { for (let k = dec; k < 3; k++) if (Math.abs(v * 10 ** k - Math.round(v * 10 ** k)) < 1e-6) return k; return 3; }
 
   // ---- match the graph ----
   match() { const app = this.app, s = this.sim; if (s.mode !== 'match') return { targetMenu: this.menu('target', [], null), taskChips: [], sketchChips: [], isDriving: false, isSketching: false, matchScore: '', matchVerdict: '', scoreStyle: '', targetHead: '', onCheck: () => {}, onClearSketch: () => {}, checkStyle: '', clearStyle: '', ...this.throttleVals() };
@@ -75,19 +86,19 @@ class Panel {
     const targetMenu = this.menu('target', TARGETS.map((T) => ({ key: T.key, label: T.name, icon: T.kind === 'x' ? 'x–t' : 'v–t', tag: stars(T.stars), title: (T.kind === 'x' ? 'An x–t' : 'A v–t') + ' graph, difficulty ' + T.stars + ' of 3', pick: () => s.setTarget(T.key) })), s.targetKey);
     const r = s.result, has = r && isFinite(r.pct);
     return { targetMenu, isDriving: s.driving, isSketching: s.sketching, targetHead: s.driving ? 'Graph to match' : 'Motion to watch',
-      taskChips: [['drive', 'Drive the cart'], ['sketch', 'Sketch the graph']].map(([k, label]) => ({ label, style: UI.chip(s.task === k), onClick: app.run(() => s.setTask(k)) })),
-      sketchChips: [['x', 'Sketch x–t'], ['v', 'Sketch v–t']].map(([k, label]) => ({ label, style: UI.chip(s.sketchOf === k), onClick: app.run(() => s.setSketchOf(k)) })),
+      taskChips: this.bt ? [] : [['drive', 'Drive the cart'], ['sketch', 'Sketch the graph']].map(([k, label]) => ({ label, style: UI.chip(s.task === k), onClick: app.run(() => s.setTask(k)) })),
+      sketchChips: this.bt ? [] : [['x', 'Sketch x–t'], ['v', 'Sketch v–t']].map(([k, label]) => ({ label, style: UI.chip(s.sketchOf === k), onClick: app.run(() => s.setSketchOf(k)) })),
       onCheck: app.run(() => s.check()), onClearSketch: app.run(() => s.clearSketch()), checkStyle: UI.act('go'), clearStyle: UI.act(),
-      matchScore: has ? r.pct + ' %' : s.driving && s.liveScore ? s.liveScore.pct + ' %' : '–', matchVerdict: has ? verdict(r.pct) : s.driving ? (s.playing ? 'so far' : 'Run to score a try') : (r && r.short ? 'Sketch across the whole 10 s first' : 'Draw, then Check'),
+      matchScore: this.hides('score') ? '–' : has ? r.pct + ' %' : s.driving && s.liveScore ? s.liveScore.pct + ' %' : '–', matchVerdict: this.hides('score') ? 'Hidden for this task' : has ? verdict(r.pct) : s.driving ? (s.playing ? 'so far' : 'Run to score a try') : (r && r.short ? 'Sketch across the whole 10 s first' : 'Draw, then Check'),
       scoreStyle: "font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;color:" + (has ? (r.pct >= 75 ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
       ...this.throttleVals() }; }
   throttleVals() { const app = this.app, s = this.sim, d = s.driver;
     return { thrValue: String(Math.round(d.cmd * 100) / 100), thrText: Fmt.fix(d.drag != null ? d.v : d.cmd, 2) + ' m/s', onThrottle: (e) => { s.throttle(e.target.value); app.refresh(); }, onStopCart: app.run(() => s.stopCart()) }; }
 
   // ---- two cars ----
-  cars() { const app = this.app, s = this.sim; if (s.mode !== 'cars') return { carsMenu: this.menu('cars', [], null), carRows: [], meetLines: [], carNote: '', workLabel: '', onToggleWork: () => {}, timeField: this.field(Sim.SPECS.time, s.cars.time, () => {}, 'time') };
+  cars() { const app = this.app, s = this.sim; if (s.mode !== 'cars') return { carsMenu: this.menu('cars', [], null), carRows: [], meetLines: [], showMeet: false, carNote: '', workLabel: '', onToggleWork: () => {}, timeField: this.field(Sim.SPECS.time, s.cars.time, () => {}, 'time') };
     const carsMenu = this.menu('cars', Sim.CARS.map((P) => ({ key: P.key, label: P.name, icon: '⇄', title: P.note, pick: () => s.setCars(P.key) })), s.carsKey);
-    const carRows = Sim.SPECS.car.map((p) => ({ label: p.label, tex: p.tex, unit: p.unit, A: this.field(p, s.cars.A[p.key], (v) => s.setCar('A', p.key, v), 'A' + p.key), B: this.field(p, s.cars.B[p.key], (v) => s.setCar('B', p.key, v), 'B' + p.key) }));
+    const carRows = Sim.SPECS.car.map((p) => ({ label: p.label, tex: p.tex, unit: p.unit, A: this.field(p, s.cars.A[p.key], (v) => s.setCar('A', p.key, v), 'A' + p.key, !this.can('A', p.key)), B: this.field(p, s.cars.B[p.key], (v) => s.setCar('B', p.key, v), 'B' + p.key, !this.can('B', p.key)) }));
     const m = s.meeting, A = s.cars.A, B = s.cars.B, lines = [], sec = (t) => Fmt.sig(t) + '\\text{ s}', met = (x) => Fmt.sig(x) + '\\text{ m}';
     // each car's position; a braking car's until it stops, t = −v0x/ax, and where it then stays
     for (const [k, c] of [['A', A], ['B', B]]) { const ts = Car.stop(c);
@@ -102,37 +113,39 @@ class Panel {
       if (!m.times.length) lines.push({ answer: true, tex: '\\text{they never meet}', note: 'closest: ' + Fmt.m(m.closest.gap) + ' apart at t = ' + Fmt.time(m.closest.t) }); }
     // (folded: just the answers; unfolded: each car's equation, any stop, the equation solved, then the answers)
     const work = !!this.ui.showWork, shown = work ? lines : lines.filter((l) => l.answer);
-    return { carsMenu, carRows, workLabel: work ? 'Hide the working ▴' : 'Show the working ▾', onToggleWork: () => app.setState((x) => ({ showWork: !x.showWork })), meetLines: shown.map((l) => ({ tex: l.tex.replace(/−/g, '-'), note: l.note || '' })), timeField: this.field(Sim.SPECS.time, s.cars.time, (v) => s.setTime(v), 'time'),
-      carNote: (Sim.CARS.find((P) => P.key === s.carsKey) || { note: 'Your own setup: set each car’s start, velocity and acceleration.' }).note }; }
+    const showMeet = !this.hides('meet');
+    return { carsMenu, carRows, showMeet, workLabel: work ? 'Hide the working ▴' : 'Show the working ▾', onToggleWork: () => app.setState((x) => ({ showWork: !x.showWork })), meetLines: showMeet ? shown.map((l) => ({ tex: l.tex.replace(/−/g, '-'), note: l.note || '' })) : [], timeField: this.field(Sim.SPECS.time, s.cars.time, (v) => s.setTime(v), 'time', !this.can(null, 'time')),
+      carNote: this.bt ? '' : (Sim.CARS.find((P) => P.key === s.carsKey) || { note: 'Your own setup: set each car’s start, velocity and acceleration.' }).note }; }
   // c2 t² + c1 t + c0, written the way it is on paper (no 1t, no + −, no zero terms)
   static poly(c2, c1, c0) { const n = (x) => Fmt.num(Math.abs(x), 3), parts = [];
     const term = (c, tail) => { if (Math.abs(c) < 1e-9) return; const lead = !parts.length, sign = c < 0 ? (lead ? '-' : ' - ') : (lead ? '' : ' + '), mag = Math.abs(c); parts.push(sign + (tail && Math.abs(mag - 1) < 1e-9 ? '' : n(c)) + tail); };
     term(c2, 't^2'); term(c1, 't'); term(c0, ''); return parts.length ? parts.join('') : '0'; }
 
   // ---- program the motion ----
-  program() { const app = this.app, s = this.sim; if (s.mode !== 'program') return { pieceRows: [], progFields: [], progTotals: [], buildChips: [], canAdd: false, onAdd: () => {}, addStyle: '', pieceHead: '', jumpNote: '', jumpShort: '' };
+  program() { const app = this.app, s = this.sim; if (s.mode !== 'program') return { pieceRows: [], progFields: [], progTotals: [], hasTotals: false, buildChips: [], canAdd: false, onAdd: () => {}, addStyle: '', pieceHead: '', jumpNote: '', jumpShort: '' };
     const m = s.motion(), cur = m.piece(Math.min(s.t, m.T - 1e-9)), [pq, pd] = s.pieceSpecs, key = pq.key, P = s.pieces;
-    const pieceRows = m.knots.map((k, i) => { const end = m.at(k.t + k.d - 1e-9), on = k === cur && s.t > 0;
+    const bt = this.bt, noFacts = this.hides('facts');
+    const pieceRows = m.knots.map((k, i) => { const end = m.at(k.t + k.d - 1e-9), on = k === cur && s.t > 0, pid = P[i].id;
       const facts = s.byVel ? ['Δx = vₓ Δt = ' + Fmt.m(end.x - k.x)] : ['Δvₓ = ' + Fmt.vel(k.a * k.d), 'Δx = ' + Fmt.m(end.x - k.x), 'vₓ after = ' + Fmt.vel(end.v)];
-      return { n: String(i + 1), q: this.field(pq, P[i][key], (v) => s.setPiece(i, key, v), 'pq' + key + i), d: this.field(pd, P[i].d, (v) => s.setPiece(i, 'd', v), 'pd' + key + i), facts: facts.map((t) => ({ t })),
-        onRemove: app.run(() => s.removePiece(i)), canRemove: m.knots.length > 1,
+      return { n: String(i + 1), q: this.field(pq, P[i][key], (v) => s.setPiece(i, key, v), 'pq' + key + i, !this.can(pid, key)), d: this.field(pd, P[i].d, (v) => s.setPiece(i, 'd', v), 'pd' + key + i, !this.can(pid, 'd')), facts: noFacts ? [] : facts.map((t) => ({ t })),
+        onRemove: app.run(() => s.removePiece(i)), canRemove: m.knots.length > 1 && (!bt || bt.rules.canRemove(pid)),
         rowStyle: 'display:flex;flex-direction:column;gap:2px;padding:4px 8px;border-radius:8px;border:1px solid ' + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#fbf6e6' : '#fff') + ';' }; });
     const jumps = m.jumps.length;
-    return { buildChips: [['a', 'Acceleration pieces'], ['v', 'Velocity pieces']].map(([k, label]) => ({ label, style: UI.chip(s.prog.build === k), onClick: app.run(() => s.setBuild(k)) })),
+    return { buildChips: bt ? [] : [['a', 'Acceleration pieces'], ['v', 'Velocity pieces']].map(([k, label]) => ({ label, style: UI.chip(s.prog.build === k), onClick: app.run(() => s.setBuild(k)) })),
       pieceHead: s.byVel ? 'Pieces of the v–t graph' : 'Pieces of the a–t graph',
-      progFields: Sim.SPECS.prog.filter((p) => !(s.byVel && p.key === 'v0')).map((p) => this.field(p, s.prog[p.key], (v) => s.setProg(p.key, v), 'prog' + p.key)), pieceRows, canAdd: P.length < Sim.MAXPIECES, onAdd: app.run(() => s.addPiece()), addStyle: UI.act(),
+      progFields: Sim.SPECS.prog.filter((p) => !(s.byVel && p.key === 'v0')).map((p) => this.field(p, s.prog[p.key], (v) => s.setProg(p.key, v), 'prog' + p.key, !this.can('start', p.key))), pieceRows, canAdd: P.length < Sim.MAXPIECES && (!bt || bt.rules.canAdd('piece')), onAdd: app.run(() => s.addPiece()), addStyle: UI.act(),
       jumpNote: s.byVel && jumps ? 'Between pieces the velocity jumps at once. A real object can’t: it would need an infinite acceleration for no time. The a–t graph marks each jump with a spike (↑ or ↓) instead of a value.' : '',
       jumpShort: s.byVel && jumps ? 'vₓ jumps between pieces: spikes on a–t (hover)' : '',
-      progTotals: [{ tex: 't_{\\text{total}}', val: Fmt.time(m.T) }, { tex: '\\Delta x', val: Fmt.m(m.end.x - m.x0) }, { tex: 'v_{x,\\text{end}}', val: Fmt.vel(m.end.v) }] }; }
+      hasTotals: !this.hides('totals'), progTotals: this.hides('totals') ? [] : [{ tex: 't_{\\text{total}}', val: Fmt.time(m.T) }, { tex: '\\Delta x', val: Fmt.m(m.end.x - m.x0) }, { tex: 'v_{x,\\text{end}}', val: Fmt.vel(m.end.v) }] }; }
 
   // ---- the motion diagram and the signs ----
   diagram() { const app = this.app, s = this.sim; if (s.mode !== 'diagram') return { caseMenu: this.menu('case', [], null), diagFields: [], signRows: [], signHow: '', signWhy: '', turnNote: '' };
     const st = s.motion().at(s.t), sg = (x) => (Math.abs(x) < 1e-9 ? '0' : x > 0 ? '+' : '−'), how = Math.abs(st.v) < 1e-9 ? (Math.abs(st.a) > 1e-9 ? 'momentarily at rest: turning round' : 'at rest') : Math.abs(st.a) < 1e-9 ? 'steady speed' : st.v * st.a > 0 ? 'speeding up' : 'slowing down';
     const tp = s.turn;
     return { caseMenu: this.menu('case', Sim.CASES.map((C) => ({ key: C.key, label: C.name, icon: '⋯', pick: () => s.setCase(C.key) })), s.caseKey),
-      diagFields: Sim.SPECS.diag.map((p) => this.field(p, s.diag[p.key], (v) => s.setDiag(p.key, v), 'diag' + p.key)),
+      diagFields: Sim.SPECS.diag.map((p) => this.field(p, s.diag[p.key], (v) => s.setDiag(p.key, v), 'diag' + p.key, !this.can('cart', p.key))),
       signRows: [{ tex: '\\text{sign of } v_x', val: sg(st.v) }, { tex: '\\text{sign of } a_x', val: sg(st.a) }], signHow: how, signWhy: Math.abs(st.v) < 1e-9 || Math.abs(st.a) < 1e-9 ? '' : st.v * st.a > 0 ? 'same signs: speeding up' : 'opposite signs: slowing down',
-      turnNote: tp ? 'Turns round at t = ' + Fmt.time(tp.t) + ', x = ' + Fmt.m(tp.x) + ': there vₓ = 0, but aₓ is not.' : '' }; }
+      turnNote: tp ? 'Turns round at t = ' + Fmt.time(tp.t) + ', x = ' + Fmt.m(tp.x) + ': there vₓ = 0, but aₓ is not.' : '', ...(this.hides('signs') ? { signRows: [], signHow: '', signWhy: '', turnNote: '' } : {}) }; }
 
   // ---- toss a ball: the games ----
   toss() { const app = this.app, s = this.sim, none = { tossGameChips: [], tossGChips: [], tossTask: '', tossHint: '', tossIsFree: false, tossFields: [], tossFacts: [], tossAsks: false, tossAsk: { tex: '', unit: '' }, tossGuess: '', onGuess: () => {}, onToss: () => {}, tossBtn: '', tossBtnStyle: '', tossMsg: '',
@@ -141,6 +154,7 @@ class Panel {
     const T = s.toss, game = T.game, g = s.tossG, tg = T.tgt, free = game === 'free', planet = game === 'planet';
     const gChips = Toss.GS.map(([k, label, val]) => ({ label: label + ' ' + val, title: 'g = ' + val + ' m/s²', style: UI.chip(Math.abs(T.g - val) < 1e-9), onClick: app.run(() => s.setG(val)) }));
     if (!Toss.GS.some((q) => Math.abs(q[2] - T.g) < 1e-9)) gChips.push({ label: 'g = ' + Fmt.num(T.g, 3), title: 'g set by the link', style: UI.chip(true), onClick: () => {} });
+    if (!this.can(null, 'g')) gChips.length = 0;
     const task = free ? 'Set where it starts and its launch velocity (negative throws it down), then ▲ Toss.'
       : game === 'shelf' ? 'A shelf is ' + Fmt.m(tg.h) + ' above your hand. Toss the ball straight up so that its highest point is exactly at the shelf.'
       : game === 'meet' ? 'Ball A is dropped from the ' + Fmt.m(tg.H) + ' roof just as you toss ball B up from the ground. Toss B so they meet ' + Fmt.m(tg.h) + ' above the ground.'
@@ -152,8 +166,8 @@ class Panel {
       : game === 'shelf' ? 'Its top: ' + Fmt.m(r.peak) + ' above the hand, ' + cm(r.err) + (r.err > 0 ? ' too high.' : ' too low.') : 'They met at ' + Fmt.m(r.y) + ', ' + cm(r.err) + (r.err > 0 ? ' above' : ' below') + ' the mark.');
     const tol = game === 'shelf' ? '±3 cm' : game === 'meet' ? '±5 cm' : '±3 %';
     const run = s.tossRun(), b = run.bodies[0], facts = free && !run.still ? [{ tex: 'y_{\\text{top}}', val: Fmt.m(Toss.peak(b.y0, b.v0, g)) }, { tex: 't_{\\text{air}}', val: Fmt.time(run.T) }] : [];
-    return { ...none, tossGameChips: Sim.GAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.setGame(k)) })), tossGChips: planet ? [] : gChips,
-      tossTask: task, tossHint: hint, tossIsFree: free, tossIsGame: !free, tossFields: free ? Sim.SPECS.toss.map((q) => this.field(q, T[q.key], (v) => s.setFree(q.key, v), 'toss' + q.key)) : [], tossFacts: facts,
+    return { ...none, tossGameChips: this.bt ? [] : Sim.GAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.setGame(k)) })), tossGChips: planet ? [] : gChips,
+      tossTask: task, tossHint: hint, tossIsFree: free, tossIsGame: !free, tossFields: free ? Sim.SPECS.toss.map((q) => this.field(q, T[q.key], (v) => s.setFree(q.key, v), 'toss' + q.key, !this.can('ball', q.key))) : [], tossFacts: facts,
       tossAsks: !free, tossAsk: planet ? { tex: 'g', unit: 'm/s²' } : { tex: game === 'meet' ? 'v_{0y,B}' : 'v_{0y}', unit: 'm/s' }, tossGuess: T.guess, onGuess: (e) => { s.setGuess(e.target.value); app.refresh(); },
       onToss: app.run(() => s.tossIt()), tossBtn: planet ? '✓ Check' : '▲ Toss', tossBtnStyle: UI.act('go').replace('padding:4px 11px', 'padding:4px 13px'), tossMsg: T.msg,
       tossHasResult: !free, tossScore: sc ? sc.pct + ' %' : '–', tossScoreStyle: "font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:" + (sc ? (sc.hit ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
@@ -169,6 +183,7 @@ class Panel {
     const L = s.launch, game = L.game, tg = L.tgt, free = game === 'free', race = game === 'race', wall = game === 'target' && tg.kind === 'wall', n2 = (x) => Fmt.num(x, 2);
     const gChips = Toss.GS.map(([k, label, val]) => ({ label: label + ' ' + val, title: 'g = ' + val + ' m/s²', style: UI.chip(Math.abs(L.g - val) < 1e-9), onClick: app.run(() => s.lnG(val)) }));
     if (!Toss.GS.some((q) => Math.abs(q[2] - L.g) < 1e-9)) gChips.push({ label: 'g = ' + Fmt.num(L.g, 3), title: 'g set by the link', style: UI.chip(true), onClick: () => {} });
+    if (!this.can(null, 'g')) gChips.length = 0;
     const how = (b, side) => (b.v === 0 ? 'dropped' : 'launched ' + (side === 'L' ? 'to the left' : 'to the right') + ' at ' + Fmt.num(b.v, 2) + ' m/s' + (b.deg === 0 ? ', horizontally' : ', ' + Fmt.num(Math.abs(b.deg), 1) + '° ' + (b.deg > 0 ? 'above' : 'below') + ' the horizontal'));
     const task = free ? 'Set the launch height and the launch velocity (as a speed and an angle, or as its x and y parts), then ▶ Launch.'
       : game === 'cliff' ? 'The ball leaves the top of the cliff moving horizontally. What launch speed lands it in the bucket on the ground below?'
@@ -188,11 +203,12 @@ class Panel {
     // (the tally counts a scored try only once its result shows, so it cannot give the result away early)
     const wait = L.scored && !L.scored.seen ? 1 : 0, tn = L.tally.n - wait, th = L.tally.hits - (wait && L.scored.hit ? 1 : 0);
     const keys = free ? ['H'].concat(L.entry === 'polar' ? ['speed', 'angle'] : ['vx', 'vy']) : [];
-    return { ...none, lnGameChips: Sim.LGAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.lnGame(k)) })), lnGChips: gChips,
-      lnKindChips: game === 'target' ? [['ground', 'Bucket on the ground'], ['wall', 'Basket on a wall']].map(([k, label]) => ({ label, style: UI.chip(tg.kind === k), onClick: app.run(() => s.lnKind(k)) })) : [],
+    return { ...none, lnGameChips: this.bt ? [] : Sim.LGAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.lnGame(k)) })), lnGChips: gChips,
+      lnKindChips: game === 'target' && !this.bt ? [['ground', 'Bucket on the ground'], ['wall', 'Basket on a wall']].map(([k, label]) => ({ label, style: UI.chip(tg.kind === k), onClick: app.run(() => s.lnKind(k)) })) : [],
       lnTask: task, lnHint: hint, lnIsFree: free, lnIsAim: !free && !race, lnIsRace: race, lnIsGame: !free, lnGiven: given,
       lnEntryChips: free ? [['polar', 'Speed and angle'], ['parts', 'x and y parts']].map(([k, label]) => ({ label, style: UI.chip(L.entry === k), onClick: app.run(() => s.lnEntry(k)) })) : [],
-      lnFields: keys.map((k) => { const q = Sim.SPECS.launch.find((x) => x.key === k); return this.field(q, L[k], (v) => s.lnFree(k, v), 'ln' + k); }), lnFacts: facts,
+      // (vₓ and v_y are the speed and the angle typed another way: free only if both of those are)
+      lnFields: keys.map((k) => { const q = Sim.SPECS.launch.find((x) => x.key === k), fixed = k === 'vx' || k === 'vy' ? !(this.can('ball', 'speed') && this.can('ball', 'angle')) : !this.can('ball', k); return this.field(q, L[k], (v) => s.lnFree(k, v), 'ln' + k, fixed); }), lnFacts: facts,
       lnGuess: L.guess, onLnGuess: (e) => { s.lnGuess(e.target.value); app.refresh(); }, onLnGo: app.run(() => s.lnGo()), lnBtn: race ? '▶ Go' : '▶ Launch', lnBtnStyle: UI.act('go').replace('padding:4px 11px', 'padding:4px 13px'), lnMsg: L.msg,
       lnPickChips: race ? [['L', 'Left one first'], ['R', 'Right one first'], ['same', 'Together']].map(([k, label]) => ({ label, style: UI.chip(L.pick === k), onClick: app.run(() => s.lnPick(k)) })) : [],
       lnScore: sc ? sc.pct + ' %' : '–', lnScoreStyle: "font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:" + (sc ? (sc.hit ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
@@ -201,7 +217,7 @@ class Panel {
       lnTally: tn ? 'Scored so far: ' + th + ' of ' + tn + (race ? ' right' : ' hit') : '', onLnNew: app.run(() => s.lnNew()), lnNewStyle: UI.act() }; }
 
   // ---- the moment shown ----
-  now() { const s = this.sim, rows = [];
+  now() { const s = this.sim, rows = []; if (this.hides('now')) return { nowRows: [], nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: 'Hidden for this task.' };
     if (s.mode === 'launch') { if (s.waiting) return { nowRows: [], nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: 'Nothing launched yet.' }; const B = s.bodies();
       for (const b of B) { const q = b.at(s.t), c = B.length > 1 ? b.key : '', sub = (l, k) => (c ? l + '_{' + k + ',' + c + '}' : l + '_' + k);
         rows.push({ tex: c ? 'x_' + c : 'x', val: Fmt.m(q.x) }, { tex: sub('v', 'x'), val: Fmt.vel(q.vx) }, { tex: sub('a', 'x'), val: Fmt.acc(q.ax) }, { tex: c ? 'y_' + c : 'y', val: Fmt.m(q.y) }, { tex: sub('v', 'y'), val: Fmt.vel(q.vy) }, { tex: sub('a', 'y'), val: Fmt.acc(q.ay) }); }
@@ -214,16 +230,17 @@ class Panel {
     return { nowRows: rows, nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: s.veiled ? 'Hidden until you check your sketch.' : '' }; }
 
   toolbar() { const app = this.app, s = this.sim, sp = s.speed;
+    const look = { hints: 'hints', dots: 'dots', arrows: 'arrows', nums: 'values' }, keep = (c) => !this.hides(look[c.k]);
     return { setCanvas: app.setCanvas,
-      clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) },
+      clockBtns: this.hides('clock') ? [] : [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) },
         { label: '↺', title: s.driving ? 'Back to the start: a new try' : 'Back to the start', style: UI.sq, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.sq, onClick: app.run(() => s.step()) },
         { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
       timeStr: 't = ' + Fmt.time(s.t),
       showChips: s.mode === 'launch' ? [{ label: 'x, y graphs', title: 'On: the x–t and y–t graphs. Off: the vₓ–t and v_y–t graphs', style: UI.chip(s.launch.graphs === 'x'), onClick: app.run(() => s.lnGraphs(s.launch.graphs === 'x' ? 'v' : 'x')) }]
         .concat([['dots', 'Strobe dots', 'A dot where the ball was at equal steps of time, with its shadows on the ground and on the height scale'], ['arrows', 'Arrows', 'The two parts of the velocity, vₓ (blue) and v_y (green), as arrows on the ball'], ['nums', 'Values', 'The numbers on the picture (off: just the symbols)']]
-          .map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })))
+          .map(([k, label, title]) => ({ k, label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })).filter(keep))
         : [['hints', 'Slope & area', 'The tangent to x–t (its slope is vₓ) and the area under v–t (Δx) and a–t (Δvₓ), up to the moment shown'], ['dots', 'Motion diagram', 'A dot where it was every so often'], ['arrows', 'v and a arrows', 'The velocity (white) and acceleration (magenta) arrows on the track'], ['nums', 'Values', 'The numbers on the track: x, and the size of each arrow (off: just the symbols vₓ, aₓ)']]
-        .map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })) }; }
+        .map(([k, label, title]) => ({ k, label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })).filter(keep) }; }
 
   share() { const app = this.app, st = this.ui;
     return { showShare: !!st.showShare, onCloseShare: () => app.setState({ showShare: false }), shareUrl: st.showShare ? Link.url(this.sim) : '', onCopyShare: () => app.copyShare(), copyLabel: st.shareCopied ? 'Copied' : 'Copy',
@@ -288,7 +305,7 @@ const Link = {
     if (k === 'match') { if (has('task')) sim.setTask(q.get('task')); if (has('target')) sim.setTarget(q.get('target')); if (has('sketch')) sim.setSketchOf(q.get('sketch')); }
     if (k === 'cars') { if (has('preset')) sim.setCars(q.get('preset')); for (const c of ['A', 'B']) for (const [n, key] of [['start', 'x0'], ['velocity', 'v0'], ['accel', 'a']]) if (has(n + c)) sim.setCar(c, key, q.get(n + c)); if (has('time')) sim.setTime(q.get('time')); }
     if (k === 'program') { if (has('build')) sim.setBuild(q.get('build') === 'velocity' ? 'v' : 'a'); if (has('pieces')) { const key = sim.byVel ? 'v' : 'a'; const P = q.get('pieces').split(',').slice(0, Sim.MAXPIECES).map((s) => s.split(':').map(Number)).filter((p) => p.length === 2 && p.every(isFinite));
-        if (P.length) { const list = P.map(() => ({ [key]: 0, d: 1 })); if (sim.byVel) sim.prog.vpieces = list; else sim.prog.pieces = list; P.forEach(([a, d], i) => { sim.setPiece(i, key, a); sim.setPiece(i, 'd', d); }); } }
+        if (P.length) { const list = P.map((x, i) => ({ id: i + 1, [key]: 0, d: 1 })); if (sim.byVel) sim.prog.vpieces = list; else sim.prog.pieces = list; P.forEach(([a, d], i) => { sim.setPiece(i, key, a); sim.setPiece(i, 'd', d); }); } }
       if (has('start')) sim.setProg('x0', q.get('start')); if (has('velocity')) sim.setProg('v0', q.get('velocity')); }
     if (k === 'diagram') { if (has('case')) sim.setCase(q.get('case')); for (const [n, key] of [['start', 'x0'], ['velocity', 'v0'], ['accel', 'a']]) if (has(n)) sim.setDiag(key, q.get(n)); }
     if (k === 'toss') { const T = sim.toss, num = (n) => (has(n) ? Number(q.get(n)) : NaN), game = Sim.GAMES.some((x) => x[0] === q.get('game')) ? q.get('game') : 'free';

@@ -17,7 +17,7 @@ class Renderer {
   static ROW2 = { A: { label: 11, v: 29, a: 47, lane: 70 }, B: { label: 179, v: 162, a: 144, lane: 96 }, roadTop: 56, roadMid: 83, roadBot: 110, ticks: 117, status: 196 };
   constructor() { this.graphs = new Graphs(); this.boxes = []; }
 
-  draw(g, sim, W, H) { this.g = g; this.sim = sim; this.W = W; this.H = H; this.boxes = [];
+  draw(g, sim, W, H) { this.g = g; this.sim = sim; this.W = W; this.H = H; this.boxes = []; this.keep = [];
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, Renderer.C.bg0); bg.addColorStop(1, Renderer.C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     if (sim.mode === 'toss') { const sw = this.sw = this.sceneW(W); this.tossScene(sim); g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sw + 0.5, 0); g.lineTo(sw + 0.5, H); g.stroke();
       this.status(sim); this.graphs.draw(g, sim, { x0: sw, x1: W, y0: 40, y1: H }, this); return; }
@@ -226,23 +226,30 @@ class Renderer {
       else this.place(plate('A landed first', '#f0c860'), [[bx, G0 - 14, 'center'], [wx0, G0 - 14, 'left']], lo, hi); }
     // the motion diagram: where each ball was every so often (the way down a little to the right)
     if (sim.show.dots && !sim.waiting) { const dt = Graphs.step(run.T, 12); for (const b of B) for (let t = 0; t <= sim.t + 1e-9; t += dt) { const s = b.at(t), x = xs(b) + (s.v < -1e-9 && b.v0 > 0 ? 5 : 0); this.dot({ x, y: py(s.x) }, 3, G.alpha(b.col, 0.75), 'rgba(6,10,16,0.7)'); } }
-    // the balls, their arrows, their names
+    // the balls and their arrows first (labels then keep off the arrows), then each ball's name and its arrows' labels
+    const later = [];
     for (const b of B) { const s = b.at(sim.t), x = xs(b), p = py(s.x) - 7;
       const bg = g.createRadialGradient(x - 2.5, p - 2.5, 0.5, x, p, 7); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.35, b.col); bg.addColorStop(1, G.dark(b.col, 0.45)); this.shade(x, G0 + 2, 9, 2.5); this.dot({ x, y: p }, 7, bg, 'rgba(6,10,16,0.85)');
-      if (b.name) this.place([{ t: b.name, f: '700 12px ' + Renderer.SANS, col: b.col }], b.key === 'A' ? [[x - 11, p, 'right'], [x - 11, p - 14, 'right']] : [[x + 11, p, 'left'], [x + 11, p + 14, 'left']], lo, hi);
-      if (sim.show.arrows && !sim.waiting) this.tossArrows(sim, b, s, x, p, run, lo, hi); } }
+      const labels = sim.show.arrows && !sim.waiting ? this.tossArrows(sim, b, s, x, p, run, lo, hi) : [];
+      later.push(() => { if (b.name) this.place([{ t: b.name, f: '700 12px ' + Renderer.SANS, col: b.col }], b.key === 'A' ? [[x - 11, p, 'right'], [x - 11, p - 14, 'right'], [x, p - 17, 'center'], [x, p + 17, 'center']] : [[x + 11, p, 'left'], [x + 11, p + 14, 'left'], [x, p - 17, 'center'], [x, p + 17, 'center']], lo, hi);
+        for (const f of labels) f(); }); }
+    this.ballFrom = this.boxes.length; for (const f of later) f(); }
   // v_y (white) and a_y (magenta) as upright arrows beside a ball; on the mystery planet a_y waits for the answer
+  // (draws the arrows now, marks where they are so no label goes on them, and returns their labels to place afterwards)
   tossArrows(sim, b, s, x, p, run, lo, hi) { const span = (this.H - 80) * 0.16; let vm = 1e-6; for (const q of run.bodies) vm = Math.max(vm, Math.abs(q.v0), Math.abs(q.at(run.T).v));
-    const side = b.key === 'A' ? -1 : 1;
+    const side = b.key === 'A' ? -1 : 1, out = [], al = side > 0 ? 'left' : 'right', back = side > 0 ? 'right' : 'left';
     for (const [q, col, dx, len] of [['v', Renderer.C.v, 14, s.v / vm * span], ['a', Renderer.C.a, 25, s.a / sim.tossG * span * 0.6]]) { if (q === 'a' && sim.hideA) continue;
       const ax = x + side * dx; if (Math.abs(len) >= 3) { const g = this.g; g.save(); g.translate(ax, p); g.rotate(-Math.PI / 2); this.fat(0, 0, len, col); g.restore(); } else this.dot({ x: ax, y: p }, 2.5, col);
-      const tip = p - len, runs = Renderer.sym(q, 'y', col, sim.show.nums ? ' = ' + Fmt.short(s[q]) + ' ' + (q === 'v' ? 'm/s' : 'm/s²') : ''), al = side > 0 ? 'left' : 'right';
-      if (!this.place(runs, [[ax + side * 6, tip, al], [ax + side * 6, tip + (len > 0 ? 14 : -14), al], [ax - side * 6, tip, side > 0 ? 'right' : 'left']], lo, hi)) this.place(Renderer.sym(q, 'y', col), [[ax + side * 6, tip, al], [ax - side * 6, tip, side > 0 ? 'right' : 'left']], lo, hi); } }
+      const tip = p - len; this.keep.push({ x0: ax - 7, y0: Math.min(p, tip) - 1, x1: ax + 7, y1: Math.max(p, tip) + 1, what: 'arrow' });
+      // (beside its own arrow first, then out beyond both arrows, then on the other side)
+      const outer = x + side * 34, spots = [[ax + side * 6, tip, al], [outer, tip, al], [ax + side * 6, tip + (len > 0 ? 14 : -14), al], [outer, tip + (len > 0 ? 14 : -14), al], [ax - side * 6, tip, back], [x - side * 11, tip, back]];
+      out.push(() => { if (!this.place(Renderer.sym(q, 'y', col, sim.show.nums ? ' = ' + Fmt.short(s[q]) + ' ' + (q === 'v' ? 'm/s' : 'm/s²') : ''), spots, lo, hi)) this.place(Renderer.sym(q, 'y', col), spots, lo, hi); }); }
+    return out; }
   // a label at the first spot (x, y, align) that stays inside lo..hi across and covers no label already placed; none free: left out
   // (top and bottom, if given, keep it inside a band: the launch scene's labels stay out of the graphs under it)
   place(runs, spots, lo, hi, top, bottom) { const w = this.width(runs);
     for (const [x, y, al] of spots) { const x0 = al === 'left' ? x : al === 'right' ? x - w : x - w / 2; if (x0 < lo || x0 + w > hi || (top != null && y - 8 < top) || (bottom != null && y + 8 > bottom)) continue;
-      const b = { x0: x0 - 2, y0: y - 8, x1: x0 + w + 2, y1: y + 8 }; if (this.boxes.some((o) => Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0) > 0.5 && Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0) > 0.5)) continue;
+      const b = { x0: x0 - 2, y0: y - 8, x1: x0 + w + 2, y1: y + 8 }; if (this.boxes.concat(this.keep || []).some((o) => Math.min(o.x1, b.x1) - Math.max(o.x0, b.x0) > 0.5 && Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0) > 0.5)) continue;
       return this.say(runs, x0, y, 'left'); }
     return null; }
 
@@ -369,7 +376,7 @@ class Renderer {
     if (sim.sketching) { if (sim.result && sim.result.short) return { t: 'Sketch across the whole 10 s first, then Check.', col: '#f0c860' };
       if (sim.checked) return { t: 'Your sketch: ' + sim.result.pct + ' %: ' + verdict(sim.result.pct).replace(': try again', '') + '. The gold dashed line is the real graph.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
       return { t: 'Watch the cart (▶ Run), then sketch its ' + (sim.sketchOf === 'x' ? 'x–t' : 'v–t') + ' graph below and press Check.' }; }
-    if (sim.mode === 'cars') { const m = sim.meeting; if (m.always) return { t: 'The two cars move together the whole time.' };
+    if (sim.mode === 'cars') { if (!sim.show.meet) return null; const m = sim.meeting; if (m.always) return { t: 'The two cars move together the whole time.' };
       const inT = m.times.filter((t) => t <= T + 1e-9), at = (t, i) => Fmt.time(t) + ' (x = ' + Fmt.m(m.xs[i]) + ')';
       if (!m.times.length) return { t: 'They never meet: closest ' + Fmt.m(m.closest.gap) + ' apart, at t = ' + Fmt.time(m.closest.t) + '.' };
       if (!inT.length) return { t: 'They meet later than shown: at t = ' + at(m.times[0], 0) + '.' };

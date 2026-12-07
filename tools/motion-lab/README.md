@@ -1,0 +1,120 @@
+# Motion Lab
+
+One-dimensional kinematics, plus free fall and projectiles: match a graph (drive the cart or sketch the graph), two cars
+on one road, program the motion piece by piece, the motion diagram, toss a ball, launch a ball.
+
+- `src/*.js` the lab (10 numbers, 20 the motion itself, 30 the Sim state, 50/55 drawing, 66 bench tasks, 70 the panel and
+  the share link, 80 the component); `markup.html` the page around the canvas.
+- `build.sh` runs `test/t-kin.js`, `test/t-scene.js` and `test/t-task.js`, then writes the bundle `motion-lab/index.html`
+  (never edit the bundle by hand). `build.sh test` runs the tests only.
+- Share links: `?activity=…` with full-word keys (see the comment above `Link` in `src/70-panel.js`).
+
+## Bench tasks (bench task protocol, version 1)
+
+Motion Lab follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one graded task; without it nothing below happens
+and the lab is exactly the open lab. The lab never grades: it tells the page around it what the student has done, and
+the page's goal checks decide.
+
+Two things are called "task" here and they are kept apart: `Sim.task` is the Match activity's choice of **drive** or
+**sketch** (part of the lab); a **bench task** is a graded question from the page (`src/66-task.js`, where everything
+is named `Bench…`).
+
+### The address
+
+| parameter | Motion Lab |
+| --- | --- |
+| `task=1` | Bench-task mode. Gone: the activity menu and every preset menu (graph to match, cars setups, motion-diagram cases), the drive/sketch and sketch-x/v switches, the acceleration/velocity-pieces switch, the toss and launch game chips, the target kind chips, ↻ New target, All sims and Share link. The menu keeps Info, **Reset the task** (back to the task's set-up), Open the full lab (ungraded, a new tab) and Submit bug. `simAPI.preset` refuses. |
+| `setup=` | base64url of JSON (UTF-8). Either the plain form below, or the share link's query (`activity=cars&preset=bus`, with or without the address in front). Missing or unreadable: the lab as it opened is the set-up. Without `task=1`, `?setup=` alone opens the open lab on that set-up. |
+| `allow=` | `piece` (a program piece) is the only thing that can be added. `allow=` (empty) or `allow=none`: nothing (the + Add a piece button goes). Absent: anything. |
+| `lock=` | Words: `all` (nothing in the set-up may change), `gravity` (g), `time` (the cars' Time shown), `pieces` (no piece added or removed), `remove` (no piece of the set-up removed; one the student added may go), `position` (every x0, y0, launch height H), `velocity` (every v0, piece v, launch speed and angle), `acceleration` (every a), `duration` (every piece's Δt). Part ids, any case: `A`, `B` (the cars), `start` (a program's start), a piece's number (`3`), `cart` (the motion-diagram cart), `ball` (a free toss or launch). One setting of a part: `B.a`, `3.d`, `start.x0`, `ball.speed`. A fixed setting shows as a plain value (dashed, grey), with no box or slider; the launch's vₓ and v_y boxes are fixed unless both speed and angle are free. What defines the task itself (the activity, the target to match, drive or sketch, the game and its target, acceleration or velocity pieces) never changes in a task. |
+| `show=` / `hide=` | `meet` (the cars' worked meeting, its "When and where they meet" heading, and the status line's "they meet at…"), `facts` (each piece's Δvₓ, Δx, vₓ after), `totals` (t_total, Δx, v_end), `signs` (the motion diagram's signs and turning note), `now` (the "At t =" read-outs), `score` (the Match score box), `clock` (Run, ↺, step, speed), and the picture switches `hints` (Slope & area), `dots`, `arrows`, `values`. Hide removes a switch and turns it off; show turns it on; hide wins. |
+
+Unknown parameters and words are ignored. Every change, whatever made it (a box, a slider, a chip, a key, a share link
+applied by code, `Sim` methods), passes one catch-all (`BenchTask.guard`, run on every refresh): the set-up is compared
+with the last lawful one by `BenchRules.lawful`, and a change that breaks a lock is taken back with "That is fixed for
+this task." in the note under the canvas. Driving, sketching, tossing, launching and the clock are the student's work,
+not changes to the set-up.
+
+### The plain set-up form
+
+```
+{ "activity": "cars",    "cars":    { "A": { "x0", "v0", "a" }, "B": { "x0", "v0", "a" }, "time" } }    (or { "preset": "bus" })
+{ "activity": "program", "program": { "build": "a" | "v", "x0", "v0", "pieces": [ { "id": 1, "a", "d" } … ] } }
+                                                                    (velocity pieces: { "id", "v", "d" }; at most 6)
+{ "activity": "diagram", "diagram": { "x0", "v0", "a" } }            (or { "case": "turn" })
+{ "activity": "match",   "match":   { "task": "drive" | "sketch", "target": "there-back", "sketch": "x" | "v" } }
+{ "activity": "toss",    "toss":    { "game": "free" | "shelf" | "meet" | "planet", "g", "seed", "y0", "v0", "h", "H" } }
+{ "activity": "launch",  "launch":  { "game": "free" | "cliff" | "target" | "race", "g", "seed", "entry", "H", "speed", "angle", "D", "h" } }
+```
+
+Any of these may also carry `"values": false` (numbers off the track). Sections may be partial: what is missing stays
+as the lab has it. Numbers are clamped to each box's range. Give program pieces ids (1, 2, 3 …): the checks and the
+locks name them, and removing a piece does not renumber the others. Toss and launch keys are the share link's own
+(`h` is the shelf or the meeting height, `H` the roof, cliff, tower or launch height); their targets are made exactly
+as a share link makes them.
+
+### Messages
+
+Only in a bench task and only inside a frame. To `window.parent` (target `*`: nothing in them is secret), each with
+`{ source: 'bench', v: 1, lab: 'motion-lab' }`:
+
+- `ready`, once.
+- `size { width, height }`: the lab's card (`[data-bench-card]`) in CSS pixels, whenever it changes.
+- `state { state, setup }`: the summary below, and `setup`, the lab as it is now in the plain form (base64url), for the
+  page to save and send back with `load`. Sent after `ready`, when anything changes (at most five a second, only when
+  the summary changed), at once when a run starts, pauses or ends, and in answer to `get`.
+- `event { name, data }`: `run-start`, `pause`, `run-end` (`data.t`), `scored` (a drive run finished or a sketch
+  checked: `data.pct`), `try` (a scored or practice toss or launch: `data.tries`).
+
+From the parent (only `event.source === window.parent`, with `{ source: 'task', v: 1 }`): `get`, `reset`, `run`,
+`pause`, and `load { setup }` (a saved set-up; refused if it breaks a lock; Reset still goes to the task's own set-up).
+
+### The state summary
+
+SI units, six significant figures, ids as in the set-up. The values in `derived.now` are at the clock's time `run.t`.
+
+```
+{ lab: 'motion-lab', v: 1, activity: 'cars' | 'program' | 'diagram' | 'match' | 'toss' | 'launch',
+  options: cars { time } | program { build } | match { task, target, kind: 'x'|'v', sketch, T }
+           | toss { game, g, target } | launch { game, g, target, entry },
+  parts: cars [ { id: 'A'|'B', kind: 'car', x0, v0, a } ]
+         program [ { id: 'start', kind: 'start', x0, v0 }, { id: 1, kind: 'piece', a, d } … ]     (or v, d)
+         diagram [ { id: 'cart', kind: 'cart', x0, v0, a } ]   match [ { id: 'cart', kind: 'cart', x0 } ]
+         toss [ { id: 'ball'|'A'|'B', kind: 'ball', y0, v0 } ]   launch [ { id, kind: 'ball', x0, y0, vx, vy } ],
+  derived: {
+    now: [ { id, x, v, a } ]                    (toss: { id, y, v, a }; launch: { id, x, y, vx, vy, ax, ay })
+    cars:    meet { times: [...], xs: [...], inside, tangent, always, closest: { t, gap } | null },
+             stops { A: t | null, B: t | null }, end: [ { id, x, v } ]        (at the end of the time shown)
+    program: T, end { x, v }, dx, jumps, turn { t, x } | null,
+             pieces: [ { id, t0, t1, v0, v1, a, dv, dx, x1 } ]
+    diagram: signs { v: '+'|'-'|'0', a }, how: 'speeding up'|'slowing down'|'steady'|'turning'|'at rest', turn
+    match:   match { result: { pct, rms, coverage } | null, live, short, recorded, sketched, checked,
+                     pieces: [ { n, t0, t1, rms, bias, samples } ] }     (each piece of the target; bias = yours − target)
+    toss / launch: game { scored, last, tries, hits } (scored/last: { hit, pct, err, seen, v0, guess, pick }),
+             top, tAir (free), range (free launch), pick (race) },
+  run: { running, t, T, ended, reached, speed },
+  changed: { count, ids: [...], keys: ['B.a', '3.d', '4.added', '2.removed', 'time', 'g'] } }     (since the task's set-up)
+```
+
+A Match result exists only for a finished run (drive) or a checked sketch; driving is not a change to the set-up.
+
+### A worked goal test
+
+"Catch the bus" (afterclass `tasks/motion.js`): a runner at 6.5 m/s (car A at x = 0) and a bus 30 m ahead pulling away
+at 0.45 m/s² (car B). The student sets Time shown to the moment the runner first reaches the bus; only the time can
+change (`lock=A,B`), and the lab's own answer is hidden (`hide=meet`). The page's checks, most important first:
+
+```js
+checks: [
+  { id: 'unchanged', counts: false, rule: { above: 'changed.count', value: 0 }, msg: 'You have not changed anything yet. …' },
+  { id: 'early', rule: { fn: (s, V) => get(s, 'options.time') >= busMeet(V) - busTol(V) },
+    msg: ['Watch the end of your run: has the runner reached the bus yet when the clock stops?', '…', '…'] },
+  { id: 'late', rule: { fn: (s, V) => get(s, 'options.time') <= busMeet(V) + busTol(V) },
+    msg: ['Your run goes on past the moment the runner first reaches the bus. …', '…', '…'] },
+]
+```
+
+By hand: 6.5 t = 30 + 0.225 t², so t = (6.5 − √(6.5² − 2 · 0.45 · 30)) / 0.45 = 5.77 s (the lab's `derived.meet.times`
+says 5.76639 and 23.1225). With Time shown at 7 s, `options.time` is 7, `late` fails, and the student reads "Your run goes on
+past the moment the runner first reaches the bus. Watch the x–t graph: where do the two lines first cross?". At 5.77
+s every check passes.

@@ -53,11 +53,15 @@ class Sim {
   };
 
   constructor() { this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
-    this.cars = null; this.useCars(Sim.CARS[0]); this.prog = { build: 'a', x0: 0, v0: 0, pieces: Sim.PROGRAM.map((p) => ({ ...p })), vpieces: Sim.VPROGRAM.map((p) => ({ ...p })) }; this.diag = null; this.useCase(Sim.CASES.find((c) => c.key === 'turn'));
+    this.cars = null; this.useCars(Sim.CARS[0]); this.prog = { build: 'a', x0: 0, v0: 0, pieces: Sim.PROGRAM.map((p, i) => ({ id: i + 1, ...p })), vpieces: Sim.VPROGRAM.map((p, i) => ({ id: i + 1, ...p })) }; this.diag = null; this.useCase(Sim.CASES.find((c) => c.key === 'turn'));
     this.toss = { game: 'free', g: 9.8, y0: 1.5, v0: 8.4, seed: 1 + Math.floor(Math.random() * 999999), tgt: null, guess: '', launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } };
     this.launch = { game: 'free', g: 9.8, H: 0, speed: 14, angle: 55, entry: 'polar', graphs: 'v', seed: 1 + Math.floor(Math.random() * 999999), tgt: null, want: null, kind: 'ground', guess: '', pick: null, launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } }; this.lnSync('polar');
-    this.playing = false; this.speed = 1; this.show = { hints: false, dots: false, arrows: true, nums: true }; this.driver = new Driver(1); this.rev = 0; this.dirty = true; this.reset(); }
+    // (show.meet is off only in a bench task that hides the meetings: the status line then does not give them away)
+    this.playing = false; this.speed = 1; this.show = { hints: false, dots: false, arrows: true, nums: true, meet: true }; this.driver = new Driver(1); this.rev = 0; this.dirty = true; this.reset(); }
   bump() { this.rev++; this.dirty = true; }
+  // what the panel shows depends on: when it changes, the panel is drawn again (the clock's numbers ten times a second,
+  // and the moment a run stops, which is rarely on a tenth: without it the end's read-outs stayed a moment behind)
+  get shownStamp() { return this.rev + '|' + Math.floor(this.t * 10) + '|' + (this.playing ? 1 : 0) + '|' + (this.result ? this.result.pct : '') + '|' + (this.driving ? Math.round(this.driver.cmd * 100) + ',' + (this.liveScore ? this.liveScore.pct : '') : ''); }
   static fix(spec, v) { if (v === '' || v == null) return null; v = Number(v); if (!isFinite(v)) return null; return Math.round(clamp(v, spec.min, spec.max) * 1e6) / 1e6 || 0; }
 
   // ---- what is chosen ----
@@ -78,7 +82,8 @@ class Sim {
   get pieceSpecs() { return this.byVel ? Sim.SPECS.vpiece : Sim.SPECS.piece; }
   setBuild(k) { if (k !== 'a' && k !== 'v') return false; this.prog.build = k; this.reset(); return true; }
   setPiece(i, key, v) { const s = this.pieceSpecs.find((q) => q.key === key), p = this.pieces[i]; if (!s || !p) return false; v = Sim.fix(s, v); if (v == null) return false; p[key] = v; this.reset(); return true; }
-  addPiece() { if (this.pieces.length >= Sim.MAXPIECES) return false; this.pieces.push(this.byVel ? { v: 0, d: 2 } : { a: 0, d: 2 }); this.reset(); return true; }
+  // (each piece keeps an id, 1, 2, 3 …, that a removal does not renumber: a bench task names pieces by it)
+  addPiece() { if (this.pieces.length >= Sim.MAXPIECES) return false; const id = this.pieces.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1; this.pieces.push(this.byVel ? { id, v: 0, d: 2 } : { id, a: 0, d: 2 }); this.reset(); return true; }
   removePiece(i) { if (this.pieces.length <= 1 || !this.pieces[i]) return false; this.pieces.splice(i, 1); this.reset(); return true; }
   useCase(C) { this.caseKey = C.key || null; this.diag = { x0: C.x0, v0: C.v0, a: C.a }; }
   setCase(k) { const C = Sim.CASES.find((c) => c.key === k); if (!C) return false; this.useCase(C); this.reset(); return true; }
