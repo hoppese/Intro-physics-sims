@@ -15,7 +15,7 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `20-elements.js` | `Element` → `Block`, `Surface`, `Pulley`, `Anchor`; `Link` → `Rope`, `Spring`, `Push` | What can be put on the bench, as set up; rope routing over pulleys (`Rope.route`). |
 | `30-scene.js` | `Scene` | The set-up; names ("Ramp 1"); links dropped with what they join; snapshot / share link. |
 | `40-engine.js` | `World` | The bench in motion: contacts, the constrained solve, time steps, read-outs. |
-| `45-presets.js` | `PRESETS`, `Build` | Thirteen classic problems. |
+| `45-presets.js` | `PRESETS`, `Build` | Fourteen classic problems. |
 | `50-view-history.js`, `52-measure.js`, `64-share.js` | `View`, `History`, `Measure`, `ShareLink` | As in Optics Lab, in metres. |
 | `55-renderer.js` | `Renderer` | The bench, free-body arrows (the course's symbols: F_G, F_N, F_T, f_s, f_k), labels placed clear of lines and blocks. |
 | `60-workbench.js` | `Workbench`, `ADD_MENU` | Every change, the clock, joining things with ropes and springs, snapping blocks onto supports. |
@@ -37,6 +37,11 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
   zero. Answers match the closed forms to 1e-9.
 - Time steps are velocity Verlet at 1/600 s (exact for steady forces; springs keep their energy). Landing and
   a rope snapping taut are perfectly inelastic. A block that reaches a pulley stops the clock.
+- Static friction is never weaker than kinetic: a μk typed bigger than μs is also used as μs (otherwise a block would
+  break free, feel more friction sliding, stop, and chatter for ever). What sticks together stops together: a slide that
+  ends stops every block stuck to it by static friction (a stack on a rough floor stops as one).
+- On the bench as set up, what rests on a surface or a block goes with it when that is moved, turned (handle, r, the
+  turn buttons, a typed angle), stretched or resized (`Workbench.carry`); a block the task fixes in place stays.
 - Not modelled: rolling, tipping, massive pulleys or ropes, speed-dependent friction, air resistance.
 
 ## Tests
@@ -80,7 +85,8 @@ Only in task mode and only inside a frame. To `window.parent` (target `*`: nothi
   (`data.id`, `data.what`).
 
 From the parent (only `event.source === window.parent`, with `{ source: 'task', v: 1 }`): `get`, `reset`, `run`,
-`pause`, and `load { setup }` (a saved set-up replaces the bench; Reset still goes back to the task's own set-up).
+`pause`, and `load { setup }` (a saved set-up replaces the bench, with the clock at zero; Reset still goes back to the task's own
+set-up; a saved set-up the task's locks would not have allowed from its own set-up is refused and the bench stays as it is).
 
 ### The state summary
 

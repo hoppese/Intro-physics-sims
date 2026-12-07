@@ -364,7 +364,7 @@ class Renderer {
   // ---- the corners: the pointer, hints and notices ----
   hud(bench, tool, crowded) { const g = this.g, C = Renderer.C, mv = tool.moving, p = mv ? mv.pos : tool.pointer, small = { font: '500 12px ' + Renderer.MONO, color: C.dim, align: 'left', halo: 3.5 }; let live = false;
     if (p) this.mark((mv ? 'at ' : '') + '(' + Fmt.fix(p.x, 2) + ', ' + Fmt.fix(p.y, 2) + ') m', 10, 14, { ...small, color: mv ? C.gold : C.dim });
-    if (bench.hidden) this.mark('Forces hidden: predict, then press Show forces', this.w - 10, 14, { ...small, align: 'right', color: C.gold });
+    if (bench.hidden) this.mark(bench.canShow ? 'Forces hidden: predict, then press Show forces' : 'Forces hidden for this task', this.w - 10, 14, { ...small, align: 'right', color: C.gold });
     if (bench.link) this.mark(bench.linkHint + '   (Esc to stop)', this.w / 2, 34, { font: '600 13px ' + Renderer.SANS, color: '#7fe0ff' });
     const m = bench.measure;
     if (m.angleOn) { const A = m.angle, k = m.fresh().length;

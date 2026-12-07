@@ -102,6 +102,31 @@ for (const [F, muS] of [[40, 0.6], [20, 0.6]]) { const m = 2, wall = { t: 'surfa
   const w2 = world([fl, { t: 'anchor', id: 2, x: 0, y: b.y }, { ...b, vx: 1 }, { t: 'rope', id: 4, from: 2, to: 3, via: [] }]); run(w2, 0.1);
   near(w2.body(3).v.x, 0, 1e-4, 'moving away, the rope snaps taut and stops it'); }
 
+// ---- a taut rope a whisker short, both its ends at rest on something (regression, 2026-12-07) ----
+// The ramp-with-a-pulley preset: the hanging block lands, the ramp block bounces to a stop. The rope ends up a fraction of
+// a millimetre short of its length; the drift correction used to push it back out, which no resting block could do, and
+// the block was left "sliding" at zero speed with kinetic friction and a net force for ever.
+{ const P = require('./load.js').PRESET('rampPulley'), w = new World(Scene.from({ els: P.els })); run(w, 5);
+  const b = w.body(2), a = w.accel(2); near(V.len(b.v), 0, 1e-9, 'ramp + pulley, landed: the ramp block is at rest'); near(V.len(a), 0, 1e-6, 'and its acceleration is zero');
+  ok(!w.forcesOn(2).some((f) => f.kind === 'kinetic'), 'no kinetic friction on a block at rest'); near(w.tension(5), 3 * g * Math.sin(rad(30)), 1e-6, 'T = m g sin(theta): static friction is not needed'); }
+
+// ---- two stacked blocks sliding together stop together (regression, 2026-12-07) ----
+// The floor contact stopped the bottom block alone; the top one, stuck to it, kept a whisker of speed, and the pair was
+// left trading that whisker back and forth for ever: at rest, yet with kinetic friction and accelerations of metres per s².
+{ const fl = { t: 'surface', id: 1, x: -5, y: 0, angle: 0, length: 10, muS: 0.108, muK: 0.108 }, lo = on(fl, 5, { id: 3, mass: 5, vx: 1.68 }), hi = { ...lo, id: 4, y: lo.y + 0.3 };
+  const w = world([fl, lo, hi]); run(w, 0.5); near(w.body(4).v.x, w.body(3).v.x, 1e-9, 'stacked pair on a rough floor: they slide as one'); run(w, 2);
+  ok([3, 4].every((id) => V.len(w.body(id).v) < 1e-9 && V.len(w.accel(id)) < 1e-9), 'and stop as one: both at rest, no acceleration');
+  ok(![3, 4].some((id) => w.forcesOn(id).some((f) => f.kind === 'kinetic')), 'no kinetic friction once stopped'); }
+
+// ---- μk typed bigger than μs (regression, 2026-12-07): static friction counts as at least μk, so nothing chatters ----
+{ const fl = { t: 'surface', id: 1, x: -5, y: 0, angle: 0, length: 10, muS: 0.1, muK: 0.5 }, b = on(fl, 5, { id: 2, mass: 2 });
+  const w = world([fl, b, { t: 'push', id: 3, on: 2, F: 6, angle: 0 }]); run(w, 1); near(V.len(w.body(2).v), 0, 1e-9, 'pushed with 6 N, between μs m g (1.96 N) and μk m g (9.8 N): it does not move');
+  near(V.len(w.accel(2)), 0, 1e-9, 'and its acceleration is zero (it used to chatter between sliding and sticking)'); near(mag(w, 2, 'static'), 6, 1e-9, 'static friction 6 N holds it');
+  const r = { t: 'surface', id: 1, x: -4, y: 0, angle: 30, length: 3, muS: 0.25, muK: 0.25 }, lo = on(r, 1.5, { id: 3, mass: 3, w: 0.8, h: 0.3, muS: 0, muK: 0.3 }), n = V.polar(120);
+  const hi = { t: 'block', id: 4, mass: 100, w: 0.3, h: 0.3, x: lo.x + n.x * 0.3, y: lo.y + n.y * 0.3, angle: 30 }, w2 = world([r, lo, hi]); run(w2, 0.5);
+  const down = V.mul(V.polar(30), -1), a3 = V.dot(w2.accel(3), down), a4 = V.dot(w2.accel(4), down), want = 9.8 * (0.5 - 0.25 * Math.cos(rad(30)));
+  near(a3, want, 1e-6, '100 kg on 3 kg on a ramp, faces μs 0 < μk 0.3: they slide down together, a = g (sin θ − μk cos θ)'); near(a4, want, 1e-6, 'the top block too'); }
+
 // ---- nothing blows up ----
 { let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   for (let trial = 0; trial < 60; trial++) { const els = [{ t: 'surface', id: 1, x: -5, y: 0, angle: 0, length: 10, muS: rnd(), muK: rnd() * 0.5 }, { t: 'surface', id: 2, x: -4, y: 0, angle: 10 + rnd() * 50, length: 3, muS: rnd(), muK: rnd() * 0.5 }];

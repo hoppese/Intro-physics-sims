@@ -53,10 +53,11 @@ From the bench to `window.parent` (only when it is inside a frame), always with 
 From the parent to the bench, with `{ source: 'task', v: 1 }`:
 
 - `{ type: 'get' }`: answer with a `state` message now.
-- `{ type: 'reset' }`: go back to the task's setup.
+- `{ type: 'reset' }`: go back to the task's setup, with the clock at zero, even when nothing has changed.
 - `{ type: 'run' }` / `{ type: 'pause' }`: where the bench has a Go button.
 - `{ type: 'load', setup }`: replace the bench with this setup (a student's saved work); Reset still returns to the
-  task's own setup, and `changed` is still counted from it.
+  task's own setup, and `changed` is still counted from it. The clock starts at zero. A setup that breaks the task's
+  locks (or adds a part `allow=` forbids) is refused and the bench stays as it is.
 
 The bench takes messages only from `window.parent` (`event.source`), and posts with target `*` (nothing it sends is
 secret). The page takes messages only from its frame's own window (`event.source === frame.contentWindow`) and from
@@ -116,6 +117,8 @@ Added, all backward compatible (a bench or page that ignores them still works):
    `window.parent` only (check `event.source === window.parent`). A bench that is framed WITHOUT `task=1` sends
    nothing. `size` needs a `data-bench-card` element in `markup.html`. (Rotation Lab and Fluids Lab were first built
    without `size`, `setup` and `load`; found in testing on 2026-12-07.)
+   Reset after a run with nothing changed still restarts the clock. Events already reported are counted per run
+   (a second run reports them again), and the event that ends a run is sent before `run-end`.
 5. The summary (`parts`, `derived`, `run`, `changed`) in SI, six significant figures, stable ids, under 50 kB,
    documented in the bench's README with one worked goal test.
 6. Without `task=1` nothing changes: a test that the open bench's panel and presets are as before.

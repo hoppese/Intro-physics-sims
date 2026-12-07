@@ -133,4 +133,24 @@ for (const key of ['pair', 'push', 'stack']) { const b = new Workbench(); b.view
   const u = ShareLink.url(b.scene, false, b.values); ok(/values=0/.test(u), 'the share link carries values=0'); const back = ShareLink.read(u.slice(u.indexOf('?'))); ok(back.values === false, 'and reads back off');
   ok(ShareLink.read('?preset=incline').values === true && !/values/.test(ShareLink.url(b.scene, false, true)), 'on is the default, left out of the link'); }
 
+// ---- what rests on a surface or a block goes with it (regression, 2026-12-07) ----
+// Turning a ramp (r key, turn buttons, typed angle, its handle) used to leave the block where it was: in mid-air when the
+// ramp was lowered, inside the ramp when it was raised (and on Run it fell through the ramp).
+{ const touching = (b, id) => b.world.contacts().some((c) => (c.i.id === id || (c.j && c.j.id === id)) && Math.abs(c.gap) < 1e-6);
+  const along = (s, k) => V.dot(V.sub(k.pos, s.a), s.dir);
+  const b = new Workbench(); b.view.resize(560, 400); const t = new PointerTool(b); b.loadPreset('incline'); const r = b.scene.get(1), k = b.scene.get(3), d0 = along(r, k);
+  b.select(r); b.rotate(15); near(r.angle, 45, 1e-9, 'r turns the ramp'); near(k.angle, 45, 1e-9, 'and the block on it turns with it'); near(along(r, k), d0, 1e-6, 'at the same distance up the slope'); ok(touching(b, 3), 'still resting on it');
+  b.type('angle', 20); b.endTyping(); near(k.angle, 20, 1e-9, 'a typed angle carries it too'); ok(touching(b, 3), 'resting on the 20° ramp'); b.undo(); near(b.scene.get(3).angle, 45, 1e-9, 'undo puts both back');
+  { const r = b.scene.get(1), k = b.scene.get(3); b.select(r);
+  const top = V.add(r.a, V.polar(10, r.length + 22 / b.view.scale)); drag(b, t, t.handle(r), top); near(r.angle, 10, 1e-9, 'the handle turns it'); ok(touching(b, 3) && Math.abs(k.angle - 10) < 1e-9, 'and the block rides along');
+  b.select(r); b.nudge(0.05, 0); ok(touching(b, 3), 'nudged, the ramp keeps its block');
+  b.play(); for (let i = 0; i < 60; i++) b.tick(1 / 60); ok(!b.world.stopped && b.world.body(3).p.y > 0, 'and on Run it slides on the ramp, not through it'); }
+  // a stack: drag the bottom block, the top one comes; make the bottom one taller, the top one is lifted
+  b.loadPreset('stack'); const lo = b.scene.get(2), hi = b.scene.get(3), off = V.sub(hi.pos, lo.pos); drag(b, t, lo.pos, V.add(lo.pos, { x: -1, y: 0 }));
+  ok(V.dist(V.sub(hi.pos, lo.pos), off) < 1e-6 && touching(b, 2) && touching(b, 3), 'dragging the bottom block of a stack carries the top one');
+  b.select(lo); b.type('h', 0.5); b.endTyping(); ok(touching(b, 2) && touching(b, 3), 'a taller bottom block stays on the floor and keeps the top one on it');
+  // ramp lowered under a block the task fixes: the block stays (the lock wins)
+  const b2 = new Workbench(); b2.view.resize(560, 400); b2.loadPreset('incline'); b2.startTask(L.TaskParams.read('?task=1&lock=3')); b2.select(b2.scene.get(1)); b2.rotate(15);
+  ok(b2.scene.get(1).angle === 45 && b2.scene.get(3).angle === 30, 'a block the task fixes is not carried'); }
+
 done('bench');

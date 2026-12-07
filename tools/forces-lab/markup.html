@@ -80,7 +80,7 @@
 
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
         <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;height:auto;aspect-ratio:560/400;border-radius:10px;cursor:default;touch-action:none;"></canvas>
-        <div style="{{ zoomBoxStyle }}">
+        <div data-box="zoom" style="{{ zoomBoxStyle }}">
           <sc-for list="{{ toolBtns }}" as="tb" hint-placeholder-count="2">
             <button sc-camel-on-click="{{ tb.onClick }}" title="{{ tb.title }}" style="{{ tb.style }}">{{ tb.label }}</button>
           </sc-for>
@@ -90,7 +90,7 @@
           </sc-for>
           <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#b7c2cd;min-width:32px;text-align:center;">{{ zoomPct }}</span>
         </div>
-        <div style="{{ clockBoxStyle }}">
+        <div data-box="clock" style="{{ clockBoxStyle }}">
           <sc-for list="{{ clockBtns }}" as="cb" hint-placeholder-count="4">
             <button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button>
           </sc-for>

@@ -45,7 +45,7 @@ class Graphs {
       const hh = (H - M.t - M.b - 2 * M.gap) / 3;
       rows.forEach((row, k) => this.plot({ x0: M.l, x1, y0: M.t + k * (hh + M.gap), y1: M.t + k * (hh + M.gap) + hh }, R, [{ vals: row.vals, col: Graphs.MOTION, l: row.l, s: row.s, unit: row.unit }], { last: k === 2, unit: row.unit }));
       return; }
-    if (kind === 'forces') { if (bench.hidden) { this.note('Forces hidden: draw the free-body diagram first, then press Show forces.'); this.area = null; return; }
+    if (kind === 'forces') { if (bench.hidden) { this.note(bench.canShow ? 'Forces hidden: draw the free-body diagram first, then press Show forces.' : 'Forces hidden for this task.'); this.area = null; return; }
       // (one curve for the friction at each contact, static then kinetic: so the drop when it breaks free shows as a drop)
       const keys = new Map(); R.forEach((r, j) => { for (const f of r.f[sub.i]) { const fric = f.kind === 'static' || f.kind === 'kinetic', k = (fric ? 'friction' : f.kind) + '|' + f.by;
         let e = keys.get(k); if (!e) keys.set(k, (e = { kind: f.kind, kinds: [], vals: new Float64Array(R.length).fill(NaN) })); e.vals[j] = V.len(f.F); e.kinds[j] = f.kind; } });

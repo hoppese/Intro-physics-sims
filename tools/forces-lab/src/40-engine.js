@@ -52,7 +52,7 @@ class World {
     for (const b of B) { const u = V.polar(b.ang), v = V.left(u);
       for (const s of this.surfaces) { const rel = V.sub(b.p, s.a), along = V.dot(rel, s.t), up = V.dot(rel, s.n); if (up < 0 || along < -1e-9 || along > s.len + 1e-9) continue;
         const ext = Math.abs(V.dot(s.n, u)) * b.w / 2 + Math.abs(V.dot(s.n, v)) * b.h / 2, gap = up - ext; if (gap > World.TOL) continue;
-        out.push({ key: 's' + s.id + ':' + b.id, i: b, j: null, n: s.n, t: s.t, gap, muS: s.muS, muK: s.muK, sup: s.n.y > 0.5 ? World.tilt(s.t) : null, by: s.el }); }
+        out.push({ key: 's' + s.id + ':' + b.id, i: b, j: null, n: s.n, t: s.t, gap, muS: World.muS(s), muK: s.muK, sup: s.n.y > 0.5 ? World.tilt(s.t) : null, by: s.el }); }
       for (const o of B) { if (o === b || Math.abs(Angle.diff(o.ang, b.ang)) > 0.5) continue;
         const ou = V.polar(o.ang), ov = V.left(ou), r = V.sub(b.p, o.p), ru = V.dot(r, ou), rv = V.dot(r, ov);
         const gu = Math.abs(ru) - (b.w + o.w) / 2, gv = Math.abs(rv) - (b.h + o.h) / 2;
@@ -61,9 +61,12 @@ class World {
         const top = gv >= gu; if (top ? gu > -1e-3 : gv > -1e-3) continue;
         const n = top ? V.mul(ov, rv >= 0 ? 1 : -1) : V.mul(ou, ru >= 0 ? 1 : -1), base = top ? (rv >= 0 ? o : b) : (o.id < b.id ? o : b);
         if (b.id < o.id && out.some((c) => c.j === b && c.i === o)) continue;
-        out.push({ key: 'b' + o.id + ':' + b.id, i: b, j: o, n, t: V.mul(V.left(n), -1), gap: top ? gv : gu, muS: base.el.muS, muK: base.el.muK, sup: n.y > 0.5 ? o.ang : null, by: o.el }); } }
+        out.push({ key: 'b' + o.id + ':' + b.id, i: b, j: o, n, t: V.mul(V.left(n), -1), gap: top ? gv : gu, muS: World.muS(base.el), muK: base.el.muK, sup: n.y > 0.5 ? o.ang : null, by: o.el }); } }
     // (a pair is one contact, from the lower id's side)
     const seen = new Set(); return out.filter((c) => { if (!c.j) return true; const k = Math.min(c.i.id, c.j.id) + '-' + Math.max(c.i.id, c.j.id); if (seen.has(k)) return false; seen.add(k); return true; }); }
+  // Static friction is never weaker than kinetic: a μk typed bigger than μs counts as μs too. (The other way, a block that
+  // broke free at μs and then felt more friction sliding would stop, stick, break free again... and chatter for ever.)
+  static muS(o) { return Math.max(o.muS, o.muK); }
   // the tilt a block takes on a face with this direction: between -90 and 90 degrees
   static tilt(t) { let a = Angle.of(t); if (a > 90) a -= 180; if (a <= -90) a += 180; return Math.abs(a) < 1e-9 ? 0 : a; }
   rel(c, vecOf) { const a = vecOf(c.i), b = c.j ? vecOf(c.j) : { x: 0, y: 0 }; return V.sub(a, b); }
@@ -147,8 +150,9 @@ class World {
       cons.push({ owner: c, part: 'n', row: [[c.i, c.n], c.j && [c.j, V.mul(c.n, -1)]], col: [[c.i, ncol], c.j && [c.j, V.mul(ncol, -1)]], rhs: -20 * vn });
       if (c.mode === 'stick') cons.push({ owner: c, part: 't', row: [[c.i, c.t], c.j && [c.j, V.mul(c.t, -1)]], col: [[c.i, c.t], c.j && [c.j, V.mul(c.t, -1)]], rhs: -20 * V.dot(this.rel(c, (b) => b.v), c.t) }); }
     for (const x of rs) { if (!x.on) continue; const s = x.s, terms = [s.A && [s.A, s.gA], s.B && [s.B, s.gB]];
-      // (the rope's length is held at L0: what is left of a drift is pulled back gently)
-      cons.push({ owner: x, part: 'T', row: terms, col: terms.map((tm) => tm && [tm[0], V.mul(tm[1], -1)]), rhs: -s.curv - 20 * s.Ldot - 100 * (s.L - x.r.L0) }); }
+      // (the rope's length is held at L0: a drift past it is pulled back gently. A rope a whisker short is not pushed
+      // out: a rope cannot push, and with both ends at rest on something that would ask the impossible of them)
+      cons.push({ owner: x, part: 'T', row: terms, col: terms.map((tm) => tm && [tm[0], V.mul(tm[1], -1)]), rhs: -s.curv - 20 * s.Ldot - 100 * Math.max(0, s.L - x.r.L0) }); }
     // Where constraints say the same thing twice (two blocks side by side on one floor: the friction between them
     // could be anything), the answer taken is the one with the smallest constraint forces. Each pass gives every
     // constraint a whisker of give (EPS) toward the last pass's answer; a few passes make it exact.
@@ -180,12 +184,12 @@ class World {
     for (const b of this.bodies) { if (b.gone) continue; const a = sol.a[b.i]; b.p = { x: b.p.x + b.v.x * h + a.x * h * h / 2, y: b.p.y + b.v.y * h + a.y * h * h / 2 }; b.v = { x: b.v.x + a.x * h, y: b.v.y + a.y * h }; }
     // (a slide that comes to a stop within the step is stopped first: friction cannot take it on the other way)
     const stops = sol.contacts.filter((c) => this.modes.get(c.key) === 'slide' && V.dot(this.rel(c, (b) => b.v), c.t) * c.s <= 0);
-    if (stops.length) for (const c of stops) { this.stopSlide(c, V.dot(this.rel(c, (b) => b.v), c.t)); this.modes.set(c.key, 'stick'); }
+    if (stops.length) this.stopSlides(stops, sol.contacts);
     else { const end = this.solve();
       for (const b of this.bodies) { if (b.gone) continue; const a0 = sol.a[b.i], a1 = end.a[b.i]; b.v = { x: v0[b.i].x + (a0.x + a1.x) * h / 2, y: v0[b.i].y + (a0.y + a1.y) * h / 2 }; } }
     // kinetic friction stops a slide; it does not start one the other way
-    for (const c of sol.contacts) { if (this.modes.get(c.key) !== 'slide') continue; const vt = V.dot(this.rel(c, (b) => b.v), c.t);
-      if (vt * c.s <= 0) { this.stopSlide(c, vt); this.modes.set(c.key, 'stick'); } }        // (it has come to a stop within this step)
+    const ends = sol.contacts.filter((c) => this.modes.get(c.key) === 'slide' && V.dot(this.rel(c, (b) => b.v), c.t) * c.s <= 0);   // (it has come to a stop within this step)
+    if (ends.length) this.stopSlides(ends, sol.contacts);
     this.t += h; this.W += (P0 + this.power()) * h / 2; this.settle(); this.check(); this.sol = this.solve();
     if (Math.floor(this.t * World.REC + 1e-6) > Math.floor(this.rec[this.rec.length - 1].t * World.REC + 1e-6)) this.record(); }
 
@@ -204,8 +208,20 @@ class World {
     this.modes = new Map(r.s.modes); this.ropes.forEach((rp, i) => { rp.taut = r.s.taut[i]; }); this.stopped = r.s.stopped; this.events = this.events.slice(0, r.s.nev); this.W = r.s.W; this.sol = this.solve(); }
   at(t) { const R = this.rec; if (!R.length) return null; let lo = 0, hi = R.length - 1; if (t <= R[0].t) return R[0]; if (t >= R[hi].t) return R[hi];
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (R[m].t <= t) lo = m; else hi = m; } return t - R[lo].t <= R[hi].t - t ? R[lo] : R[hi]; }
-  stopSlide(c, vt) { if (!c.j) { c.i.v = V.sub(c.i.v, V.mul(c.t, vt)); return; } const mi = c.i.m, mj = c.j.m;
-    c.i.v = V.sub(c.i.v, V.mul(c.t, vt * mj / (mi + mj))); c.j.v = V.add(c.j.v, V.mul(c.t, vt * mi / (mi + mj))); }
+  // Slides that have come to a stop: each is stopped, and becomes a sticking contact. What is stuck to a block (by static
+  // friction, a block riding on it) stops with it: a pair sliding together on a rough floor stops as one, and the top
+  // block is not left creeping on the bottom one. A few passes, since stopping one contact can start another.
+  stopSlides(stops, contacts) { for (let pass = 0; pass < 8; pass++) { let worst = 0;
+      for (const c of stops) { const vt = V.dot(this.rel(c, (b) => b.v), c.t); this.modes.set(c.key, 'stick'); if (Math.abs(vt) < 1e-12) continue; worst = Math.max(worst, Math.abs(vt)); this.stopSlide(c, vt, contacts); }
+      if (worst < 1e-9) break; } }
+  // the blocks held to b by sticking block-to-block contacts (b among them)
+  stuckTo(b, contacts) { const out = new Set([b]); let grew = true;
+    while (grew) { grew = false; for (const c of contacts || []) { if (!c.j || this.modes.get(c.key) !== 'stick') continue; const inI = out.has(c.i), inJ = out.has(c.j); if (inI !== inJ) { out.add(inI ? c.j : c.i); grew = true; } } }
+    return [...out]; }
+  stopSlide(c, vt, contacts) { const Gi = this.stuckTo(c.i, contacts), mass = (G) => G.reduce((m, b) => m + b.m, 0);
+    if (!c.j) { for (const b of Gi) b.v = V.sub(b.v, V.mul(c.t, vt)); return; }
+    let Gj = this.stuckTo(c.j, contacts); const shared = Gi.some((b) => Gj.includes(b)), A = shared ? [c.i] : Gi; if (shared) Gj = [c.j];
+    const mi = mass(A), mj = mass(Gj); for (const b of A) b.v = V.sub(b.v, V.mul(c.t, vt * mj / (mi + mj))); for (const b of Gj) b.v = V.add(b.v, V.mul(c.t, vt * mi / (mi + mj))); }
   // a block that lands, or a rope that snaps taut, loses the speed that would break the rule (a perfectly inelastic jolt)
   impacts() { for (let it = 0; it < 30; it++) { let worst = 0;
       for (const c of this.contacts()) { if (c.gap > World.TOL) continue; const vn = V.dot(this.rel(c, (b) => b.v), c.n); if (vn >= -World.VEPS) continue;

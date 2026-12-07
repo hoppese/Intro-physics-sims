@@ -73,7 +73,16 @@ const body = (s, id) => s.derived.bodies.find((x) => x.id === id);
   ok(b.loadPreset('atwood') === false && b.scene.get(3), 'presets cannot be loaded in a task');
   // the saved work, put back
   const code = b.scene.encode(); b.resetTask(); ok(b.loadTask(code) && b.scene.get(3).F === 13.23 && BenchSummary.of(b).changed.keys.join() === '3.F', 'a saved set-up comes back, and still counts as changed');
-  ok(b.loadTask('nonsense') === false && b.scene.get(3).F === 13.23, 'a nonsense saved set-up is ignored'); }
+  ok(b.loadTask('nonsense') === false && b.scene.get(3).F === 13.23, 'a nonsense saved set-up is ignored');
+  // (regressions, 2026-12-07) Reset with the set-up unchanged still puts the clock back to zero; a saved set-up the
+  // locks would not allow is refused
+  b.resetTask(); b.play(); for (let i = 0; i < 30; i++) b.tick(1 / 60); ok(b.time > 0.4, 'a run of the unchanged set-up');
+  b.resetTask(); ok(b.time === 0 && !b.playing, 'Reset of an unchanged set-up: the clock back at zero, stopped');
+  b.play(); for (let i = 0; i < 30; i++) b.tick(1 / 60); ok(b.loadTask(code) && b.time === 0 && !b.playing, 'a saved set-up loads with the clock at zero');
+  const heavy = Scene.from(CRATE); heavy.get(2).set('mass', 50); const extra = Scene.from(CRATE); extra.add({ t: 'block', id: 9, x: 2, y: 0.25, mass: 3 });
+  ok(b.loadTask(heavy.encode()) === false && b.loadTask(extra.encode()) === false && b.scene.get(2).mass === 4.5 && !b.scene.get(9), 'a saved set-up that breaks the locks (a fixed mass changed, a block added with allow= empty) is refused'); }
+{ const b = new Workbench(); b.view.resize(560, 400); b.loadPreset('atwood'); b.play(); for (let i = 0; i < 30; i++) b.tick(1 / 60);
+  ok(b.time > 0.4, 'open bench: Atwood running'); b.loadPreset('atwood'); ok(b.time === 0 && !b.playing, 'the same preset picked again starts again at t = 0'); }
 
 // ---- task (b): the box on the cart; static friction forward ----
 { const b = open(CART, '&allow=&lock=' + LOCK_B);
@@ -91,6 +100,11 @@ const body = (s, id) => s.derived.bodies.find((x) => x.id === id);
 { const b = open(CRATE, '&hide=forces,values,graphs,tools,undo,motion,grid&lock=all,view'), panel = new Panel(fakeApp(b)), all = panel.all();
   ok(b.hidden && !b.values && b.graph === null && !b.scene.opts.grid, 'hide: forces, values, graphs, grid off'); ok(!all.showHideBtn && !all.showGraphBar && !all.showUndo && all.toolBtns.length === 0 && all.zoomBtns.length === 0, 'and their switches are gone');
   ok(!all.viewItems.some((v) => /Values|Grid/.test(v.label)), 'the View menu drops them'); b.select(b.scene.get(2)); ok(panel.inspector().motionRows.length === 0, 'hide=motion: no velocity or acceleration read-outs');
+  // (regression, 2026-12-07: the canvas, the graphs and the card told the student to press a Show-forces button that hide=forces removes)
+  { const said = []; const g2 = new Proxy({}, { get: (t, k) => k === 'fillText' ? (s) => said.push(String(s)) : k === 'measureText' ? () => ({ width: 30 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => ({ addColorStop() {} }) : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]), set: (t, k, v) => { t[k] = v; return true; } });
+    new Renderer().draw(g2, b, new PointerTool(b)); b.setGraph('forces'); new L.Graphs().draw(g2, b, 560, 200); b.setGraph(null);
+    ok(!b.canShow && !said.some((s) => /Show forces/.test(s)) && !/Show forces/.test(panel.inspector().netText), 'hide=forces: nothing says "press Show forces"');
+    const b4 = open(CRATE, '&hide=values'); b4.hide(true); b4.select(b4.scene.get(2)); ok(b4.canShow && /Show forces/.test(new Panel(fakeApp(b4)).inspector().netText), 'without hide=forces the hint stays'); }
   ok(!b.can(b.scene.get(3), 'F') && !b.canRemove(b.scene.get(1)), 'lock=all: nothing in the set-up may change');
   const b2 = open(CRATE, '&lock=2'); ok(!b2.can(b2.scene.get(2), 'mass') && b2.can(b2.scene.get(3), 'angle') && b2.canAdd('rope') && b2.can(null, 'g'), 'lock by id: just that part');
   const b3 = open(CRATE, '&allow=block,rope'); ok(b3.canAdd('block') && !b3.canAdd('pulley') && b3.add('block') && b3.scene.els.length === 4, 'allow=block: blocks may be added');

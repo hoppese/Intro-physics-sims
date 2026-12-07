@@ -48,6 +48,8 @@ class Workbench {
   // the numbers on the arrows (W = 19.6 N ...): off leaves each arrow with just its symbol. A way of looking, like hide:
   // not part of the set-up, so it is not undone and survives a new preset.
   showValues(on) { on = !!on; if (on === this.values) return; this.values = on; this.dirty = true; this.rev++; }
+  // (a task with hide=forces has no Show-forces button: nothing may tell the student to press it)
+  get canShow() { return !(this.task && this.task.rules.hides('forces')); }
   hide(on) { on = !!on; if (on === this.hidden) return; this.endTyping(); this.hidden = on; this.dirty = true; this.rev++; }
 
   get selected() { return this.scene.get(this.selId); }
@@ -112,13 +114,44 @@ class Workbench {
       if (Math.abs(along) > o.w / 2 || gap < -el.h || gap > reach) continue; if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { gap, at: V.add(V.add(o.pos, V.mul(ou, along)), V.mul(ov, o.h / 2 + el.h / 2)), ang: o.angle }; }
     if (!best) return false; el.set('angle', best.ang); el.x = Math.round(best.at.x * 1e6) / 1e6; el.y = Math.round(best.at.y * 1e6) / 1e6; return true; }
 
+  // ---- what rests on what: a block resting on a surface or on another block goes with it when that is moved,
+  // turned, stretched or resized, so that turning a ramp never leaves its block in mid-air or inside the ramp.
+  // (A block made taller or shorter keeps its bottom where it was.) A block the task fixes in place stays. ----
+  // the blocks resting directly on `el` (a surface that can hold things up, or a block), each with where it sits:
+  // d, its distance along the surface from its start, or across the block from its centre
+  riders(el) { const out = [], T = World.TOL;
+    for (const k of this.scene.blocks) { if (k === el) continue;
+      if (el instanceof Surface) { const n = el.normal; if (n.y < 0.2 || Math.abs(Angle.diff(k.angle, World.tilt(el.dir))) > 0.5) continue;
+        const rel = V.sub(k.pos, el.a), d = V.dot(rel, el.dir), up = V.dot(rel, n); if (d >= -1e-6 && d <= el.length + 1e-6 && Math.abs(up - k.h / 2) <= T) out.push({ k, d }); }
+      else if (el instanceof Block) { if (Math.abs(Angle.diff(k.angle, el.angle)) > 0.5) continue;
+        const rel = V.sub(k.pos, el.pos), d = V.dot(rel, el.u), up = V.dot(rel, el.v); if (Math.abs(d) <= el.w / 2 + 1e-6 && Math.abs(up - (el.h + k.h) / 2) <= T) out.push({ k, d }); } }
+    return out; }
+  // run fn (a change to el), carrying what rests on el with it
+  carry(el, fn) { if (!(el instanceof Surface || el instanceof Block)) return fn();
+    const pile = [], seen = new Set([el]), walk = (base) => { for (const r of this.riders(base)) { if (seen.has(r.k)) continue; seen.add(r.k); pile.push({ base, ...r }); walk(r.k); } };
+    walk(el);
+    const sits = el instanceof Block && this.scene.els.some((o) => (o instanceof Surface || (o instanceof Block && o !== el)) && this.riders(o).some((r) => r.k === el));
+    const was = { a: el.a, b: el.b, len: el.length, h: el.h };
+    const out = fn();
+    if (sits && el.h !== was.h) { const at = V.add(el.pos, V.mul(el.v, (el.h - was.h) / 2)); el.set('x', at.x); el.set('y', at.y); }
+    const put = (k, c, ang) => { k.set('angle', ang); k.set('x', Math.round(c.x * 1e6) / 1e6); k.set('y', Math.round(c.y * 1e6) / 1e6); };
+    for (const p of pile) { const k = p.k, base = p.base; if (!this.canMove(k) || !this.can(k, 'angle')) continue;
+      if (base instanceof Surface) { if (base.normal.y < 0.2) continue;       // (turned over: nothing rests on it now)
+        // the distance along it is kept from whichever end stayed put (it turns about one end; dragged by its handle
+        // past the vertical its ends trade places); moved bodily, from its start
+        const same = (p1, p2) => V.dist(p1, p2) < 1e-6, L = base.length; let s = p.d;
+        if (base === el) { if (same(was.a, el.a)) s = p.d; else if (same(was.b, el.b)) s = L - (was.len - p.d); else if (same(was.a, el.b)) s = L - p.d; else if (same(was.b, el.a)) s = was.len - p.d; }
+        s = Math.max(0, Math.min(L, s)); put(k, V.add(V.at(base.a, base.dir, s), V.mul(base.normal, k.h / 2)), World.tilt(base.dir)); }
+      else put(k, V.add(V.at(base.pos, base.u, p.d), V.mul(base.v, (base.h + k.h) / 2)), base.angle); }
+    return out; }
+
   // ---- changing the selected element ----
-  rotate(deg) { const el = this.selected; if (!el || !(el instanceof Surface || el instanceof Push)) return; if (!this.can(el, 'angle')) { this.say(TaskRules.NO); return; } this.edit(() => el.set('angle', el.angle + deg), 'turn' + el.id); }
-  nudge(dx, dy) { const el = this.selected; if (!el || el.isLink) return; if (!this.canMove(el)) { this.say(TaskRules.NO); return; } this.edit(() => { el.set('x', el.x + dx); el.set('y', el.y + dy); }, 'nudge' + el.id); }
+  rotate(deg) { const el = this.selected; if (!el || !(el instanceof Surface || el instanceof Push)) return; if (!this.can(el, 'angle')) { this.say(TaskRules.NO); return; } this.edit(() => this.carry(el, () => el.set('angle', el.angle + deg)), 'turn' + el.id); }
+  nudge(dx, dy) { const el = this.selected; if (!el || el.isLink) return; if (!this.canMove(el)) { this.say(TaskRules.NO); return; } this.edit(() => this.carry(el, () => { el.set('x', el.x + dx); el.set('y', el.y + dy); }), 'nudge' + el.id); }
   pick(item) { this.edit(() => item.pick()); }
   type(key, v) { const el = this.selected; if (!el || !isFinite(v) || !el.spec(key)) return false; if (!this.can(el, key)) { this.say(TaskRules.NO); return false; }
     if (!this.typing) this.typing = { id: el.id, before: this.scene.snapshot() };
-    el.set(key, v); this.touch(); return true; }
+    this.carry(el, () => el.set(key, v)); this.touch(); return true; }
   endTyping(cancel) { const t = this.typing; if (!t) return; this.typing = null;
     if (cancel) { this.scene = Scene.restore(t.before); this.touch(); return; }
     if (this.scene.snapshot() !== t.before) this.history.record(t.before); this.dirty = true; }
@@ -136,7 +169,8 @@ class Workbench {
   moveTo(el, x, y) { el.set('x', x); el.set('y', y); this.touch(); }
 
   // ---- whole-bench changes ----
-  replace(scene) { this.frame = null; const before = this.scene.snapshot(), was = this.trusted; this.trusted = true; try { this.edit(() => { this.scene = scene; }); } finally { this.trusted = was; } const after = this.scene.snapshot();
+  // (a new bench always starts with the clock at zero, even when it is the same set-up again: a preset picked twice, Reset)
+  replace(scene) { this.frame = null; this.reset(); const before = this.scene.snapshot(), was = this.trusted; this.trusted = true; try { this.edit(() => { this.scene = scene; }); } finally { this.trusted = was; } const after = this.scene.snapshot();
     if (after !== before) { if (this.jumps.size > 300) this.jumps.clear(); this.jumps.add(before + '\n' + after); }
     this.selId = 0; this.hoverId = 0; this.link = null; this.fit(); }
   loadPreset(key) { const p = PRESET(key); if (!p || this.task) return false; this.replace(Scene.from({ els: p.els, opts: p.opts })); if (p.view) { this.frame = p.view; this.fit(); } this.graph = p.graph === undefined ? 'motion' : p.graph; this.axis = p.axis || 'x'; return true; }
@@ -154,7 +188,9 @@ class Workbench {
   // the task's show= / hide= words for the switches that live in the set-up's options
   looks() { const R = this.task && this.task.rules; if (!R) return; for (const k of ['fbd', 'grid', 'components', 'trails']) { if (R.hides(k)) this.scene.opts[k] = false; else if (R.shows(k)) this.scene.opts[k] = true; } }
   // a set-up sent by the page (a student's saved work): it replaces the bench, and Reset still goes back to the task's
-  loadTask(code) { const s = TaskSetup.read(code); if (!s || !this.task) return false; this.replace(s.scene); this.looks(); if (this.task.setup.view) { this.frame = this.task.setup.view; this.fit(); } this.history.clear(); return true; }
+  // (one the task's rules would not have allowed -- an old save from before the task was changed, or one made by hand -- is
+  // refused: the bench stays as it is)
+  loadTask(code) { const s = TaskSetup.read(code); if (!s || !this.task || !this.task.rules.lawful(this.task.setup.scene, s.scene)) return false; this.replace(s.scene); this.looks(); if (this.task.setup.view) { this.frame = this.task.setup.view; this.fit(); } this.history.clear(); return true; }
   step(snap) { if (snap == null) return false; const now = this.scene.snapshot(); this.scene = Scene.restore(snap); if (!this.selected) this.selId = 0; this.hoverId = 0; this.touch();
     if (this.jumps.has(snap + '\n' + now) || this.jumps.has(now + '\n' + snap)) this.fit(); return true; }
   undo() { this.endTyping(); this.link = null; return this.step(this.history.undo(this.scene.snapshot())); }

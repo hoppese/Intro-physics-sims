@@ -29,7 +29,7 @@ class View {
   static SPAN = 7.5;                      // m across the canvas at 100%
   static ZMIN = 0.4; static ZMAX = 6;
   static FITMAX = 1.25;                   // "fit" never zooms in further than this
-  constructor() { this.w = 560; this.h = 400; this.zoom = 1; this.cx = 0; this.cy = 0; this.auto = true; }
+  constructor() { this.w = 560; this.h = 400; this.zoom = 1; this.cx = 0; this.cy = 0; this.auto = true; this.inset = 0; }   // inset: px along the bottom that fit leaves clear
   get scale() { return this.w / View.SPAN * this.zoom; }           // canvas px per m
   resize(w, h) { if (w === this.w && h === this.h) return false; this.w = w; this.h = h; return true; }
   toCanvas(p) { const s = this.scale; return { x: this.w / 2 + (p.x - this.cx) * s, y: this.h / 2 - (p.y - this.cy) * s }; }
@@ -46,7 +46,7 @@ class View {
   // show a box of bench {x0, y0, x1, y1} with some room round it; an empty bench shows its middle.
   // From then on the view re-fits itself when the canvas changes size.
   fit(box) { this.auto = true; if (!box) { this.zoom = 1; this.cx = 0; this.cy = 1.6; return; }
-    const pad = 0.5, bw = box.x1 - box.x0 + 2 * pad, bh = box.y1 - box.y0 + 2 * pad;
-    this.zoom = Math.max(View.ZMIN, Math.min(View.FITMAX, View.SPAN / bw, View.SPAN * this.h / this.w / bh));
-    this.cx = (box.x0 + box.x1) / 2; this.cy = (box.y0 + box.y1) / 2; this.clamp(); }
+    const pad = 0.5, bw = box.x1 - box.x0 + 2 * pad, bh = box.y1 - box.y0 + 2 * pad, h = Math.max(1, this.h - (this.inset || 0));
+    this.zoom = Math.max(View.ZMIN, Math.min(View.FITMAX, View.SPAN / bw, View.SPAN * h / this.w / bh));
+    this.cx = (box.x0 + box.x1) / 2; this.cy = (box.y0 + box.y1) / 2 - (this.inset || 0) / 2 / this.scale; this.clamp(); }
 }

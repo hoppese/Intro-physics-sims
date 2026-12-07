@@ -121,7 +121,7 @@ class Panel {
     const box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
     const sp = b.speed, speedLabel = sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×';
     const R = b.task && b.task.rules, noTools = !!(R && R.hides('tools')), noZoom = !!(R && R.viewLocked), noClock = !!(R && R.hides('clock'));
-    return { setCanvas: app.setCanvas, zoomBoxStyle: box('right') + (noTools && noZoom ? 'display:none;' : ''), clockBoxStyle: box('left') + (noClock ? 'display:none;' : ''), toolSepStyle: 'width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;' + (noTools || noZoom ? 'display:none;' : ''),
+    return { setCanvas: app.setCanvas, zoomBoxStyle: box('right') + (app.stackBoxes ? 'bottom:50px;' : '') + (noTools && noZoom ? 'display:none;' : ''), clockBoxStyle: box('left') + (noClock ? 'display:none;' : ''), toolSepStyle: 'width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;' + (noTools || noZoom ? 'display:none;' : ''),
       toolBtns: noTools ? [] : [{ label: '📏 Tape', title: b.measure.tape ? 'Put the tape measure away' : 'A tape measure: drag either end to pull it out, drag the tape to move it', style: UI.tool(!!b.measure.tape), onClick: app.run(() => b.toggleTape()) },
         { label: '∠ Angle', title: b.measure.angleOn ? 'Stop measuring angles' : 'Measure an angle: click two lines (surfaces, ropes, springs or the tape)', style: UI.tool(b.measure.angleOn), onClick: app.run(() => b.toggleAngle()) }],
       zoomBtns: noZoom ? [] : [zoom('−', 'Zoom out', () => { b.view.zoomBy(1 / 1.25); b.dirty = true; }), zoom('⤡', 'Fit everything in view', () => b.fit()), zoom('+', 'Zoom in', () => { b.view.zoomBy(1.25); b.dirty = true; })],
@@ -170,7 +170,7 @@ class Panel {
       if (hide) forceRows = [];
       const noMotion = !!(b.task && b.task.rules.hides('motion'));
       if (body && !body.gone) { const a = w.accel(el.id), net = V.mul(a, body.m);
-        if (hide) netText = 'Forces hidden: draw the free-body diagram, then press Show forces.';
+        if (hide) netText = b.canShow ? 'Forces hidden: draw the free-body diagram, then press Show forces.' : 'Forces hidden for this task: draw the free-body diagram yourself.';
         else if (!noMotion) motionRows.push(Panel.vec('F', '', Fmt.vec(net), 'N', { pre: 'Σ', what: 'Net force: the vector sum of the forces above', mag: Fmt.N(V.len(net)), magL: 'F', magS: 'net', tip, setTip }), Panel.vec('a', '', Fmt.vec(a, 5e-5), 'm/s²', { what: 'Acceleration: the net force divided by the mass', mag: Fmt.acc(V.len(a)), tip, setTip }));
         if (!noMotion) motionRows.push(Panel.vec('v', '', Fmt.vec(body.v, 5e-5), 'm/s', { what: 'Velocity', mag: Fmt.vel(V.len(body.v)), magL: 'v', tip, setTip }), Panel.vec('r', '', Fmt.vec(body.p, 5e-4), 'm', { what: 'Position of its centre, from the origin', tip, setTip })); }
       else if (body && body.gone) netText = 'It has left the bench. Press ↺ to start again.'; }

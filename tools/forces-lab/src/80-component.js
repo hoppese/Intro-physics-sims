@@ -49,6 +49,8 @@ class Component extends DCLogic {
   // keep the drawing buffer matched to the canvas's size on the page (taller in ?big=1); true if it changed
   obResize() { const c = this.canvas; if (!c) return false; const dpr = window.devicePixelRatio || 1;
     if (this._obBig) { const wNow = Math.round(c.clientWidth) || 560, th = Math.round(Math.max(400, Math.min(wNow * 0.62, (window.innerHeight || 820) - 210))); if (c.style.height !== th + 'px') c.style.height = th + 'px'; }
+    // (with the tools stacked above the clock, a phone's canvas grows by that row, so the bench keeps its room)
+    else { const th = this.stackBoxes ? Math.round((Math.round(c.clientWidth) || 560) * 400 / 560 + 40) + 'px' : ''; if (c.style.height !== th) c.style.height = th; }
     const w = Math.round(c.clientWidth) || 560, h = Math.round(c.clientHeight) || 400; let changed = w !== this._cw || h !== this._ch || dpr !== this.dpr; this._cw = w; this._ch = h; this.dpr = dpr;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); changed = true; }
     return changed; }
@@ -58,8 +60,15 @@ class Component extends DCLogic {
     if (this.obResize()) b.dirty = true;
     if (!this.tool.busy) b.tick(Math.min(dt, 0.1));
     if (b.dirty || this.live) this.draw();
+    this.fitBoxes();
     // (while something is being dragged the panel follows every third frame: the canvas is what the eye is on)
     if (this.stamp !== this.shown && (!this.tool.busy || (this.ticks = (this.ticks || 0) + 1) % 3 === 0)) this.refresh(); }
+
+  // The clock (bottom left) and the tools and zoom (bottom right) sit on the canvas. On a narrow canvas (a phone) they
+  // would overlap and hide the tape and angle buttons: then the tools go up, above the clock.
+  fitBoxes() { const c = this.canvas, z = document.querySelector('[data-box="zoom"]'), k = document.querySelector('[data-box="clock"]'); if (!c || !z || !k) return;
+    const stack = z.offsetWidth > 0 && k.offsetWidth > 0 && k.offsetWidth + z.offsetWidth + 26 > c.clientWidth;
+    if (stack !== !!this.stackBoxes) { this.stackBoxes = stack; const v = this.bench.view; v.inset = stack ? 40 : 0; if (v.auto) this.bench.fit(); this.refresh(); } }
 
   // (changes no state but the view, which follows the canvas's size)
   draw() { const g = this.ctx, b = this.bench; if (!g) return;
@@ -161,9 +170,12 @@ class Component extends DCLogic {
   // the state summary, at most five times a second and only when it has changed (now: straight away)
   taskSend(now) { const b = this.bench; if (!b.task || !this.framed || !this.onTaskMsg) return; const w = b.world;
     // (moments worth knowing about: a run starting and ending, a block leaving the bench)
-    const run = b.playing ? 'on' : w.stopped ? 'end' : 'off', seen = this.taskEvents || 0;
-    if (this.taskRun && run !== this.taskRun && (run !== 'off' || this.taskRun === 'on')) this.post({ type: 'event', name: run === 'on' ? 'run-start' : run === 'end' ? 'run-end' : 'pause', data: { t: BenchSummary.n(w.t), why: w.stopped ? w.stopped.why : null } });
+    // (the events already told, counted in this world: a fresh clock, or a seek back in time, starts the count again)
+    if (this.taskWorld !== w) { this.taskWorld = w; this.taskEvents = 0; }
+    const run = b.playing ? 'on' : w.stopped ? 'end' : 'off', seen = Math.min(this.taskEvents || 0, w.events.length);
+    // (a block leaving the bench first: it is what ends a run when the last one goes)
     for (const ev of w.events.slice(seen)) this.post({ type: 'event', name: 'left-the-bench', data: { t: BenchSummary.n(ev.t), id: ev.id, what: ev.text } });
+    if (this.taskRun && run !== this.taskRun && (run !== 'off' || this.taskRun === 'on')) this.post({ type: 'event', name: run === 'on' ? 'run-start' : run === 'end' ? 'run-end' : 'pause', data: { t: BenchSummary.n(w.t), why: w.stopped ? w.stopped.why : null } });
     this.taskEvents = w.events.length; const turned = this.taskRun !== run; this.taskRun = run;
     const ms = Date.now() - this.taskAt; if (!now && !turned && ms < 200) { if (!this.taskTimer) this.taskTimer = setTimeout(() => { this.taskTimer = null; this.taskSend(); }, 200 - ms); return; }
     const state = BenchSummary.of(b), text = JSON.stringify(state); if (!now && text === this.taskLast) return;
