@@ -11,14 +11,11 @@
 % Symbols follow the Optics equation sheet (s, s', f, m, d, a, L, lambda, theta).
 %
 % Scope: induction was on Test 4 (test4.tex "Induced currents"; Test 4 practice
-% Part B), so it is not here. Test 4 practice included the last class before
-% that test (Nov 13 induced fields), so Monday Dec 7's polarization would be in
-% scope by the same rule, but it is not taught yet when this was written
-% (2026-12-05): it sits in a separate last section, Part G.
-% Single-slit diffraction: per Seth 2026-12-05, its own group (Part E). It is
-% not on the Dec 4 handout, so it uses the equation sheet's forms: m lambda = a sin theta (m = +-1, +-2, ...), w = 2 lambda L / a.
-% Gratings: per Seth 2026-12-05 ("we did end up covering diffraction gratings"),
-% Part F, written m lambda = d sin theta like the double slit.
+% Part B), so it is not here.
+% Seth, 2026-12-07: single-slit diffraction was not reached and polarization is not on
+% this test, so both sections were removed; gratings (Part E) stay, written
+% m lambda = d sin theta like the double slit. Problem 6 was a hemisphere too close to
+% HW 10 (34.16): replaced by a right-angle prism.
 % Ray-tracing grids are to scale: 1 square = 1 cm or 2 cm, as labelled.
 % Every key number was recomputed with a script before typing it in.
 
@@ -51,8 +48,7 @@ gratings: same problem types, new numbers. Every formula you need is on
 the Optics equation sheet; have it open while you work. In the
 ray-tracing problems (Part C) the grids are drawn to scale, so use a
 ruler and read your answers off the grid, then check them with the
-equation. The answer key is on the last page. Part G is polarization,
-which we start on Monday: do it if we got to it.
+equation. The answer key is on the last page.
 
 %============================================================
 \partsec{A}{Refraction, Total Internal Reflection \& Dispersion}
@@ -114,22 +110,26 @@ horizontal at which the diver can see any of the sky?
 
 \worksp{7.5cm}
 
-\prob A transparent glass hemisphere ($n=1.50$) of radius $R=5.0$ cm sits
-in air. Rays parallel to the axis enter its flat face a distance $d$ from
-the axis, as in the figure. (a) What is the largest $d$ for which a ray
-can get out through the curved surface? (b) A ray enters at $d=2.5$ cm.
-At what angle from the normal does it leave the curved surface?
+\prob A glass prism ($n=1.50$) has a cross-section that is a right
+triangle with two $45^\circ$ corners. A ray enters one of the short faces
+head-on and travels straight to the long face, as in the figure. (a) At
+what angle from the normal does the ray meet the long face? Does it get
+out into the air there, or is it totally reflected? (b) The prism is now
+lowered into water ($n=1.33$). Does the ray get out through the long face
+now? If so, at what angle from the normal? (c) In air, what is the
+smallest index of refraction a prism of this shape can have and still
+totally reflect this ray?
 
 \begin{center}
 \begin{tikzpicture}[scale=0.95]
-  \fill[blue!10] (0,2) arc[start angle=90, end angle=-90, radius=2] -- cycle;
-  \draw (0,2) arc[start angle=90, end angle=-90, radius=2] -- cycle;
-  \draw[optaxis] (-2.2,0)--(2.8,0); \node[right] at (2.8,0) {\small axis};
-  \draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-2.2,1.1)--(-0.8,1.1);
-  \draw[very thick, red!70!black] (-0.8,1.1)--(1.67,1.1);
-  \draw[<->] (-1.3,0)--(-1.3,1.1); \node[left] at (-1.3,0.55) {$d$};
-  \draw[<->] (0,0)--(1.414,-1.414); \node[below left] at (0.75,-0.7) {$R$};
-  \node at (0.8,0.45) {$n$};
+  \fill[blue!10] (0,0)--(3,0)--(0,3)--cycle;
+  \draw (0,0)--(3,0)--(0,3)--cycle;
+  \draw[very thick, red!70!black, -{Latex[length=2.5mm]}] (-1.8,1.1)--(-0.7,1.1);
+  \draw[very thick, red!70!black] (-0.7,1.1)--(1.9,1.1);
+  \draw (0,0.3)--(0.3,0.3)--(0.3,0);
+  \node at (0.45,2.15) {\small $45^\circ$}; \node at (2.1,0.3) {\small $45^\circ$};
+  \node at (0.8,0.55) {$n$};
+  \node[right] at (2.1,1.5) {\small long face};
 \end{tikzpicture}
 \end{center}
 
@@ -356,56 +356,8 @@ or dark?
 \worksp{6cm}
 
 %============================================================
-\partsec{E}{Single-Slit Diffraction}
-
-\noindent Light through one slit of width $a$ spreads into a wide central
-bright band with dark fringes on either side. Dark fringes:
-$m\lambda = a\sin\theta$, with $m = \pm1, \pm2, \dots$ (no $m=0$: the
-center is bright). It is the same form as the double slit's bright-fringe
-rule, but here it marks the \emph{dark} places. On a screen, the central
-bright band has width $w = \dfrac{2\lambda L}{a}$ (small angles).
-
-\vspace{3mm}
-
-\prob A red laser ($\lambda=633$ nm) shines through a single slit
-0.080 mm wide onto a screen 1.5 m away. (a) At what angle is the first
-dark fringe? (b) How far from the center of the pattern is it on the
-screen? (c) How wide is the central bright band? (d) Where is the second
-dark fringe?
-
-\worksp{6cm}
-
-\prob A green laser ($\lambda=532$ nm) shines through a single slit onto
-a screen 2.0 m away. The central bright band is 18 mm wide. (a) How wide
-is the slit? (b) The green laser is swapped for a red one
-($\lambda=650$ nm) with the same slit and screen. How wide is the central
-bright band now?
-
-\worksp{6cm}
-
-\prob Quick ones. A single slit makes a diffraction pattern on a distant
-screen. What happens to the width of the central bright band if (a) the
-slit is made narrower? (b) the wavelength is made longer? (c) The slit is
-made very wide, many thousands of wavelengths. What do you see on the
-screen?
-
-\worksp{4cm}
-
-\prob Light of wavelength 600 nm and a screen 1.5 m away are used twice:
-first with two very narrow slits whose centers are $d=0.12$ mm apart, then
-with a single slit of width $a=0.12$ mm. (a) For the two slits, how far
-from the center is the $m=1$ bright fringe? (b) For the single slit, how
-far from the center is the $m=1$ dark fringe? (c) The two equations look
-the same. What does each one locate, bright or dark, and why are they
-different? (d) A student says the single slit has its first bright
-fringe where $\lambda = a\sin\theta$. What is wrong with that? How wide is
-the single slit's central bright band?
-
-\worksp{7.5cm}
-
-%============================================================
 \clearpage
-\partsec{F}{Diffraction Gratings}
+\partsec{E}{Diffraction Gratings}
 
 \noindent A grating's bright lines obey the same rule as the double slit,
 $m\lambda = d\sin\theta$. A grating with $N$ lines per mm has
@@ -446,40 +398,6 @@ closest to the center? Is that the same as for a prism?
 
 \worksp{4cm}
 
-%============================================================
-\clearpage
-\partsec{G}{If We Get to It Monday: Polarization}
-
-\noindent Only if we covered this on Monday, Dec 7. Malus's law:
-$I = I_0\cos^2\theta$ for polarized light; unpolarized light through one
-polarizer comes out at $\tfrac12 I_0$.
-
-\vspace{3mm}
-
-\prob Unpolarized light of intensity 800 W/m$^2$ passes through a
-polarizer with its axis vertical, then through a second polarizer with
-its axis $35^\circ$ from vertical. Find the intensity (a) after the first
-polarizer and (b) after the second.
-
-\worksp{4.5cm}
-
-\prob Unpolarized light of intensity $I_0$ meets three polarizers in a
-row, with axes at $0^\circ$, $30^\circ$ and $90^\circ$. (a) What fraction
-of $I_0$ comes out? (b) What comes out if the middle polarizer is
-removed? (c) The middle one is put back and turned. At what angle does it
-let the most light through, and what fraction is that?
-
-\worksp{6cm}
-
-\prob (a) Polarized light passes through a polarizer, and only 30\% of
-its intensity gets through. What is the angle between the light's
-polarization and the polarizer's axis? (b) A light wave travels in the
-$-z$ direction. At one instant, at one point, its electric field $\vec E$
-points in the $+x$ direction. Which way does its magnetic field $\vec B$
-point at that point and instant?
-
-\worksp{6cm}
-
 \begin{answerkey}
 \begin{multicols}{2}
 
@@ -496,8 +414,9 @@ $\theta_c=38.1^\circ$; more rays are trapped}
 \akitem{5}{(a) $47^\circ$ above horizontal ($43.0^\circ$ from vertical)\quad
 (b) $41.2^\circ$ above horizontal (the cone's edge is $\theta_c=48.8^\circ$
 from vertical)}
-\akitem{6}{(a) $d_{\max}=R/n=3.3$ cm\quad (b) it meets the curved surface
-at $30^\circ$ and leaves at $48.6^\circ$ from the normal}
+\akitem{6}{(a) $45^\circ$; $\theta_c=41.8^\circ$, so it is totally
+reflected\quad (b) yes: now $\theta_c=62.5^\circ$, and it leaves at
+$52.9^\circ$ from the normal\quad (c) $n=1/\sin45^\circ=1.41$}
 \akitem{7}{(a) red $32.85^\circ$, violet $32.37^\circ$\quad (b) about
 $0.48^\circ$\quad (c) red}
 
@@ -543,37 +462,17 @@ gets smaller, divided by 1.33 ($\lambda$ in water is $\lambda/n$)}
 \akitem{24}{(a) $d=0.20$ mm\quad (b) $\Delta y=4.4$ mm\quad (c)
 $1375\text{ nm}=2.5\lambda$: dark (the third dark fringe from the center)}
 
-\akpart{Part E --- Single-Slit Diffraction}
-\akitem{25}{(a) $\theta_1=0.45^\circ$ ($\sin\theta_1=0.0079$)\quad (b)
-11.9 mm\quad (c) $w=23.7$ mm\quad (d) 23.7 mm from the center}
-\akitem{26}{(a) $a=0.118$ mm\quad (b) $w=22.0$ mm}
-\akitem{27}{(a) wider\quad (b) wider\quad (c) a sharp bright strip the size
-of the slit (an ordinary shadow): no visible spreading}
-\akitem{28}{(a) 7.5 mm\quad (b) 7.5 mm\quad (c) for two slits it locates
-bright fringes (paths differ by $m\lambda$, waves in step); for one slit
-it locates dark fringes (the slit's two halves cancel in pairs)\quad (d)
-$a\sin\theta=\lambda$ is the first \emph{dark} fringe; the center is
-bright, and the central band is $w=15$ mm wide (twice the
-double-slit fringe spacing)}
-
-\akpart{Part F --- Diffraction Gratings}
-\akitem{29}{(a) $d=1333$ nm\quad (b) $\theta_1=23.5^\circ$,
+\akpart{Part E --- Diffraction Gratings}
+\akitem{25}{(a) $d=1333$ nm\quad (b) $\theta_1=23.5^\circ$,
 $\theta_2=52.9^\circ$\quad (c) two ($m\le d/\lambda=2.5$)\quad (d)
 $y=L\tan\theta_1=0.348$ m; small-angle gives 0.319 m, about 3 cm (8\%) low}
-\akitem{30}{(a) $d=2380$ nm, about 420 lines/mm\quad (b) $m=4$ (since
+\akitem{26}{(a) $d=2380$ nm, about 420 lines/mm\quad (b) $m=4$ (since
 $d/\lambda=4.05$), at $81^\circ$}
-\akitem{31}{$d=2500$ nm. (a) green $25.9^\circ$, yellow $27.5^\circ$\quad
+\akitem{27}{$d=2500$ nm. (a) green $25.9^\circ$, yellow $27.5^\circ$\quad
 (b) $y=0.729$ m and $0.781$ m: 5.2 cm apart}
-\akitem{32}{(a) larger ($d$ smaller)\quad (b) larger\quad (c) violet is
+\akitem{28}{(a) larger ($d$ smaller)\quad (b) larger\quad (c) violet is
 closest to the center (red bends most); a prism is the opposite (violet
 bends most)}
-
-\akpart{Part G --- Polarization (if covered)}
-\akitem{33}{(a) 400 W/m$^2$\quad (b) 268 W/m$^2$}
-\akitem{34}{(a) $\frac12\cos^2 30^\circ\cos^2 60^\circ=0.094$\quad (b)
-nothing (crossed)\quad (c) $45^\circ$, $\frac18=0.125$}
-\akitem{35}{(a) $56.8^\circ$\quad (b) $-y$ direction ($\vec E\times\vec B$
-points along the travel direction)}
 
 \end{multicols}
 \end{answerkey}

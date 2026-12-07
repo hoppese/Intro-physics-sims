@@ -67,7 +67,7 @@
 \begin{tabular}{@{}r@{\ \ }l@{\hspace{1.6em}}r@{\ \ }l@{\hspace{1.6em}}r@{\ \ }l@{}}
 $n$ & index of refraction ($n = c/v$) & $s,s'$ & object / image distance (m) & $\lambda$ & wavelength (m) \\
 $\theta$ & angle from the normal / axis & $f$ & focal length (m)              & $d$ & slit separation or grating spacing (m) \\
-$\theta_c$ & critical angle            & $m$ & image magnification            & $a$ & single-slit width (m) \\
+$\theta_c$ & critical angle            & $m$ & image magnification            & $N$ & grating lines per mm ($d = 1\text{ mm}/N$) \\
 $R$ & radius of curvature (m)          & $L$ & slit-to-screen distance (m)    & $c$ & $3.00\times10^{8}$ m/s \\
 $I$ & intensity (W/m$^2$)              & $y$ & position on the screen (m)     & $m$ & also the order: $0, \pm1, \pm2, \dots$ \\
 \end{tabular}
@@ -115,12 +115,10 @@ $I$ & intensity (W/m$^2$)              & $y$ & position on the screen (m)     & 
 }
 
 %========================================================
-\section{Diffraction gratings \& single-slit diffraction \quad {\normalfont\small (Knight 33.4--33.6)}}
+\section{Diffraction gratings \quad {\normalfont\small (Knight 33.4)}}
 \eqtab{
   \band{fundamental}
   \R{Grating --- bright maxima\newline\footnotesize(same form as the double slit, but the maxima are sharp and narrow; $d = 1/(\text{lines per unit length})$)}{m\lambda = d\sin\theta}
-  \R{Single slit --- \emph{dark} fringes\newline\footnotesize($a$ is the slit width; same form as above, but it marks the \emph{dark} places; no $m = 0$)}{m\lambda = a\sin\theta\,,\quad m = \pm1, \pm2, \dots}
-  \R{Single slit --- width of the central bright band on the screen (small angles)\newline\footnotesize(a narrower slit spreads the light more)}{w = \dfrac{2\lambda L}{a}}
   \band{derived}
   \R{Highest observable grating order}{m_{\max} \le \dfrac{d}{\lambda} \quad (\sin\theta \le 1)}
   \R{White light through a grating}{\text{each order spreads into a spectrum; red bends most}}
