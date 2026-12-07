@@ -85,7 +85,7 @@ class BankedCurve extends Situation {
   // what it takes to go round: the normal force, and the friction along the bank (+ down it, toward the centre)
   get needs() { const { m, r, v } = this.vals, c = Math.cos(this.th), s = Math.sin(this.th), ac = v * v / r; return { n: m * (G * c + ac * s), f: m * (ac * c - G * s) }; }
   check() { const { n, f } = this.needs; if (Math.abs(f) <= this.mu.s * n + 1e-9) return; this.slip = f > 0 ? 'up' : 'down';
-    this.done = (f > 0 ? 'Too fast for this bank: it needs ' + Fmt.N(f) + ' of friction down the bank' : 'Too slow for this bank: it needs ' + Fmt.N(-f) + ' of friction up the bank') + ', but static friction can give at most μs F_N = ' + Fmt.N(this.mu.s * n) + '. The car slides ' + this.slip + ' the bank. Design speed (no friction needed): ' + Fmt.vel(this.design) + '.'; }
+    this.done = (f > 0 ? 'Too fast for this bank: it needs ' + Fmt.N(f) + ' of friction down the bank' : 'Too slow for this bank: it needs ' + Fmt.N(-f) + ' of friction up the bank') + ', but static friction can give at most μs F_N = ' + Fmt.N(this.mu.s * n) + '. The car slides ' + this.slip + ' the bank.' + (this.quiet ? '' : ' Design speed (no friction needed): ' + Fmt.vel(this.design) + '.'); }
   // the bank at the car: unit vectors out of the road, and down the slope toward the centre
   frame(k) { const c = Math.cos(this.th), s = Math.sin(this.th); return { nhat: V3.add(V3.mul(V3.Z, c), V3.mul(k.rhat, s)), down: V3.sub(V3.mul(k.rhat, c), V3.mul(V3.Z, s)) }; }
   step(h) { if (this.slip) return; this.phi += this.vals.v / this.vals.r * h; }
@@ -159,7 +159,8 @@ class Ferris extends Situation {
   static CARS = 8;
   get c() { return { x: 0, y: 0, z: this.vals.r + 2.5 }; }
   get vtop() { return Math.sqrt(G * this.vals.r); }                  // faster than this, the seat can't hold the rider at the top
-  init() { this.al = 0; const { v, r } = this.vals; this.event = v * v / r > G ? 'Faster than √(g r) = ' + Fmt.vel(this.vtop) + ': near the top, gravity is less than m v²/r, so the seat would have to pull the rider down. Only the lap bar keeps them in.' : null; }
+  // (`quiet`: a task that hides the key speeds; the note then names no speed)
+  init() { this.al = 0; const { v, r } = this.vals; this.event = v * v / r > G ? (this.quiet ? 'Too fast' : 'Faster than √(g r) = ' + Fmt.vel(this.vtop)) + ': near the top, gravity is less than m v²/r, so the seat would have to pull the rider down. Only the lap bar keeps them in.' : null; }
   step(h) { this.al += this.vals.v / this.vals.r * h; }
   // angle `al` from the bottom, going round toward +x at the bottom; the wheel is in the x-z plane
   at(al) { return V3.add(this.c, { x: this.vals.r * Math.sin(al), y: 0, z: -this.vals.r * Math.cos(al) }); }
@@ -194,10 +195,10 @@ class Orbit extends Situation {
   init() { const r0 = this.r0, v0 = this.vals.v * 1000; this.crashed = false; this.p = { x: 0, y: -r0, z: 0 }; this.vel = { x: v0, y: 0, z: 0 };
     this.warp = 2 * Math.PI * r0 / this.vcirc / Orbit.WATCH; this.h = 2 * Math.PI * r0 / this.vcirc / 6000; this.shape = Orbit.conic(this.p, this.vel);
     const c = this.shape, far = c.bound ? Math.max(c.ra, r0) : 3 * r0; this.extent = Math.max(r0 * 1.3, Math.min(far, 7 * r0) * 1.08); this.edge = this.extent * 1.25;
-    const vc = this.vcirc, v = v0, gm = Fmt.N(Orbit.GM * this.vals.m / (r0 * r0)), mv = Fmt.N(this.vals.m * v * v / r0);
-    this.event = Math.abs(v - vc) < 1 ? null : !c.bound ? 'At or above the escape speed √(2GM/r) = ' + Orbit.kms(this.vesc) + ': gravity bends the path but can never bring it back.'
-      : v < vc ? 'Slower than the circular speed ' + Orbit.kms(vc) + ': gravity (' + gm + ') is more than m v²/r (' + mv + '), so it falls inward. Here is the far point of an ellipse.' + (c.rp < Orbit.RE ? ' That ellipse runs into the Earth.' : '')
-        : 'Faster than the circular speed ' + Orbit.kms(vc) + ': gravity (' + gm + ') is less than m v²/r (' + mv + '), so it swings outward. Here is the near point of an ellipse.'; }
+    const vc = this.vcirc, v = v0, q = this.quiet, gm = Fmt.N(Orbit.GM * this.vals.m / (r0 * r0)), mv = Fmt.N(this.vals.m * v * v / r0);
+    this.event = Math.abs(v - vc) < 1 ? null : !c.bound ? 'At or above the escape speed √(2GM/r)' + (q ? '' : ' = ' + Orbit.kms(this.vesc)) + ': gravity bends the path but can never bring it back.'
+      : v < vc ? 'Slower than the circular speed' + (q ? '' : ' ' + Orbit.kms(vc)) + ': gravity (' + gm + ') is more than m v²/r (' + mv + '), so it falls inward. Here is the far point of an ellipse.' + (c.rp < Orbit.RE ? ' That ellipse runs into the Earth.' : '')
+        : 'Faster than the circular speed' + (q ? '' : ' ' + Orbit.kms(vc)) + ': gravity (' + gm + ') is less than m v²/r (' + mv + '), so it swings outward. Here is the near point of an ellipse.'; }
   static kms(x) { return Fmt.sig(x / 1000, 3) + ' km/s'; }
   static km(x) { return Fmt.sig(x / 1000, 4) + ' km'; }
   // the orbit through (p, v): eccentricity, near and far distances, period; and points along it, for drawing

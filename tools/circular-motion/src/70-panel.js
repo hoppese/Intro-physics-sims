@@ -48,9 +48,13 @@ class Panel {
     const side = (a) => "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:600;color:#dbe6ef;background:" + (a ? 'rgba(191,138,30,0.36)' : 'rgba(255,255,255,0.05)') + ';border:1px solid ' + (a ? 'rgba(224,184,90,0.6)' : 'rgba(255,255,255,0.08)') + ';border-radius:8px;padding:9px 11px;cursor:pointer;text-align:left;';
     const dot = (a) => (a ? 'display:inline-block;width:7px;height:7px;border-radius:50%;background:#e0b85a;flex:none;' : 'display:inline-block;width:7px;height:7px;flex:none;');
     const mk = (icon, label, onClick, active) => ({ icon, label, onClick, rowStyle: row(active), sideStyle: side(active), dotStyle: dot(active) });
-    const menuItems = [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), mk('ⓘ', 'Info', () => app.setState((x) => ({ showInfo: !x.showInfo, menuOpen: false })), !!st.showInfo),
-      mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false, shareHide: s.hidden })), mk('🐞', 'Submit bug', () => app.setState({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false }))];
-    return { big: app.big, menuItems, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
+    const info = mk('ⓘ', 'Info', () => app.setState((x) => ({ showInfo: !x.showInfo, menuOpen: false })), !!st.showInfo), bug = mk('🐞', 'Submit bug', () => app.setState({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false }));
+    // (a task: no way out of it. Reset goes back to the task's set-up; the open bench is a new tab, ungraded)
+    const menuItems = s.task ? [info, mk('↺', 'Reset the task', () => { Task.reset(s); app.setState({ menuOpen: false, draft: null }); app.refresh(); }),
+      mk('↗', 'Open the full bench (ungraded)', () => { try { window.open(location.pathname, '_blank', 'noopener'); } catch (e) {} app.setState({ menuOpen: false }); }), bug]
+      : [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), info,
+        mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false, shareHide: s.hidden })), bug];
+    return { big: app.big, menuItems, showHideBtn: !(s.task && s.task.rules.hides('forces')), menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;',
       hideLabel: s.hidden ? 'Show forces' : 'Hide forces', hideTitle: s.hidden ? 'Show the forces, the acceleration and their values' : 'Hide every force and the acceleration, to draw the free-body diagram first', onToggleHide: app.run(() => s.hide(!s.hidden)) }; }
 
@@ -60,8 +64,12 @@ class Panel {
       sitBtnStyle: "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:8px 11px;border-radius:9px;cursor:pointer;text-align:left;border:1px solid " + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);' };
     const variantChips = (C.VARIANTS || []).map(([k, label]) => ({ label, style: UI.chip(sit.variant === k), onClick: app.run(() => s.setVariant(k)) }));
     const usesRoad = s.key === 'flat' || s.key === 'banked', roadChips = usesRoad ? Situation.ROADS.map(([k, label, ms, mk]) => ({ label, title: 'μs = ' + ms + ', μk = ' + mk, style: UI.chip(sit.road === k), onClick: app.run(() => s.setRoad(k)) })) : [];
-    return { ...sitMenu, sitItems, hasVariants: variantChips.length > 0, variantChips, hasRoads: usesRoad, roadChips, roadNote: usesRoad ? 'μs = ' + sit.mu.s + ', μk = ' + sit.mu.k : '', sitNote: Panel.NOTES[s.key],
-      hasSnip: s.key === 'puck' || s.key === 'orbit', ...(s.key === 'orbit'
+    // (in a task the situation is fixed and shows as a title; a fixed variant or road shows as plain text)
+    const task = s.task, fixedVariant = !!task && !s.can('variant'), fixedRoad = !!task && !s.can('road'), vName = C.VARIANTS ? (C.VARIANTS.find((x) => x[0] === sit.variant) || [])[1] : '';
+    return { ...sitMenu, sitItems, sitFree: !task, sitFixed: !!task, hasVariants: variantChips.length > 0 && !fixedVariant, variantChips, hasRoads: usesRoad && !fixedRoad, roadChips,
+      fixedNote: [fixedVariant && vName, fixedRoad && usesRoad && sit.mu.name].filter(Boolean).join(' · '), roadNote: usesRoad ? 'μs = ' + sit.mu.s + ', μk = ' + sit.mu.k : '',
+      sitNote: task && task.rules.hides('note') ? '' : Panel.NOTES[s.key],
+      hasSnip: s.key === 'puck' || (s.key === 'orbit' && s.can('v') && !(task && task.rules.hides('keys'))), ...(s.key === 'orbit'
         ? { snipLabel: '◯ Circular speed', snipTitle: 'Set the speed to √(GM/r) for this height: just right to go round in a circle', snipStyle: Panel.ACT(sit.circular), onSnip: app.run(() => s.circular()) }
         : { snipLabel: sit.cut ? '↺ Tie it back on' : '✂ Cut the string', snipTitle: '', snipStyle: Panel.ACT(false, true), onSnip: app.run(() => { s.snip(); if (s.sit.cut && !s.playing) s.play(); }) }) }; }
   static ACT(on, red) { return 'align-self:flex-start;font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer;border:1px solid ' + (red ? '#d7a8a8' : on ? '#9cc7a9' : '#d7c08a') + ';background:' + (red ? '#fbefef' : on ? '#eef7f0' : '#fbf4e2') + ';color:' + (red ? '#93343c' : on ? '#2f7a48' : '#7a5a12') + ';'; }
@@ -69,8 +77,10 @@ class Panel {
   settings() { const app = this.app, s = this.sim, sit = s.sit, st = this.ui, d = st.draft;
     const fields = sit.specs.map((p) => { const v = sit.vals[p.key], dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2;
       return { label: p.label, tex: p.sym + (p.sub ? '_{\\text{' + p.sub + '}}' : ''), unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.key === p.key ? d.text : Fmt.fix(v, dec),
+        isInput: s.can(p.key), isFixed: !s.can(p.key), fixedText: Fmt.num(v, 6),
         onSlide: (e) => { s.set(p.key, e.target.value); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ key: p.key, text }), (v) => s.set(p.key, v)) }; });
-    return { fields }; }
+    const nt = s.notice && Date.now() - s.notice.at < 4000 ? s.notice.text : '';
+    return { fields, notice: nt, hasNotice: !!nt }; }
 
   // ---- the forces along r and z (or r and t), their sums, and m v²/r ----
   table() { const s = this.sim, sit = s.sit, n = sit.now(), vert = s.key === 'vertical' || s.key === 'ferris', cols = vert ? ['r', 't'] : ['r', 'z'], axes = { r: n.rhat, t: n.that, z: n.zhat }, comp = (F, c) => (axes[c] ? V3.dot(F, axes[c]) : NaN);
@@ -85,26 +95,30 @@ class Panel {
     // the speeds that matter here
     const keys = [{ tex: 'v', val: Fmt.vel(v) }]; if (on && !s.hidden) keys.push(s.key === 'orbit' ? { tex: 'a = G M/r^2', val: Fmt.acc(V3.len(n.a)) } : { tex: 'a_r = v^2/r', val: Fmt.acc(v * v / n.R) });
     if (orb) { const c = Orbit.conic(n.p, n.v); keys[0].val = Orbit.kms(v); keys.push({ tex: 'v_{\\text{circ}} = \\sqrt{GM/r}', val: Orbit.kms(Math.sqrt(Orbit.GM / n.R)) }, { tex: 'v_{\\text{esc}} = \\sqrt{2GM/r}', val: Orbit.kms(Math.sqrt(2 * Orbit.GM / n.R)) },
-      { tex: '\\text{height}', val: Orbit.km(n.R - Orbit.RE) }, { tex: '\\text{period}', val: c.bound ? Orbit.dur(c.T) : 'never comes back' }); }
+      { tex: '\\text{height}', val: Orbit.km(n.R - Orbit.RE) }, { tex: '\\text{period}', val: sit.crashed ? Fmt.none : c.bound ? Orbit.dur(c.T) : 'never comes back' }); }
     else if (s.key !== 'vertical' && on && v > 0) keys.push({ tex: '\\text{period} = 2\\pi r/v', val: Fmt.time(2 * Math.PI * n.R / v) });
     if (s.key === 'flat') keys.push({ tex: 'v_{\\max} = \\sqrt{\\mu_s g r}', val: Fmt.vel(sit.vmax) });
     if (s.key === 'banked') keys.push({ tex: 'v_{\\text{design}} = \\sqrt{g r \\tan\\theta}', val: Fmt.vel(sit.design) });
     if (s.key === 'conical') keys.push({ tex: 'r = L\\sin\\theta', val: Fmt.m(sit.r) });
     if (s.key === 'ferris') { const { m, r } = sit.vals, ac = v * v / r; keys.push({ tex: 'F_{\\text{N, top}} = m(g - v^2/r)', val: Fmt.N(m * (G - ac)) }, { tex: 'F_{\\text{N, bottom}} = m(g + v^2/r)', val: Fmt.N(m * (G + ac)) }, { tex: 'v_{\\text{top, max}} = \\sqrt{g r}', val: Fmt.vel(sit.vtop) }); }
     if (s.key === 'vertical') keys.push({ tex: 'v_{\\text{top, min}} = \\sqrt{g r}', val: Fmt.vel(sit.vtop) }, { tex: 'v_{\\text{bottom, min}} = \\sqrt{5 g r}', val: Fmt.vel(sit.vbmin) });
-    return { forceRows, hasTable: !s.hidden, hiddenNote: s.hidden ? 'Forces hidden: draw the free-body diagram, split each force along r (toward the centre) and z, then press Show forces.' : '', head, checks: s.hidden ? [] : checks, keys,
+    const tr = s.task ? s.task.rules : null; // (hide=keys: the read-outs that would answer a task, v_max, v_design, v_top,min ..., go; v, a_r, the period stay)
+    const shownKeys = tr && tr.hides('keys') ? keys.filter((k) => k.tex === 'v' || /^a|period|height/.test(k.tex)) : keys;
+    if (tr && tr.hides('table')) return { forceRows: [], hasTable: false, hiddenNote: '', head, checks: [], keys: shownKeys, colA: cols[0], colB: cols[1] };
+    return { forceRows, hasTable: !s.hidden, hiddenNote: !s.hidden ? '' : tr && tr.hides('forces') ? 'The forces are hidden in this task.' : 'Forces hidden: draw the free-body diagram, split each force along r (toward the centre) and z, then press Show forces.', head, checks: s.hidden ? [] : checks, keys: shownKeys,
       colA: cols[0], colB: cols[1] }; }
 
   canvas() { const app = this.app, s = this.sim, cam = s.cam, sp = s.speed;
-    const box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
-    return { setCanvas: app.setCanvas, clockBoxStyle: box('left'), viewBoxStyle: box('right'),
+    const narrow = (app._cw || 600) < Renderer.NARROW, box = (side) => 'position:absolute;bottom:' + (narrow && side === 'right' ? 48 : 10) + 'px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
+    const tr = s.task ? s.task.rules : null;
+    return { setCanvas: app.setCanvas, clockBoxStyle: box('left'), viewBoxStyle: box('right'), showClock: !(tr && tr.hides('clock')), showView: !(tr && tr.viewLocked),
       clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) },
         { label: '↺', title: 'Back to the start', style: UI.zoom, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) },
         { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
       timeStr: s.sit.clock ? s.sit.clock() : 't = ' + Fmt.time(s.time),
       viewBtns: [['3d', '3D', 'From above and to the side (drag to turn it)'], ['top', 'Top', 'Looking straight down'], ['side', 'Side', 'Level, from the side']].map(([k, label, title]) => ({ label, title, style: UI.tool(cam.view === k), onClick: app.run(() => s.view(k)) })),
       zoomBtns: [{ label: '−', title: 'Zoom out', style: UI.zoom, onClick: app.run(() => { cam.zoomBy(1 / 1.2); s.bump(); }) }, { label: '+', title: 'Zoom in', style: UI.zoom, onClick: app.run(() => { cam.zoomBy(1.2); s.bump(); }) }],
-      showChips: Sim.SHOW.map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })) }; }
+      showChips: Sim.SHOW.filter(([k]) => !(tr && tr.hidesShow(k))).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })) }; }
 
   share() { const app = this.app, st = this.ui;
     return { showShare: !!st.showShare, onCloseShare: () => app.setState({ showShare: false }), shareUrl: st.showShare ? Link.url(this.sim, st.shareHide) : '', onCopyShare: () => app.copyShare(), copyLabel: st.shareCopied ? 'Copied' : 'Copy',

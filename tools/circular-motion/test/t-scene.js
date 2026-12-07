@@ -38,4 +38,19 @@ for (const key of Object.keys(SITUATIONS)) { const sim = new Sim(); sim.choose(k
 { const s = new Sim(); ok(!s.playing && s.time === 0, 'loads paused at t = 0'); const p0 = s.sit.now().p; s.play(); for (let i = 0; i < 30; i++) s.tick(1 / 60); ok(V3.len(V3.sub(s.sit.now().p, p0)) > 0.1, 'Run moves it');
   s.reset(); ok(!s.playing && V3.len(V3.sub(s.sit.now().p, p0)) < 1e-12, 'Reset puts it back, paused'); }
 
+// (bug, 2026-12-07) the note across the top (a skid, a slide) covered the cross-section's title and arrows on a curve; and on a
+// narrow canvas (a phone) the view buttons sat on top of the clock. Now the note sits beside the section (on a phone the
+// section waits until ↺), the view buttons go above the clock on a narrow canvas, and labels keep out of both.
+{ const over = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.5;
+  for (const [key, setup] of [['flat', (s) => s.set('v', 30)], ['banked', (s) => { s.setRoad('icy'); s.set('bank', 5); }]]) for (const [W, H] of [[600, 440], [900, 520], [360, 264]]) {
+    const sim = new Sim(); sim.choose(key); setup(sim); sim.cam.resize(W, H); r.draw(g, sim, W, H); const note = r.status(sim.sit, true), inset = Renderer.INSETBOX(W, H);
+    ok(note && (W < Renderer.NARROW ? !r.boxes.some((b) => b.x0 === inset.x0 && b.y1 === inset.y1) : !over(note, inset)), key + ' ' + W + 'x' + H + ': the note does not cover the cross-section');
+    { const sim2 = new Sim(); sim2.choose(key); r.draw(g, sim2, W, H); const t2 = Renderer.TOOLS(W, H); ok(r.boxes.some((b) => b.x0 === inset.x0 && b.y1 === inset.y1) && (!t2 || !over(inset, t2)) && inset.y1 < H - 46, key + ' ' + W + 'x' + H + ': the cross-section keeps clear of the buttons'); }
+    const tools = Renderer.TOOLS(W, H); ok(!tools === W >= Renderer.NARROW && (!tools || r.boxes.slice(-r.labels.length).every((b) => !over(b, tools))), key + ' ' + W + 'x' + H + ': no label where the view buttons are'); }
+  const sim = new Sim(), st = (w) => new Panel({ ...app(sim), _cw: w }).canvas().viewBoxStyle; ok(/bottom:48px/.test(st(360)) && /bottom:10px/.test(st(600)), 'narrow: the view buttons sit above the clock'); }
+
+// (bug, 2026-12-07) after the satellite hit the Earth, the panel still gave a period (29.8 min) for an orbit that no longer exists
+{ const sim = new Sim(); sim.choose('orbit'); sim.set('v', 2); sim.play(); for (let i = 0; i < 600 && sim.playing; i++) sim.tick(1 / 30);
+  const row = new Panel(app(sim)).table().keys.find((k) => /period/.test(k.tex)); ok(sim.sit.crashed && row && !/min|h$/.test(row.val), 'crashed: no period: ' + (row && row.val)); }
+
 done('scene');

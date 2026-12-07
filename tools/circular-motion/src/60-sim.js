@@ -11,15 +11,20 @@ class Sim {
     ['nums', 'Values', 'The size of each arrow written beside it (off: just the symbol, F_G, F_N, v, a …)']];
   constructor() { this.all = {}; for (const k of Object.keys(SITUATIONS)) this.all[k] = new SITUATIONS[k]();
     this.key = 'puck'; this.playing = false; this.speed = 1; this.hidden = false; this.show = { v: true, a: true, forces: true, comps: false, axes: false, nums: true };
-    this.cam = new Camera(); this.rev = 0; this.dirty = true; this.trail = []; this.frame(); }
+    this.cam = new Camera(); this.rev = 0; this.dirty = true; this.trail = []; this.task = null; this.notice = null; this.frame(); }
   get sit() { return this.all[this.key]; }
   bump() { this.rev++; this.dirty = true; if (this.sit.t === 0) this.trail = []; }
 
   // ---- which situation, and its settings ----
-  choose(k) { if (!SITUATIONS[k]) return false; this.key = k; this.playing = false; this.sit.reset(); this.cam.setView(k === 'vertical' || k === 'ferris' ? 'side' : k === 'orbit' ? 'top' : '3d'); this.frame(); this.bump(); return true; }
-  set(key, v) { const ok = this.sit.set(key, v); if (ok) { this.playing = false; this.frame(); this.bump(); } return ok; }
-  setVariant(k) { if (this.sit.setVariant(k)) { this.playing = false; this.frame(); this.bump(); } }
-  setRoad(k) { if (this.sit.setRoad(k)) { this.playing = false; this.bump(); } }
+  // (in a task, `this.task` says what may change: see 66-task.js. Without a task every `can` is true.)
+  can(what) { return !this.task || this.task.rules.can(what); }
+  refuse() { this.notice = { text: TaskRules.NO, at: Date.now() }; this.bump(); return false; }
+  choose(k) { if (!SITUATIONS[k]) return false; if (this.task) return this.refuse(); this.key = k; this.playing = false; this.sit.reset(); this.cam.setView(k === 'vertical' || k === 'ferris' ? 'side' : k === 'orbit' ? 'top' : '3d'); this.frame(); this.bump(); return true; }
+  set(key, v) { if (!this.can(key)) return this.refuse();
+    // (a circular orbit keeps its circular speed when the height changes, unless the speed is fixed for a task)
+    const ok = this.key === 'orbit' && !this.can('v') ? Situation.prototype.set.call(this.sit, key, v) : this.sit.set(key, v); if (ok) { this.playing = false; this.frame(); this.bump(); } return ok; }
+  setVariant(k) { if (k !== this.sit.variant && !this.can('variant')) return this.refuse(); if (this.sit.setVariant(k)) { this.playing = false; this.frame(); this.bump(); } }
+  setRoad(k) { if (k !== this.sit.road && !this.can('road')) return this.refuse(); if (this.sit.setRoad(k)) { this.playing = false; this.bump(); } }
   // what the camera looks at, and how big the scene is (metres)
   frame() { const s = this.sit, k = this.key;
     if (k === 'puck') this.cam.frame({ x: 0, y: 0, z: 0 }, Puck.TABLE * 0.95);
@@ -44,13 +49,19 @@ class Sim {
   mark() { const t = this.sit.t, T = this.trail, p = this.sit.now().p, keep = this.sit.constructor.TRAIL || Sim.TRAIL; if (T.length && T[T.length - 1].t > t) T.length = 0;
     if (keep === Infinity && T.length > 1 && V3.len(V3.sub(p, T[T.length - 1].p)) < this.size / 250) return;
     T.push({ t, p }); while (T.length && T[0].t < t - keep) T.shift(); if (T.length > 4000) T.splice(0, T.length - 4000); }
-  circular() { if (this.key !== 'orbit') return; this.sit.setCircular(); this.playing = false; this.frame(); this.bump(); }
+  circular() { if (this.key !== 'orbit') return; if (!this.can('v')) return this.refuse(); this.sit.setCircular(); this.playing = false; this.frame(); this.bump(); }
   snip() { if (this.key !== 'puck') return; this.sit.snip(); this.bump(); }
 
   // ---- what is drawn ----
-  hide(on) { on = !!on; if (on === this.hidden) return; this.hidden = on; this.bump(); }
-  toggleShow(k) { if (!(k in this.show)) return; this.show[k] = !this.show[k]; this.bump(); }
-  view(k) { if (this.cam.setView(k)) this.bump(); }
+  hide(on) { on = !!on; if (on === this.hidden) return; if (this.task && this.task.rules.hides('forces')) return; this.hidden = on; this.bump(); }
+  toggleShow(k) { if (!(k in this.show)) return; if (this.task && this.task.rules.hidesShow(k)) return; this.show[k] = !this.show[k]; this.bump(); }
+  view(k) { if (this.task && this.task.rules.viewLocked) return; if (this.cam.setView(k)) this.bump(); }
+
+  // ---- the situation and its settings as plain data (a task's set-up, the catch-all behind the locks) ----
+  config() { const s = this.sit; return { key: this.key, variant: s.variant, road: s.road, vals: { ...s.vals } }; }
+  // put a config back exactly as it was (no clamping, no circular-orbit coupling), at t = 0
+  restore(c) { if (!c || !SITUATIONS[c.key]) return false; this.key = c.key; const s = this.sit; if (c.variant != null && s.constructor.VARIANTS) s.variant = c.variant; s.road = c.road || s.road;
+    s.vals = { ...c.vals }; s.reset(); this.playing = false; this.frame(); this.bump(); return true; }
 
   // ---- what the page reports to whoever embeds it ----
   snapshot() { const s = this.sit, n = s.now(), r = (x) => Math.round(x * 1000) / 1000;
