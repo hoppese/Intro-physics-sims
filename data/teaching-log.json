@@ -39,6 +39,13 @@
   "synthesis": 10
  },
  "entries": {
+  "2026-12-07": {
+   "covered": "Polarization introduced (EM waves and polarization are extra credit on Test 5). Reflections viewed through polarizers; the three large polarizers (a middle one at an angle lets light through crossed filters); a drawing of why reflected light is polarized and how that works with polarized sunglasses. Ended with how many interference maxima can be seen: the largest order is set by the ratio of the slit spacing to the wavelength. Seth told the class about the equation sheet and the Test 5 practice problems. Test 5 is Wednesday Dec 9.",
+   "landed": "Looking at reflections through a polarizer 'works well'. The three large polarizers work 'really well', showing that a light ray can be decomposed so that light gets through when the middle one is at an angle. The closing discussion of the largest number of maxima 'was useful'.",
+   "struggled": "The drawing of how reflection leaves only the light 'going back and forth', and how that connects to horizontally or vertically polarized sunglasses: 'That's not easy to explain.' The kickoff asked for the direction of E cross B, and Seth is not sure that matters to the course ('Maybe it is'; it ties in with the Poynting vector). 'I also don't know how to most easily tell the students that intensity is proportional to E squared.'",
+   "nextYear": "Work out a better explanation (drawing, sim or demo) of polarization by reflection and polarized sunglasses. Decide whether the direction of E cross B and the Poynting vector belong in the course; if not, drop that kickoff question. Find a simple way to get across that intensity is proportional to E squared.",
+   "notes": "Per Seth 2026-12-07, the same day."
+  },
   "2026-12-04": {
    "covered": "Interference and diffraction, including diffraction gratings (Seth, 2026-12-05: 'We did end up covering diffraction gratings', with m lambda = d sin theta). The two-source interference 2D sim as the main demonstration; 'a couple of simple problems'. Then, ad-libbed, looked at the hydrogen and helium discharge tubes through (grating) glasses, and at the electron-diffraction apparatus, which happened to be set up. Single-slit diffraction was not reached (Seth, 2026-12-07).",
    "cut": "Single-slit diffraction.",
@@ -409,6 +416,18 @@
    "unit": "optics",
    "usedOn": "2026-12-04",
    "note": "Per Seth 2026-12-07: happened to be set up; used to show that electrons behave like waves."
+  },
+  {
+   "name": "Three large polarizers",
+   "unit": "optics",
+   "usedOn": "2026-12-07",
+   "note": "Per Seth 2026-12-07: 'works really well'; with the middle one at an angle, light gets through crossed polarizers, showing a light ray can be decomposed."
+  },
+  {
+   "name": "Reflections viewed through a polarizer",
+   "unit": "optics",
+   "usedOn": "2026-12-07",
+   "note": "Per Seth 2026-12-07: students looking at reflections through polarizers 'works well'; the explanation of why (the reflection drawing, sunglasses) was the hard part."
   }
  ],
  "demosWishlist": [
