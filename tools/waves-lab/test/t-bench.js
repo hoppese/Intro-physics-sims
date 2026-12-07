@@ -24,6 +24,12 @@ for (const [W, H] of [[560, 400], [900, 520], [700, 450], [366, 290]]) for (cons
   lab.play(); for (let i = 0; i < 10; i++) { lab.tick(0.1); look('running'); }
   ok(!worst, p.key + ' at ' + W + ' × ' + H + ': no label over another, ' + worst); }
 
+// ---- the semicircle with many fringes (d/λ up to 12): the fringe labels are thinned, never on top of each other ----
+for (const [W, H] of [[560, 400], [900, 520], [700, 450], [366, 290]]) for (const dl of [5.5, 8.5, 11.8]) { const lab = new Lab(); lab.view.resize(W, H); lab.load('semicircle'); lab.edit((t) => { t.ripple.f = 12; }); lab.setSpacing(dl * 0.025); lab.toggleShow('nodal'); lab.fit(); const r = new Renderer(); let worst = '';
+  const look = (what) => { r.draw(fakeCanvas(), lab); const B = r.boxes; for (let i = 0; i < B.length; i++) for (let j = Math.max(i + 1, 3); j < B.length; j++) { const a = B[i], c = B[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); if (ox > 0.5 && oy > 0.5 && !worst) worst = what + ' (' + (a.t || i) + ' / ' + (c.t || j) + ')'; } };
+  look('set up'); lab.select('screen'); look('screen picked'); lab.show.values = false; look('values off');
+  ok(!worst, 'semicircle, d/λ = ' + dl + ', ' + W + ' × ' + H + ': no label over another ' + worst); ok(lab.world.fringes().length === 2 * Math.floor(dl) + 1, 'semicircle, d/λ = ' + dl + ': the spacing field sets d (' + lab.world.fringes().length + ' fringes)'); }
+
 // ---- Values off: no computed number on the canvas, none in the read-outs ----
 for (const p of PRESETS) { const lab = new Lab(); lab.view.resize(700, 450); lab.load(p.key); lab.show.values = false; lab.play(); for (let i = 0; i < 20; i++) lab.tick(0.05); const r = new Renderer(), g = fakeCanvas(), pan = new Panel(fakeApp(lab));
   for (const id of ids(lab)) { lab.select(id); r.draw(g, lab); } const leak = g.__texts.filter((s) => /=\s*[−\-]?\d/.test(s)); ok(!leak.length, p.key + ': values off, no “= number” on the canvas (' + leak.slice(0, 3).join(' | ') + ')');

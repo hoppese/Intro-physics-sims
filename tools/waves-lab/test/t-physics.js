@@ -144,6 +144,25 @@ for (const [a, f] of [[0.064, 15], [0.05, 13], [0.035, 16]]) { const R = slit(a,
   ok(twice.missingOrders()[0] === 2 && I2(twice, th(2)) < 0.01 * I2(twice, 0), 'd = 2a: the 2nd bright line is missing');
   ok(notWhole.missingOrders().length === 0 && I2(notWhole, th(2)) > 0.6 * notWhole.envelope(th(2)) * I2(notWhole, 0), 'd/a = 2.6: none missing, the 2nd bright line is there at the envelope’s height'); }
 
+// ---- the semicircular screen: the count, the true maxima, Δr = mλ, the angles approaching asin(mλ/d) ----
+const arcTank = (dl, R, lam, extra) => { lam = lam || 0.025; const d = dl * lam; return new Ripple(Setup.normalize({ scene: 'ripple', ripple: { v: 0.3, f: 0.3 / lam, sources: [{ id: 's1', x: 0.05, y: d / 2 }, { id: 's2', x: 0.05, y: -d / 2 }], arc: { R: R || 0.45, th: 10 }, ...(extra || {}) } })); };
+for (const dl of [0.6, 0.95, 1.05, 2, 2.4, 2.97, 3, 3.03, 3.6, 4.99, 5.01, 7.5, 8.5, 11.9, 12.3]) { const R = arcTank(dl), F = R.fringes();
+  ok(F.length === 2 * Math.floor(dl + 1e-9) + 1, 'd/λ = ' + dl + ': ' + F.length + ' bright fringes = 2·floor(d/λ) + 1'); ok(R.mMax === Math.floor(dl + 1e-9), 'd/λ = ' + dl + ': m_max = ' + R.mMax);
+  ok(F.every((f, i) => i === 0 || f.theta > F[i - 1].theta) && F.every((f) => f.m === Math.round(f.m)), 'd/λ = ' + dl + ': in order, m whole');
+  const whole = Math.abs(dl - Math.round(dl)) < 1e-9; ok(F.filter((f) => f.grazing).length === (whole ? 2 : 0), 'd/λ = ' + dl + (whole ? ': the last pair grazes, at ±90°' : ': none grazing'));
+  if (whole) ok(F.filter((f) => f.grazing).every((f) => Math.abs(Math.abs(f.theta) - Math.PI / 2) < 1e-12 && Math.abs(f.m) === dl), 'd/λ = ' + dl + ': grazing fringes are m = ±' + dl + ' exactly at 90°'); }
+{ const R = arcTank(3.6, 0.4, 0.05), F = R.fringes(), lam = 0.05;
+  for (const f of F) { const p = R.arcPoint(f.theta), q = R.paths(p.x, p.y), A = (t) => { const z = R.arcPoint(t); return R.amplitude(z.x, z.y); };
+    near(q.dr, f.m * lam, 1e-9, 'm = ' + f.m + ': on the arc Δr = r₂ − r₁ = mλ'); near(A(f.theta), 2, 1e-9, 'm = ' + f.m + ': the water moves 2A there'); ok(A(f.theta) >= A(f.theta + 0.003) && A(f.theta) >= A(f.theta - 0.003), 'm = ' + f.m + ': a true maximum of the field along the arc'); }
+  for (const q of R.darks()) { const p = R.arcPoint(q.theta); near(R.amplitude(p.x, p.y), 0, 1e-9, 'dark at Δr = (m + ½)λ on the arc (' + q.target + ')'); }
+  // the unrolled strip / graph: brightest exactly where the fringes are
+  const s = R.arcScreen(721); for (const f of F) { const i = Math.round((f.theta + Math.PI / 2) / Math.PI * 720); ok(s.I[i] > 0.97 && s.I[i] >= s.I[Math.max(0, i - 3)] - 1e-9 && s.I[i] >= s.I[Math.min(720, i + 3)] - 1e-9, 'the graph along the arc peaks at the m = ' + f.m + ' fringe'); }
+  // near field: the angles are a little off the formula and approach it as R grows; the count does not change
+  let prev = Infinity; for (const Rr of [0.15, 0.3, 0.6, 1.5, 5]) { const T = arcTank(3.6, 0.4, 0.05); T.arc.R = Rr; const G = T.fringes(), f2 = G.find((f) => f.m === 2), err = Math.abs(f2.theta - f2.formula) * 180 / Math.PI; ok(G.length === 7, 'R = ' + Rr + ' m: still seven fringes'); ok(err < prev, 'R = ' + Rr + ' m: m = 2 is ' + err.toFixed(3) + '° from asin(2λ/d), closer than at a smaller R'); prev = err; }
+  ok(prev < 0.02, 'five metres out the angles agree with asin(mλ/d) to 0.02°'); near(F.find((f) => f.m === 3).formula * 180 / Math.PI, Math.asin(3 / 3.6) * 180 / Math.PI, 1e-9, 'the formula angle asin(3λ/d)'); }
+{ const R = arcTank(3.6, 0.4, 0.05, { sources: [{ id: 's1', x: 0.05, y: 0.09 }, { id: 's2', x: 0.05, y: -0.09, phase: 180 }] }); ok(R.fringes().length === 8 && R.fringes().every((f) => Math.abs(R.paths(R.arcPoint(f.theta).x, R.arcPoint(f.theta).y).q - f.m) < 1e-9), 'out of phase: 8 bright fringes, each where Δr/λ + Δφ is whole'); }
+{ const R = new Ripple(Setup.normalize({ scene: 'ripple', ripple: { v: 0.3, f: 20, plane: true, barrier: { x: 0.16, w: 0.012, d: 0.105, n: 2 }, arc: { R: 0.4, th: 0 } } })); near(R.arc.M.x, 0.16, 1e-12, 'two slits: the semicircle is centred on the middle of the slits'); ok(R.fringes().length === 2 * Math.floor(0.105 / 0.015 + 1e-9) + 1, 'and counts 2·floor(d/λ) + 1 fringes'); }
+
 // ---- sound ----
 { const S = new SoundSim(presetSetup(PRESET('openpipe'))); near(S.f, 2 * 343 / 1.6, 1e-9, 'open pipe f₂ = 2v/2L'); near(S.lambda, 0.8, 1e-12, 'λ₂ = L');
   const nd = S.nodes(); ok(nd.disp.length === 2 && Math.abs(nd.disp[0] - 0.2) < 1e-9 && Math.abs(nd.disp[1] - 0.6) < 1e-9, 'open pipe, 2nd harmonic: air still at L/4 and 3L/4');

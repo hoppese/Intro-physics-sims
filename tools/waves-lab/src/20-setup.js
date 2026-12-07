@@ -45,6 +45,11 @@ const FIELDS = {
     { key: 'phase', label: 'Phase', tex: '\\phi', unit: '°', k: 1, min: -180, max: 180, step: 1, lock: 'phase' }],
   detector: [{ key: 'x', label: 'Position', tex: 'x', unit: 'cm', k: 100, min: 0, max: 60, step: 0.1, lock: 'detector' },
     { key: 'y', label: '', tex: 'y', unit: 'cm', k: 100, min: -22, max: 22, step: 0.1, lock: 'detector' }],
+  // the screen: a flat line (its x) or a semicircle of radius R round the middle of the sources, and P's angle on it
+  screen: [{ key: 'screen', label: 'Screen at', tex: 'x', unit: 'cm', k: 100, min: 5, max: 60, step: 0.5, lock: 'screen' }],
+  arc: [{ key: 'R', label: 'Screen radius', tex: 'R', unit: 'cm', k: 100, min: 5, max: 60, step: 0.5, lock: 'screen' }],
+  arcP: [{ key: 'th', label: 'P on the screen', tex: '\\theta', unit: '°', k: 1, min: -90, max: 90, step: 0.1, lock: 'detector' }],
+  spacing: [{ key: 'd', label: 'Source spacing', tex: 'd', unit: 'cm', k: 100, min: 1, max: 40, step: 0.05, lock: 'spacing' }],
   barrier: [{ key: 'x', label: 'Barrier at', tex: 'x', unit: 'cm', k: 100, min: 5, max: 40, step: 0.1, lock: 'barrier' },
     { key: 'w', label: 'Slit width', tex: 'a', unit: 'cm', k: 100, min: 0.2, max: 15, step: 0.1, lock: 'barrier' },
     { key: 'd', label: 'Slit spacing', tex: 'd', unit: 'cm', k: 100, min: 0, max: 30, step: 0.1, lock: 'spacing' }],
@@ -91,6 +96,9 @@ const Setup = {
       out.ripple.sources.push({ id, ...Setup.fix(q, 'source', { x: 0.06, y: 0, phase: 0 }), on: q.on !== false }); }
     if (r.barrier && typeof r.barrier === 'object') { const b = Setup.fix(r.barrier, 'barrier', { x: 0.18, w: 0.02, d: 0.1 }); out.ripple.barrier = { x: b.x, w: b.w, d: b.d, n: r.barrier.n === 1 ? 1 : 2 };
       if (out.ripple.barrier.n === 2 && out.ripple.barrier.d < out.ripple.barrier.w + 0.004) out.ripple.barrier.d = out.ripple.barrier.w + 0.004; }
+    // a semicircular screen (absent in older links: a flat screen, as before); P sits on it at angle th
+    out.ripple.arc = null; if (r.arc && typeof r.arc === 'object') { const a = { R: Setup.num(r.arc.R, FIELDS.arc[0], 0.4), th: Setup.num(r.arc.th, FIELDS.arcP[0], 20) }; out.ripple.arc = a;
+      const F = Ripple.frame(out.ripple), q = Ripple.onArc(F, a.R, a.th * Math.PI / 180); out.ripple.P = { x: q.x, y: q.y }; }
     const u = s.sound || D.sound, DU = D.sound; out.sound = { kind: ['tube', 'beats', 'doppler'].includes(u.kind) ? u.kind : 'tube' };
     const tb = u.tube || DU.tube; out.sound.tube = { ...Setup.fix(tb, 'tube', DU.tube), ends: ['oo', 'co', 'cc'].includes(tb.ends) ? tb.ends : 'oo', mode: tb.mode === 'travel' ? 'travel' : 'standing' };
     out.sound.tube.n = Math.round(out.sound.tube.n);
@@ -108,7 +116,7 @@ const Setup = {
     if (sc === 'osc') for (const p of s.osc.parts) out.push({ ...p });
     else if (sc === 'string') { const t = s.string; out.push({ id: 'string', kind: 'string', L: t.L, FT: t.FT, mu: t.mu, mu2: t.mu2, xj: t.xj, damp: t.damp, start: t.start }); out.push({ id: 'left', kind: 'left-end', ...t.left }); out.push({ id: 'right', kind: 'right-end', ...t.right }); out.push({ id: 'marker', kind: 'marker', x: t.marker }); }
     else if (sc === 'ripple') { const r = s.ripple; out.push({ id: 'tank', kind: 'tank', v: r.v, f: r.f, plane: r.plane, decay: r.decay });
-      if (!r.plane) for (const q of r.sources) out.push({ kind: 'source', ...q }); if (r.barrier) out.push({ id: 'barrier', kind: 'barrier', ...r.barrier }); out.push({ id: 'P', kind: 'detector', ...r.P }); if (r.screen != null) out.push({ id: 'screen', kind: 'screen', x: r.screen }); }
+      if (!r.plane) for (const q of r.sources) out.push({ kind: 'source', ...q }); if (r.barrier) out.push({ id: 'barrier', kind: 'barrier', ...r.barrier }); out.push({ id: 'P', kind: 'detector', ...r.P, ...(r.arc ? { th: r.arc.th } : {}) }); if (r.arc) out.push({ id: 'screen', kind: 'screen', shape: 'arc', R: r.arc.R }); else if (r.screen != null) out.push({ id: 'screen', kind: 'screen', shape: 'flat', x: r.screen }); }
     else { const u = s.sound; out.push({ id: u.kind, kind: u.kind, ...u[u.kind] }); }
     return out; },
   // what differs between two set-ups: ids of the parts (and scene words) that changed

@@ -70,7 +70,7 @@ class Lab {
   group(id, s) { s = s || this.setup; const sc = s.scene;
     if (sc === 'osc') { const p = s.osc.parts.find((q) => q.id === id); return p ? { obj: p, group: p.kind === 'pendulum' ? 'pendulum' : 'spring' } : null; }
     if (sc === 'string') return id === 'string' ? { obj: s.string, group: 'string' } : id === 'left' ? { obj: s.string.left, group: 'left' } : id === 'right' ? { obj: s.string.right, group: 'right' } : id === 'marker' ? { obj: s.string, group: 'marker' } : null;
-    if (sc === 'ripple') { if (id === 'tank') return { obj: s.ripple, group: 'ripple' }; if (id === 'P') return { obj: s.ripple.P, group: 'detector' }; if (id === 'barrier') return s.ripple.barrier ? { obj: s.ripple.barrier, group: 'barrier' } : null;
+    if (sc === 'ripple') { if (id === 'tank') return { obj: s.ripple, group: 'ripple' }; if (id === 'P') return s.ripple.arc ? { obj: s.ripple.arc, group: 'arcP' } : { obj: s.ripple.P, group: 'detector' }; if (id === 'screen') return s.ripple.arc ? { obj: s.ripple.arc, group: 'arc' } : s.ripple.screen != null ? { obj: s.ripple, group: 'screen' } : null; if (id === 'barrier') return s.ripple.barrier ? { obj: s.ripple.barrier, group: 'barrier' } : null;
       const q = s.ripple.sources.find((x) => x.id === id); return q ? { obj: q, group: 'source' } : null; }
     if (['tube', 'beats', 'doppler'].includes(id)) return { obj: s.sound[id], group: id }; return null; }
   edit(fn, o) { o = o || {}; const before = JSON.stringify(this.setup), s = Setup.clone(this.setup); fn(s); const next = Setup.normalize(s);
@@ -83,6 +83,14 @@ class Lab {
   setField(id, key, v) { const g = this.group(id); if (!g || !this.canEdit(id, key)) return false; const f = Setup.field(g.group, key); if (!f || !isFinite(v)) return false;
     return this.edit((s) => { const h = this.group(id, s); h.obj[key] = v; if (g.group === 'tube' && key === 'n') h.obj.n = Math.round(v); }); }
   set(id, key, v) { if (!this.canEdit(id, key) || this.locks.has(Lab.WORD[key])) return false; return this.edit((s) => { const h = this.group(id, s); if (h) h.obj[key] = v; }); }
+  // the spacing d of the two sources (point sources) or the two slits, keeping their middle and their direction
+  get spacing() { const r = this.setup.ripple; if (r.plane) return r.barrier && r.barrier.n === 2 ? r.barrier.d : null; const on = r.sources.filter((q) => q.on); return on.length >= 2 ? V.dist(on[0], on[1]) : null; }
+  setSpacing(d) { const r = this.setup.ripple; if (this.locked('spacing') || this.locked('sources') || !isFinite(d)) return false; d = clamp(d, 0.01, 0.4);
+    if (r.plane) { if (!r.barrier || r.barrier.n !== 2) return false; return this.edit((t) => { t.ripple.barrier.d = d; }, { refit: false }); }
+    const on = r.sources.filter((q) => q.on); if (on.length < 2) return false; const M = { x: (on[0].x + on[1].x) / 2, y: (on[0].y + on[1].y) / 2 }, e = V.unit(V.sub(on[1], on[0]));
+    return this.edit((t) => { const a = t.ripple.sources.find((q) => q.id === on[0].id), b = t.ripple.sources.find((q) => q.id === on[1].id); a.x = M.x - e.x * d / 2; a.y = M.y - e.y * d / 2; b.x = M.x + e.x * d / 2; b.y = M.y + e.y * d / 2; }, { refit: false }); }
+  // the screen: none, flat or a semicircle
+  setScreen(shape) { if (this.locked('screen')) return false; return this.edit((t) => { const r = t.ripple; if (shape === 'arc') { r.arc = r.arc || { R: Math.min(0.5, Math.max(0.2, 2.2 * (this.spacing || 0.12))), th: 20 }; } else { r.arc = null; r.screen = shape === 'flat' ? (r.screen != null ? r.screen : 0.52) : null; if (shape === 'flat' && t.ripple.P.x > Setup.W) t.ripple.P = { x: 0.45, y: 0.1 }; } }); }
   setGravity(g) { if (this.locked('gravity')) return false; return this.edit((s) => { s.osc.g = g; }); }
   add(kind) { if (!this.canAdd(kind)) { this.say('That cannot be added here.'); return null; } let id = null;
     this.edit((s) => { if (kind === 'source') { id = Setup.newId(s.ripple.sources, 's'); const n = s.ripple.sources.length; s.ripple.sources.push({ id, x: 0.06, y: [0.12, -0.12, 0, 0.18][n % 4], phase: 0, on: true }); }
@@ -151,7 +159,9 @@ class Lab {
   box() { const s = this.setup;
     if (s.scene === 'osc') { const b = this.lay.box, pad = 0.04 * Math.max(b.x1 - b.x0, b.y1 - b.y0); return { x0: b.x0 - pad, x1: b.x1 + pad, y0: b.y0 - pad, y1: b.y1 + pad }; }
     if (s.scene === 'string') { const L = s.string.L; return { x0: -0.06 * L - 0.1, x1: 1.04 * L + 0.05, y0: -0.16, y1: 0.16 }; }
-    if (s.scene === 'ripple') return { x0: 0, x1: Setup.W, y0: -Setup.H / 2, y1: Setup.H / 2 };
+    if (s.scene === 'ripple') { const r = s.ripple; if (r.arc) { const F = Ripple.frame(r), pts = [F.M, ...r.sources.filter((q) => q.on && !r.plane)]; if (r.plane && r.barrier) pts.push({ x: r.barrier.x - 0.04, y: 0 }); for (let i = 0; i <= 36; i++) pts.push(Ripple.onArc(F, r.arc.R, -Math.PI / 2 + Math.PI * i / 36));
+        const m = 0.035 + 0.04 * r.arc.R, xs = pts.map((p) => p.x), ys = pts.map((p) => p.y); return { x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, y0: Math.min(...ys) - m, y1: Math.max(...ys) + m }; }
+      return { x0: 0, x1: Setup.W, y0: -Setup.H / 2, y1: Setup.H / 2 }; }
     const k = s.sound.kind; if (k === 'tube') { const L = s.sound.tube.L; return { x0: -0.16 * L, x1: 1.08 * L, y0: -0.36 * L, y1: 0.24 * L }; }
     if (k === 'doppler') return { x0: -25, x1: 25, y0: -13, y1: 13 }; return { x0: 0, x1: 1, y0: 0, y1: 0.7 }; }
   get stretch() { return this.scene === 'string' ? clamp(1.33 * this.setup.string.L, 1, 8) : 1; }
@@ -165,7 +175,9 @@ class Lab {
       const x = part.kind === 'hang' ? p.y - L.y : p.x - L.x; return this.set(id, 'x0', clamp(Math.round(x * 1000) / 1000, -0.25, 0.25)); }
     if (s.scene === 'string') { if (id === 'marker') return this.set('string', 'marker', clamp(Math.round(p.x * 100) / 100, 0, s.string.L));
       if (id === 'left' && role === 'hand') { if (this.locked('hand')) return false; if (!this.playing) this.play(); this.world.moveHand(p.y); this.bump(); return true; } return false; }
-    if (s.scene === 'ripple') { const x = clamp(p.x, 0, Setup.W), y = clamp(p.y, -Setup.H / 2, Setup.H / 2);
+    if (s.scene === 'ripple') { const x = clamp(p.x, 0, Setup.W), y = clamp(p.y, -Setup.H / 2, Setup.H / 2), p0 = p;
+      if (id === 'P' && s.ripple.arc) { const th = Math.round(this.world.arcAngle(p0) * 180 / Math.PI * 10) / 10; if (!this.canEdit('P', 'th')) return false; return this.edit((t) => { t.ripple.arc.th = clamp(th, -90, 90); }, { refit: false }) || true; }
+      if (id === 'arcR') { if (!this.canEdit('screen', 'R')) return false; const Rr = Math.round(V.dist(p0, this.world.arc.M) * 200) / 200; return this.edit((t) => { t.ripple.arc.R = clamp(Rr, 0.05, 0.6); }, { refit: false }); }
       if (id === 'P') { let q = { x, y }; if (s.ripple.snap) { const sn = this.world.snap(x, y, 0.012); if (sn) q = sn; } return this.edit((t) => { t.ripple.P.x = q.x; t.ripple.P.y = q.y; }, { refit: false }) || true; }
       if (id === 'screen') return this.set('tank', 'screen', clamp(x, 0.05, Setup.W));
       if (id === 'barrier') { if (!this.canEdit('barrier', 'x')) return false; return this.edit((t) => { t.ripple.barrier.x = clamp(x, 0.05, 0.4); }); }
@@ -185,7 +197,10 @@ class Lab {
       standing: pat.standing, harmonic: pat.standing ? pat.n : null, nodes: pat.nodes.map(r6), antinodes: pat.antinodes.map(r6), marker: { x: r6(L.marker), y: r6(w.yAt(L.marker)) }, maxDisplacement: r6(Math.max(...Array.from(w.env))) }; }
     else if (sc === 'ripple') { const P = s.ripple.P, q = w.paths(P.x, P.y); out.derived = { lambda: r6(w.lambda), k: r6(w.k), d: w.pair ? r6(w.d) : null, P: { x: r6(P.x), y: r6(P.y), amplitude: r6(w.amplitude(P.x, P.y)), height: r6(w.height(P.x, P.y)) },
       paths: q ? { r1: r6(q.r1), r2: r6(q.r2), dr: r6(q.dr), drAbs: r6(Math.abs(q.dr)), drOverLambda: r6(q.dr / w.lambda), phaseDifference: r6(q.dphi * 360), q: r6(q.q), type: q.type, nodalLine: q.nodal, brightLine: q.type === 'constructive' ? Math.abs(q.m) : null } : null,
-      nodalLines: w.lines('nodal').length,
+      nodalLines: w.lines('nodal').length, screenShape: s.ripple.arc ? 'semicircle' : s.ripple.screen != null ? 'flat' : null,
+      arc: w.arc ? (() => { const F = w.fringes(), th = s.ripple.arc.th * Math.PI / 180, near = F.length ? F.reduce((a, f) => (Math.abs(f.theta - th) < Math.abs(a.theta - th) ? f : a)) : null, deg = (x) => (x == null ? null : r6(x * 180 / Math.PI));
+        return { R: r6(w.arc.R), center: { x: r6(w.arc.M.x), y: r6(w.arc.M.y) }, d: w.pair ? r6(w.d) : null, dOverLambda: w.pair ? r6(w.d / w.lambda) : null, mMax: w.mMax, count: F.length, darkCount: w.darks().length,
+          fringes: F.map((f) => ({ m: f.m, thetaDeg: deg(f.theta), formulaDeg: deg(f.formula), grazing: f.grazing })), P: { thetaDeg: r6(s.ripple.arc.th), nearestM: near ? near.m : null, fringeThetaDeg: near ? deg(near.theta) : null, formulaDeg: near ? deg(near.formula) : null } }; })() : null,
       slit: w.bar ? (() => { const sa = Panel.slitAt(w, P); return { slits: w.bar.n, a: r6(w.a), aOverLambda: r6(w.a / w.lambda), d: w.bar.n === 2 ? r6(w.bar.d) : null, minima: w.minima().map((q) => ({ m: q.m, thetaDeg: r6(q.theta * 180 / Math.PI) })),
         centralBandWidthDeg: w.minima().length ? r6(2 * w.minima().find((q) => q.m === 1).theta * 180 / Math.PI) : null, missingOrders: w.missingOrders(),
         P: sa ? { thetaDeg: r6(sa.theta * 180 / Math.PI), aSinTheta: r6(sa.aSinTheta), ratio: r6(sa.ratio), verdict: sa.verdict, minimum: sa.m } : null }; })() : null, screen: s.ripple.screen != null ? { x: r6(s.ripple.screen), peaks: w.screen(s.ripple.screen).peaks.map(r6) } : null, gainBehindBarrier: r6(w.gain) }; }

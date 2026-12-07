@@ -1,7 +1,7 @@
 // The task protocol (docs/BENCH-TASKS.md, version 1): parameters, locks at every path plus the catch-all, the
 // summary, the messages (ready, size, state with setup, event; get, reset, run, pause, load), throttling, and the
 // four worked goal tests in the README, one per scene, run here exactly as written there.
-const L = require('./load.js'), { Lab, Setup, TaskLink, Bridge, Panel, Pointer, Renderer, PRESET, presetSetup, fakeCanvas, ok, near, done } = L;
+const L = require('./load.js'), { V, Lab, Setup, TaskLink, Bridge, Panel, Pointer, Renderer, PRESET, presetSetup, fakeCanvas, ok, near, done } = L;
 const open = (q) => TaskLink.apply(new Lab(), TaskLink.read(q));
 const fakeApp = (lab) => ({ lab, state: {}, big: false, run: (fn) => fn, refresh() {}, setState() {}, setCanvas() {}, setGraphCanvas() {}, setInfoBox() {}, copyShare() {}, submitBug() {}, toggleAudio() {} });
 
@@ -104,6 +104,23 @@ const goalSlit = [
   const ro = new Panel(fakeApp(lab)).readouts(); ok(ro.badgeText === 'Bright line, but missing' && ro.readNote === 'a missing bright line', 'P on the missing bright line: the badge says so, not “bright”');
   const one = open('?preset=oneslit'); one.edit((t) => { t.ripple.P = { x: 0.18 + 0.3 * Math.cos(Math.asin(0.02 / 0.064)), y: 0.3 * 0.02 / 0.064 }; }); ok(new Panel(fakeApp(one)).readouts().badgeText === 'Dark (1st minimum)', 'one slit, P on the 1st minimum: Dark (1st minimum)');
   one.edit((t) => { t.ripple.P = { x: 0.45, y: 0 }; }); ok(new Panel(fakeApp(one)).readouts().badgeText === 'Central bright band', 'straight through: Central bright band'); }
+// 6. Semicircular screen: "set the source spacing so that exactly nine bright fringes land on the semicircular screen"
+const goalNine = [
+  { test: (s) => s.derived.screenShape === 'semicircle', say: 'Use the semicircular screen.' },
+  { test: (s) => s.changed.ids.some((id) => id === 's1' || id === 's2'), say: 'Change the spacing of the sources.' },
+  { test: (s) => s.derived.arc.count === 9, say: 'Not nine yet. mλ = d sin θ and sin θ ≤ 1: how large must d/λ be for m to reach 4, and not 5?' }];
+{ const s0 = presetSetup(PRESET('semicircle')); s0.ripple.sources[0].y = 0.06; s0.ripple.sources[1].y = -0.06; const lab = open('?task=1&lock=frequency,speed,phase,screen,detector,add&hide=count&setup=' + Setup.encode(Setup.normalize(s0)));
+  ok(lab.summary().derived.arc.count === 5 && /Change the spacing/.test(check(goalNine, lab.summary()).say), 'goal 6: d/λ = 2.4 gives 5 fringes, nothing changed yet');
+  ok(!lab.set('tank', 'arc', null) && !lab.setScreen('flat') && lab.setup.ripple.arc, 'goal 6: the screen is locked');
+  lab.setSpacing(0.27); ok(/Not nine/.test(check(goalNine, lab.summary()).say) && lab.summary().derived.arc.count === 11, 'goal 6: d/λ = 5.4 gives 11 and the hint');
+  lab.setSpacing(0.215); const sm = lab.summary().derived.arc; ok(check(goalNine, lab.summary()).pass && sm.mMax === 4 && Math.abs(sm.dOverLambda - 4.3) < 1e-9, 'goal 6: d/λ = 4.3 passes (m_max = 4, nine fringes)');
+  ok(sm.R === 0.4 && sm.fringes.length === 9 && sm.fringes.every((f) => typeof f.thetaDeg === 'number' && typeof f.formulaDeg === 'number') && sm.P && 'nearestM' in sm.P, 'the summary carries R, d/λ, m_max, the count and the fringe angles (measured and formula)');
+  ok(new Panel(fakeApp(lab)).readouts().readRows.filter((r) => r.word === 'count').every((r) => r.val === '•••'), 'hide=count hides the count'); }
+{ const lab = open('?preset=twosrc'), s = lab.summary(); ok(s.derived.screenShape === 'flat' && s.derived.arc === null && !lab.setup.ripple.arc, 'an old (flat-screen) link loads unchanged');
+  const code = Setup.encode(Setup.normalize({ scene: 'ripple', ripple: { ...Setup.DEFAULT.ripple } })); ok(Setup.decode(code).ripple.arc === undefined || Setup.decode(code).ripple.arc === null, 'and the flat setup still has no semicircle in it'); }
+{ const lab = open('?preset=semicircle'); lab.view.resize(560, 400); lab.fit(); const r = new Renderer(), ptr = new Pointer(lab, r), g = fakeCanvas(); r.draw(g, lab); const P = r.handles.find((h) => h.role === 'detector'), to = lab.view.toCanvas(lab.world.arcPoint(-30 * Math.PI / 180));
+  ptr.down(P); ptr.move({ x: to.x + 5, y: to.y - 5 }); ptr.move(to); ptr.up(); near(lab.setup.ripple.arc.th, -30, 0.6, 'P is dragged along the arc (snapped to it)'); near(V.dist(lab.setup.ripple.P, lab.world.arc.M), 0.4, 1e-9, 'and stays on it');
+  r.draw(g, lab); const h = r.handles.find((q) => q.role === 'arcR'); ptr.down(h); ptr.move({ x: h.x + 20, y: h.y + 20 }); ptr.up(); ok(lab.setup.ripple.arc.R > 0.4, 'the handle on the arc sets R (' + lab.setup.ripple.arc.R + ')'); }
 // 4. Sound: "make a beat frequency of 3 Hz"
 const goalBeat = [{ test: (s) => s.changed.ids.includes('beats'), say: 'Change the second fork’s frequency.' }, { test: (s) => Math.abs(s.derived.fBeat - 3) < 0.05, say: 'Count the loud moments in a second: you need three.' }];
 { const s0 = presetSetup(PRESET('beats')); s0.sound.beats.f2 = 440.5; const lab = open('?task=1&lock=beats.f1&hide=beat&setup=' + Setup.encode(s0));

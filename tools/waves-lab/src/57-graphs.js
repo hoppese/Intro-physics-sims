@@ -113,7 +113,7 @@ class Graphs {
     const amp = Math.max(0.5, Math.hypot(p0, q0) * w.gain, 2) * 1.15, pp = w.pair, rows = [{ title: ['y', 'mm, the water at P'], series: [{ f: (t) => y(t) * (lab.setup.ripple.plane && lab.setup.ripple.barrier && P.x > lab.setup.ripple.barrier.x ? w.gain : 1), col: '#7fd6ff', glow: true }], lo: -amp, hi: amp }];
     if (pp && lab.show.paths && lab.vis('paths')) { const one = (s) => (t) => { const r = Math.hypot(P.x - s.x, P.y - s.y); return Math.cos(w.k * r + s.ph - w.w * t); }; if (!lab.setup.ripple.plane) rows[0].series.unshift({ f: one(pp[0]), col: '#5bd0e0', alpha: 0.45, width: 1.2, name: 'from S₁' }, { f: one(pp[1]), col: '#9aa8ff', alpha: 0.45, width: 1.2, name: 'from S₂' }); }
     const Q = this.rows(rows, t0, t1, { cur: w.t, upto: up, time: true }); this.keep(Q, t0, t1, (u) => 't = ' + Fmt.fix(u, 3) + ' s', (v) => Fmt.sig(v, 3) + ' mm'); }
-  screen(lab) { const w = lab.world, xs = lab.setup.ripple.screen; if (xs == null) return this.note('Switch the screen line on (pick the tank) to see the pattern along it.');
+  screen(lab) { const w = lab.world, xs = lab.setup.ripple.screen; if (w.arc) return this.arcGraph(lab); if (xs == null) return this.note('Switch the screen line on (pick the tank) to see the pattern along it.');
     const s = w.screen(xs, 300), cm = 100, pts = s.ys.map((y, i) => [y * cm, s.I[i]]), Py = lab.setup.ripple.P.y * cm, h = w.H / 2 * cm;
     const bar = w.bar, Lx = bar ? xs - bar.x : 0, marks = Math.abs(lab.setup.ripple.P.x - xs) < 0.01 ? [{ u: Py, col: '#f0c860' }] : [], extra = [];
     // one slit: where a sin θ = mλ meets the screen; two wide slits: one slit's envelope (sin β/β)², faint
@@ -127,6 +127,19 @@ class Graphs {
     const r = P[0], g = this.g, sy = r.rc.y1 - 9; for (let i = 0; i < s.ys.length - 1; i++) { const x = r.X(s.ys[i] * cm), x2 = r.X(s.ys[i + 1] * cm), I = s.I[i]; g.fillStyle = 'rgb(' + Math.round(14 + I * 70) + ',' + Math.round(22 + I * 180) + ',' + Math.round(33 + I * 188) + ')'; g.fillRect(x, sy, x2 - x + 0.6, 8); }
     const miss = w.missingOrders().filter((m) => Math.abs(Lx * Math.tan(Math.asin(m * w.lambda / bar.d))) < w.H / 2), tx = w.single ? 'dashed: a sin θ = mλ (far from the slit)' : miss.length ? 'bright line m = ' + miss.join(', ') + ' falls on a minimum of one slit: missing' : bar && bar.n === 2 ? 'a bright line that falls on a minimum of the envelope is missing' : '';
     if (tx) { g.font = "500 11px 'Source Sans 3', sans-serif"; const tw = g.measureText(tx).width; g.fillStyle = 'rgba(18,28,40,0.88)'; g.fillRect(r.rc.x1 - tw - 10, r.rc.y0 + 1, tw + 8, 16); g.fillStyle = Graphs.C.ink; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText(tx, r.rc.x1 - 6, r.rc.y0 + 3); } }
+
+  // the semicircular screen unrolled by angle: intensity against θ, the strip "what you'd see", every bright fringe numbered
+  arcGraph(lab) { const w = lab.world, s = w.arcScreen(361), deg = 180 / Math.PI, pts = s.th.map((t, i) => [t * deg, s.I[i]]), F = w.fringes(), Pth = lab.setup.ripple.arc.th;
+    const marks = [{ u: Pth, col: '#f0c860' }]; if (lab.show.nodal && lab.vis('nodal')) for (const q of w.darks()) marks.push({ u: q.theta * deg, col: 'rgba(255,138,152,0.7)', dash: [4, 3] });
+    const P = this.rows([{ title: ['I', 'relative'], series: [{ pts, col: '#9fd8ff', glow: true }], lo: 0, hi: 1.42, marks }], -90, 90, { xlab: 'θ (°)' }), r = P[0], g = this.g;
+    this.keep(P, -90, 90, (u) => 'θ = ' + Fmt.fix(u, 1) + '°', (v) => Fmt.fix(v, 2));
+    const sy = r.rc.y1 - 9; for (let i = 0; i < s.th.length - 1; i++) { const x = r.X(s.th[i] * deg), x2 = r.X(s.th[i + 1] * deg), I = s.I[i]; g.fillStyle = 'rgb(' + Math.round(14 + I * 70) + ',' + Math.round(22 + I * 180) + ',' + Math.round(33 + I * 188) + ')'; g.fillRect(x, sy, x2 - x + 0.6, 8); }
+    // each bright fringe: a tick at its true angle and its m (thinned when they crowd)
+    if (!lab.hides('count')) { g.font = "700 10.5px 'JetBrains Mono', monospace"; g.textAlign = 'center'; g.textBaseline = 'bottom'; let lastX = -1e9; const placed = [];
+      for (const f of F.slice().sort((a, b) => Math.abs(a.m) - Math.abs(b.m))) { const x = r.X(f.theta * deg), txt = (f.m > 0 ? '+' : f.m < 0 ? '−' : '') + Math.abs(f.m); if (placed.some((q) => Math.abs(q - x) < 16)) continue; placed.push(x);
+        g.fillStyle = f.grazing ? '#ffb35c' : '#f6dc8a'; g.fillRect(x - 0.75, r.Y(1.08), 1.5, 5); g.fillText(txt, clamp(x, r.rc.x0 + 6, r.rc.x1 - 6), r.Y(1.08) - 1); } }
+    if (lab.values && !lab.hides('count') && w.pair) { const tx = Math.abs(w.dPhi) < 1e-9 ? 'mλ = d sin θ, sin θ ≤ 1: m ≤ d/λ = ' + Fmt.fix(w.d / w.lambda, 2) + ', ' + F.length + ' fringes' : F.length + ' bright fringes'; g.font = "500 11px 'Source Sans 3', sans-serif"; const tw = g.measureText(tx).width;
+      g.fillStyle = 'rgba(18,28,40,0.88)'; g.fillRect(r.rc.x1 - tw - 10, r.rc.y0 + 1, tw + 8, 16); g.fillStyle = Graphs.C.ink; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText(tx, r.rc.x1 - 6, r.rc.y0 + 3); } }
 
   // ---- sound ----
   tube(lab) { const w = lab.world, L = w.L, n = 240, s = [], p = []; for (let i = 0; i <= n; i++) { const x = L * i / n; s.push([x * 100, w.disp(x)]); p.push([x * 100, w.press(x)]); }

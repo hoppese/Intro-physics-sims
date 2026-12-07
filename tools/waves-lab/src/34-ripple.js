@@ -24,7 +24,40 @@ class Ripple {
     this.bar = r.plane && r.barrier ? r.barrier : null;
     this.slits = this.bar ? this.slitList() : [];
     this.wav = []; for (const sl of this.slits) { const M = clamp(Math.ceil(sl.w / (this.lambda / 8)), 1, 60), d = sl.w / M; for (let j = 0; j < M; j++) this.wav.push({ x: this.bar.x, y: sl.y - sl.w / 2 + (j + 0.5) * d, d }); }
-    this.gain = this.findGain(); }
+    this.gain = this.findGain();
+    this.arc = r.arc ? { ...Ripple.frame(r), R: r.arc.R } : null; }
+  // ---- the semicircular screen ----
+  // Its centre M is the middle of the two sources (or of the slit pair, or the one slit, or the one source); u is
+  // straight ahead (away from the barrier side), v is u turned 90° towards +y; a point at angle θ is M + R(u cos θ + v sin θ).
+  static frame(r) { let pts; if (r.plane && r.barrier) pts = r.barrier.n === 2 ? [{ x: r.barrier.x, y: r.barrier.d / 2 }, { x: r.barrier.x, y: -r.barrier.d / 2 }] : [{ x: r.barrier.x, y: 0 }];
+    else { const on = (r.sources || []).filter((q) => q.on); pts = on.length >= 2 ? on.slice(0, 2) : on.length ? [on[0]] : [{ x: 0.06, y: 0 }]; }
+    const M = pts.length === 2 ? { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } : { x: pts[0].x, y: pts[0].y };
+    let u = { x: 1, y: 0 }; if (pts.length === 2 && V.dist(pts[0], pts[1]) > 1e-9) { const e = V.unit(V.sub(pts[1], pts[0])); u = V.left(e); if (u.x < 0 || (Math.abs(u.x) < 1e-12 && u.y < 0)) u = V.mul(u, -1); }
+    return { M, u, v: V.left(u) }; }
+  static onArc(F, R, th) { return { x: F.M.x + R * (F.u.x * Math.cos(th) + F.v.x * Math.sin(th)), y: F.M.y + R * (F.u.y * Math.cos(th) + F.v.y * Math.sin(th)) }; }
+  arcPoint(th) { return Ripple.onArc(this.arc, this.arc.R, th); }
+  // the angle of a point as seen from M (the semicircle's own θ)
+  arcAngle(p) { const d = V.sub(p, this.arc.M); return Math.atan2(V.dot(d, this.arc.v), V.dot(d, this.arc.u)); }
+  // q(θ) = Δr/λ + Δφ along the arc (it runs one way only, from one end to the other)
+  arcQ(th) { const p = this.arcPoint(th), q = this.paths(p.x, p.y); return q ? q.q : 0; }
+  get dPhi() { const p = this.pair; return p ? (p[1].ph - p[0].ph) / TAU : 0; }
+  // where the arc meets the lines Δr = (target − Δφ)λ, for every whole (bright) or half (dark) target the arc reaches
+  arcCross(half) { if (!this.arc || !this.pair) return []; const lo = -Math.PI / 2, hi = Math.PI / 2, qa = this.arcQ(lo), qb = this.arcQ(hi), s = qb >= qa ? 1 : -1, qmin = Math.min(qa, qb), qmax = Math.max(qa, qb), out = [], eps = 1e-9;
+    for (let n = Math.ceil(qmin - (half ? 0.5 : 0) - eps); n + (half ? 0.5 : 0) <= qmax + eps; n++) { const t = n + (half ? 0.5 : 0); let a = lo, b = hi;
+      for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if ((this.arcQ(m) - t) * s < 0) a = m; else b = m; } let th = (a + b) / 2;
+      const graze = Math.abs(qa - t) < 1e-6 ? lo : Math.abs(qb - t) < 1e-6 ? hi : null; if (graze != null) th = graze;
+      out.push({ m: n, target: t, theta: th, grazing: graze != null }); } return out; }
+  // the bright fringes on the arc: the crossings, moved to where the computed field is really brightest along the arc,
+  // with the far-away formula angle asin((m − Δφ)λ/d) beside them
+  fringes() { const X = this.arcCross(false), d = this.d; return X.map((c, i) => { let th = c.theta;
+      if (!c.grazing) { const nb = [X[i - 1], X[i + 1]].filter(Boolean).map((q) => Math.abs(q.theta - c.theta)), w = 0.3 * (nb.length ? Math.min(...nb) : 0.3), I = (t) => -this.amplitude(this.arcPoint(t).x, this.arcPoint(t).y); let a = Math.max(-Math.PI / 2, th - w), b = Math.min(Math.PI / 2, th + w);
+        for (let k = 0; k < 50; k++) { const m1 = a + (b - a) * 0.382, m2 = a + (b - a) * 0.618; if (I(m1) < I(m2)) b = m2; else a = m1; } th = (a + b) / 2; if (Math.abs(th - c.theta) < 1e-7) th = c.theta; }
+      const sf = d > 0 ? (c.m - this.dPhi) * this.lambda / d : NaN; return { m: c.m, theta: th, crossing: c.theta, formula: Math.abs(sf) <= 1 + 1e-12 ? Math.asin(clamp(sf, -1, 1)) : null, grazing: c.grazing }; }); }
+  darks() { return this.arcCross(true); }
+  // the largest order, written the professor's way: mλ = d sin θ and sin θ ≤ 1, so m ≤ d/λ (sources in step)
+  get mMax() { return this.pair ? Math.floor(this.d / this.lambda + 1e-9) : 0; }
+  // intensity along the arc against θ (relative to its largest), n points
+  arcScreen(n) { n = n || 300; const th = [], I = []; let big = 0; for (let i = 0; i < n; i++) { const t = -Math.PI / 2 + Math.PI * i / (n - 1), p = this.arcPoint(t), a = this.amplitude(p.x, p.y), v = a * a; th.push(t); I.push(v); if (v > big) big = v; } return { th, I: I.map((v) => (big > 0 ? v / big : 0)), big }; }
   slitList() { const b = this.bar; return b.n === 1 ? [{ y: 0, w: b.w }] : [{ y: b.d / 2, w: b.w }, { y: -b.d / 2, w: b.w }]; }
   get ended() { return false; }
   advance(dt) { this.t += dt; }
@@ -38,7 +71,7 @@ class Ripple {
   height(x, y, t) { const [P, Q] = this.phasor(x, y), wt = this.w * (t == null ? this.t : t); return P * Math.cos(wt) + Q * Math.sin(wt); }
   amplitude(x, y) { const [P, Q] = this.phasor(x, y); return Math.hypot(P, Q); }
   // (the water: a little more than the tank's working area, so lines run to the edge of the picture)
-  inside(x, y) { return x >= -0.15 && x <= this.W + 0.15 && Math.abs(y) <= this.H / 2 + 0.06; }
+  inside(x, y) { if (this.arc && this.arc.R) { const M = this.arc.M, e = this.arc.R + 0.06; if (Math.abs(x - M.x) <= e && Math.abs(y - M.y) <= e && x >= -0.15) return true; } return x >= -0.15 && x <= this.W + 0.15 && Math.abs(y) <= this.H / 2 + 0.06; }
   blocked(x, y) { const b = this.bar; if (!b || Math.abs(x - b.x) > 0.003) return false; return !this.slits.some((s) => Math.abs(y - s.y) <= s.w / 2); }
   // how much the colours are turned up behind a barrier (a narrow slit passes little)
   findGain() { if (!this.bar) return 1; let big = 0; for (let i = 0; i < 24; i++) for (let j = 0; j < 18; j++) { const x = this.bar.x + this.lambda + (this.W - this.bar.x - this.lambda) * (i + 0.5) / 24, y = -this.H / 2 + this.H * (j + 0.5) / 18; if (x < this.W) big = Math.max(big, this.amplitude(x, y)); }

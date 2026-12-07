@@ -18,7 +18,7 @@ class Pointer {
   static foot(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, t = l2 ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / l2, 0, 1) : 0; return { x: a.x + t * dx, y: a.y + t * dy }; }
   canDrag(f) { const lab = this.lab; if (!f || !f.handle) return false; const id = f.id, role = f.role;
     if (role.startsWith('ruler')) return !lab.locked('tools'); if (role === 'mass') return lab.canEdit(id, lab.setup.osc.parts.find((q) => q.id === id).kind === 'pendulum' ? 'th0' : 'x0') && !lab.locked('amplitude');
-    if (role === 'hand') return !lab.locked('hand'); if (role === 'marker') return !lab.locks.has('marker') && !lab.locked('all'); if (role === 'detector') return lab.canEdit('P', 'x');
+    if (role === 'hand') return !lab.locked('hand'); if (role === 'marker') return !lab.locks.has('marker') && !lab.locked('all'); if (role === 'detector') return lab.canEdit('P', lab.setup.ripple.arc ? 'th' : 'x'); if (role === 'arcR') return lab.canEdit('screen', 'R');
     if (role === 'source') return lab.canEdit(id, 'x'); if (role === 'barrier') return lab.canEdit('barrier', 'x'); if (role === 'screen') return !lab.locks.has('screen') && !lab.locked('all'); return false; }
   down(p, coarse) { const lab = this.lab, f = this.find(p, coarse);
     if (lab.is3d) { if (f && f.id !== 'tank') lab.select(f.id); this.drag = { orbit: true, last: p, start: p, moved: false }; return; }
@@ -34,5 +34,5 @@ class Pointer {
     // let go of a mass: it swings from there
     if (d.role === 'mass' && d.moved) { lab.reset(); lab.play(); } return true; }
   get busy() { return !!this.drag && !this.drag.none; }
-  cursor(p) { if (this.drag && !this.drag.none) return 'grabbing'; const f = this.find(p); if (this.lab.is3d) return f ? 'pointer' : 'grab'; if (f && f.handle && this.canDrag(f)) return f.role === 'screen' || f.role === 'barrier' ? 'ew-resize' : 'grab'; return f ? 'pointer' : 'default'; }
+  cursor(p) { if (this.drag && !this.drag.none) return 'grabbing'; const f = this.find(p); if (this.lab.is3d) return f ? 'pointer' : 'grab'; if (f && f.handle && this.canDrag(f)) return f.role === 'screen' || f.role === 'barrier' ? 'ew-resize' : f.role === 'arcR' ? 'nesw-resize' : 'grab'; return f ? 'pointer' : 'default'; }
 }

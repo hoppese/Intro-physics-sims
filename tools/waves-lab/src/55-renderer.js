@@ -226,8 +226,10 @@ class Renderer {
         this.label(vals && !lab.hides('angle') ? Renderer.named('θ', null, Fmt.deg(th * 180 / Math.PI, 1)) : Renderer.sym('θ', null), [{ x: mid.x + 4, y: mid.y, align: 'left' }, { x: mid.x, y: mid.y + (th > 0 ? -12 : 12) }], { color: '#f0c860', key: 'th1', anchor: mid }); }
       if (w.gain > 1.5) this.label('behind the barrier: colours ×' + Fmt.sig(w.gain, 2), [{ x: this.tank.b.x - 6, y: this.tank.b.y - 12, align: 'right' }], { font: '500 11px ' + Renderer.SANS, color: C.dim, plate: true, key: 'gain', optional: true }); }
     else if (R.plane) { const a = this.P({ x: 0.01, y: Setup.H / 2 - 0.01 }); this.label('plane wave →', [{ x: a.x + 4, y: a.y + 10, align: 'left' }], { font: '500 12px ' + Renderer.SANS, color: C.text, plate: true, key: 'pw', optional: true }); }
+    // the semicircular screen: every direction from −90° to +90°, so every bright fringe lands on it
+    if (w.arc) this.arcScreen();
     // the screen line
-    if (R.screen != null) { const p0 = this.P({ x: R.screen, y: Setup.H / 2 }), p1 = this.P({ x: R.screen, y: -Setup.H / 2 }); this.line(p0, p1, 'rgba(255,255,255,0.55)', 3); this.hit('screen', { seg: [p0, p1], r: 7 }); this.handles.push({ id: 'screen', role: 'screen', x: p0.x, y: (p0.y + p1.y) / 2, r: 7, seg: [p0, p1] });
+    if (R.screen != null && !R.arc) { const p0 = this.P({ x: R.screen, y: Setup.H / 2 }), p1 = this.P({ x: R.screen, y: -Setup.H / 2 }); this.line(p0, p1, 'rgba(255,255,255,0.55)', 3); this.hit('screen', { seg: [p0, p1], r: 7 }); this.handles.push({ id: 'screen', role: 'screen', x: p0.x, y: (p0.y + p1.y) / 2, r: 7, seg: [p0, p1] });
       this.label('screen', [{ x: p0.x - 4, y: p0.y + 12, align: 'right' }], { font: '500 11px ' + Renderer.SANS, color: C.dim, key: 'scr', plate: true, optional: true }); }
     // paths from the two sources to P, drawn as waves (from the old sim), and Δr
     const P = R.P, pp = w.pair, Pc = this.P(P), q = w.paths(P.x, P.y);
@@ -251,11 +253,33 @@ class Renderer {
     const head = q && vals && !lab.hides('pathdiff') ? [{ t: 'P  ', f: 'bold 13px ' + Renderer.SANS }, { t: 'Δ', f: 'italic 600 14px ' + Renderer.SERIF }, ...Renderer.sym('r', null), Renderer.val(' = ' + Fmt.sig(Math.abs(q.dr) / w.lambda, 3) + ' λ')] : [{ t: 'P', f: 'bold 13px ' + Renderer.SANS }];
     this.labels.unshift({ str: head, at: [{ x: Pc.x + 16, y: Pc.y - 14, align: 'left' }, { x: Pc.x - 16, y: Pc.y - 14, align: 'right' }, { x: Pc.x + 16, y: Pc.y + 16, align: 'left' }, { x: Pc.x - 16, y: Pc.y + 16, align: 'right' }], o: { color: col, key: 'P', anchor: Pc } });
     // a scale bar (the bench's own; the ruler is the tool)
-    const s0 = this.P({ x: 0.02, y: -Setup.H / 2 + 0.015 }), s1 = this.P({ x: 0.07, y: -Setup.H / 2 + 0.015 }); this.line(s0, s1, '#e8eef4', 2); this.line({ x: s0.x, y: s0.y - 4 }, { x: s0.x, y: s0.y + 4 }, '#e8eef4', 2); this.line({ x: s1.x, y: s1.y - 4 }, { x: s1.x, y: s1.y + 4 }, '#e8eef4', 2);
+    const sb = this.v.toWorld(this.w - 84, this.h - 22), s0 = this.P(w.arc ? sb : { x: 0.02, y: -Setup.H / 2 + 0.015 }), s1 = this.P(w.arc ? { x: sb.x + 0.05, y: sb.y } : { x: 0.07, y: -Setup.H / 2 + 0.015 }); this.line(s0, s1, '#e8eef4', 2); this.line({ x: s0.x, y: s0.y - 4 }, { x: s0.x, y: s0.y + 4 }, '#e8eef4', 2); this.line({ x: s1.x, y: s1.y - 4 }, { x: s1.x, y: s1.y + 4 }, '#e8eef4', 2);
     this.label('5 cm', [{ x: (s0.x + s1.x) / 2, y: s0.y - 11 }], { font: '600 11px ' + Renderer.MONO, color: '#e8eef4', key: 'scale', plate: true, optional: true });
     if (vals && !lab.hides('wavelength')) this.label(Renderer.named('λ', null, Fmt.cm(w.lambda)), [{ x: this.tank.b.x - 8, y: this.tank.a.y + 12, align: 'right' }, { x: this.tank.b.x - 8, y: this.tank.b.y - 30, align: 'right' }, { x: this.tank.a.x + 8, y: this.tank.a.y + 12, align: 'left' }, { x: this.tank.b.x - 70, y: this.tank.a.y + 12, align: 'right' }], { key: 'lam', plate: true, optional: true });
-    this.hint = w.single ? 'Dark lines: a sin θ = mλ, the far pattern (close to the slit it is not yet formed) · drag P' : 'Drag P, the sources, the barrier or the screen line · click the water for the tank’s settings';
+    this.hint = w.arc ? 'Semicircle: every direction, −90° … +90°' : w.single ? 'Dark lines: a sin θ = mλ, the far pattern (close to the slit it is not yet formed) · drag P' : 'Drag P, the sources, the barrier or the screen line · click the water for the tank’s settings';
   }
+
+  arcScreen() { const lab = this.lab, w = lab.world, A = w.arc, g = this.g, C = Renderer.C, vals = this.values, pts = [];
+    for (let i = 0; i <= 120; i++) pts.push(this.P(w.arcPoint(-Math.PI / 2 + Math.PI * i / 120)));
+    g.save(); g.strokeStyle = 'rgba(10,17,25,0.7)'; g.lineWidth = 6; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 3; g.stroke(); g.restore(); for (let i = 0; i < pts.length - 1; i += 6) this.lines.push([pts[i].x, pts[i].y, pts[Math.min(i + 6, pts.length - 1)].x, pts[Math.min(i + 6, pts.length - 1)].y]);
+    for (let i = 0; i <= 120; i += 10) this.hit('screen', { x: pts[i].x, y: pts[i].y, r: 7 });
+    // straight ahead, for reading θ
+    const M = this.P(A.M), ahead = this.P(w.arcPoint(0)); this.line(M, ahead, 'rgba(232,238,244,0.35)', 1.1, [3, 5]);
+    // where it is dark (the nodal switch), then the bright fringes, numbered m from the middle out
+    if (lab.show.nodal && lab.vis('nodal')) for (const q of w.darks()) { const p = w.arcPoint(q.theta), c = this.P(p), o = V.unit(V.sub(c, M)); this.line(V.at(c, o, -6), V.at(c, o, 6), 'rgba(255,138,152,0.95)', 2); }
+    const F = w.fringes(), at = F.map((f) => ({ f, c: this.P(w.arcPoint(f.theta)) })); for (const q of at) { this.circle(q.c, 4, q.f.grazing ? '#ffb35c' : '#f0c860', 'rgba(5,9,14,0.85)', 1.1); this.body({ x0: q.c.x - 4, y0: q.c.y - 4, x1: q.c.x + 4, y1: q.c.y + 4 }); }
+    // labels: 0 and the outermost first, then the rest from the middle out, each kept only if it has room (crowded screens are thinned)
+    const mm = F.length ? Math.max(...F.map((f) => Math.abs(f.m))) : 0, order = at.slice().sort((a, b) => { const k = (q) => (q.f.m === 0 ? 0 : Math.abs(q.f.m) === mm ? 1 : 2 + Math.abs(q.f.m)); return k(a) - k(b); }), kept = [];
+    if (!lab.hides('count')) for (const q of order) { const o = V.unit(V.sub(q.c, M)), gap = q.f.grazing ? 26 : 17; if (kept.some((k) => V.dist(k, q.c) < 24)) continue; kept.push(q.c);
+      const txt = (q.f.m > 0 ? '+' : q.f.m < 0 ? '−' : '') + Math.abs(q.f.m) + (q.f.grazing ? ' (90°: grazing)' : ''), x = q.c.x + o.x * gap, y = q.c.y + o.y * gap;
+      this.label(txt, [{ x, y, align: o.x > 0.35 ? 'left' : o.x < -0.35 ? 'right' : undefined }, { x: x + o.x * 10, y: y + o.y * 10, align: o.x > 0.35 ? 'left' : undefined }], { font: '700 11.5px ' + Renderer.MONO, color: q.f.grazing ? '#ffb35c' : '#f6dc8a', key: 'fr' + q.f.m, plate: true, optional: true }); }
+    // the handle that sets R
+    const h = this.P(w.arcPoint(-80 * Math.PI / 180)); if (lab.canEdit('screen', 'R')) { this.handle(h, 'arcR', 'arcR', 4.5); this.handles.pop(); this.handles.push({ id: 'arcR', role: 'arcR', x: h.x, y: h.y, r: 9 }); }
+    this.label(vals && !lab.hides('spacing') ? Renderer.named('R', null, Fmt.cm(A.R)) : Renderer.sym('R', null), [{ x: h.x + 10, y: h.y + 4, align: 'left' }, { x: h.x - 10, y: h.y + 4, align: 'right' }], { color: '#e8eef4', key: 'aR', anchor: h, optional: true });
+    // the count, written the professor's way
+    if (vals && !lab.hides('count') && w.pair) { const inStep = Math.abs(w.dPhi) < 1e-9, txt = inStep ? 'm ≤ d/λ = ' + Fmt.fix(w.d / w.lambda, 2) + ' → ' + F.length + ' bright fringes' : F.length + ' bright fringes on the screen';
+      this.labels.unshift({ str: txt, at: [{ x: 14, y: this.h - 16, align: 'left' }, { x: this.w - 14, y: 48, align: 'right' }, { x: this.w - 14, y: this.h - 40, align: 'right' }], o: { font: '700 12.5px ' + Renderer.MONO, color: '#f6dc8a', key: 'cnt', plate: true } }); } }
 
   // ================= sound =================
   tube() { const lab = this.lab, w = lab.world, C = Renderer.C, g = this.g, L = w.L, vals = this.values, sc = this.v.s, hgt = 0.13 * L, ends = w.ends;
