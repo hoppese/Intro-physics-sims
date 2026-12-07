@@ -77,6 +77,11 @@ class Ride {
       this.seen[k.key] = { n: this.forces(k.u, ud).n, v: Math.abs(this.track.geo(k.u).sp * ud) }; }
     // friction brings it to a stop: does it stay there?
     if (this.mu > 0 && s.ud * nx.ud < 0) { nx.ud = 0; this.st = nx; this.stuck(); return; }
+    // Nearly at rest where friction can hold it, friction stops it within the step. (Without this, near v = 0 the RK4 sub-steps
+    // flip the direction of friction back and forth, the speed only creeps toward zero, never changes sign, and the cart
+    // creeps on for ever at a few mm/s: the run never ends.) Its last sliver of K goes to E_th, so the total is unchanged.
+    if (this.mu > 0) { const F = this.forces(nx.u, nx.ud), q = F.q, gn = G * q.N.y, v = Math.abs(F.v);
+      if (v < 2 * this.mu * Math.abs(F.n) / this.m * h && (gn > 0 || this.locked) && Math.abs(F.gt) <= this.mu * Math.abs(gn)) { nx.th += this.m * v * v / 2; nx.ud = 0; this.st = nx; this.stuck(); return; } }
     this.st = nx; }
   // at rest on the track with friction on: friction holds it if the slope is gentle enough (mu_s taken equal to mu_k)
   stuck() { const s = this.st; if (s.mode !== 'track' || s.ud !== 0) return; const q = this.track.geo(s.u), gt = -G * q.T.y, gn = G * q.N.y; if ((gn > 0 || this.locked) && Math.abs(gt) <= this.mu * Math.abs(gn) + 1e-12) this.done = 'Friction has brought the cart to rest: all the energy it lost is now thermal energy.'; }

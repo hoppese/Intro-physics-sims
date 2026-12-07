@@ -63,4 +63,15 @@ for (const key of Object.keys(PRESETS)) for (const rider of ['ice', 'ball', 'hol
 // no coincidences in the defaults: no start height, mass or energy of exactly 1 (or a round match between K and U)
 for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); ok(Math.abs(s.h0 - 1) > 0.05 && Math.abs(s.h0 - 9.8) > 0.05, k + ': the start height is not 1 or g'); }
 
+// the start-height box: its range is the track's lowest and highest points rounded outward to 0.1 m; typing either end
+// (or anything beyond) starts at the track's lowest or highest point, never nothing (bug: 4.5 on One hill did not take)
+for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); const P = new Panel(app(s)), f = P.settings().fields.find((x) => x.label === 'Start height'), b = s.track.bounds;
+  ok(s.setHeight(f.min) && Math.abs(s.h0 - b.y0) < 0.02, k + ': typing the box minimum ' + f.min + ' starts at the lowest point (' + s.h0.toFixed(3) + ')');
+  ok(s.setHeight(f.max) && Math.abs(s.h0 - b.y1) < 0.02, k + ': typing the box maximum ' + f.max + ' starts at the highest point');
+  ok(s.setHeight(-5) && Math.abs(s.h0 - b.y0) < 0.02 && s.setHeight(1e6) && Math.abs(s.h0 - b.y1) < 0.02, k + ': beyond the range, the ends of the range'); }
+
+// a negative value in a number box is written with an ASCII minus (an <input type=number> shows "−1.0" as an empty box)
+{ const s = new Sim(); s.set('y0', -1); const f = new Panel(app(s)).settings().fields.find((x) => x.label === 'Zero of'); ok(f.text === '-1.0' && Number(f.text) === -1, 'the zero of U_g at −1 m reads "-1.0" in its box (' + f.text + ')');
+  const r = new Renderer(); r.draw(g, s, 600, 440); ok(r.zeroTag.y1 <= 440 && r.zeroTag.y0 >= 0, 'and its tag stays whole on the canvas'); }
+
 done('scene');

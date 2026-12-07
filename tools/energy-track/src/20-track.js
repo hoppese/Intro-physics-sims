@@ -54,6 +54,9 @@ class Track {
     for (let j = 0; j + 1 < S.length; j++) { const a = S[j], b = S[j + 1]; if ((a.y - h) * (b.y - h) > 0 || a.y === b.y) continue; const f = (h - a.y) / (b.y - a.y), sc = a.s + f * (b.s - a.s);
       if (!best || Math.abs(sc - s) < Math.abs(best - s)) best = sc; } return best; }
 
+  // the arc length of the sample whose height is closest to h (the one nearest s among equals): for a height the track only touches
+  closestTo(h, s) { let best = null, bd = Infinity; for (const q of this.S) { const d = Math.abs(q.y - h); if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best != null && Math.abs(q.s - s) < Math.abs(best - s))) { bd = d; best = q.s; } } return best; }
+
   // ---- the lowest height to start from (at rest, no friction) that keeps n >= 0 everywhere ----
   // n = m (k v^2 + g N_y) and v^2 = 2 g (h - y), so n >= 0 needs h >= y - N_y / (2k) wherever the track is upside
   // down (N_y < -0.5: a loop, not the slight overhang of a half-pipe's rim) and curving toward the riding side (k > 0). Null if the track never asks for that.

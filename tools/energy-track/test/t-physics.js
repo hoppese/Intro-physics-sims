@@ -187,4 +187,13 @@ for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); const 
   const P = new Panel({ sim: b, state: {}, run: (f) => f }), L = P.landing(); ok(/unphysical/.test(L.landNote) && /c23b3b/.test(L.landNoteStyle), 'keep-energy landings: a red warning');
   const u = Link.url(b), d = new Sim(); Link.apply(d, u.slice(u.indexOf('?'))); ok(d.softLanding && /landing=keep/.test(u), 'share link carries keep-energy landings'); ok(!/landing=/.test(Link.url(a)), 'share link: default landings not written'); }
 
+// friction stops it for good where static friction can hold it: no run creeps on for ever at a few mm/s (bug: 35 of these
+// 180 runs never ended, E_th still rising), the total stays put, and where it stops the slope is no steeper than mu allows
+{ let never = 0, leak = 0, slip = 0, n = 0;
+  for (const k of Object.keys(L.PRESETS)) for (const rider of ['ice', 'car']) for (const mu of [0.02, 0.12, 0.3, 0.5]) for (const v0 of [0, 4, 15]) {
+    const s = new L.Sim(); s.choose(k); s.setRider(rider); s.setFriction(true); s.set('mu', mu); s.set('v0', v0); const E0 = s.energy().E; s.play(); while (s.playing && s.ride.t < 200) s.tick(1 / 20); n++;
+    if (!s.ride.done) never++; if (Math.abs(s.energy().E - E0) > 1e-3 * Math.abs(E0) + 0.5) leak++;
+    const st = s.ride.st; if (/Friction has brought/.test(s.ride.done || '') && st.mode === 'track') { const g = s.track.geo(st.u); if (Math.abs(g.T.y) > mu * Math.abs(g.N.y) + 1e-9) slip++; } }
+  ok(never === 0, 'friction: every run ends (' + never + ' of ' + n + ' creep on)'); ok(leak === 0, 'friction: K + U_g + E_th stays the same to 0.1% (' + leak + ' do not)'); ok(slip === 0, 'friction: it comes to rest only where the slope is gentle enough to hold it'); }
+
 done('physics');

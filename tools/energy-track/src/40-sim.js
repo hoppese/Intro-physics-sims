@@ -19,7 +19,7 @@ class Sim {
   static GRAPHS = [['time', 'Energy vs time'], ['x', 'Energy vs position'], ['normal', 'Normal force'], ['off', 'Off']];
 
   constructor() { this.vals = {}; for (const k of Object.keys(Sim.P)) this.vals[k] = Sim.P[k].init; this.friction = false; this.softLanding = false; this.playing = false; this.speed = 1; this.hidden = false;
-    this.show = { forces: true, v: true, eline: true, height: false, trail: true, nums: true }; this.graph = 'time'; this.rev = 0; this.dirty = true; this.trail = []; this.choose('hill'); }
+    this.show = { forces: true, v: true, eline: true, height: false, trail: true, nums: true }; this.graph = 'time'; this.rev = 0; this.dirty = true; this.trail = []; this.task = null; this.trusted = false; this.notice = null; this.choose('hill'); }
   bump() { this.rev++; this.dirty = true; }
 
   // ---- the track ----
@@ -38,7 +38,10 @@ class Sim {
   setRelease(s) { this.s0 = Math.max(0, Math.min(this.track.len, s)); this.rebuild(); }
   get h0() { return this.track.geo(this.track.uAt(this.s0)).p.y; }
   // start at height h: the place on the track at that height nearest the present start
-  setHeight(h) { h = Number(h); if (!isFinite(h)) return false; const s = this.track.atHeight(h, this.s0); if (s == null) return false; this.s0 = s; this.rebuild(); return true; }
+  // (a height beyond the track's lowest or highest point -- the number box's range is rounded outward to 0.1 m -- starts
+  // at that lowest or highest point; a height the track only touches, at the bottom of a dip, starts where it is closest)
+  setHeight(h) { h = Number(h); if (!isFinite(h)) return false; const b = this.track.bounds; h = Math.max(b.y0, Math.min(b.y1, h));
+    let s = this.track.atHeight(h, this.s0); if (s == null) s = this.track.closestTo(h, this.s0); if (s == null) return false; this.s0 = s; this.rebuild(); return true; }
   set(key, v) { const p = Sim.P[key]; v = Number(v); if (!p || !isFinite(v)) return false; v = Math.round(Math.max(p.min, Math.min(p.max, v)) * 1e6) / 1e6;
     if (key === 'y0') { this.vals.y0 = v; this.bump(); return true; } this.vals[key] = v;
     if (key === 'r' && this.loopMode === 'circle') { const h = this.h0; this.track = new CircleLoop(v); const s = this.track.atHeight(h, 0); this.s0 = s == null ? 0 : s; } this.rebuild(); return true; }
@@ -138,10 +141,32 @@ class Sim {
     for (let j = j0; j >= 0 && j < S.length; j += dir) { const q = S[j]; if (q.y >= yE) { turn = q; break; } const a = S[j - 1], b = S[j + 1]; if (a && b && q.y >= a.y && q.y >= b.y && q.y > n.p.y + 0.1 && (!top || q.y > top.y)) top = q; }
     return { turn, top, yE }; }
 
-  // ---- what is drawn ----
-  hide(on) { on = !!on; if (on === this.hidden) return; this.hidden = on; this.bump(); }
-  toggleShow(k) { if (!(k in this.show)) return; this.show[k] = !this.show[k]; this.bump(); }
-  setGraph(k) { if (!Sim.GRAPHS.some((g) => g[0] === k)) return; this.graph = k; this.bump(); }
+  // ---- what is drawn (a task can keep a look hidden: its switch is gone, and these refuse too) ----
+  hide(on) { on = !!on; if (on === this.hidden) return; if (!on && this.task && this.task.rules.hides('energies')) return; this.hidden = on; this.bump(); }
+  static LOOK = { forces: 'forces', v: 'velocity', eline: 'eline', height: 'height', trail: 'trail', nums: 'values' };
+  toggleShow(k) { if (!(k in this.show)) return; if (!this.show[k] && this.task && this.task.rules.hides(Sim.LOOK[k])) return; this.show[k] = !this.show[k]; this.bump(); }
+  setGraph(k) { if (!Sim.GRAPHS.some((g) => g[0] === k)) return; if (k !== 'off' && this.task && this.task.rules.hides('graphs')) return; this.graph = k; this.bump(); }
+
+  // ---- task mode (66-task.js, docs/BENCH-TASKS.md): open set up for a task; Reset the task goes back to that set-up ----
+  // this.task: { rules, setup, base } (setup and base are Link.fields), or null for the open bench
+  can(key) { return !this.task || this.task.rules.can(key); }
+  say(text) { this.notice = { text, at: Date.now() }; this.bump(); }
+  // put the bench to a set-up (Link.fields, or the share link's fields as text), from the defaults; no lock is asked
+  load(o) { const was = this.trusted; this.trusted = true;
+    try { for (const k of Object.keys(Sim.P)) this.vals[k] = Sim.P[k].init; this.friction = false; this.softLanding = false; this.graph = 'time'; this.show.nums = true; this.playing = false;
+      this.choose(Object.prototype.hasOwnProperty.call(PRESETS, o && o.track) ? o.track : 'hill'); Link.apply(this, Link.query(o || {})); } finally { this.trusted = was; }
+    this.looks(); this.bump(); }
+  // p: TaskParams.read(). With no usable setup= the bench as it opened (a share link) is the task's set-up.
+  startTask(p) { const o = TaskSetup.read(p.setup); if (o) this.load(o); const R = new TaskRules(p), setup = Link.fields(this, this.hidden, true);
+    this.task = { rules: R, setup, base: Link.fields(this, false, true) }; R.guard(this); this.looks(); return true; }
+  resetTask() { if (!this.task) return false; this.load(this.task.setup); return true; }
+  // a set-up sent by the page (a student's saved work): it replaces the bench; Reset still goes back to the task's own
+  loadTask(code) { const o = TaskSetup.read(code); if (!o || !this.task) return false; this.load(o); return true; }
+  // the task's show= / hide= words for the looks the Sim keeps
+  looks() { const R = this.task && this.task.rules; if (!R) return;
+    if (R.hides('energies')) this.hidden = true; else if (R.shows('energies')) this.hidden = false;
+    for (const [k, w] of Object.entries(Sim.LOOK)) { if (R.hides(w)) this.show[k] = false; else if (R.shows(w)) this.show[k] = true; }
+    if (R.hides('graphs')) this.graph = 'off'; }
 
   // ---- what the page reports to whoever embeds it ----
   snapshot() { const n = this.ride.now(), e = this.energy(n), r = (x) => Math.round(x * 1000) / 1000;

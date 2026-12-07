@@ -37,10 +37,15 @@ class Renderer {
     const bg = g.createRadialGradient(W * 0.42, H * 0.25, 0, W * 0.42, H * 0.25, Math.max(W, H) * 0.9); bg.addColorStop(0, C.bg0); bg.addColorStop(1, C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     this.grid(); this.ground(); this.zeroLine(sim); this.posts(sim.track);
     if (sim.show.eline && !sim.hidden) this.energyLine(sim, n);
-    this.rail(sim.track); if (sim.time === 0 && !sim.playing) { this.handles(sim); this.start(sim); }
+    this.rail(sim.track); if (sim.time === 0 && !sim.playing) { if (sim.can('shape')) this.handles(sim); this.start(sim); }
     if (sim.show.trail) this.trail(sim);
     this.rider(sim, n); if (sim.show.height) this.height(sim, n); this.vectors(sim, n);
-    const note = this.status(sim, true); if (note) this.boxes.push(note); this.placeLabels(); this.status(sim); }
+    const note = this.status(sim, true); if (note) this.boxes.push(note); this.placeLabels(); this.status(sim); this.notice(sim); }
+  // a short note at the top (a task refusing a change: "That is fixed for this task.")
+  static NOTICE = 2600;
+  notice(sim) { const t = sim.notice; if (!t || Date.now() - t.at > Renderer.NOTICE) return; const g = this.g; g.save(); g.font = '600 12.5px ' + Renderer.SANS; const w = g.measureText(t.text).width + 22, x = this.W / 2 - w / 2, y = 10;
+    g.fillStyle = 'rgba(60,40,22,0.92)'; g.strokeStyle = 'rgba(240,200,96,0.55)'; g.lineWidth = 1; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, 26, 7); else g.rect(x, y, w, 26); g.fill(); g.stroke();
+    g.fillStyle = '#f6e7c1'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.text, this.W / 2, y + 13); g.restore(); }
 
   // ---- shading (as in Forces Lab) ----
   static tone(c, k, a) { const f = (x) => Math.round(k >= 1 ? x + (255 - x) * (k - 1) : x * k); return 'rgba(' + f(c[0]) + ',' + f(c[1]) + ',' + f(c[2]) + ',' + (a == null ? 1 : a) + ')'; }
@@ -87,9 +92,9 @@ class Renderer {
       g.strokeStyle = Renderer.tone(C.tie, 1.25); g.lineWidth = lw * 0.9; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
     g.restore(); G3.tube(g, pts, lw, C.rail); this.lines.push(...Renderer.thin(pts, 8)); }
   static thin(pts, k) { const out = []; for (let i = 0; i + k < pts.length; i += k) out.push([pts[i].x, pts[i].y, pts[i + k].x, pts[i + k].y]); return out; }
-  zeroLine(sim) { const g = this.g, y = this.Y(sim.vals.y0), C = Renderer.C; g.save(); g.setLineDash([7, 5]); g.strokeStyle = G3.alpha(C.zero, 0.7); g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, y); g.lineTo(this.W, y); g.stroke(); g.setLineDash([]);
-    // the handle: a tag at the right-hand end, with grips showing it moves up and down
-    const w = 66, x = this.W - w - 6; this.zeroTag = { x0: x, y0: y - 11, x1: x + w, y1: y + 11 }; this.boxes.push(this.zeroTag);
+  zeroLine(sim) { const g = this.g, yl = this.Y(sim.vals.y0), C = Renderer.C; g.save(); g.setLineDash([7, 5]); g.strokeStyle = G3.alpha(C.zero, 0.7); g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, yl); g.lineTo(this.W, yl); g.stroke(); g.setLineDash([]);
+    // the handle: a tag at the right-hand end, with grips showing it moves up and down (kept whole on the canvas: the zero may sit at its very bottom)
+    const w = 66, x = this.W - w - 6, y = Math.max(12, Math.min(this.H - 12, yl)); this.zeroTag = { x0: x, y0: y - 11, x1: x + w, y1: y + 11 }; this.boxes.push(this.zeroTag);
     g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = 'rgba(12,38,40,0.95)'; g.beginPath(); if (g.roundRect) g.roundRect(x, y - 11, w, 22, 11); else g.rect(x, y - 11, w, 22); g.fill(); g.shadowColor = 'transparent';
     g.strokeStyle = G3.alpha(C.zero, 0.9); g.lineWidth = 1.2; g.stroke(); g.fillStyle = C.zero; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = 'italic 600 13px ' + Renderer.SERIF; g.fillText('U', x + 10, y);
     g.font = 'italic 600 9px ' + Renderer.SERIF; g.fillText('g', x + 19.5, y + 4); g.font = '600 11px ' + Renderer.MONO; g.fillText(' = 0', x + 23, y);
@@ -206,7 +211,7 @@ class Renderer {
 
   // ---- what has happened (it left the track, it landed, it stopped), across the top ----
   // Paused at an event of the history, it is a card instead: what happened and why, then the energies there and what changed since the event before.
-  status(sim, measure) { const ride = sim.ride, at = sim.playing ? -1 : sim.evIndex; if (at >= 0) return this.card(sim, at, measure); const text = ride.done || ride.event; if (!text) return null; const g = this.g, maxW = Math.min(this.W - 24, 520); g.font = '600 12px ' + Renderer.SANS;
+  status(sim, measure) { const ride = sim.ride, at = sim.playing || (sim.task && sim.task.rules.hides('events')) ? -1 : sim.evIndex; if (at >= 0) return this.card(sim, at, measure); const text = ride.done || ride.event; if (!text) return null; const g = this.g, maxW = Math.min(this.W - 24, 520); g.font = '600 12px ' + Renderer.SANS;
     const words = text.split(' '), lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW - 20 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
     const h = 10 + lines.length * 16, wd = Math.max(...lines.map((l) => g.measureText(l).width)) + 20, x = Math.max(12, (this.W - wd) / 2), y = 10; if (measure) return { x0: x, y0: y, x1: x + wd, y1: y + h };
     g.save(); g.fillStyle = ride.done ? 'rgba(60,40,22,0.9)' : 'rgba(17,26,38,0.9)'; g.strokeStyle = 'rgba(240,200,96,0.45)'; g.lineWidth = 1;

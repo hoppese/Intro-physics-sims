@@ -5,7 +5,7 @@ const dir = path.join(__dirname, '..', 'src');
 const files = fs.readdirSync(dir).filter((f) => /^[0-7]\d-.*\.js$/.test(f)).sort();
 const kit = fs.readFileSync(path.join(__dirname, '..', '..', 'g3-kit.js'), 'utf8');
 const src = kit + '\n' + files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-const names = ['G3', 'V', 'Fmt', 'G', 'Track', 'CircleLoop', 'PRESETS', 'Ride', 'Sim', 'Renderer', 'Graphs', 'Panel', 'UI', 'Link'];
+const names = ['G3', 'V', 'Fmt', 'G', 'Track', 'CircleLoop', 'PRESETS', 'Ride', 'Sim', 'Renderer', 'Graphs', 'Panel', 'UI', 'Link', 'TaskParams', 'TaskSetup', 'TaskRules', 'BenchSummary'];
 const body = src + '\nconst __o = {};' + names.map((n) => `try { __o.${n} = ${n}; } catch (e) {}`).join('') + 'return __o;';
 module.exports = new Function(body)();
 
