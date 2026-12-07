@@ -76,7 +76,7 @@
           <div style="display:grid;grid-template-columns:auto minmax(70px,1fr) 54px 30px;align-items:center;gap:6px;">
             <span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">{{ f.label }} <x-formula data-tex="{{ f.tex }}" style="font-size:13px;color:#3a414a;"></x-formula></span>
             <input type="range" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-input="{{ f.onSlide }}" style="width:100%;accent-color:#bf8a1e;">
-            <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.text }}" sc-camel-on-input="{{ f.onType }}" sc-camel-on-change="{{ f.onCommit }}" style="width:100%;height:25px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
+            <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.text }}" sc-camel-on-input="{{ f.onType }}" sc-camel-on-blur="{{ f.onCommit }}" style="width:100%;height:25px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
             <span style="font-size:11px;color:#b89a5a;font-family:'JetBrains Mono',monospace;">{{ f.unit }}</span>
           </div>
         </sc-for>

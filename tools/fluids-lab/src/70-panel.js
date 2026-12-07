@@ -15,6 +15,18 @@ const UI = {
   scene: (on) => "flex:1;font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:5px 6px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid " + (on ? '#15212e' : '#d7dbe0') + ';background:' + (on ? '#15212e' : '#fff') + ';color:' + (on ? '#f0c860' : '#3a414a') + ';',
 };
 
+// A typed number box (docs/CONVENTIONS.md, "Typed number fields"): its text is never rewritten while it is typed.
+// A number inside [min, max] is followed live; anything else ("1" on the way to "10", "-", "1.") waits. Enter (which
+// blurs the box) or leaving it clamps to [min, max] and commits (any rounding is the setter's own, as before).
+// `slot` is the app-state key holding the draft.
+function typedBox(app, p, slot, draft, set) {
+  return {
+    onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
+    onCommit: (e) => { if (app.state[slot] == null) return; let v = parseFloat(String(e.target.value).replace('−', '-'));
+      if (isFinite(v)) set(Math.max(p.min, Math.min(p.max, v)));
+      app.setState({ [slot]: null }); app.refresh(); } };
+}
+
 class Panel {
   constructor(app) { this.app = app; }
   get b() { return this.app.bench; }
@@ -50,7 +62,7 @@ class Panel {
     const planetChips = glock ? [] : PLANETS.map(([k, name, g, p0]) => ({ label: name, title: name + ': g = ' + g + ' m/s², p₀ = ' + Fmt.p(p0) + ' at the surface', style: UI.chip(e.planet === k), onClick: app.run(() => b.setPlanet(k)) }));
     return { showEnv: sc !== 'gas', liquidHead: roof ? 'Air ' + Fmt.rho(AIR) : lock ? e.liquidName : 'Liquid', liquidChips, planetChips, rhoText: st.rhoDraft != null ? st.rhoDraft : String(roof ? AIR : e.rho),
       rhoStyle: 'width:72px;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:' + (lock || roof ? '#f3f4f6' : '#fff') + ';outline:none;',
-      onRhoType: (e2) => { if (!lock && !roof) app.setState({ rhoDraft: e2.target.value }); }, onRhoCommit: (e2) => { if (!lock && !roof) b.setRho(parseFloat(e2.target.value)); app.setState({ rhoDraft: null }); app.refresh(); } }; }
+      ...(({ onType, onCommit }) => ({ onRhoType: (e2) => { if (!lock && !roof) onType(e2); }, onRhoCommit: onCommit }))(typedBox(app, { min: 500, max: 14000, step: 10 }, 'rhoDraft', (text) => text, (v) => { if (!lock && !roof) b.setRho(v); })) }; }
 
   adds() { const app = this.app, b = this.b, names = { probe: '+ Probe', straight: '+ Straight', funnel: '+ Funnel', bottle: '+ Bottle', slant: '+ Slanted', utube: '+ U-tube', block: '+ Block', gauge: '+ Gauge', section: '+ Section', hole: '+ Hole' };
     const tips = { probe: 'A pressure probe: drag it anywhere', utube: 'A U-tube manometer', block: 'Another block (up to three)', gauge: 'A pressure gauge on the pipe', section: 'Another length of pipe', hole: 'Another hole in the tank' };
@@ -78,11 +90,11 @@ class Panel {
     else if (f.kind === 'gas') { title = 'The gas · ' + Data.gas(el.gas)[1]; col = Data.gas(el.gas)[3]; if (!lockF('gas')) for (const [k, n, M] of GASES) chip(n, el.gas === k, () => b.setChoice(id, 'gas', k), n + ': ' + M + ' g/mol'); }
     const fields = b.fields(id).filter((x) => !lockF(x.key)).map((p) => { const dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : p.step >= 0.01 ? 2 : 3, v = clamp(p.value, p.min, p.max);
       return { label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === id && d.key === p.key ? d.text : Fmt.fix(v, dec).replace(Fmt.MINUS, '-'),
-        onSlide: (e) => { b.edit(id, p.key, parseFloat(e.target.value)); app.refresh(); }, onType: (e) => app.setState({ draft: { id, key: p.key, text: e.target.value } }), onCommit: (e) => { b.edit(id, p.key, parseFloat(e.target.value)); app.setState({ draft: null }); app.refresh(); } }; });
+        onSlide: (e) => { b.edit(id, p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id, key: p.key, text }), (v) => b.edit(id, p.key, v)) }; });
     // the pipe as a whole (Q, p₁) rides along with whichever section or gauge is selected
     if (f.kind === 'section' || f.kind === 'gauge') for (const p of b.fields('pipe').filter((x) => !b.task.lockedField('pipe', x.key))) { const dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2, v = clamp(p.value, p.min, p.max);
-      fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'pipe' && d.key === p.key ? d.text : Fmt.fix(v, dec), onSlide: (e) => { b.edit('pipe', p.key, parseFloat(e.target.value)); app.refresh(); }, onType: (e) => app.setState({ draft: { id: 'pipe', key: p.key, text: e.target.value } }), onCommit: (e) => { b.edit('pipe', p.key, parseFloat(e.target.value)); app.setState({ draft: null }); app.refresh(); } }); }
-    if (f.kind === 'hole') for (const p of b.fields('tank').filter((x) => !b.task.lockedField('leak', x.key))) { const v = clamp(p.value, p.min, p.max); fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'tank' && d.key === p.key ? d.text : Fmt.fix(v, 2), onSlide: (e) => { b.edit('tank', p.key, parseFloat(e.target.value)); app.refresh(); }, onType: (e) => app.setState({ draft: { id: 'tank', key: p.key, text: e.target.value } }), onCommit: (e) => { b.edit('tank', p.key, parseFloat(e.target.value)); app.setState({ draft: null }); app.refresh(); } }); }
+      fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'pipe' && d.key === p.key ? d.text : Fmt.fix(v, dec), onSlide: (e) => { b.edit('pipe', p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id: 'pipe', key: p.key, text }), (v) => b.edit('pipe', p.key, v)) }); }
+    if (f.kind === 'hole') for (const p of b.fields('tank').filter((x) => !b.task.lockedField('leak', x.key))) { const v = clamp(p.value, p.min, p.max); fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'tank' && d.key === p.key ? d.text : Fmt.fix(v, 2), onSlide: (e) => { b.edit('tank', p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id: 'tank', key: p.key, text }), (v) => b.edit('tank', p.key, v)) }); }
     return { hasCard: true, cardTitle: title, cardChips: chips, hasCardChips: chips.length > 0, fields, canRemove: b.canRemove(id), onRemove: app.run(() => b.remove(id)), cardDotStyle: 'display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:' + col + ';border:1px solid rgba(0,0,0,0.2);' }; }
 
   // ---- the numbers: rows of { tex, val, what, col } ----

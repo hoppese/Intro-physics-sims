@@ -11,6 +11,18 @@ const MUI = {
   head: 'font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9aa2ab;',
   val: (hidden, peekable) => "font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:" + (hidden ? '#9aa2ab' : '#8a6310') + ';text-align:right;white-space:nowrap;cursor:' + (hidden && peekable ? 'pointer' : 'help') + ';',
 };
+// A typed number box (docs/CONVENTIONS.md, "Typed number fields"): its text is never rewritten while it is typed.
+// A number inside [min, max] is followed live; anything else ("1" on the way to "10", "-", "1.") waits. Enter (which
+// blurs the box) or leaving it clamps to [min, max] and commits (any rounding is the setter's own, as before).
+// `slot` is the app-state key holding the draft.
+function typedBox(app, p, slot, draft, set) {
+  return {
+    onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
+    onCommit: (e) => { if (app.state[slot] == null) return; let v = parseFloat(String(e.target.value).replace('−', '-'));
+      if (isFinite(v)) set(Math.max(p.min, Math.min(p.max, v)));
+      app.setState({ [slot]: null }); app.refresh(); } };
+}
+
 class ModePanel {
   constructor(app) { this.app = app; }
   get lab() { return this.app.lab; }
@@ -84,8 +96,7 @@ class ModePanel {
     const dec = Math.max(0, Math.min(4, -Math.floor(Math.log10(f.step) + 1e-9))), text = d && d.key === key ? d.text : Fmt.num(shown, dec).replace('−', '-');
     return { label: f.label, tex: f.tex, unit: f.unit, min: f.log ? 0 : f.min, max: f.log ? 1000 : f.max, step: f.log ? 1 : f.step, nmin: f.min, nmax: f.max, nstep: f.step, slider: String(toSlider(Num.clamp(shown, f.min, f.max))), text, open: !lk, locked: !!lk, lockedText: Fmt.num(shown, dec) + (f.unit ? ' ' + f.unit : ''),
       onSlide: (e) => { let v = fromSlider(Number(e.target.value)); const p = Math.pow(10, dec); v = Math.round(v * p) / p; lab.setField(group, f.key, v); app.setState({ draft2: null }); app.refresh(); },
-      onType: (e) => { const t = e.target.value; app.setState({ draft2: { key, text: t } }); if (isFinite(parseFloat(t))) { lab.setField(group, f.key, parseFloat(t)); app.refresh(); } },
-      onCommit: () => app.setState({ draft2: null }) }; }
+      ...typedBox(app, { min: f.min, max: f.max, step: f.step }, 'draft2', (text) => ({ key, text }), (v) => lab.setField(group, f.key, v)) }; }
   chips(list, on, pick, lockWord) { const lab = this.lab, app = this.app, lk = lab.task && (lab.locked(lockWord) || lab.locked(lockWord + '.kind')); return list.map(([k, label, title]) => ({ label, title: title || '', style: MUI.chip(on(k), lk && !on(k)), onClick: app.run(() => { if (!lk) pick(k); }) })); }
   // a read-out row: { tex, val, what, valStyle, onPeek }; hidden values read •••, and in the open bench a click shows that one
   row(word, tex, val, what) { const lab = this.lab, app = this.app, hid = lab.hidden(word) && !lab.peeks.has(word); return { tex, val: hid ? '•••' : val, what: hid ? (lab.task ? what + ' (hidden in this task)' : what + ' (click to show)') : what, valStyle: MUI.val(hid, !lab.task), onPeek: app.run(() => { if (hid) lab.peek(word); }) }; }

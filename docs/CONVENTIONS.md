@@ -108,6 +108,23 @@ recorded here.
   of ticks.
 - **URL parameters are clamped** to the same range as the control they set,
   so a bad link cannot open a state the controls could never reach.
+- **Typed number fields are never rewritten while the user types** (Seth,
+  2026-12-07: typing "10" in a 4–22 box gave 22, because "1" was clamped up
+  to 4 and "40" down to 22). While the box has focus, a text that parses to a
+  number inside the range may be followed live; anything else ("1" on the way
+  to "10", "-", "1.", empty, too big) stays exactly as typed and the sim keeps
+  its last good value. Only Enter or leaving the box clamps to the range
+  and writes the tidy number back. Rounding stays whatever the sim's own
+  setter did before (most keep the exact typed value, e.g. λ = 3.2 in a
+  0.5-step box; a few round), because Preps and Kickoffs ask for specific
+  typed values. No timers. Steppers,
+  tied sliders and ArrowUp/Down may still rewrite it. Trap: React's
+  `onChange` (`sc-camel-on-change`, also `on-input`) fires on **every
+  keystroke**, not on commit, so a handler there that clamps, or a
+  controlled `value` it does not update, rewrites the box. Bundle sims use
+  the `numBox()` method (draft text shown while focused; `onType` on
+  change/input, `onCommit` on blur, `onKey` for Enter); the benches use
+  `typedBox()` or a draft in app state with the commit on `blur`.
 - **A ± stepper never snaps.** Snap points (f, 2f, C) are for dragging and
   typing only. A snap tolerance larger than one step makes the stepper stick:
   in `lens-ray-tracer` and `mirror-ray-tracer` stepping 8.0 → 8.5 snapped back
@@ -713,6 +730,10 @@ only open a sim to confirm before fixing.
   `font='` sizes under 10.5 px and for a typed `⊗` / `⊙` / `\u2297` /
   `\u2299` in canvas text (outside the kit's own comment); check any hit
   against **Canvas text and symbol sizes** above.
+- [ ] **Typed number fields** — on any sim touched since the last audit,
+  type "10" key by key into a box whose minimum is above 1: it must read "10"
+  (not the min or max) until Enter or leaving the box; grep new fields for a
+  clamp or commit wired to `sc-camel-on-change` / `on-input`.
 - [ ] **Run / Pause** — every sim with a Run button loads still, starts on
   "▶ Run", reads "❚❚ Pause" while running, and is still again after Reset
   (script it: hash the canvas before and after each click).

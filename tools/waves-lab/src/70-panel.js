@@ -16,6 +16,18 @@ const UI = {
   dim: (on) => 'font-size:11px;font-weight:700;padding:3px 9px;border-radius:7px;cursor:pointer;border:1px solid ' + (on ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.25)') + ';background:' + (on ? 'rgba(191,138,30,0.4)' : 'rgba(10,17,25,0.75)') + ';color:' + (on ? '#fff' : '#cfe0f2') + ';',
 };
 
+// A typed number box (docs/CONVENTIONS.md, "Typed number fields"): its text is never rewritten while it is typed.
+// A number inside [min, max] is followed live; anything else ("1" on the way to "10", "-", "1.") waits. Enter (which
+// blurs the box) or leaving it clamps to [min, max] and commits (any rounding is the setter's own, as before).
+// `slot` is the app-state key holding the draft.
+function typedBox(app, p, slot, draft, set) {
+  return {
+    onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
+    onCommit: (e) => { if (app.state[slot] == null) return; let v = parseFloat(String(e.target.value).replace('−', '-'));
+      if (isFinite(v)) set(Math.max(p.min, Math.min(p.max, v)));
+      app.setState({ [slot]: null }); app.refresh(); } };
+}
+
 class Panel {
   constructor(app) { this.app = app; }
   get b() { return this.app.lab; }
@@ -93,11 +105,11 @@ class Panel {
     if (s.scene === 'ripple' && id === 'screen') { title = s.ripple.arc ? 'Semicircular screen' : 'Flat screen'; col = '#e8eef4'; }
     const fields = keys.map((key) => Setup.field(g.group, key)).filter((f) => f && b.canEdit(id, f.key) && !b.locks.has(f.lock)).map((f) => { const v = clamp(o[f.key] * f.k, f.min, f.max), dec = f.step >= 1 ? 0 : f.step >= 0.1 ? 1 : f.step >= 0.01 ? 2 : 3, label = g.group === 'tube' && f.key === 'n' && o.ends === 'co' ? 'Harmonic (odd: ' + (2 * o.n - 1) + ')' : f.label;
       return { label, tex: f.tex, unit: f.unit, min: f.min, max: f.max, step: f.step, value: String(v), text: d && d.id === id && d.key === f.key ? d.text : Fmt.plain(v, dec),
-        onSlide: (e) => { b.setField(id, f.key, parseFloat(e.target.value) / f.k); app.refresh(); }, onType: (e) => app.setState({ draft: { id, key: f.key, text: e.target.value } }), onCommit: (e) => { b.setField(id, f.key, parseFloat(e.target.value) / f.k); app.setState({ draft: null }); app.refresh(); } }; });
+        onSlide: (e) => { b.setField(id, f.key, parseFloat(e.target.value) / f.k); app.refresh(); }, ...typedBox(app, f, 'draft', (text) => ({ id, key: f.key, text }), (v) => b.setField(id, f.key, v / f.k)) }; });
     // the tank: the source (or slit) spacing d as one number (the sources move apart about their middle)
     if (s.scene === 'ripple' && id === 'tank' && b.spacing != null && !b.locked('spacing') && !b.locked('sources')) { const f = FIELDS.spacing[0], v = clamp(b.spacing * f.k, f.min, f.max);
       fields.push({ label: s.ripple.plane ? 'Slit spacing' : f.label, tex: f.tex, unit: f.unit, min: f.min, max: f.max, step: f.step, value: String(v), text: d && d.id === 'tank' && d.key === 'd' ? d.text : Fmt.plain(v, 2),
-        onSlide: (e) => { b.setSpacing(parseFloat(e.target.value) / f.k); app.refresh(); }, onType: (e) => app.setState({ draft: { id: 'tank', key: 'd', text: e.target.value } }), onCommit: (e) => { b.setSpacing(parseFloat(e.target.value) / f.k); app.setState({ draft: null }); app.refresh(); } }); }
+        onSlide: (e) => { b.setSpacing(parseFloat(e.target.value) / f.k); app.refresh(); }, ...typedBox(app, f, 'draft', (text) => ({ id: 'tank', key: 'd', text }), (v) => b.setSpacing(v / f.k)) }); }
     return { hasCard: true, cardTitle: title, cardChips: chips, hasCardChips: chips.length > 0, fields, canRemove: b.canRemove(id), onRemove: app.run(() => b.remove(id)), cardDotStyle: 'display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:' + col + ';border:1px solid rgba(0,0,0,0.2);' }; }
 
   // ---- the numbers: rows of { tex, val, what, col }; a hidden one reads ••• and shows when clicked ----

@@ -12,6 +12,18 @@ const UI = {
   zoom: 'font-size:12px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#d7dee5;',
 };
 
+// A typed number box (docs/CONVENTIONS.md, "Typed number fields"): its text is never rewritten while it is typed.
+// A number inside [min, max] is followed live; anything else ("1" on the way to "10", "-", "1.") waits. Enter (which
+// blurs the box) or leaving it clamps to [min, max] and commits (any rounding is the setter's own, as before).
+// `slot` is the app-state key holding the draft.
+function typedBox(app, p, slot, draft, set) {
+  return {
+    onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
+    onCommit: (e) => { if (app.state[slot] == null) return; let v = parseFloat(String(e.target.value).replace('−', '-'));
+      if (isFinite(v)) set(Math.max(p.min, Math.min(p.max, v)));
+      app.setState({ [slot]: null }); app.refresh(); } };
+}
+
 class Panel {
   static ICONS = { puck: '◉', flat: '⟳', banked: '◢', conical: '△', vertical: '◯', ferris: '✲', orbit: '⊕' };
   static TEX = { weight: 'F_{\\text{G}}', normal: 'F_{\\text{N}}', static: 'f_{\\text{s}}', kinetic: 'f_{\\text{k}}', tension: 'F_{\\text{T}}', gravity: 'F_{\\text{G}}' };
@@ -57,7 +69,7 @@ class Panel {
   settings() { const app = this.app, s = this.sim, sit = s.sit, st = this.ui, d = st.draft;
     const fields = sit.specs.map((p) => { const v = sit.vals[p.key], dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2;
       return { label: p.label, tex: p.sym + (p.sub ? '_{\\text{' + p.sub + '}}' : ''), unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.key === p.key ? d.text : Fmt.fix(v, dec),
-        onSlide: (e) => { s.set(p.key, e.target.value); app.refresh(); }, onType: (e) => app.setState({ draft: { key: p.key, text: e.target.value } }), onCommit: (e) => { s.set(p.key, parseFloat(e.target.value)); app.setState({ draft: null }); app.refresh(); } }; });
+        onSlide: (e) => { s.set(p.key, e.target.value); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ key: p.key, text }), (v) => s.set(p.key, v)) }; });
     return { fields }; }
 
   // ---- the forces along r and z (or r and t), their sums, and m v²/r ----

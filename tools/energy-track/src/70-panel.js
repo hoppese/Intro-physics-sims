@@ -13,6 +13,18 @@ const UI = {
   tab: (on) => "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px 7px 0 0;cursor:pointer;border:1px solid " + (on ? '#15212e' : '#d7dbe0') + ';border-bottom:none;background:' + (on ? '#15212e' : '#fff') + ';color:' + (on ? '#f0c860' : '#525a63') + ';',
 };
 
+// A typed number box (docs/CONVENTIONS.md, "Typed number fields"): its text is never rewritten while it is typed.
+// A number inside [min, max] is followed live; anything else ("1" on the way to "10", "-", "1.") waits. Enter (which
+// blurs the box) or leaving it clamps to [min, max] and commits (any rounding is the setter's own, as before).
+// `slot` is the app-state key holding the draft.
+function typedBox(app, p, slot, draft, set) {
+  return {
+    onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
+    onCommit: (e) => { if (app.state[slot] == null) return; let v = parseFloat(String(e.target.value).replace('−', '-'));
+      if (isFinite(v)) set(Math.max(p.min, Math.min(p.max, v)));
+      app.setState({ [slot]: null }); app.refresh(); } };
+}
+
 class Panel {
   static TEX = { weight: 'F_{\\text{G}}', normal: 'F_{\\text{N}}', kinetic: 'f_{\\text{k}}', static: 'f_{\\text{s}}' };
   constructor(app) { this.app = app; }
@@ -46,7 +58,7 @@ class Panel {
   settings() { const app = this.app, s = this.sim, st = this.ui, d = st.draft;
     const field = (p, v, onSet, extra) => { const dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2;
       return { label: p.label, tex: p.sym, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.key === p.key ? d.text : Fmt.fix(v, dec),
-        onSlide: (e) => { onSet(e.target.value); app.refresh(); }, onType: (e) => app.setState({ draft: { key: p.key, text: e.target.value } }), onCommit: (e) => { onSet(parseFloat(e.target.value)); app.setState({ draft: null }); app.refresh(); }, ...extra }; };
+        onSlide: (e) => { onSet(e.target.value); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ key: p.key, text }), onSet), ...extra }; };
     const b = s.track.bounds, hp = { key: 'h0', label: 'Start height', sym: 'y_{\\text{start}}', unit: 'm', min: Math.floor(b.y0 * 10) / 10, max: Math.ceil(b.y1 * 10) / 10, step: 0.1 };
     const fields = [field(Sim.P.m, s.vals.m, (v) => s.set('m', v)), field(hp, Math.round(s.h0 * 100) / 100, (v) => s.setHeight(v)), field(Sim.P.v0, s.vals.v0, (v) => s.set('v0', v)), field(Sim.P.y0, s.vals.y0, (v) => s.set('y0', v))];
     if (s.loopMode === 'circle') fields.splice(1, 0, field(Sim.P.r, s.vals.r, (v) => s.set('r', v)));

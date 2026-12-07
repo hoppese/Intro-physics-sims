@@ -14,6 +14,18 @@ const UI = {
   act: (kind) => "font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:4px 11px;border-radius:8px;cursor:pointer;border:1px solid " + (kind === 'go' ? '#2f8f56;background:#e9f6ee;color:#226b40;' : kind === 'warn' ? '#d7a8a8;background:#fbefef;color:#93343c;' : '#d7dbe0;background:#fff;color:#3a414a;'),
 };
 
+// A typed number box (docs/CONVENTIONS.md, "Typed number fields"): its text is never rewritten while it is typed.
+// A number inside [min, max] is followed live; anything else ("1" on the way to "10", "-", "1.") waits. Enter (which
+// blurs the box) or leaving it clamps to [min, max] and commits (any rounding is the setter's own, as before).
+// `slot` is the app-state key holding the draft.
+function typedBox(app, p, slot, draft, set) {
+  return {
+    onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
+    onCommit: (e) => { if (app.state[slot] == null) return; let v = parseFloat(String(e.target.value).replace('−', '-'));
+      if (isFinite(v)) set(Math.max(p.min, Math.min(p.max, v)));
+      app.setState({ [slot]: null }); app.refresh(); } };
+}
+
 class Panel {
   static NOTES = {
     match: { drive: 'Drive the cart so its graph follows the gold target: press ▶ Run, then drag the cart along the track (as if walking in front of a motion sensor; let go and it stops), or use the throttle and the arrow keys. The score compares your graph with the target over the 10 s.',
@@ -55,7 +67,7 @@ class Panel {
   field(spec, v, set, id) { const app = this.app, d = this.ui.draft, dec = spec.step >= 1 ? 0 : spec.step >= 0.1 ? 1 : 2;
     return { label: spec.label || '', title: (spec.label || '') + ' (' + spec.min + ' to ' + spec.max + ' ' + spec.unit + ')', tex: spec.tex, unit: spec.unit, min: spec.min, max: spec.max, step: spec.step, value: String(v), text: d && d.id === id ? d.text : Fmt.fix(v, dec).replace('−', '-'),     // (a number box wants an ASCII minus)
      
-      onSlide: (e) => { set(e.target.value); app.refresh(); }, onType: (e) => app.setState({ draft: { id, text: e.target.value } }), onCommit: (e) => { set(parseFloat(e.target.value)); app.setState({ draft: null }); app.refresh(); } }; }
+      onSlide: (e) => { set(e.target.value); app.refresh(); }, ...typedBox(app, spec, 'draft', (text) => ({ id, text }), set) }; }
 
   // ---- match the graph ----
   match() { const app = this.app, s = this.sim; if (s.mode !== 'match') return { targetMenu: this.menu('target', [], null), taskChips: [], sketchChips: [], isDriving: false, isSketching: false, matchScore: '', matchVerdict: '', scoreStyle: '', targetHead: '', onCheck: () => {}, onClearSketch: () => {}, checkStyle: '', clearStyle: '', ...this.throttleVals() };
