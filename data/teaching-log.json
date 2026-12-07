@@ -39,6 +39,45 @@
   "synthesis": 10
  },
  "entries": {
+  "2026-12-04": {
+   "covered": "Interference and diffraction, including diffraction gratings (Seth, 2026-12-05: 'We did end up covering diffraction gratings', with m lambda = d sin theta). The two-source interference 2D sim as the main demonstration; 'a couple of simple problems'. Then, ad-libbed, looked at the hydrogen and helium discharge tubes through (grating) glasses, and at the electron-diffraction apparatus, which happened to be set up. Single-slit diffraction was not reached (Seth, 2026-12-07).",
+   "cut": "Single-slit diffraction.",
+   "landed": "'I think the 2-source interference 2D demo actually is really good, and I'm happy that we made that': it showed path difference very well, and two sources coming from a single source through two slits (Huygens' principle shown without being named). The hydrogen and helium tubes with glasses 'worked great. I think that was very impactful for them.' The electron diffraction showed that electrons behave like waves: 'pretty cool'.",
+   "struggled": "Attendance: 'only like maybe a third of the class there'.",
+   "nextYear": "Plan the discharge tubes with grating glasses and the electron-diffraction apparatus into this day on purpose; this year they were improvised and were the most memorable part. Seth never explicitly discusses Huygens' principle, but the two-slit set-up in the sim shows it: decide whether to name it.",
+   "notes": "Per Seth 2026-12-07 (told in one sitting, several days later)."
+  },
+  "2026-12-02": {
+   "covered": "One of the three classes (Nov 20, Nov 30, Dec 2) that Seth described together: 'the primary thing we were doing was having the students on the board doing ray tracing', learning the principal rays. ",
+   "cut": "'I didn't do any double lens stuff on the board. Kind of ran out of time on that.' (This was the lens-combinations day in the plan.)",
+   "wish": "'At least 5 more minutes' to be able to set a two-lens problem up on the board.",
+   "nextYear": "Protect at least five minutes for setting up a two-lens (lens combination) ray-tracing problem on the board; it was not reached this year.",
+   "notes": "Per Seth 2026-12-07 (told in one sitting, several days later)."
+  },
+  "2026-11-30": {
+   "covered": "One of the three classes (Nov 20, Nov 30, Dec 2) that Seth described together: 'the primary thing we were doing was having the students on the board doing ray tracing', learning the principal rays. ",
+   "landed": "See Nov 20: students at the board doing ray tracing worked well.",
+   "struggled": "Attendance stayed low across these classes (see Nov 20).",
+   "notes": "Per Seth 2026-12-07 (told in one sitting, several days later)."
+  },
+  "2026-11-20": {
+   "covered": "One of the three classes (Nov 20, Nov 30, Dec 2) that Seth described together: 'the primary thing we were doing was having the students on the board doing ray tracing', learning the principal rays. Back in the regular classroom.",
+   "landed": "Students at the board doing ray tracing: 'I think is pretty good ... I feel like they actually get more out of this than a lot of the classes we do.'",
+   "struggled": "Attendance: 'a very big drop-off in the number of people coming to class, which I don't really understand' (end of the semester, so hard to say why).",
+   "nextYear": "Practise drawing every ray diagram ahead of time: 'I messed up at least once, so I got to get that right.'",
+   "notes": "Per Seth 2026-12-07 (told in one sitting, several days later). The three ray-tracing classes were not described day by day; the same account is recorded on Nov 30 and Dec 2."
+  },
+  "2026-11-18": {
+   "covered": "Snell's law. Used the lasers on the (magnetic) board to show how Snell's law works. Ended with a couple of demos of the critical angle, which included fiber optics.",
+   "wish": "There is 'certainly a lot more to be said' about critical angles and fiber optics.",
+   "landed": "'That went pretty well ... I find that to be a pretty engaging class.' The lasers on the board 'worked great'. Good attendance.",
+   "notes": "Per Seth 2026-12-07 (told in one sitting, several days later). Held in a different classroom from the usual one."
+  },
+  "2026-11-16": {
+   "struggled": "Test 4 results. Anything with vectors. Also, to Seth's surprise, the multiple-choice questions on the magnetic dipole moment, 'which seemed like it should be straightforward': on average only about half of those were answered correctly.",
+   "nextYear": "Dipole-moment questions looked easy to the instructor and were not: give the dipole moment more practice before the test, and keep working on vectors.",
+   "notes": "Test 4 day. Per Seth 2026-12-07 (told in one sitting, several days later). The test was returned and gone over during the optics classes that followed (which day was not stated). 'Not as poorly as the electrostatics test, but definitely their second worst test, which is not surprising.'"
+  },
   "2026-11-13": {
    "covered": "Started with the kickoff (KO29). One of the online homework problems had the wrong figure on Pearson's side, so told students their grades will be fixed if they did not get full points on that question. Kevin handed back homework (no real problems with it) and the regraded Test 2 went back. Moved everyone to new seats with the randomizer. Had students draw the magnetic field of a magnet moving toward and away from a coil, seen face on, and work out whether the induced current runs clockwise or counterclockwise from which pole faces the coil and whether the magnet is approaching or moving away. Then showed it with two demos: one with a bar magnet as the source, one with a solenoid as the source. Went back over the force between two parallel wires (parallel currents attract, opposite currents repel) to set up the jumping-ring demo: a ring above a changing current gets an induced current in the opposite direction, so the force on it is repulsive. Did the jumping ring at room temperature, then again after cooling the aluminum ring in liquid nitrogen borrowed from the chemists. Ended with a very brief explanation of where the speed of light comes from.",
    "cut": "The explanation of where the speed of light comes from: only a very brief version at the very end, not enough time to talk about it properly.",
@@ -346,6 +385,30 @@
    "unit": "induction",
    "usedOn": "2026-11-13",
    "note": "Aluminum ring above a coil carrying a changing current: the induced current in the ring runs opposite to the coil's, so the ring is repelled and jumps. Set up by reviewing the force between parallel currents. Per Seth 2026-11-13: students were impressed; after cooling the ring in liquid nitrogen (borrowed from the chemists) its resistance dropped to basically zero and it hit the ceiling. A little dangerous indoors: consider doing it outside, and bring gloves for the cold ring."
+  },
+  {
+   "name": "Lasers on the magnetic board (refraction, Snell's law)",
+   "unit": "optics",
+   "usedOn": "2026-11-18",
+   "note": "Per Seth 2026-12-07: lasers on the board, held by magnets, to show how Snell's law works; 'that worked great'."
+  },
+  {
+   "name": "Critical angle and total internal reflection, including fiber optics",
+   "unit": "optics",
+   "usedOn": "2026-11-18",
+   "note": "Per Seth 2026-12-07: a couple of demos showing critical angles at the end of the Snell's-law class, including fiber optics."
+  },
+  {
+   "name": "Hydrogen and helium discharge tubes through diffraction-grating glasses",
+   "unit": "optics",
+   "usedOn": "2026-12-04",
+   "note": "Per Seth 2026-12-07: improvised at the end of the diffraction class; 'that worked great. I think that was very impactful for them.'"
+  },
+  {
+   "name": "Electron diffraction apparatus",
+   "unit": "optics",
+   "usedOn": "2026-12-04",
+   "note": "Per Seth 2026-12-07: happened to be set up; used to show that electrons behave like waves."
   }
  ],
  "demosWishlist": [
