@@ -115,4 +115,19 @@ const g = 9.8;
   G.setLx(10e-9); ok(G.mol.every((q) => q.x >= 0 && q.x <= 10e-9), 'the piston pushed in: every molecule inside'); near(G.theory, 100 * KB * 600 / (10e-9 * 400e-18), 1e-6, 'half the volume, twice the pressure');
   const He = new Gas({ gas: 'he', N: 100, T: 300, Lx: 20e-9, seed: 7 }, env()); near(He.vrms / new Gas({ gas: 'n2', N: 100, T: 300, Lx: 20e-9, seed: 7 }, env()).vrms, Math.sqrt(28 / 4), 1e-9, 'helium moves sqrt(28/4) = 2.65 times faster'); }
 
+// ---- found while writing the leaky-tank, roof and gas tasks (2026-12-07) ----
+// a leaky tank with no holes yet (a "build it" task starts so) keeps its level: it went to Infinity on Run
+{ for (const keep of [true, false]) { const F = new Flow({ kind: 'leak', leak: { W: 0.5, D: 0.4, H: 1.2, stand: 0.6, h: 1, keep, holes: [] } }, env()); F.advance(2); ok(F.level === 1, 'no holes, ' + (keep ? 'kept full' : 'draining') + ': the level stays at 1 m (' + F.level + ')'); }
+  // a tank that drains says so once per hole, and stops: "drained" came twice (the last step's level was a hair above the hole)
+  const K = new Flow({ kind: 'leak', leak: { W: 0.5, D: 0.4, H: 1.2, stand: 0.6, h: 1.0, keep: false, holes: [{ id: 'h1', y: 0.2, d: 0.012 }, { id: 'h2', y: 0.5, d: 0.012 }, { id: 'h3', y: 0.8, d: 0.012 }] } }, env());
+  for (let i = 0; i < 700 && !K.ended; i++) K.advance(1); ok(K.events.map((e) => e.name).join() === 'hole-dry,hole-dry,drained', 'draining: hole-dry, hole-dry, drained, once each (' + K.events.map((e) => e.name).join() + ')');
+  near(K.level, 0.2, 1e-9, 'down to the lowest hole'); }
+// the roof is on Earth: its air is Earth's (on the Moon the air above the roof was at −614 Pa, on Mars at −4.4 Pa)
+{ const b = new Bench(); b.load({ scene: 'flow', planet: 'moon', flow: { kind: 'roof', roof: { v: 32, A: 120, m: 3500 } } }); ok(b.setup.planet === 'earth' && b.env.p0 === ATM, 'a roof set-up on the Moon opens on Earth');
+  ok(!b.setPlanet('mars') && b.setup.planet === 'earth', 'and cannot be moved'); ok(b.model.roof().pOut > 0, 'the air above pushes with a positive pressure');
+  b.load({ scene: 'flow', planet: 'moon', flow: { kind: 'leak' } }); ok(b.setup.planet === 'moon', 'a leaky tank can still go to the Moon');
+  ok(b.sub.kind === 'leak' && b.sub.leak.holes.length === 3, '{ kind: leak } alone is filled in from the leaky-tank preset (it had no tank and crashed)'); }
+// the gas's clock runs at 1 s on screen = 10 ps (whole 0.05 ps steps ran it 10% slow)
+{ const b = new Bench(); b.loadPreset('gas'); b.play(); for (let i = 0; i < 60; i++) b.tick(1 / 60); near(b.time, 1e-11, 1e-17, 'one second on screen: 10 ps'); b.step(); near(b.time, 1e-11 + 1e-11 / 30, 1e-17, 'and Step adds 1/30 of that'); }
+
 done('physics');

@@ -202,7 +202,7 @@ class Renderer {
     const s0 = this.P({ x: 0.03, y: K.stand }), s1 = this.P({ x: K.W - 0.03, y: 0 }); g.fillStyle = '#4a5866'; for (const x of [s0.x, s1.x - 6]) g.fillRect(x, s0.y, 6, s1.y - s0.y); g.fillRect(s0.x, s0.y, s1.x - s0.x, 5); this.solids.push({ x0: s0.x, y0: s0.y, x1: s1.x, y1: s0.y + 5 });
     // the water, the jets, the walls
     this.liquid([{ x: 0, y: K.stand }, { x: 0, y: K.stand + h }, { x: K.W, y: K.stand + h }, { x: K.W, y: K.stand }], col); this.surface(0, K.W, K.stand + h, col);
-    if (K.keep) { const t = this.P({ x: 0.12, y: K.stand + K.H + 0.06 }), b2 = this.P({ x: 0.12, y: K.stand + h }); g.strokeStyle = Renderer.tone(Renderer.rgb(col), 1.2, 0.7); g.lineWidth = 3; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(b2.x, b2.y); g.stroke(); g.fillStyle = '#7d8b99'; g.fillRect(t.x - 9, t.y - 5, 18, 6); }
+    if (K.keep) { const t = this.P({ x: 0.12, y: K.stand + K.H + 0.06 }), b2 = this.P({ x: 0.12, y: K.stand + h }); g.strokeStyle = Renderer.tone(Renderer.rgb(col), 1.2, 0.7); g.lineWidth = 3; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(b2.x, b2.y); g.stroke(); g.fillStyle = '#7d8b99'; g.fillRect(t.x - 9, t.y - 5, 18, 6); this.lines.push([t.x, t.y, b2.x, b2.y]); }   // (labels keep off the filling pipe)
     K.holes.forEach((hl, i) => { const q = M.hole(hl), o = { x: K.W, y: K.stand + hl.y }, c = this.P(o);
       if (q.v > 0) { const T = q.t, pts = []; for (let k = 0; k <= 40; k++) { const t = T * k / 40; pts.push({ x: o.x + q.v * t, y: o.y - 0.5 * env.g * t * t }); }
         this.poly(pts, false); g.strokeStyle = Renderer.tone(Renderer.rgb(col), 1.25, 0.85); g.lineWidth = Math.max(2, hl.d * this.s * 0.9); g.stroke();
@@ -220,11 +220,11 @@ class Renderer {
     const deep = K.holes.filter((hl) => M.hole(hl).v > 0).sort((a, b) => a.y - b.y)[0]; if (deep) { const a = this.P({ x: K.W * 0.25, y: K.stand + deep.y }), b = this.P({ x: K.W * 0.25, y: K.stand + h }); this.dashed({ x: a.x - 6, y: a.y }, this.P({ x: K.W, y: K.stand + deep.y }), 'rgba(240,200,96,0.4)');
       if (a.y - b.y > 14) this.bracket(a, b, this.eq('h', String(K.holes.indexOf(deep) + 1), Fmt.len(h - deep.y), 'depth'), 'hd', '#f6d98a', -1); } }
   roof() { const M = this.m, R = M.roof(), S = M.set.roof, g = this.g; this.floor(0);
-    const lift = R.lifts && this.b.playing ? Math.min(0.8, M.t * 0.6) : 0, house = { x0: 1, x1: 10, y1: 3.2 };
+    const told = this.b.shows('lift'), lift = R.lifts && told && this.b.playing ? Math.min(0.8, M.t * 0.6) : 0, house = { x0: 1, x1: 10, y1: 3.2 };
     // the walls and the inside
     const a = this.P({ x: house.x0, y: house.y1 }), b = this.P({ x: house.x1, y: 0 }); g.fillStyle = 'rgba(120,140,160,0.12)'; g.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); g.fillStyle = '#7d6a58'; g.fillRect(a.x, a.y, 7, b.y - a.y); g.fillRect(b.x - 7, a.y, 7, b.y - a.y);
     // the roof: a slab
-    const r0 = this.P({ x: house.x0 - 0.4, y: house.y1 + 0.35 + lift }), r1 = this.P({ x: house.x1 + 0.4, y: house.y1 + lift }); const ro = this.box(house.x0 - 0.4, house.y1 + lift, house.x1 + 0.4, house.y1 + 0.35 + lift, R.lifts ? '#b65a3c' : '#8a5a44'); void r0; void r1;
+    const r0 = this.P({ x: house.x0 - 0.4, y: house.y1 + 0.35 + lift }), r1 = this.P({ x: house.x1 + 0.4, y: house.y1 + lift }); const ro = this.box(house.x0 - 0.4, house.y1 + lift, house.x1 + 0.4, house.y1 + 0.35 + lift, R.lifts && told ? '#b65a3c' : '#8a5a44'); void r0; void r1;
     // the wind: streaks moving left to right over the roof, still air inside
     g.save(); for (const q of M.dots) { const x = -0.8 + q.x * 13.6, y = house.y1 + 0.75 + q.f * 3.2, c = this.P({ x, y }), L = Math.min(60, S.v * 0.8); g.strokeStyle = 'rgba(220,235,250,' + (0.25 + 0.4 * q.f) + ')'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(c.x - L, c.y); g.lineTo(c.x, c.y); g.stroke(); } g.restore();
     this.L([{ t: 'wind ', f: '600 12px ' + Renderer.SANS }, ...this.eq('v', '', Fmt.vel(S.v), 'speed')], [{ x: this.P({ x: 0, y: 6.6 }).x, y: this.P({ x: 0, y: 6.6 }).y, align: 'left' }], { color: '#dbe8f4', key: 'wind' });
@@ -232,9 +232,9 @@ class Renderer {
     this.L([...this.eq('p', 'above', Fmt.p(R.pOut), 'pressure')], [{ x: (a.x + b.x) / 2 + 90, y: ro.a.y - 22 }, { x: (a.x + b.x) / 2 + 90, y: ro.a.y - 44 }, { x: a.x + 60, y: ro.a.y - 22 }], { color: '#ffe3a0', key: 'out' });
     if (this.b.shows('forces')) { const c = { x: (ro.a.x + ro.b.x) / 2, y: (ro.a.y + ro.b.y) / 2 }, k = Math.min(120, 0.3 * this.h) / Math.max(R.F, R.FG, 1);
       this.arrow({ x: c.x - 40, y: c.y }, { x: c.x - 40, y: c.y - Math.max(8, R.F * k) }, Renderer.FORCE.lift.col, 3.4); this.arrow({ x: c.x + 40, y: c.y }, { x: c.x + 40, y: c.y + Math.max(8, R.FG * k) }, Renderer.FORCE.gravity.col, 3.4);
-      this.L(this.eq('F', 'lift', Fmt.N(R.F)), [{ x: c.x - 50, y: c.y - Math.max(8, R.F * k) + 4, align: 'right' }, { x: c.x - 30, y: c.y - Math.max(8, R.F * k) + 4, align: 'left' }, { x: c.x - 40, y: c.y - Math.max(8, R.F * k) - 12 }], { color: '#8ff0e0', anchor: { x: c.x - 40, y: c.y - R.F * k }, key: 'Fl' });
+      this.L(this.eq('F', 'lift', Fmt.N(R.F), 'lift'), [{ x: c.x - 50, y: c.y - Math.max(8, R.F * k) + 4, align: 'right' }, { x: c.x - 30, y: c.y - Math.max(8, R.F * k) + 4, align: 'left' }, { x: c.x - 40, y: c.y - Math.max(8, R.F * k) - 12 }], { color: '#8ff0e0', anchor: { x: c.x - 40, y: c.y - R.F * k }, key: 'Fl' });
       this.L(this.eq('F', 'G', Fmt.N(R.FG)), [{ x: c.x + 50, y: c.y + Math.max(8, R.FG * k) - 4, align: 'left' }, { x: c.x + 30, y: c.y + Math.max(8, R.FG * k) - 4, align: 'right' }, { x: c.x + 40, y: c.y + Math.max(8, R.FG * k) + 12 }], { color: '#ff9c9c', anchor: { x: c.x + 40, y: c.y + R.FG * k }, key: 'Fg' }); }
-    if (R.lifts) this.L([{ t: 'lift > F_G: the roof is torn off', f: '700 12px ' + Renderer.SANS }], [{ x: (a.x + b.x) / 2, y: b.y + 18 }], { color: Renderer.C.warn, key: 'lifts' }); }
+    if (R.lifts && told) this.L([{ t: 'lift > F_G: the roof is torn off', f: '700 12px ' + Renderer.SANS }], [{ x: (a.x + b.x) / 2, y: b.y + 18 }], { color: Renderer.C.warn, key: 'lifts' }); }
 
   // ==================================================================
   // Gas: molecules in a box, coloured by speed

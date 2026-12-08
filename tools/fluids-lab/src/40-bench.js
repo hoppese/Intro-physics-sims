@@ -28,10 +28,15 @@ class Bench {
   load(setup, keepBase) { const s = Bench.clean(setup); this.setup = s; if (!keepBase) this.base = JSON.parse(JSON.stringify(s)); this.build(); this.selId = this.defaultSel(); if (!this.graphTabs().some((t) => t[0] === this.graph)) this.graph = (this.graphTabs()[0] || [null])[0]; this.bump(); return true; }
   loadPreset(key) { const p = PRESET(key); if (!p) return false; this.presetKey = key; this.load(p.setup); if (p.graph) this.graph = p.graph; return true; }
   // a setup from outside (a link, a task): fill in what is missing from the scene's first preset, keep every value in range
-  static clean(raw) { let s = raw && typeof raw === 'object' ? JSON.parse(JSON.stringify(raw)) : {}; const scene = MODELS[s.scene] ? s.scene : 'tank', d = PRESETS.find((p) => p.setup.scene === scene).setup;
+  static clean(raw) { let s = raw && typeof raw === 'object' ? JSON.parse(JSON.stringify(raw)) : {}; const scene = MODELS[s.scene] ? s.scene : 'tank', kind = scene === 'flow' && s.flow ? s.flow.kind : null,
+      // (a flow set-up fills its gaps from the first preset of its own kind: { kind: 'leak' } alone had no tank and crashed)
+      d = (PRESETS.find((p) => p.setup.scene === scene && (!kind || p.setup.flow.kind === kind)) || PRESETS.find((p) => p.setup.scene === scene)).setup;
     const out = { v: 1, scene, liquid: s.liquid === 'custom' || Data.liquid(s.liquid) ? s.liquid : d.liquid || 'water', planet: Data.find(PLANETS, s.planet) ? s.planet : 'earth' };
     if (out.liquid === 'custom') out.rho = clamp(Number(s.rho) || 1000, 500, 14000);
-    out[scene] = Bench.merge(JSON.parse(JSON.stringify(d[scene])), s[scene]); Bench.fix(out); return out; }
+    out[scene] = Bench.merge(JSON.parse(JSON.stringify(d[scene])), s[scene]); Bench.fix(out);
+    if (Bench.earthOnly(out)) out.planet = 'earth'; return out; }
+  // the roof is on Earth: its air (1.20 kg/m³ at 101.3 kPa) is Earth's (on the Moon the air above would have been at −614 Pa)
+  static earthOnly(s) { return s.scene === 'flow' && s.flow && s.flow.kind === 'roof'; }
   static merge(def, got) { if (got == null || typeof got !== 'object' || Array.isArray(def) !== Array.isArray(got)) return def; if (Array.isArray(def)) return got.filter((x) => x && typeof x === 'object');
     const o = { ...def }; for (const k of Object.keys(got)) o[k] = k in def && def[k] && typeof def[k] === 'object' && !Array.isArray(def[k]) ? Bench.merge(def[k], got[k]) : got[k]; return o; }
   // every number inside its range, every id present and unique
@@ -79,7 +84,7 @@ class Bench {
   parts() { return this.model.parts(); }
   defaultSel() { const d = this.firstSel(); if (!this.task.on || !this.model) return d;
     // (in a task: the first part the student may change, so its card opens with the one control the task is about)
-    const free = (id) => { const f = this.find(id); return !!f && !this.task.locked(id) && this.fields(id).some((x) => !this.task.lockedField(f.kind, x.key, id)); };
+    const free = (id) => { const f = this.find(id); return !!f && !this.task.partLocked(id) && this.fields(id).some((x) => !this.task.lockedField(f.kind, x.key, id)); };
     return d && free(d) ? d : this.model.parts().map((p) => p.id).find(free) || d; }
   firstSel() { const s = this.sub; if (this.scene === 'tank') return (s.probes[0] || s.vessels[0] || {}).id || null; if (this.scene === 'float') return (s.blocks[0] || {}).id || null;
     if (this.scene === 'flow') return s.kind === 'pipe' ? (s.pipe.gauges[0] || s.pipe.sections[0]).id : s.kind === 'leak' ? (s.leak.holes[0] || {}).id || 'tank' : 'roof'; return 'gas'; }
@@ -119,7 +124,7 @@ class Bench {
 
   // set a field (in shown units, as typed or slid); returns false if the task forbids it
   // (snap: a drag, which lands on the control's step; typed and slid values are taken as they are)
-  edit(id, key, shown, snap) { const f = this.find(id); if (!f || !isFinite(shown)) return false; if (this.task.locked(id) || this.task.lockedField(f.kind, key, id)) return false;
+  edit(id, key, shown, snap) { const f = this.find(id); if (!f || !isFinite(shown)) return false; if (this.task.partLocked(id) || this.task.lockedField(f.kind, key, id)) return false;
     const spec = this.fields(id).find((x) => x.key === key); if (!spec) return false; if (snap) shown = Number((Math.round(shown / spec.step) * spec.step).toFixed(6)); const v = clamp(Number(shown), spec.min, spec.max) / spec.k, el = f.el;
     if (key === 'mass') { el.rho = clamp(v / Float.V(el), 100, 22000); el.mat = Bench.matFor(el.rho); }
     else if (f.kind === 'gas' && key === 'T') this.model.setT(v);
@@ -139,10 +144,10 @@ class Bench {
   // ---- the scene-wide settings ----
   setLiquid(key) { if (this.task.locked('liquid') || !(key === 'custom' || Data.liquid(key))) return false; this.setup.liquid = key; if (key === 'custom') this.setup.rho = this.setup.rho || this.env.rho; else delete this.setup.rho; this.refit(); return true; }
   setRho(rho) { if (this.task.locked('liquid') || !isFinite(rho)) return false; rho = clamp(rho, 500, 14000); const L = LIQUIDS.find((x) => Math.abs(x[2] - rho) < 1e-9); if (L) { this.setup.liquid = L[0]; delete this.setup.rho; } else { this.setup.liquid = 'custom'; this.setup.rho = rho; } this.refit(); return true; }
-  setPlanet(key) { if (this.task.locked('gravity') || !Data.find(PLANETS, key)) return false; this.setup.planet = key; this.refit(); return true; }
+  setPlanet(key) { if (this.task.locked('gravity') || !Data.find(PLANETS, key) || Bench.earthOnly(this.setup)) return false; this.setup.planet = key; this.refit(); return true; }
   // after a change of liquid or planet the U-tubes' ranges move
   refit() { this.build(); if (this.scene === 'tank') for (const v of this.sub.vessels) if (v.shape === 'utube') this.after({ kind: 'vessel', el: v }, 'gas'); this.build(); this.bump(); }
-  setChoice(id, key, value) { const f = this.find(id); if (!f || this.task.locked(id) || this.task.lockedField(f.kind, key, id)) return false; const el = f.el;
+  setChoice(id, key, value) { const f = this.find(id); if (!f || this.task.partLocked(id) || this.task.lockedField(f.kind, key, id)) return false; const el = f.el;
     if (f.kind === 'block' && key === 'mat') { const M = Data.material(value); if (!M) return false; el.mat = value; el.rho = M[2]; }
     else if (f.kind === 'block' && key === 'hang') { el.hang = !!value; if (el.hang) { const b = this.model.body(el.id), y = b ? b.y : el.y || 0; el.y = y > 0.005 ? y : clamp(this.model.h - el.h - 0.03, 0.02, this.sub.H); } else el.y = null; }
     else if (f.kind === 'vessel' && key === 'shape') { if (!Data.find(Tank.SHAPES, value) || (value === 'utube') !== (el.shape === 'utube')) return false; el.shape = value; }
@@ -170,7 +175,7 @@ class Bench {
     else if (kind === 'section') { const last = s.pipe.sections[s.pipe.sections.length - 1]; el = { id: this.nextId(s.pipe.sections, 's'), d: last.d, y: last.y }; s.pipe.sections.push(el); }
     else if (kind === 'hole') { const ys = s.leak.holes.map((q) => q.y); let y = 0.3; for (const c of [0.15, 0.4, 0.65, 0.9]) if (ys.every((q) => Math.abs(q - c * s.leak.H) > 0.08)) { y = c * s.leak.H; break; } el = { id: this.nextId(s.leak.holes, 'h'), y, d: 0.012 }; s.leak.holes.push(el); }
     if (!el) return null; Bench.fix(this.setup); this.build(); this.selId = el.id; this.bump(); return el.id; }
-  canRemove(id) { const f = this.find(id); if (!f || this.task.locked(id) || this.task.locked('add') || this.task.fieldLocked(id)) return false; const s = this.sub;
+  canRemove(id) { const f = this.find(id); if (!f || this.task.partLocked(id) || this.task.locked('add') || this.task.fieldLocked(id)) return false; const s = this.sub;
     return { vessel: s.vessels && s.vessels.length > 1, probe: true, block: true, gauge: true, section: s.pipe && s.pipe.sections.length > 2, hole: s.leak && s.leak.holes.length > 1 }[f.kind] || false; }
   remove(id) { if (!this.canRemove(id)) return false; const s = this.sub, out = (list) => { const i = list.findIndex((x) => x.id === id); if (i >= 0) list.splice(i, 1); };
     const f = this.find(id); ({ vessel: () => out(s.vessels), probe: () => out(s.probes), block: () => out(s.blocks), gauge: () => out(s.pipe.gauges), section: () => out(s.pipe.sections), hole: () => out(s.leak.holes) })[f.kind]();
@@ -182,7 +187,7 @@ class Bench {
   static HANDLE_FIELD = { fill: ['vessel', 'fill'], surface: ['tank', 'fill'], raise: ['section', 'y'], widen: ['section', 'd'], gauge: ['gauge', 'x'], hole: ['hole', 'y'], level: ['leak', 'h'], piston: ['gas', 'Lx'] };
   // { id, kind, at: {x, y} (m), axis: x | y | xy, tip }
   handles() { const s = this.sub, M = this.model, out = [], H = (id, kind, at, axis, tip) => { const fk = Bench.HANDLE_FIELD[kind];
-      if (!this.task.locked(id) && !this.task.locked('move') && !(fk && this.task.lockedField(fk[0], fk[1], id))) out.push({ id, kind, at, axis, tip }); };
+      if (!this.task.partLocked(id) && !this.task.locked('move') && !(fk && this.task.lockedField(fk[0], fk[1], id))) out.push({ id, kind, at, axis, tip }); };
     if (this.scene === 'tank') { for (const q of s.probes) H(q.id, 'probe', { x: q.x, y: q.y }, 'xy', 'Drag the probe anywhere');
       for (const v of s.vessels) { if (v.shape !== 'utube') { const L = M.level(v), e = Tank.edges(v, L); H(v.id, 'fill', { x: (e[0] + e[1]) / 2, y: L }, 'y', 'Drag the surface to fill or empty'); } H(v.id, 'move', { x: v.shape === 'utube' ? v.x : v.x, y: -0.035 }, 'x', 'Drag to move the vessel'); } }
     if (this.scene === 'float') { for (const b of M.bodies) H(b.id, 'block', { x: b.el.x, y: b.y + b.el.h / 2 }, 'xy', b.el.hang ? 'Drag to raise or lower the scale' : 'Drag the block and let go');

@@ -62,7 +62,7 @@ class Panel {
 
   env() { const app = this.app, b = this.b, e = b.env, st = this.ui, lock = b.task.locked('liquid'), glock = b.task.locked('gravity'), sc = b.scene, roof = sc === 'flow' && b.sub.kind === 'roof';
     const liquidChips = lock || roof ? [] : LIQUIDS.map(([k, name, rho]) => ({ label: name, title: name + ': ' + Fmt.rho(rho), style: UI.chip(e.liquid === k), onClick: app.run(() => b.setLiquid(k)) }));
-    const planetChips = glock ? [] : PLANETS.map(([k, name, g, p0]) => ({ label: name, title: name + ': g = ' + g + ' m/s², p₀ = ' + Fmt.p(p0) + ' at the surface', style: UI.chip(e.planet === k), onClick: app.run(() => b.setPlanet(k)) }));
+    const planetChips = glock || roof ? [] : PLANETS.map(([k, name, g, p0]) => ({ label: name, title: name + ': g = ' + g + ' m/s², p₀ = ' + Fmt.p(p0) + ' at the surface', style: UI.chip(e.planet === k), onClick: app.run(() => b.setPlanet(k)) }));
     return { showEnv: sc !== 'gas', liquidHead: roof ? 'Air ' + Fmt.rho(AIR) : lock ? e.liquidName : 'Liquid', liquidChips, planetChips, rhoText: st.rhoDraft != null ? st.rhoDraft : String(roof ? AIR : e.rho),
       rhoStyle: 'width:72px;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:' + (lock || roof ? '#f3f4f6' : '#fff') + ';outline:none;',
       ...(({ onType, onCommit }) => ({ onRhoType: (e2) => { if (!lock && !roof) onType(e2); }, onRhoCommit: onCommit }))(typedBox(app, { min: 500, max: 14000, step: 10 }, 'rhoDraft', (text) => text, (v) => { if (!lock && !roof) b.setRho(v); })) }; }
@@ -73,7 +73,7 @@ class Panel {
 
   // ---- the selected part ----
   card() { const app = this.app, b = this.b, f = b.selected, st = this.ui, d = st.draft; if (!f) return { hasCard: false, cardTitle: '', cardChips: [], hasCardChips: false, fields: [], canRemove: false, onRemove: () => {}, cardDotStyle: '' };
-    const el = f.el, id = b.selId, chips = [], lockF = (key) => b.task.locked(id) || b.task.lockedField(f.kind, key, id), chip = (label, on, fn, title) => chips.push({ label, title: title || '', style: UI.chip(on), onClick: app.run(fn) });
+    const el = f.el, id = b.selId, chips = [], lockF = (key) => b.task.partLocked(id) || b.task.lockedField(f.kind, key, id), chip = (label, on, fn, title) => chips.push({ label, title: title || '', style: UI.chip(on), onClick: app.run(fn) });
     let title = '', col = '#bf8a1e';
     if (f.kind === 'vessel') { const i = b.sub.vessels.indexOf(el) + 1; title = 'Vessel ' + i + ' · ' + Data.find(Tank.SHAPES, el.shape)[1]; col = b.env.colour;
       if (el.shape !== 'utube' && !lockF('shape')) for (const [k, n] of Tank.SHAPES) if (k !== 'utube') chip(n, el.shape === k, () => b.setChoice(id, 'shape', k));
@@ -143,22 +143,32 @@ class Panel {
       // (a task that hides the pressure hides the lowest one too: in a level Venturi it is the narrow part's)
       const pHid = !b.shows('pressure');
       note = lo.p < 0 ? 'p < 0 somewhere: impossible' : lo.p < Flow.VAPOR ? 'the water would boil (cavitation)' : pHid ? '' : 'lowest p ' + Fmt.p(lo.p); ncol = lo.p < Flow.VAPOR ? '#b0413e' : '#8a929b'; full = (pHid ? '' : 'The lowest pressure anywhere along the pipe is ' + Fmt.p(lo.p) + '. ') + 'Below about 2.3 kPa (absolute) water boils at room temperature; below zero the flow you set cannot happen.'; }
-    if (b.scene === 'flow' && m.kind === 'leak') { const K = m.set.leak, hl = f && f.kind === 'hole' ? f.el : K.holes[0], q = m.hole(hl), i = K.holes.indexOf(hl) + 1; head = 'Hole ' + i;
+    if (b.scene === 'flow' && m.kind === 'leak' && !m.set.leak.holes.length) { head = 'The tank'; R('h_{\\text{level}}', 'level', Fmt.len(m.level), 'level above the tank’s bottom'); note = 'no holes yet'; full = 'The tank has no holes yet: add one with “+ Hole”.'; }
+    else if (b.scene === 'flow' && m.kind === 'leak') { const K = m.set.leak, hl = f && f.kind === 'hole' ? f.el : K.holes[0], q = m.hole(hl), i = K.holes.indexOf(hl) + 1; head = 'Hole ' + i;
       R('h', 'depth', Fmt.len(q.depth), 'depth of the hole below the surface'); R('v = \\sqrt{2 g h}', 'speed', Fmt.vel(q.v), 'speed of the jet (Torricelli)'); R('Y', 'size', Fmt.m(q.Y), 'height of the hole above the ground');
       R('t = \\sqrt{2Y/g}', 'range', Fmt.unit(q.t, 's'), 'time for the water to fall to the ground'); R('R = v t', 'range', Fmt.m(q.R), 'how far out it lands'); R('Q = a v', 'flow', Fmt.Ls(q.Q), 'flow out of this hole (a = π d²/4)');
       R('h_{\\text{level}}', 'level', Fmt.len(m.level), 'level above the tank’s bottom'); note = K.keep ? 'kept full' : m.ended ? 'drained to the lowest hole' : 'draining'; }
     if (b.scene === 'flow' && m.kind === 'roof') { const Q = m.roof(); head = 'The roof';
-      R('p_0 - p_{\\text{above}} = \\tfrac12\\rho v^2', 'pressure', Fmt.p(Q.dp), 'how much less the moving air pushes than the still air inside'); R('F_{\\text{lift}} = \\tfrac12\\rho v^2 A', 'values', Fmt.N(Q.F), 'the net push up on the roof', FC.lift.col);
-      R('F_G', 'values', Fmt.N(Q.FG), 'the force of gravity on the roof', FC.gravity.col); R('v_{\\text{lift}}', 'speed', Fmt.vel(Q.vMin), 'the wind speed at which the lift equals F_G'); note = Q.lifts ? 'lift > F_G: torn off' : 'held down by its F_G'; ncol = Q.lifts ? '#b0413e' : '#2f8f56'; }
+      R('p_0 - p_{\\text{above}} = \\tfrac12\\rho v^2', 'pressure', Fmt.p(Q.dp), 'how much less the moving air pushes than the still air inside'); R('F_{\\text{lift}} = \\tfrac12\\rho v^2 A', 'lift', Fmt.N(Q.F), 'the net push up on the roof', FC.lift.col);
+      R('F_G', 'values', Fmt.N(Q.FG), 'the force of gravity on the roof', FC.gravity.col); R('v_{\\text{lift}}', b.shows('lift') ? 'speed' : 'lift', Fmt.vel(Q.vMin), 'the wind speed at which the lift equals F_G');
+      // (hide=lift: the lift, the speed that lifts the roof, and whether it is torn off, so a task can ask for them)
+      if (b.shows('lift')) { note = Q.lifts ? 'lift > F_G: torn off' : 'held down by its F_G'; ncol = Q.lifts ? '#b0413e' : '#2f8f56'; } }
     if (b.scene === 'gas') { head = 'The gas'; const p = m.measured;
       R('\\langle\\tfrac12 m v^2\\rangle', 'values', Fmt.J(m.meanKE), 'mean kinetic energy of one molecule, measured from the sample'); R('\\tfrac32 k_B T', 'theory', Fmt.J(1.5 * KB * m.set.T), 'what temperature means: the same, exactly');
       R('v_{\\text{rms}}', 'speed', Fmt.vel(m.vrms), 'root-mean-square speed, √(3 k_B T / m)'); R('V', 'volume', Fmt.sci(m.V, 'm³'), 'volume of the box'); R('p = N k_B T / V', 'theory', Fmt.p(m.theory), 'the ideal-gas pressure');
-      R('p_{\\text{walls}}', 'pressure', p == null ? 'press Run' : Fmt.p(p), 'what the walls feel: the push of the hits over the last 200 ps'); note = p == null ? '' : 'walls / theory ' + Fmt.fix(p / m.theory, 2); }
+      R('p_{\\text{walls}}', 'pressure', p == null ? 'press Run' : Fmt.p(p), 'what the walls feel: the push of the hits over the last 200 ps'); note = p == null || !b.shows('pressure') || !b.shows('theory') ? '' : 'walls / theory ' + Fmt.fix(p / m.theory, 2); }   // (no ratio when a task hides either pressure)
     return { readRows: rows, readHead: head, readNote: b.shows('values') ? note : '', readNoteFull: full || note, readNoteColor: ncol, readGrid: 'display:grid;grid-template-columns:' + (rows.length > 6 ? 'auto 1fr auto 1fr' : 'auto 1fr') + ';column-gap:10px;row-gap:1px;align-items:center;', showReadouts: b.task.shows('readouts') && rows.length > 0 }; }
 
   canvas() { const app = this.app, b = this.b, sp = b.speed, gt = b.graphTabs();
     const hints = { tank: 'Drag the gold probe anywhere · drag a surface ◆ to fill or empty · click a vessel to change it', float: 'Drag a block and let go: it falls in, bobs and settles · drag the surface ◆ to add liquid · click a block for its numbers',
       pipe: 'Click a section, then drag its ◆ to raise it or widen it · drag a gauge along the pipe · ▶ Run to see the flow', leak: 'Drag a hole ◆ up or down · choose Draining and press ▶ Run to empty it', roof: 'Set the wind speed, the roof’s area and mass · ▶ Run for the wind', gas: 'Drag the piston to change the volume · set T with the slider · ▶ Run to see the molecules move' };
+    // (in a task, the hint names only what the student may do)
+    if (b.task.on) { const T = b.task, free = (kind, key, id) => !T.partLocked(id) && !T.lockedField(kind, key, id), run = !T.locked('run'), K = b.sub.leak, out = [];
+      if (b.scene === 'flow' && b.sub.kind === 'leak') { if ((K.holes.some((q) => free('hole', 'y', q.id)) || b.addKinds().includes('hole')) && !T.locked('move')) out.push(K.holes.length ? 'Drag a hole ◆ up or down' : 'Add a hole with “+ Hole”, then drag it ◆ up or down');
+        if (free('leak', 'stand', 'tank')) out.push('set the stand’s height in the panel'); if (free('leak', 'keep', 'tank') && run) out.push('choose Draining and press ▶ Run to empty it'); }
+      if (b.scene === 'flow' && b.sub.kind === 'roof') { const f = [['v', 'the wind speed'], ['A', 'the roof’s area'], ['m', 'its mass']].filter(([k]) => free('roof', k, 'roof')).map((x) => x[1]); if (f.length) out.push('Set ' + (f.length > 1 ? f.slice(0, -1).join(', ') + ' and ' + f[f.length - 1] : f[0])); if (run) out.push('▶ Run for the wind'); }
+      if (b.scene === 'gas') { if (free('gas', 'Lx', 'gas') && !T.locked('move')) out.push('Drag the piston to change the volume'); if (free('gas', 'T', 'gas')) out.push('set T in the panel'); if (run) out.push('▶ Run to see the molecules move'); }
+      if (out.length) { out[0] = out[0][0].toUpperCase() + out[0].slice(1); hints[b.scene === 'flow' ? b.sub.kind : b.scene] = out.join(' · '); } }
     const k = b.scene === 'flow' ? b.sub.kind : b.scene, tStr = b.scene === 'gas' ? 't = ' + Fmt.fix(b.time * 1e12, 1) + ' ps' : 't = ' + Fmt.time(b.time);
     return { setCanvas: app.setCanvas, setGraphCanvas: app.setGraphCanvas, hasClock: b.hasClock && !b.task.locked('run'), hint: hints[k],
       clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(b.playing), onClick: app.run(() => b.toggle()) },

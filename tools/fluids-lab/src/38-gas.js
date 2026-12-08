@@ -25,7 +25,7 @@ class Gas {
   static WINDOW = 200e-12;       // s: the measured pressure is averaged over this long
   static LIMITS = { N: [10, 200], T: [20, 1200], Lx: [8e-9, 40e-9] };
 
-  constructor(set, env) { this.set = set; this.env = env; this.t = 0; this.rec = []; this.events = []; this.ended = false; this.hits = []; this.spawn(); this.record(); }
+  constructor(set, env) { this.set = set; this.env = env; this.t = 0; this.rec = []; this.events = []; this.ended = false; this.hits = []; this.steps = 0; this.spawn(); this.record(); }
   get m() { return Data.gas(this.set.gas)[2] * 1e-3 / 6.02214e23; }
   get V() { return this.set.Lx * Gas.L * Gas.L; }
   get wallArea() { const L = Gas.L, X = this.set.Lx; return 2 * (X * L + X * L + L * L); }
@@ -51,7 +51,8 @@ class Gas {
     this.t += dt; this.hits.push([this.t, J]); while (this.hits.length && this.hits[0][0] < this.t - Gas.WINDOW) this.hits.shift(); }
   // the pressure the walls have felt over the window (or since the last change, if that is shorter)
   get measured() { const span = Math.min(Gas.WINDOW, this.t - (this.since || 0)); if (span < 5e-12) return null; return this.hits.reduce((s, h) => s + h[1], 0) / (this.wallArea * span); }
-  advance(T) { const dt = 0.05e-12, n = Math.max(1, Math.round(T / dt)); for (let i = 0; i < n; i++) { this.step(dt); if (Math.round(this.t / dt) % 20 === 0) this.record(); } }
+  // (T split into equal steps of at most 0.05 ps, so the clock runs at exactly 1 s on screen = 10 ps; rounding to whole 0.05 ps steps ran it 10% slow)
+  advance(T) { const n = Math.max(1, Math.ceil(T / 0.05e-12 - 1e-9)), dt = T / n; for (let i = 0; i < n; i++) { this.step(dt); if (++this.steps % 20 === 0) this.record(); } }
   record() { this.rec.push({ t: this.t, p: this.measured, th: this.theory }); if (this.rec.length > 6000) this.rec.shift(); }
 
   // the speeds, for the histogram, and the Maxwell–Boltzmann spread they come from

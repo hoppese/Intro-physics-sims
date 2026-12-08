@@ -28,7 +28,8 @@ const Link = {
 // A task's limits. lock words: part ids, or liquid, gravity, scene, add (no adding or removing), move (no dragging), run,
 // and field words: density, size, fill, flow, pressure, shape, temperature, volume, hang, wind, gas.
 // allow: the kinds of part that may be added (probe, straight, funnel, bottle, slant, utube or vessel for any shape, block, gauge, section, hole).
-// show / hide: values, forces, graph, readouts, pressure, speed, depth, buoyant, scale, volume, range, fraction, theory.
+// show / hide: values, forces, graph, readouts, pressure, speed, depth, buoyant, scale, volume, range, fraction, theory,
+// lift (the roof's lift, the wind speed that lifts it, whether it is torn off; its arrow goes with forces).
 class Task {
   static FIELD = { block: { rho: 'density', mass: 'density', mat: 'density', w: 'size', h: 'size', d: 'size', hang: 'hang' }, vessel: { fill: 'fill', w: 'size', H: 'size', shape: 'shape', gas: 'pressure', closed: 'pressure', oil: 'fill' },
     tank: { fill: 'fill' }, pipe: { Q: 'flow', p1: 'pressure' }, section: { d: 'shape', y: 'shape' }, leak: { h: 'fill', stand: 'size', keep: 'fill' }, hole: { y: 'shape', d: 'size' }, roof: { v: 'wind', A: 'size', m: 'density' },
@@ -38,6 +39,10 @@ class Task {
   static read(q) { const list = (k) => { const v = q.get(k); return v == null ? null : new Set(v.split(',').map((s) => s.trim()).filter(Boolean)); }, t = q.get('task');
     return new Task({ on: t === '1' || t === 'true', allow: list('allow'), lock: list('lock') || new Set(), show: list('show') || new Set(), hide: list('hide') || new Set() }); }
   locked(word) { return this.lock.has(word); }
+  // a whole part locked by its id; a lock word that is also a field word means the field word (the gas's id is `gas`,
+  // and lock=gas means "not the kind of gas", not "nothing about the gas": before, it froze the temperature and the piston too)
+  static WORDS = new Set([...Object.values(Task.FIELD).flatMap((o) => Object.values(o)), 'liquid', 'gravity', 'scene', 'add', 'move', 'run', 'connected', 'all']);
+  partLocked(id) { return this.lock.has(id) && !Task.WORDS.has(id); }
   // a field word (lock=density), or one setting of one part (lock=b1.rho; a block's rho, mass and material go together)
   lockedField(kind, key, id) { const w = (Task.FIELD[kind] || {})[key]; if (w && this.lock.has(w)) return true; if (!id) return false;
     const k = kind === 'block' && (key === 'mass' || key === 'mat') ? 'rho' : key; return this.lock.has(id + '.' + k); }

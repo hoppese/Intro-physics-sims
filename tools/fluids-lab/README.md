@@ -53,8 +53,9 @@ small thermal corner. Four scenes share one look and one set of controls:
 - **Flow.** Ideal, steady, incompressible, one-dimensional: v = Q/A, p + ½ρv² + ρgy constant along the centre
   line (y above the floor), tapers between sections smooth (0.28 m long). The lowest pressure is flagged below
   2.3 kPa (water boils) and below zero (impossible). Torricelli: v = √(2 g h), range R = v √(2Y/g) = 2√(hY);
-  draining dh/dt = −Σ a v / A_tank by RK4 at 1/240 s (tested against the exact single-hole √h(t)). Roof: lift
-  ½ ρ_air v² A with ρ_air = 1.20 kg/m³.
+  draining dh/dt = −Σ a v / A_tank by RK4 at 1/240 s (tested against the exact single-hole √h(t)); a tank may have no
+  holes yet (a task's start: "+ Hole"), and then keeps its level. Roof: lift ½ ρ_air v² A with ρ_air = 1.20 kg/m³; the
+  roof is always on Earth (no planet chips; a set-up that names another planet opens on Earth), because its air is Earth's.
 - **Gas.** Ideal gas in 3D (drawn face on), elastic walls, no collisions between molecules. Speeds drawn from
   Maxwell–Boltzmann and scaled so the sample's mean ½mv² is exactly (3/2)k_B T. The measured pressure is the
   wall impulse over the last 200 ps divided by time and wall area; over 2 ns it is within 5% of N k_B T/V.
@@ -79,7 +80,7 @@ every number is clamped to its control's range; ids that are missing are made (`
   gas:   { gas: 'he'|'n2'|'ar', N, T /* K */, Lx /* m */, seed } }
 ```
 
-Only the current scene's part needs to be there. `?preset=<key>` opens a preset by name (`depth`, `shapes`,
+Only the current scene's part needs to be there (a flow set-up's gaps are filled from the first preset of its own `kind`). `?preset=<key>` opens a preset by name (`depth`, `shapes`,
 `connected`, `manometer`, `oilwater`, `barometer`, `deep`, `float`, `scale`, `bob`, `iceberg`, `mercury`, `venturi`,
 `hill`, `hose`, `torricelli`, `drain`, `roof`, `gas`, `helium`). Also `&values=0` (numbers off) and `&graph=<tab>`.
 
@@ -91,12 +92,13 @@ parent's `reset`) go back to the task's own setup. `setup=` as above. Unknown pa
 | parameter | words this bench knows |
 | --- | --- |
 | `allow` | kinds that may be added: `probe`, `straight`, `funnel`, `bottle`, `slant`, `utube` (or `vessel` for any of them), `block`, `gauge`, `section`, `hole` |
-| `lock` | a part's id (`b1`, `v2`, `s3`, `g1`, `h1`, `p1`, …), one setting of one part (`b1.rho`: a block's density, mass and material go together; `b1.w`; such a part cannot be removed), or `liquid`, `gravity` (the planet), `scene` (also the flow set-up), `add` (no adding or removing), `move` (no dragging), `run`, `connected`; field words `density` (a block's ρ, mass, material; the roof's mass), `size` (widths, heights, depths, N), `fill` (liquid heights, the oil, keep-full), `flow` (Q), `pressure` (p₁, a U-tube's gas), `shape` (vessel shape, pipe sections, hole height), `temperature`, `volume` (the piston), `hang`, `wind`, `gas` |
-| `show` / `hide` | `values` (every number), `forces` (the arrows), `graph`, `readouts` (the panel's list), `pressure`, `speed`, `depth`, `buoyant` (F_B's number), `scale` (the scale's reading), `volume`, `level`, `range`, `fraction`, `theory`, `size`, `flow` |
+| `lock` | a part's id (`b1`, `v2`, `s3`, `g1`, `h1`, `p1`, …), one setting of one part (`b1.rho`: a block's density, mass and material go together; `b1.w`; such a part cannot be removed), or `liquid`, `gravity` (the planet), `scene` (also the flow set-up), `add` (no adding or removing), `move` (no dragging), `run`, `connected`; field words `density` (a block's ρ, mass, material; the roof's mass), `size` (widths, heights, depths, the stand, a hole's diameter, N), `fill` (liquid heights, the oil, keep-full), `flow` (Q), `pressure` (p₁, a U-tube's gas), `shape` (vessel shape, pipe sections, hole height), `temperature`, `volume` (the piston), `hang`, `wind`, `gas` (the kind of gas: the gas's part id is also `gas`, and the word means only this; lock `gas,temperature,volume,size` to freeze the whole gas) |
+| `show` / `hide` | `values` (every number), `forces` (the arrows), `graph`, `readouts` (the panel's list), `pressure`, `speed`, `depth`, `buoyant` (F_B's number), `scale` (the scale's reading), `volume`, `level`, `range`, `fraction`, `theory`, `size`, `flow`, `lift` (the roof's F_lift, v_lift, the "torn off / held down" note and banner, the roof turning red and rising; its arrow goes with `forces`, its graph with `graph`) |
 
 A hidden number reads `•••` in the panel and is left off the canvas (the symbol stays). `show` only matters for
 something a `hide` also names. `hide=pressure` also takes the lowest pressure out of a pipe's note (in a level Venturi
-it is the narrow part's) and the needles off the gauges' dials. A number box shows at most six significant figures
+it is the narrow part's) and the needles off the gauges' dials; on the Gas tab `hide=pressure` (or `theory`) also drops the
+"walls / theory" note. In a task the hint under the canvas names only what the task leaves free (leaky tank, roof, gas). A number box shows at most six significant figures
 (a density worked out from a typed mass reads 2304.53, not 2304.5267).
 
 In a task the bench opens (and Start over returns) with the first part the task leaves free selected, so its card shows
@@ -184,7 +186,7 @@ const goal40 = (s) => { const blocks = s.derived.blocks || [];
 
 | Suite | Covers |
 | --- | --- |
-| `t-physics.js` | p = p₀ + ρgh (water, salt water, the Moon); under a U-tube's oil, p = p₀ + ρ_oil g h_oil + ρ_water g h_water layer by layer (two oil columns, in the oil, just under it, deep); the same h in four shapes; the push on the bottom vs the liquid's F_G; the funnel's volume by hand; joined vessels; U-tube manometer, oil on water, barometer; floating fractions for six material/liquid pairs; level rise = V_sub/A; sinking F_N; scale readings in air, half and all under (8.53 N); slack string; three blocks' volume balance; RK4 settling, the undamped period 2π√(m/k), amplitude kept, dropping in, landing; continuity, Bernoulli along a pipe to 1e-8 Pa, the 6.84 kPa narrowing by hand, a raised section; tracer dots; Torricelli v and R; draining against the exact √h(t); the roof; the gas's ⟨½mv²⟩, momentum, v_rms, wall pressure over 2 ns within 5%, heating, the piston, helium vs nitrogen. |
+| `t-physics.js` | p = p₀ + ρgh (water, salt water, the Moon); under a U-tube's oil, p = p₀ + ρ_oil g h_oil + ρ_water g h_water layer by layer (two oil columns, in the oil, just under it, deep); the same h in four shapes; the push on the bottom vs the liquid's F_G; the funnel's volume by hand; joined vessels; U-tube manometer, oil on water, barometer; floating fractions for six material/liquid pairs; level rise = V_sub/A; sinking F_N; scale readings in air, half and all under (8.53 N); slack string; three blocks' volume balance; RK4 settling, the undamped period 2π√(m/k), amplitude kept, dropping in, landing; continuity, Bernoulli along a pipe to 1e-8 Pa, the 6.84 kPa narrowing by hand, a raised section; tracer dots; Torricelli v and R; draining against the exact √h(t); a tank with no holes keeps its level; hole-dry, hole-dry, drained once each; the roof; the roof on Earth only; `{ kind: leak }` filled from its own preset; the gas clock (1 s = 10 ps); the gas's ⟨½mv²⟩, momentum, v_rms, wall pressure over 2 ns within 5%, heating, the piston, helium vs nitrogen. |
 | `t-presets.js` | Every preset loads as written, is small, survives a share link, has a note with no quantity of exactly 1, runs; every number each note quotes, as the note writes it; share links and clamping. |
 | `t-bench.js` | Building each scene by hand (add, drag, edit, clamp, remove, start over) through the PointerTool and Bench; the panel, the canvas and every graph in every preset, selection and values state; **no canvas label over another, or off the canvas, in every preset at 560 × 400, 900 × 520, 700 × 450 and 366 × 290 (phone)**, set up, with each part selected, values on and off, and running; Values off leaves no number on the canvas or in the panel; oil on water: the panel's h_oil, h_water and ρ g h rows reproduce the probe's p by hand, the canvas names both layers, no label overlap (two oil columns, three probe places, four sizes); two probes under the oil share one h_oil. |
-| `t-protocol.js` | The worked goal test; a probe's `layers` and `depthBelowSurface` (oil on water, one liquid, air); task mode (no way out, locks, allow, hide); unknown words ignored; ready/state/event; five states a second at most; run-start, run-end, settled; get, reset, run, pause; ids stable, six figures; a task opens on the part it frees; no handle for a locked setting; `hide=pressure` hides the pipe's lowest pressure; the open bench unchanged by both. |
+| `t-protocol.js` | The worked goal test; a probe's `layers` and `depthBelowSurface` (oil on water, one liquid, air); task mode (no way out, locks, allow, hide); unknown words ignored; ready/state/event; five states a second at most; run-start, run-end, settled; get, reset, run, pause; ids stable, six figures; a task opens on the part it frees; no handle for a locked setting; `hide=pressure` hides the pipe's lowest pressure; the open bench unchanged by both; `hide=lift` (rows, note, canvas); `lock=gas` is the kind of gas only; a task on a leaky tank with no holes yet (panel, canvas, labels, Run, + Hole, locks); the hint names only what a task frees; no walls / theory note with the pressure hidden. |

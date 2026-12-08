@@ -101,4 +101,30 @@ const goal40 = (s) => { const water = s.liquid.key === 'water', blocks = s.deriv
   const b = open('?task=1&lock=size&setup=' + B64.enc({ scene: 'float', float: { blocks: [{ id: 'b1', mat: 'steel', rho: 7850, w: 0.09, h: 0.09, d: 0.09 }] } })); b.edit('b1', 'mass', 1.68);
   const f = new Panel(fakeApp(b)).all().fields.find((x) => x.label === 'Density'); ok(f.text === '2304.53', 'the density box reads 2304.53, not 2304.5267 (' + f.text + ')'); near(b.sub.blocks[0].rho, 1.68 / 0.000729, 1e-9, 'while the density itself is exact'); }
 
+// ---- hide=lift; lock=gas is the kind of gas only; a task on a leaky tank with no holes yet (2026-12-07) ----
+{ const roof = B64.enc({ scene: 'flow', flow: { kind: 'roof', roof: { v: 40, A: 120, m: 3500 } } }), rowsOf = (b) => new Panel(fakeApp(b)).all(), texts = (b, W, H) => { b.view.resize(W || 560, H || 400); b.fit(); const g = L.fakeCanvas(), r = new L.Renderer(); r.draw(g, b, new L.PointerTool(b)); return { t: g.__texts.join(' | '), r }; };
+  const o = open('?setup=' + roof), Po = rowsOf(o); ok(/torn off/.test(Po.readNote) && /torn off/.test(texts(o).t), 'the open bench: torn off, in the panel and on the canvas'); ok(Po.readRows.every((x) => x.val !== '•••'), 'every roof number shows');
+  const t = open('?task=1&hide=lift,forces&lock=run&setup=' + roof), P = rowsOf(t), lift = L.Fmt.N(t.model.roof().F), vMin = L.Fmt.vel(t.model.roof().vMin);
+  ok(P.readRows.filter((x) => /lift/.test(x.tex)).length === 2 && P.readRows.filter((x) => /lift/.test(x.tex)).every((x) => x.val === '•••'), 'hide=lift: F_lift and v_lift read •••');
+  ok(P.readRows.some((x) => x.tex === 'F_G' && x.val !== '•••'), 'F_G still shows'); ok(P.readNote === '' && P.readNoteFull === '', 'no torn off / held down note');
+  const c = texts(t).t; ok(!/torn off/.test(c) && !c.includes(lift) && !c.includes(vMin), 'nor on the canvas (' + c + ')');
+  t.play(); ok(!t.playing, 'lock=run'); const sp = open('?task=1&hide=speed&setup=' + roof); ok(rowsOf(sp).readRows.find((x) => /v_\{\\text\{lift\}\}/.test(x.tex)).val === '•••', 'hide=speed still hides v_lift, as before');
+  const gq = open('?task=1&lock=gas&preset=gas'); ok(!gq.setChoice('gas', 'gas', 'he') && gq.edit('gas', 'T', 450) && gq.edit('gas', 'Lx', 15), 'lock=gas: not the kind of gas, but the temperature and the piston are free (they were frozen with it)');
+  ok(gq.handles().some((h) => h.kind === 'piston') && gq.selId === 'gas', 'and the piston can be dragged'); const gv = open('?task=1&lock=gas,temperature,volume,size&preset=gas'); ok(!gv.edit('gas', 'T', 450) && !gv.edit('gas', 'Lx', 15) && !gv.edit('gas', 'N', 20) && gv.handles().length === 0, 'locking every field word freezes the gas');
+  const empty = B64.enc({ scene: 'flow', flow: { kind: 'leak', leak: { W: 0.5, D: 0.4, H: 1.2, stand: 0.6, h: 1, keep: true, holes: [] } } }), e = open('?task=1&allow=hole&lock=fill,size&hide=speed,range,flow,graph&setup=' + empty);
+  const Pe = rowsOf(e); ok(Pe.readHead === 'The tank' && Pe.readNote === 'no holes yet' && e.selId === 'tank', 'no holes yet: the panel says so (it crashed)');
+  for (const [W, H] of [[560, 400], [900, 520], [366, 290]]) { const { t: tx, r } = texts(e, W, H); ok(!/NaN|Infinity|undefined/.test(tx), 'no holes at ' + W + ': nothing undefined drawn'); const B = r.boxes;
+    let bad = ''; for (let i = 1; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (Math.min(B[i].x1, B[j].x1) - Math.max(B[i].x0, B[j].x0) > 0.5 && Math.min(B[i].y1, B[j].y1) - Math.max(B[i].y0, B[j].y0) > 0.5) bad = i + ',' + j; ok(!bad, 'no label over another ' + bad); }
+  e.play(); e.tick(0.5); ok(e.model.level === 1, 'Run with no holes: the level stays'); e.pause(); ok(e.add('hole') === 'h1' && e.selId === 'h1' && e.handles().map((h) => h.id).join() === 'h1', '“+ Hole” adds one and selects it; only it can be dragged');
+  ok(!e.edit('tank', 'h', 0.5) && !e.edit('h1', 'd', 20) && e.edit('h1', 'y', 40), 'the level and the hole’s size locked, its height free');
+  // the hint under the canvas names only what a task leaves free; the open bench's hints are as before
+  const hint = (b) => new Panel(fakeApp(b)).canvas().hint;
+  ok(hint(open('?task=1&allow=hole&lock=fill,size&setup=' + empty)) === 'Add a hole with “+ Hole”, then drag it ◆ up or down', 'empty tank: add a hole (' + hint(open('?task=1&allow=hole&lock=fill,size&setup=' + empty)) + ')');
+  ok(hint(open('?task=1&lock=h1,fill,add&preset=drain')) === 'Set the stand’s height in the panel', 'hole locked: the stand');
+  const tr = open('?task=1&lock=size,density,run&setup=' + roof); ok(hint(tr) === 'Set the wind speed', 'roof, only the wind free (' + hint(tr) + ')'); ok(hint(open('?task=1&lock=size,volume,gas&preset=gas')) === 'Set T in the panel · ▶ Run to see the molecules move', 'gas, only T free');
+  ok(hint(open('?preset=roof')) === 'Set the wind speed, the roof’s area and mass · ▶ Run for the wind' && hint(open('?preset=torricelli')) === 'Drag a hole ◆ up or down · choose Draining and press ▶ Run to empty it', 'the open bench: hints as before');
+  // a gas task that hides the pressure shows no walls / theory ratio either
+  const gr = open('?task=1&hide=pressure,theory&preset=gas'); gr.play(); for (let i = 0; i < 30; i++) gr.tick(1 / 30); ok(rowsOf(gr).readNote === '', 'hide=pressure: no walls / theory note');
+  const go = open('?preset=gas'); go.play(); for (let i = 0; i < 30; i++) go.tick(1 / 30); ok(/walls \/ theory/.test(rowsOf(go).readNote), 'the open bench keeps it'); }
+
 done('protocol');

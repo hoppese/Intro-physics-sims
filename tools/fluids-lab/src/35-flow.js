@@ -59,14 +59,14 @@ class Flow {
   roof() { const R = this.set.roof, g = this.env.g, dp = 0.5 * AIR * R.v * R.v, F = dp * R.A, FG = R.m * g; return { dp, F, FG, lifts: F > FG, pIn: this.env.p0, pOut: this.env.p0 - dp, vMin: Math.sqrt(2 * FG / (AIR * R.A)) }; }
 
   // ---- the clock ----
-  advance(T) { const dt = 1 / 240, n = Math.max(1, Math.round(T / dt)); for (let i = 0; i < n; i++) this.step(dt); }
+  advance(T) { const dt = 1 / 240, n = Math.max(1, Math.round(T / dt)); for (let i = 0; i < n && !this.ended; i++) this.step(dt); }   // (a drained tank stops: no second 'drained')
   step(dt) { this.t += dt;
     if (this.kind === 'pipe') { const Lt = this.length; for (const q of this.dots) { const v1 = this.pipe.Q / this.shape(q.x).A, xm = q.x + v1 * dt / 2; q.x += this.pipe.Q / this.shape(Math.min(Lt, xm)).A * dt; if (q.x > Lt) q.x -= Lt; } }
     else if (this.kind === 'roof') { const v = this.set.roof.v; for (const q of this.dots) { q.x += v * dt / 24; if (q.x > 1) q.x -= 1; } }
     else if (this.kind === 'leak') { const h = this.level, k1 = this.dhdt(h), k2 = this.dhdt(h + k1 * dt / 2), k3 = this.dhdt(h + k2 * dt / 2), k4 = this.dhdt(h + k3 * dt);
-      const was = this.set.leak.holes.filter((hl) => this.hole(hl).depth > 0).length; this.level = h + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
-      const lowest = Math.min(...this.set.leak.holes.map((hl) => hl.y)); if (this.level < lowest) this.level = lowest;
-      const now = this.set.leak.holes.filter((hl) => this.hole(hl).depth > 1e-9).length; if (now < was) this.events.push({ name: now ? 'hole-dry' : 'drained', t: this.t });
+      const wet = (hl) => this.hole(hl).depth > 1e-9, was = this.set.leak.holes.filter(wet).length; this.level = h + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+      if (this.set.leak.holes.length) { const lowest = Math.min(...this.set.leak.holes.map((hl) => hl.y)); if (this.level < lowest) this.level = lowest; }   // (a tank with no holes yet keeps its level)
+      const now = this.set.leak.holes.filter(wet).length; if (now < was) this.events.push({ name: now ? 'hole-dry' : 'drained', t: this.t });
       for (const q of this.dots) { q.x += dt * 1.3; if (q.x > 1) q.x -= 1; }
       if (!this.set.leak.keep && (!now || this.t > 900)) this.ended = true; }
     if (Math.round(this.t * 240) % 4 === 0) this.record(); }
