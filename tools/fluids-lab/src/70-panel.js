@@ -20,7 +20,8 @@ const UI = {
 // blurs the box) or leaving it clamps to [min, max] and commits (any rounding is the setter's own, as before).
 // `slot` is the app-state key holding the draft.
 // a value for a number box: `dec` decimals, or more when the value has them (999.9 typed must not read 1000)
-function boxText(v, dec) { const t = Fmt.fix(v, dec).replace(Fmt.MINUS, '-'); return Math.abs(Number(t) - v) > 1e-9 * Math.max(1, Math.abs(v)) ? String(Math.round(v * 1e4) / 1e4) : t; }
+// (at most six significant figures: a density worked out from a typed mass, 2304.5267, must fit its box as 2304.53)
+function boxText(v, dec) { const t = Fmt.fix(v, dec).replace(Fmt.MINUS, '-'); return Math.abs(Number(t) - v) > 1e-9 * Math.max(1, Math.abs(v)) ? String(Number((Math.round(v * 1e4) / 1e4).toPrecision(6))) : t; }
 function typedBox(app, p, slot, draft, set) {
   return {
     onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
@@ -139,7 +140,9 @@ class Panel {
       R('Q', 'flow', Fmt.Ls(P.Q), 'flow rate: volume per second, the same everywhere'); R('A', 'size', Fmt.unit(q.A * 1e4, 'cm²'), 'cross-section area, π d²/4 (d = ' + Fmt.cm(q.d) + ')'); R('v = Q/A', 'speed', Fmt.vel(q.v), 'speed of the flow here');
       R('p', 'pressure', Fmt.p(q.p), 'pressure here (absolute)'); R('\\tfrac12\\rho v^2', 'pressure', Fmt.p(q.ke), 'kinetic energy per volume'); R('\\rho g y', 'pressure', Fmt.p(q.pe), 'gravitational potential energy per volume, y = ' + Fmt.m(q.y) + ' above the floor');
       R('p + \\tfrac12\\rho v^2 + \\rho g y', 'pressure', Fmt.p(q.total), 'Bernoulli’s sum: the same all along the pipe', '#23262b');
-      note = lo.p < 0 ? 'p < 0 somewhere: impossible' : lo.p < Flow.VAPOR ? 'the water would boil (cavitation)' : 'lowest p ' + Fmt.p(lo.p); ncol = lo.p < Flow.VAPOR ? '#b0413e' : '#8a929b'; full = 'The lowest pressure anywhere along the pipe is ' + Fmt.p(lo.p) + '. Below about 2.3 kPa (absolute) water boils at room temperature; below zero the flow you set cannot happen.'; }
+      // (a task that hides the pressure hides the lowest one too: in a level Venturi it is the narrow part's)
+      const pHid = !b.shows('pressure');
+      note = lo.p < 0 ? 'p < 0 somewhere: impossible' : lo.p < Flow.VAPOR ? 'the water would boil (cavitation)' : pHid ? '' : 'lowest p ' + Fmt.p(lo.p); ncol = lo.p < Flow.VAPOR ? '#b0413e' : '#8a929b'; full = (pHid ? '' : 'The lowest pressure anywhere along the pipe is ' + Fmt.p(lo.p) + '. ') + 'Below about 2.3 kPa (absolute) water boils at room temperature; below zero the flow you set cannot happen.'; }
     if (b.scene === 'flow' && m.kind === 'leak') { const K = m.set.leak, hl = f && f.kind === 'hole' ? f.el : K.holes[0], q = m.hole(hl), i = K.holes.indexOf(hl) + 1; head = 'Hole ' + i;
       R('h', 'depth', Fmt.len(q.depth), 'depth of the hole below the surface'); R('v = \\sqrt{2 g h}', 'speed', Fmt.vel(q.v), 'speed of the jet (Torricelli)'); R('Y', 'size', Fmt.m(q.Y), 'height of the hole above the ground');
       R('t = \\sqrt{2Y/g}', 'range', Fmt.unit(q.t, 's'), 'time for the water to fall to the ground'); R('R = v t', 'range', Fmt.m(q.R), 'how far out it lands'); R('Q = a v', 'flow', Fmt.Ls(q.Q), 'flow out of this hole (a = π d²/4)');

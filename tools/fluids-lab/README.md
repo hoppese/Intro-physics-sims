@@ -95,7 +95,14 @@ parent's `reset`) go back to the task's own setup. `setup=` as above. Unknown pa
 | `show` / `hide` | `values` (every number), `forces` (the arrows), `graph`, `readouts` (the panel's list), `pressure`, `speed`, `depth`, `buoyant` (F_B's number), `scale` (the scale's reading), `volume`, `level`, `range`, `fraction`, `theory`, `size`, `flow` |
 
 A hidden number reads `•••` in the panel and is left off the canvas (the symbol stays). `show` only matters for
-something a `hide` also names.
+something a `hide` also names. `hide=pressure` also takes the lowest pressure out of a pipe's note (in a level Venturi
+it is the narrow part's) and the needles off the gauges' dials. A number box shows at most six significant figures
+(a density worked out from a typed mass reads 2304.53, not 2304.5267).
+
+In a task the bench opens (and Start over returns) with the first part the task leaves free selected, so its card shows
+the one control the task is about (a nozzle `s4` when `s1`–`s3` are locked). A drag handle that sets only one setting
+is not offered when that setting is locked (`lock=s2.y` leaves `s2`'s width handle and removes its height one;
+`lock=fill` removes the surface handles). Graded tasks that use this bench: `intro-physics-i/afterclass/tasks/fluids.js`.
 
 **Messages** (only with `task=1` and inside a frame; messages are taken only from `window.parent`). To `window.parent`,
 each with `{ source: 'bench', v: 1, lab: 'fluids-lab' }`: `ready` once, then `state` with `{ state, setup }` (`setup`:
@@ -180,4 +187,4 @@ const goal40 = (s) => { const blocks = s.derived.blocks || [];
 | `t-physics.js` | p = p₀ + ρgh (water, salt water, the Moon); under a U-tube's oil, p = p₀ + ρ_oil g h_oil + ρ_water g h_water layer by layer (two oil columns, in the oil, just under it, deep); the same h in four shapes; the push on the bottom vs the liquid's F_G; the funnel's volume by hand; joined vessels; U-tube manometer, oil on water, barometer; floating fractions for six material/liquid pairs; level rise = V_sub/A; sinking F_N; scale readings in air, half and all under (8.53 N); slack string; three blocks' volume balance; RK4 settling, the undamped period 2π√(m/k), amplitude kept, dropping in, landing; continuity, Bernoulli along a pipe to 1e-8 Pa, the 6.84 kPa narrowing by hand, a raised section; tracer dots; Torricelli v and R; draining against the exact √h(t); the roof; the gas's ⟨½mv²⟩, momentum, v_rms, wall pressure over 2 ns within 5%, heating, the piston, helium vs nitrogen. |
 | `t-presets.js` | Every preset loads as written, is small, survives a share link, has a note with no quantity of exactly 1, runs; every number each note quotes, as the note writes it; share links and clamping. |
 | `t-bench.js` | Building each scene by hand (add, drag, edit, clamp, remove, start over) through the PointerTool and Bench; the panel, the canvas and every graph in every preset, selection and values state; **no canvas label over another, or off the canvas, in every preset at 560 × 400, 900 × 520, 700 × 450 and 366 × 290 (phone)**, set up, with each part selected, values on and off, and running; Values off leaves no number on the canvas or in the panel; oil on water: the panel's h_oil, h_water and ρ g h rows reproduce the probe's p by hand, the canvas names both layers, no label overlap (two oil columns, three probe places, four sizes); two probes under the oil share one h_oil. |
-| `t-protocol.js` | The worked goal test; a probe's `layers` and `depthBelowSurface` (oil on water, one liquid, air); task mode (no way out, locks, allow, hide); unknown words ignored; ready/state/event; five states a second at most; run-start, run-end, settled; get, reset, run, pause; ids stable, six figures. |
+| `t-protocol.js` | The worked goal test; a probe's `layers` and `depthBelowSurface` (oil on water, one liquid, air); task mode (no way out, locks, allow, hide); unknown words ignored; ready/state/event; five states a second at most; run-start, run-end, settled; get, reset, run, pause; ids stable, six figures; a task opens on the part it frees; no handle for a locked setting; `hide=pressure` hides the pipe's lowest pressure; the open bench unchanged by both. |

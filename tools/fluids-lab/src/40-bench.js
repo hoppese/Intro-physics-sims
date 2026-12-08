@@ -77,7 +77,11 @@ class Bench {
 
   // ---- the parts, and which one is selected ----
   parts() { return this.model.parts(); }
-  defaultSel() { const s = this.sub; if (this.scene === 'tank') return (s.probes[0] || s.vessels[0] || {}).id || null; if (this.scene === 'float') return (s.blocks[0] || {}).id || null;
+  defaultSel() { const d = this.firstSel(); if (!this.task.on || !this.model) return d;
+    // (in a task: the first part the student may change, so its card opens with the one control the task is about)
+    const free = (id) => { const f = this.find(id); return !!f && !this.task.locked(id) && this.fields(id).some((x) => !this.task.lockedField(f.kind, x.key, id)); };
+    return d && free(d) ? d : this.model.parts().map((p) => p.id).find(free) || d; }
+  firstSel() { const s = this.sub; if (this.scene === 'tank') return (s.probes[0] || s.vessels[0] || {}).id || null; if (this.scene === 'float') return (s.blocks[0] || {}).id || null;
     if (this.scene === 'flow') return s.kind === 'pipe' ? (s.pipe.gauges[0] || s.pipe.sections[0]).id : s.kind === 'leak' ? (s.leak.holes[0] || {}).id || 'tank' : 'roof'; return 'gas'; }
   find(id) { const s = this.sub; if (!id) return null; const look = (list, kind) => { const x = (list || []).find((e) => e.id === id); return x ? { kind, el: x } : null; };
     if (this.scene === 'tank') return look(s.vessels, 'vessel') || look(s.probes, 'probe');
@@ -174,8 +178,11 @@ class Bench {
     this.build(); this.selId = this.defaultSel(); this.bump(); return true; }
 
   // ---- handles: the things on the canvas that can be dragged ----
+  // (a handle that only sets one field is not offered when the task locks that field: lock=s2.y leaves s2's width handle, not its height one)
+  static HANDLE_FIELD = { fill: ['vessel', 'fill'], surface: ['tank', 'fill'], raise: ['section', 'y'], widen: ['section', 'd'], gauge: ['gauge', 'x'], hole: ['hole', 'y'], level: ['leak', 'h'], piston: ['gas', 'Lx'] };
   // { id, kind, at: {x, y} (m), axis: x | y | xy, tip }
-  handles() { const s = this.sub, M = this.model, out = [], H = (id, kind, at, axis, tip) => { if (!this.task.locked(id) && !this.task.locked('move')) out.push({ id, kind, at, axis, tip }); };
+  handles() { const s = this.sub, M = this.model, out = [], H = (id, kind, at, axis, tip) => { const fk = Bench.HANDLE_FIELD[kind];
+      if (!this.task.locked(id) && !this.task.locked('move') && !(fk && this.task.lockedField(fk[0], fk[1], id))) out.push({ id, kind, at, axis, tip }); };
     if (this.scene === 'tank') { for (const q of s.probes) H(q.id, 'probe', { x: q.x, y: q.y }, 'xy', 'Drag the probe anywhere');
       for (const v of s.vessels) { if (v.shape !== 'utube') { const L = M.level(v), e = Tank.edges(v, L); H(v.id, 'fill', { x: (e[0] + e[1]) / 2, y: L }, 'y', 'Drag the surface to fill or empty'); } H(v.id, 'move', { x: v.shape === 'utube' ? v.x : v.x, y: -0.035 }, 'x', 'Drag to move the vessel'); } }
     if (this.scene === 'float') { for (const b of M.bodies) H(b.id, 'block', { x: b.el.x, y: b.y + b.el.h / 2 }, 'xy', b.el.hang ? 'Drag to raise or lower the scale' : 'Drag the block and let go');

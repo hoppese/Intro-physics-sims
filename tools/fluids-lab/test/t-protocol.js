@@ -82,4 +82,23 @@ const goal40 = (s) => { const water = s.liquid.key === 'water', blocks = s.deriv
   const d = new Bench(); d.loadPreset('depth'); const s = d.summary().derived.probes[0]; ok(s.layers.length === 1 && s.layers[0].liquid === 'water' && s.layers[0].depth === s.depth && s.depthBelowSurface === s.depth, 'one liquid: one layer, the same depth');
   d.sub.probes[0].y = 5; const air = d.summary().derived.probes[0]; ok(air.where === 'air' && air.layers.length === 0 && air.depthBelowSurface === null, 'in the air: no layers'); }
 
+// ---- task mode opens on the part the task frees; no handle for a locked setting; hidden pressure stays hidden (2026-12-07) ----
+{ const pipe = { scene: 'flow', flow: { kind: 'pipe', pipe: { Q: 0.02, p1: 150000, L: 0.8, sections: [{ id: 's1', d: 0.16, y: 0.5 }, { id: 's2', d: 0.16, y: 0.5 }, { id: 's3', d: 0.16, y: 0.5 }], gauges: [{ id: 'g1', x: 0.4 }, { id: 'g2', x: 1.2 }] } } };
+  const t = open('?task=1&lock=s1,s3,s2.y,g1,g2,flow,pressure,liquid,gravity,add,scene&hide=speed,pressure,graph&setup=' + B64.enc(pipe));
+  ok(t.selId === 's2', 'a task opens with the one part it frees selected (' + t.selId + ')');
+  ok(t.handles().map((h) => h.id + ' ' + h.kind).join() === 's2 widen', 'lock=s2.y: s2 keeps its width handle, loses its height one (' + t.handles().map((h) => h.id + ' ' + h.kind).join() + ')');
+  t.edit('s2', 'd', 8); t.restart(); ok(t.selId === 's2' && t.sub.pipe.sections[1].d === 0.16, 'Start over: the task’s set-up, the same part selected');
+  const P = new Panel(fakeApp(t)).all(); ok(!/\d/.test(P.readNote) && !P.readNoteFull.includes(L.Fmt.p(t.model.lowest().p)), 'hide=pressure: the note does not give the lowest pressure (' + P.readNote + ')');
+  const o = open('?setup=' + B64.enc(pipe)); ok(!o.task.on && o.selId === 'g1' && o.handles().length === 8, 'the open bench: the first gauge selected, every handle');
+  ok(/^lowest p \d/.test(new Panel(fakeApp(o)).all().readNote), 'and the note still gives the lowest pressure');
+  const f = open('?task=1&lock=fill&preset=float'); ok(!f.handles().some((h) => h.kind === 'surface'), 'lock=fill: no surface handle'); ok(open('?preset=float').handles().some((h) => h.kind === 'surface'), 'without it, there is one');
+  const e = open('?task=1&lock=b1,liquid&allow=&setup=' + B64.enc({ scene: 'float', float: { blocks: [{ id: 'b1', mat: 'pine', rho: 500 }, { id: 'b2', mat: 'oak', rho: 750 }] } })); ok(e.selId === 'b2', 'a locked first block: the second is selected'); }
+
+// ---- with hide=pressure the gauges have no needle; a density worked out from a typed mass fits its box (2026-12-07) ----
+{ const needles = (b) => { const g0 = L.fakeCanvas(); let n = 0; const g = new Proxy(g0, { set(t, k, v) { if (k === 'strokeStyle' && v === '#c23b3b') n++; t[k] = v; return true; } });
+    b.view.resize(560, 400); b.fit(); new L.Renderer().draw(g, b, new L.PointerTool(b)); return n; };
+  ok(needles(open('?preset=venturi')) === 2, 'the open bench: a needle on each of the two gauges'); ok(needles(open('?task=1&hide=pressure&preset=venturi')) === 0, 'hide=pressure: no needles');
+  const b = open('?task=1&lock=size&setup=' + B64.enc({ scene: 'float', float: { blocks: [{ id: 'b1', mat: 'steel', rho: 7850, w: 0.09, h: 0.09, d: 0.09 }] } })); b.edit('b1', 'mass', 1.68);
+  const f = new Panel(fakeApp(b)).all().fields.find((x) => x.label === 'Density'); ok(f.text === '2304.53', 'the density box reads 2304.53, not 2304.5267 (' + f.text + ')'); near(b.sub.blocks[0].rho, 1.68 / 0.000729, 1e-9, 'while the density itself is exact'); }
+
 done('protocol');

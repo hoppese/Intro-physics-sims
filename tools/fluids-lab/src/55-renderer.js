@@ -192,8 +192,8 @@ class Renderer {
   gauge(q) { const M = this.m, pt = M.point(q.x), g = this.g, c0 = this.P({ x: q.x, y: pt.y + pt.d / 2 }), r = 13, c = { x: c0.x, y: c0.y - 30 - r }, sel = this.b.selId === q.id;
     g.strokeStyle = '#8c9bab'; g.lineWidth = 3; g.beginPath(); g.moveTo(c0.x, c0.y - 2); g.lineTo(c.x, c.y + r); g.stroke();
     if (sel) this.dot(c, r + 5, 'rgba(240,200,96,0.2)'); const gr = g.createRadialGradient(c.x - 4, c.y - 4, 2, c.x, c.y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#c9d3dc'); this.dot(c, r, gr, '#46525e');
-    // needle: 0 to 400 kPa (absolute) over 270°
-    const f = clamp(pt.p / 400000, 0, 1), ang = Math.PI * 0.75 + f * Math.PI * 1.5; g.strokeStyle = '#c23b3b'; g.lineWidth = 2; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(c.x + Math.cos(ang) * (r - 3), c.y + Math.sin(ang) * (r - 3)); g.stroke(); this.dot(c, 2, '#333');
+    // needle: 0 to 400 kPa (absolute) over 270° (none when a task hides the pressure: two needles would show the difference)
+    if (this.b.shows('pressure')) { const f = clamp(pt.p / 400000, 0, 1), ang = Math.PI * 0.75 + f * Math.PI * 1.5; g.strokeStyle = '#c23b3b'; g.lineWidth = 2; g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(c.x + Math.cos(ang) * (r - 3), c.y + Math.sin(ang) * (r - 3)); g.stroke(); } this.dot(c, 2, '#333');
     this.solids.push({ x0: c.x - r, y0: c.y - r, x1: c.x + r, y1: c.y + r }); const name = M.pipe.gauges.length > 1 ? String(M.pipe.gauges.indexOf(q) + 1) : '';
     this.L(this.eq('p', name, Fmt.p(pt.p), 'pressure'), [{ x: c.x, y: c.y - r - 22 }, { x: c.x + r + 8, y: c.y - 8, align: 'left' }, { x: c.x - r - 8, y: c.y - 8, align: 'right' }], { color: '#ffe3a0', anchor: { x: c.x, y: c.y - r }, key: 'gp' + q.id });
     this.L(this.eq('v', name, Fmt.vel(pt.v), 'speed'), [{ x: c.x, y: c.y - r - 7 }, { x: c.x + r + 8, y: c.y + 8, align: 'left' }, { x: c.x - r - 8, y: c.y + 8, align: 'right' }], { color: '#bfe6ff', anchor: { x: c.x, y: c.y - r }, key: 'gv' + q.id }); }

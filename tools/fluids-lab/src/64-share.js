@@ -22,7 +22,7 @@ const Link = {
   // open the bench as the address says
   apply(bench, link) { if (link.setup) bench.load(link.setup); else if (link.preset) bench.loadPreset(link.preset); bench.task = link.task; if (!link.values || !link.task.shows('values')) bench.values = false;
     if (link.graph && bench.graphTabs().some((t) => t[0] === link.graph)) bench.graph = link.graph; else if (!bench.graphTabs().some((t) => t[0] === bench.graph)) bench.graph = (bench.graphTabs()[0] || ['off'])[0];
-    bench.base = JSON.parse(JSON.stringify(bench.setup)); bench.bump(); },
+    bench.base = JSON.parse(JSON.stringify(bench.setup)); if (bench.task.on) bench.selId = bench.defaultSel(); bench.bump(); },
 };
 
 // A task's limits. lock words: part ids, or liquid, gravity, scene, add (no adding or removing), move (no dragging), run,
