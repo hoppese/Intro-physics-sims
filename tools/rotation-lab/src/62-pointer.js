@@ -21,17 +21,18 @@ class Pointer {
   // what dragging a thing (not by a handle) does
   roleOf(id) { const p = Setup.part(this.lab.setup, id); if (id === 'pivot') return 'pivot'; if (!p) return null;
     if (p.kind === 'weight' || p.kind === 'support') return 'move'; if (p.kind === 'force') return 'tail'; return null; }
-  down(p, coarse) { const lab = this.lab, f = this.find(p, coarse);
-    if (lab.is3d) { if (f && f.id !== 'scene' && f.id !== 'pivot') lab.select(f.id); else if (f && f.id === 'scene') lab.select('scene'); else lab.select(null); this.drag = { orbit: true, start: p, last: p, moved: false }; return; }
+  // on a narrow canvas (a phone) labels show in full only for what is picked: a second tap on the picked thing puts them away again
+  down(p, coarse) { const lab = this.lab, f = this.find(p, coarse), again = !!(f && !f.handle && this.r.compact && lab.sel && (f.id === lab.sel));
+    if (lab.is3d) { if (again) lab.select(null); else if (f && f.id !== 'scene' && f.id !== 'pivot') lab.select(f.id); else if (f && f.id === 'scene') lab.select('scene'); else lab.select(null); this.drag = { orbit: true, start: p, last: p, moved: false }; return; }
     if (f && f.handle) { this.drag = { id: f.id, role: f.role, start: p, moved: false }; if (f.id !== 'pivot' && f.id !== 'scene') lab.select(f.id); return; }
-    if (f && f.id !== 'scene') { const role = this.roleOf(f.id); if (f.id !== 'pivot') lab.select(f.id); this.drag = { id: f.id, role: role && lab.canDrag(f.id) ? role : null, start: p, moved: false, pan: !role }; if (this.drag.pan) this.drag.last = p; return; }
+    if (f && f.id !== 'scene') { const role = this.roleOf(f.id); if (f.id !== 'pivot') lab.select(f.id); this.drag = { id: f.id, role: role && lab.canDrag(f.id) ? role : null, start: p, moved: false, pan: !role, again }; if (this.drag.pan) this.drag.last = p; return; }
     if (f) lab.select('scene'); else lab.select(null);
-    this.drag = { pan: true, start: p, last: p, moved: false }; }
+    this.drag = { pan: true, start: p, last: p, moved: false, again }; }
   move(p) { const d = this.drag, lab = this.lab; if (!d) return false; if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 3) return false;
     if (d.orbit) { if (lab.locks.has('view')) return false; d.moved = true; lab.cam.orbit(p.x - d.last.x, p.y - d.last.y); d.last = p; lab.bump(); return true; }
     if (d.pan) { if (lab.locks.has('view')) return false; d.moved = true; lab.view.pan(p.x - d.last.x, p.y - d.last.y); d.last = p; lab.bump(); return true; }
     if (!d.role) return false; if (!d.moved) lab.beginDrag(); d.moved = true; lab.dragTo(d.id, d.role, lab.view.toWorld(p.x, p.y)); return true; }
-  up() { const d = this.drag; this.drag = null; if (d && d.moved && !d.pan) this.lab.endDrag(); return !!d; }
+  up() { const d = this.drag; this.drag = null; if (d && d.moved && !d.pan) this.lab.endDrag(); if (d && d.again && !d.moved) this.lab.select(null); return !!d; }
   get busy() { return !!this.drag; }
   cursor(p) { if (this.drag) return 'grabbing'; const f = this.find(p); if (this.lab.is3d) return f ? 'pointer' : 'grab'; if (!f) return 'grab'; if (f.handle || (this.roleOf(f.id) && this.lab.canDrag(f.id))) return 'move'; return 'pointer'; }
 }

@@ -79,4 +79,39 @@ for (const [sc, key] of presets) { const lab = new Lab(); lab.load(sc, key); lab
       for (const l of r.labels) { if (!Array.isArray(l.str)) continue; const txt = l.str.map((x) => x.t || '').join(''); if (/⟨/.test(txt) && !l.str.some((x) => x.vec) && !bad) bad = key + (d3 ? ' 3D: ' : ' 2D: ') + txt; } }
     lab.play(); for (let i = 0; i < 15; i++) lab.tick(0.1); r.draw(fake(), lab); for (const l of r.labels) { if (!Array.isArray(l.str)) continue; const txt = l.str.map((x) => x.t || '').join(''); if (/⟨/.test(txt) && !l.str.some((x) => x.vec) && !bad) bad = key + ' running: ' + txt; } }
   ok(!bad, 'every label written as ⟨x, y, z⟩ carries the vector arrow ' + bad); }
+
+// ---- a phone-sized canvas shows the essential labels only; a tap on a part shows its labels in full (Seth, 2026-12-07) ----
+//      every preset, 2D and the three set views, at 360 x 257 (a 390 px phone) and 440 x 320: at most 9 labels (the four-weight disk), at most 3 with a value,
+//      none over another, almost none on a line; picking a force, a weight or the platform brings its values back; 560 px is as before
+{ let font = 13; const gm = new Proxy({}, { get: (t, k) => k === 'measureText' ? (str) => ({ width: String(str).length * font * 0.6 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]),
+    set: (t, k, v) => { if (k === 'font') { const m = String(v).match(/(\d+(\.\d+)?)px/); if (m) font = parseFloat(m[1]); } t[k] = v; return true; } });
+  const text = (l) => (Array.isArray(l.str) ? l.str.map((x) => x.t || '').join('') : String(l.str)), valued = (l) => / = |\d+(\.\d+)? (kg|N|m|s)\b/.test(text(l));
+  const make = (sc, key, v, W, H, sel) => { const lab = new Lab(); lab.load(sc, key); if (v === '2d') { lab.setDim(false); lab.view.resize(W, H); lab.fit(); } else { lab.setDim(true); lab.cam.resize(W, H); lab.cam.setView(v); }
+    lab.play(); for (let t = 0; t < 1.2 - 1e-9; t += 0.1) lab.tick(0.1); lab.playing = false; if (sel) lab.select(sel); const r = v === '2d' ? new Renderer() : new Renderer3D(); r.draw(gm, lab); return { lab, r }; };
+  let most = 0, mostAt = '', vmost = 0, vAt = '', total = 0, on = 0, worst = 0, where = '', overlap = '', unplated = '';
+  for (const [sc, key] of presets) for (const [W, H] of [[360, 257], [440, 320]]) for (const v of ['2d', 'tilt', 'flat', 'edge']) {
+    const { r } = make(sc, key, v, W, H); ok(r.compact, 'a ' + W + ' px canvas is compact');
+    const n = r.labels.length, nv = r.labels.filter(valued).length; if (n > most) { most = n; mostAt = key + ' ' + v + ' ' + W; } if (nv > vmost) { vmost = nv; vAt = key + ' ' + v + ' ' + W + ': ' + r.labels.filter(valued).map(text).join(' | '); }
+    const fixed = v === '2d' ? 4 : 5; for (let i = fixed; i < r.boxes.length; i++) { total++; const c = r.crossing(r.boxes[i]); if (c > 0.5) { on++; if (!r.boxes[i].plate && !unplated) unplated = key + ' ' + v + ' ' + W; } if (c > worst) { worst = c; where = key + ' ' + v + ' ' + W; }
+      for (let j = fixed; j < i; j++) { const a = r.boxes[i], b = r.boxes[j]; if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1 && !overlap) overlap = key + ' ' + v + ' ' + W; } } }
+  ok(most <= 9, 'phone: at most 9 labels in any view (most: ' + most + ', ' + mostAt + ')'); ok(vmost <= 3, 'phone: at most 3 labels with a value (' + vAt + ')');
+  ok(!overlap, 'phone: no label over another ' + overlap); ok(on / total < 0.04, 'phone: labels on a line: ' + on + ' of ' + total); ok(!unplated, 'phone: every label left on a line has a plate under it ' + unplated); ok(worst < 100, 'phone: the worst crosses ' + Math.round(worst) + ' px (' + where + ')');
+  // a tap opens a part's labels
+  for (const v of ['2d', 'tilt']) { const has = (r, re) => r.labels.some((l) => re.test(text(l)));
+    let { r } = make('turntable', 'whichWay', v, 360, 257); ok(!has(r, /F = 8/), v + ': the force\'s size is not shown until it is picked'); ok(has(r, /τnet = /) && has(r, /ω = /), v + ': τ_net and ω always are');
+    ({ r } = make('turntable', 'whichWay', v, 360, 257, 'f1')); ok(has(r, /F = 8/), v + ': picked, the force shows its size');
+    ({ r } = make('turntable', 'combo', v, 360, 257, 'w1')); ok(has(r, /m1 = 2/) && !has(r, /m2 = 2/), v + ': a picked weight shows its mass, the others do not');
+    ({ r } = make('turntable', 'whichWay', v, 360, 257, 'scene')); ok(has(r, /L = /) && (v === '2d' || has(r, /α = /)), v + ': the picked platform shows L (and α in 3D)');
+    ({ r } = make('turntable', 'whichWay', v, 560, 400)); ok(!r.compact && has(r, /F = /) && has(r, /L = /), v + ': at 560 px everything shows, as before'); }
+  { let { r } = make('beam', 'plank', '2d', 360, 257); ok(!r.labels.some((l) => / = /.test(text(l))), 'beam on a phone: the forces by their symbols only');
+    ({ r } = make('beam', 'plank', '2d', 360, 257, 's2')); ok(r.labels.some((l) => /FN,2 = 633/.test(text(l))), 'a picked roller shows its force'); ({ r } = make('beam', 'plank', '2d', 360, 257, 'scene')); ok(r.labels.filter((l) => / N$/.test(text(l))).length >= 5, 'the picked beam shows every force'); }
+  // a second tap on the picked thing puts its labels away (phone only); a tap on empty bench too; at 560 px a second click keeps it picked, as before
+  for (const v of ['2d', 'tilt']) for (const [W, H, keeps] of [[360, 257, false], [560, 400, true]]) { const { lab, r } = make('turntable', 'whichWay', v, W, H), ptr = new Pointer(lab, v === '2d' ? r : new Renderer(), v === '2d' ? undefined : r);
+    const h = r.hits.find((q) => q.id === 'f1'), at = h.seg ? { x: (h.seg[0].x + h.seg[1].x) / 2, y: (h.seg[0].y + h.seg[1].y) / 2 } : h;
+    ptr.down(at, true); ptr.up(); ok(lab.sel === 'f1', v + ' ' + W + ': a tap picks the force'); r.draw(gm, lab);
+    ptr.down(at, true); ptr.up(); ok((lab.sel === 'f1') === keeps, v + ' ' + W + ': a second tap ' + (keeps ? 'keeps it picked' : 'puts it away'));
+    if (!keeps) { ptr.down(at, true); ptr.up(); r.draw(gm, lab); ptr.down({ x: 8, y: H / 2 }, true); ptr.up(); ok(lab.sel === null, v + ': a tap on empty bench puts it away'); } }
+  // the task summary and the hide words are a matter of the bench, not the drawing: the same at any size
+  { const a = make('turntable', 'combo', 'tilt', 360, 257).lab, b = make('turntable', 'combo', 'tilt', 900, 520).lab; ok(JSON.stringify({ ...a.summary(), camera: 0 }) === JSON.stringify({ ...b.summary(), camera: 0 }), 'the summary does not depend on the canvas size'); }
+  { const lab = TaskLink.apply(new Lab(), TaskLink.read('?task=1&hide=values&preset=whichWay')); lab.select('f1'); lab.view.resize(360, 257); lab.fit(); const r = new Renderer(); r.draw(gm, lab); ok(!r.labels.some((l) => /\d/.test(text(l).replace(/[₀-₉]/g, ''))), 'hide=values: a picked force on a phone still shows no number'); } }
 done('3d');

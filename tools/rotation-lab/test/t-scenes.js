@@ -119,4 +119,19 @@ for (const sc of SCENE_KEYS) for (const p of PRESETS[sc]) { const s = presetSetu
   ok(lab.history.canUndo, 'one undo step'); lab.undo(); near(Setup.part(lab.setup, 'drop').m, 1.6, 0, 'undo'); lab.redo(); near(Setup.part(lab.setup, 'drop').m, 2, 0, 'redo');
   const id = lab.add('weight'); ok(!!id && lab.sel === id, 'add a weight: it is picked'); ok(lab.remove(id) && !Setup.part(lab.setup, id), 'and remove it');
   const b = new Lab(); b.load('beam', 'seesaw'); ok(!b.canRemove('s1'), 'the last support cannot be removed'); ok(!!b.add('support') && b.setup.parts.filter((p) => p.kind === 'support').length === 2, 'a second support'); ok(!b.add('support'), 'not a third'); }
+// ---- μk is never more than μs (Seth, 2026-12-07): set-ups are corrected when read, the controls correct a committed value and say so ----
+{ const bad = { scene: 'ramp', ramp: { angle: 40, length: 1.8, muS: 0.3, muK: 0.7 }, parts: [{ kind: 'hoop', id: 'r1', m: 1, R: 0.12 }] };
+  ok(Setup.normalize(bad).ramp.muK === 0.3, 'a set-up with μk > μs is read with μk = μs');
+  ok(Setup.decode(Setup.encode({ ...Setup.normalize({ scene: 'ramp' }), ramp: { angle: 20, length: 2, muS: 0.4, muK: 0.9 } })).ramp.muK === 0.4, 'and so is a link');
+  const tk = TaskLink.apply(new Lab(), TaskLink.read('?task=1&setup=' + Buffer.from(JSON.stringify(bad)).toString('base64url'))); ok(tk.setup.ramp.muK === 0.3 && tk.summary().settings.mu_k === 0.3, 'a task set-up too, and its summary says so');
+  ok(tk.restore(Buffer.from(JSON.stringify({ ...bad, ramp: { ...bad.ramp, muK: 0.29 } })).toString('base64url')) && tk.setup.ramp.muK === 0.29, 'a load with μk below μs is kept');
+  const l2 = new Lab(); l2.restore(Buffer.from(JSON.stringify({ ...bad, ramp: { ...bad.ramp, muK: 1.2 } })).toString('base64url')); ok(l2.setup.ramp.muK === 0.3, 'a load with μk above μs is corrected');
+  for (const p of PRESETS.ramp) { const s = presetSetup('ramp', p.key); ok(s.ramp.muK <= s.ramp.muS && s.ramp.muK === p.setup.ramp.muK, p.key + ': the preset keeps its own μk'); }
+  const lab = new Lab(); lab.load('ramp', 'race'); lab.notice = null; ok(lab.setField(null, 'ramp.muK', 0.55) && lab.setup.ramp.muK === 0.55 && !lab.notice, 'μk below μs: kept, no note');
+  lab.setField(null, 'ramp.muK', 0.9); ok(lab.setup.ramp.muK === 0.6 && lab.notice && /cannot be more than static friction, so μk was set to 0\.6/.test(lab.notice.text), 'μk typed above μs comes down to μs, with a note (' + (lab.notice && lab.notice.text) + ')');
+  lab.notice = null; lab.setField(null, 'ramp.muK', 0.8); ok(lab.setup.ramp.muK === 0.6 && lab.notice, 'again, even when nothing changes');
+  lab.setField(null, 'ramp.muK', 0.5); lab.notice = null; lab.setField(null, 'ramp.muS', 0.35); ok(lab.setup.ramp.muS === 0.35 && lab.setup.ramp.muK === 0.35 && /lowered to 0\.35/.test(lab.notice && lab.notice.text), 'lowering μs below μk brings μk down with it, with a note');
+  lab.notice = null; lab.setField(null, 'ramp.muS', 0.7); ok(lab.setup.ramp.muK === 0.35 && !lab.notice, 'raising μs leaves μk alone');
+  ok(lab.undo() && lab.setup.ramp.muS === 0.35 && lab.undo() && lab.setup.ramp.muS === 0.6 && lab.setup.ramp.muK === 0.5, 'undo takes back both together');
+  const w = new L.RampRace({ ...Setup.normalize(bad), ramp: { angle: 40, length: 1.8, muS: 0.3, muK: 0.7 } }); ok(w.muK === 0.3, 'the physics still never uses a μk above μs (the backstop)'); }
 done('scenes');

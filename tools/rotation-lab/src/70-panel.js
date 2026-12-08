@@ -117,7 +117,7 @@ class Panel {
       const net = T.reduce((a, f) => a + f.tau, 0), Fn = T.reduce((a, f) => V.add(a, f.F), { x: 0, y: 0 });
       out.beamSum = s.vis('torques') ? 'Στ = ' + val(net, 'N·m') + '    ΣF = ⟨ ' + (show ? Fmt.sig(Math.abs(Fn.x) < 1e-7 ? 0 : Fn.x) + ', ' + Fmt.sig(Math.abs(Fn.y) < 1e-7 ? 0 : Fn.y) : '•••, •••') + ', 0 ⟩ N' : '';
       const st = w.statics, tip = st.tips ? 'tips ' + (st.tips.way > 0 ? 'counter-clockwise' : 'clockwise') + ' about ' + (L.get(st.tips.about) || { name: '' }).name.toLowerCase() : '';
-      out.beamState = s.hidden ? 'Will it balance? Press ▶ Run.' : st.lifts ? 'The forces lift it off its supports.' : st.balanced ? 'Balanced: ΣF = 0 and Στ = 0 about any point.' : 'Not balanced: it ' + tip + '.';
+      out.beamState = s.hidden || !s.vis('balance') ? 'Will it balance? Press ▶ Run.' : st.lifts ? 'The forces lift it off its supports.' : st.balanced ? 'Balanced: ΣF = 0 and Στ = 0 about any point.' : 'Not balanced: it ' + tip + '.';
       out.hasBeamRows = s.vis('torques') || s.vis('table'); }
     return out; }
   status() { const s = this.lab, w = s.world; return s.playing ? 'running' : w.ended ? 'finished' : s.time > 0 ? 'paused' : 'set up'; }

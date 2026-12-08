@@ -100,7 +100,12 @@ class Lab {
       const c = Setup.clean(f, v, this.setup); if (c === undefined) return false; return this.edit((s) => { const q = Setup.part(s, id); const same = q.kind === 'weight' && this.scene === 'turntable' && key === 'r' && Math.abs(q.to - q.r) < 1e-9; q[key] = c; if (same) q.to = c; }); }
     if (key === 'g') { if (!this.canEdit('g')) return false; return this.edit((s) => { s.g = Number(v); }); }
     const f = Setup.fields(this.scene).find((x) => x.key === key); if (!f || !this.canEdit(key)) return false; const c = Setup.clean(f, v, this.setup); if (c === undefined) return false;
-    return this.edit((s) => Setup.put(s, key, c)); }
+    const kBefore = this.scene === 'ramp' ? this.setup.ramp.muK : 0, done = this.edit((s) => Setup.put(s, key, c));
+    // μk may not be more than μs: a bigger μk comes down to μs, and lowering μs below μk brings μk down with it (normalize does it; say so)
+    if (this.scene === 'ramp' && (key === 'ramp.muK' || key === 'ramp.muS')) { const r = this.setup.ramp;
+      if (key === 'ramp.muK' && c > r.muK + 1e-12) this.say('Kinetic friction cannot be more than static friction, so μk was set to ' + Fmt.plain(r.muK) + ', the same as μs.');
+      else if (key === 'ramp.muS' && done && kBefore > r.muK + 1e-12) this.say('Kinetic friction cannot be more than static friction, so μk was lowered to ' + Fmt.plain(r.muK) + ' with μs.'); }
+    return done; }
   add(kind) { if (!this.canAdd(kind)) { this.say('That cannot be added here.'); return null; } let id = null;
     this.edit((s) => { const K = SCENES[s.scene].parts[kind], p = { kind, ...K.make(s) }; id = Setup.newId(s, kind); p.id = id; if (s.scene === 'beam' && kind === 'support') p.x = Setup.ofKind(s, 'support')[0].x <= s.beam.L / 2 ? s.beam.L * 0.9 : s.beam.L * 0.1;
       if (s.scene === 'turntable' && kind === 'weight') p.ang = [0, 180, 90, -90, 45, -135][Setup.ofKind(s, 'weight').length % 6]; s.parts.push(p); });

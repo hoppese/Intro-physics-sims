@@ -103,6 +103,8 @@ const Setup = {
     // (the platform's size first: a weight's distance is limited by it)
     const order = S.settings.slice().sort((a, b) => (typeof a.max === 'function') - (typeof b.max === 'function'));
     for (const f of order) { const v = Setup.get(o, f.key); if (v === undefined) continue; const c = Setup.clean(f, v, s); if (c !== undefined) Setup.put(s, f.key, c); }
+    // kinetic friction is never stronger than static (Seth, 2026-12-07): a set-up with μk > μs (a link, a task, a saved bench) gets μk = μs
+    if (scene === 'ramp' && s.ramp.muK > s.ramp.muS) s.ramp.muK = s.ramp.muS;
     const seen = new Set(), count = {}, given = new Set((Array.isArray(o.parts) ? o.parts : []).map((p) => (p && (typeof p.id === 'string' || typeof p.id === 'number') ? String(p.id) : '')).filter(Boolean));
     for (const p of Array.isArray(o.parts) ? o.parts : []) { if (!p || typeof p !== 'object' || !S.parts[p.kind]) continue; const K = S.parts[p.kind];
       const lane = !!K.lane, n = lane ? s.parts.length : (count[p.kind] || 0); if (n >= (lane ? S.lanes : K.max)) continue; count[p.kind] = (count[p.kind] || 0) + 1;
