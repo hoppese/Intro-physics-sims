@@ -125,6 +125,10 @@ recorded here.
   the `numBox()` method (draft text shown while focused; `onType` on
   change/input, `onCommit` on blur, `onKey` for Enter); the benches use
   `typedBox()` or a draft in app state with the commit on `blur`.
+- **Holding a stepper keeps it going** (Seth, 2026-12-07). Press and hold a ± / ▲▼ button (mouse, touch or
+  keyboard): it steps once at once, then after about 0.4 s repeats (about 8 steps a second, speeding up a little
+  after a second or two), and stops on release, on leaving the button, on losing focus, or at the end of the range.
+  One click is still exactly one step. The same holds for a native number box's own arrows and the arrow keys.
 - **A ± stepper never snaps.** Snap points (f, 2f, C) are for dragging and
   typing only. A snap tolerance larger than one step makes the stepper stick:
   in `lens-ray-tracer` and `mirror-ray-tracer` stepping 8.0 → 8.5 snapped back
