@@ -149,8 +149,55 @@ for (const key of ['pair', 'push', 'stack']) { const b = new Workbench(); b.view
   b.loadPreset('stack'); const lo = b.scene.get(2), hi = b.scene.get(3), off = V.sub(hi.pos, lo.pos); drag(b, t, lo.pos, V.add(lo.pos, { x: -1, y: 0 }));
   ok(V.dist(V.sub(hi.pos, lo.pos), off) < 1e-6 && touching(b, 2) && touching(b, 3), 'dragging the bottom block of a stack carries the top one');
   b.select(lo); b.type('h', 0.5); b.endTyping(); ok(touching(b, 2) && touching(b, 3), 'a taller bottom block stays on the floor and keeps the top one on it');
-  // ramp lowered under a block the task fixes: the block stays (the lock wins)
+  // a ramp turned under a block the task fixes: the block is not carried; turned up into it, the turn is refused (it would
+  // bury the fixed block in the ramp), turned down away from it, the block stays where it was
   const b2 = new Workbench(); b2.view.resize(560, 400); b2.loadPreset('incline'); b2.startTask(L.TaskParams.read('?task=1&lock=3')); b2.select(b2.scene.get(1)); b2.rotate(15);
-  ok(b2.scene.get(1).angle === 45 && b2.scene.get(3).angle === 30, 'a block the task fixes is not carried'); }
+  ok(b2.scene.get(1).angle === 30 && b2.scene.get(3).angle === 30 && b2.notice && b2.notice.text === L.TaskRules.NO, 'turning a ramp up into a block the task fixes is refused');
+  const k0 = JSON.stringify(b2.scene.get(3).toJSON()); b2.select(b2.scene.get(1)); b2.rotate(-10);
+  ok(b2.scene.get(1).angle === 20 && JSON.stringify(b2.scene.get(3).toJSON()) === k0, 'a block the task fixes is not carried'); }
+
+// ---- nothing is put inside a solid (Seth, 2026-12-07: "you shouldn't be able to drag it inside the triangle"). Every
+// path: dragging (with and without Shift, slowly and in one jump), typed x and y, arrow keys, a surface turned or moved
+// into a block, a share link, a preset, and (t-task.js) a task's set-up and a saved set-up loaded by the page. ----
+{ const { TaskRules } = L, inside = (sc) => sc.blocks.some((k) => sc.ofType(Surface).some((s) => Workbench.escape(k, s.solid())) || sc.blocks.some((o) => o !== k && Workbench.escape(k, o.corners())));
+  const books = (b, what) => { const w = b.world, e0 = w.energy().E; ok(Math.abs(w.E0 - e0) < 1e-9, what + ': the energy at t = 0 is the energy as set up (nothing popped out)'); };
+  const fresh = () => { const b = new Workbench(); b.view.resize(700, 450); return { b, t: new PointerTool(b) }; };
+  for (const shift of [false, true]) for (const [to, what] of [[{ x: 0.5, y: 0.3 }, 'deep in the wedge'], [{ x: -1, y: 0.2 }, 'near its low end'], [{ x: 0, y: 0.6 }, 'just under the slope']]) {
+    const { b, t } = fresh(); b.loadPreset('incline'); const k = b.scene.get(3); drag(b, t, k.pos, to, { shift }); const r = b.scene.get(1), kk = b.scene.get(3);
+    const up = V.dot(V.sub(kk.pos, r.a), r.normal); ok(!inside(b.scene), 'dragged ' + what + (shift ? ' with Shift' : '') + ': not inside the ramp');
+    near(up, kk.h / 2, 1e-3, 'it slid along the slope and rests on it (' + what + (shift ? ', Shift' : '') + ')'); near(kk.angle, 30, 1e-6, 'tilted with the slope');
+    books(b, what); b.play(); for (let i = 0; i < 30; i++) b.tick(1 / 60); const w = b.world; ok(Math.abs(w.E0 + w.W - w.energy().E - (b.world.rec.at(-1).e.th)) < 1e-6 && w.body(3).p.y > 0, 'and on Run it slides on the ramp: no energy jump'); }
+  // one jump (a fast flick: a single move event) deep into the wedge from above: out through the slope, not the bottom
+  { const { b, t } = fresh(); b.loadPreset('incline'); const k = b.scene.get(3), q = at(b, k.pos); t.down(q); t.move(at(b, { x: 0.3, y: 0.25 })); t.up(at(b, { x: 0.3, y: 0.25 }));
+    ok(!inside(b.scene) && b.scene.get(3).y > 0.15, 'flicked into the wedge in one move: it is put on the slope, not below the ramp'); }
+  // from the side: a block on the high floor pushed left into the wedge's back face stops against it
+  { const { b, t } = fresh(); b.loadPreset('incline'); b.select(b.scene.get(3)); b.edit((sc) => { const kk = sc.get(3); kk.set('angle', 0); kk.set('x', 2); kk.set('y', 0.15); });
+    const kk = b.scene.get(3); drag(b, t, kk.pos, { x: 0.2, y: 0.15 }); ok(!inside(b.scene), 'dragged into the back of the wedge: not inside');
+    near(b.scene.get(3).x, 0.944 + 0.2, 2e-3, 'it stops against the back face'); near(b.scene.get(3).y, 0.15, 1e-6, 'still on the floor'); }
+  // into the floor, and into another block
+  { const { b, t } = fresh(); b.loadPreset('push'); const k = b.scene.get(2); drag(b, t, k.pos, V.add(k.pos, { x: 0.3, y: -0.4 }), { shift: true }); ok(!inside(b.scene) && Math.abs(b.scene.get(2).y - 0.25) < 1e-3, 'dragged down into the floor with Shift: it stays on it');
+    b.loadPreset('pair'); const a2 = b.scene.get(2), a3 = b.scene.get(3); drag(b, t, a2.pos, V.add(a3.pos, { x: 0.1, y: 0 })); ok(!inside(b.scene), 'dragged onto another block: not inside it');
+    ok(Math.abs(b.scene.get(3).x + 0.5) < 1e-9, 'and the other block did not move'); }
+  // typed values and arrow keys
+  { const { b } = fresh(); b.loadPreset('incline'); const k = b.scene.get(3); b.select(k); b.type('y', 0.4); b.endTyping(); ok(!inside(b.scene), 'a typed y inside the wedge: the block is put on the slope');
+    b.type('x', 0.6); b.endTyping(); ok(!inside(b.scene), 'a typed x inside the wedge too'); books(b, 'typed');
+    b.loadPreset('push'); b.select(b.scene.get(2)); const before = b.scene.snapshot(); b.nudge(0, -0.05); ok(b.scene.snapshot() === before, 'the arrow key cannot push a block into the floor'); }
+  // a surface turned or dragged into a free block pushes it out
+  { const { b, t } = fresh(); b.loadPreset('push'); b.edit((sc) => { sc.add({ t: 'surface', id: 9, x: -1, y: 0, angle: 20, length: 2, muS: 0, muK: 0 }); }); ok(!inside(b.scene), 'a ramp added under a block: the block is pushed out of it');
+    const r = b.scene.get(9); b.select(r); b.rotate(25); ok(!inside(b.scene), 'turned up into a block: the block is pushed out');
+    b.select(r); drag(b, t, V.add(r.a, V.mul(r.dir, 0.3)), { x: 1.5, y: 0.1 }); ok(!inside(b.scene), 'dragged into a block: the block is pushed out'); }
+  // a share link with a block inside the wedge is corrected before t = 0
+  { const { b } = fresh(); const P = PRESETS.find((p) => p.key === 'incline'), els = JSON.parse(JSON.stringify(P.els)), k = els.find((e) => e.id === 3); k.x = 0.4; k.y = 0.35; k.angle = 0;
+    const code = Scene.from({ els }).encode(); b.replace(Scene.decode(code)); ok(!inside(b.scene), 'a share link with a block inside the ramp: corrected onto a surface'); books(b, 'share link');
+    b.play(); const E = b.world.E0; for (let i = 0; i < 30; i++) b.tick(1 / 60); const w = b.world; ok(w.E0 === E && w.W === 0 && w.E0 - w.energy().E >= -1e-9, 'and running it gains no energy'); }
+  // the presets are untouched by this (none puts a block inside anything)
+  for (const p of PRESETS) { const sc = Scene.from({ els: p.els, opts: p.opts }), s0 = sc.snapshot(); ok(!Workbench.tidy(sc) && sc.snapshot() === s0, p.key + ': no block inside a solid in the preset'); } }
+
+// ---- the rope-jerk note (2026-12-07): said when a set-up's starting speeds jerk the rope, gone when they no longer do ----
+{ const b = new Workbench(); b.view.resize(700, 450); b.loadPreset('table'); b.select(b.scene.get(2)); b.type('vx', -5); b.world;
+  ok(b.notice && /rope jerked taut at the start: Block 1 and Block 2/.test(b.notice.text) && !/\d\s*(m\/s|J)/.test(b.notice.text), 'typed away from the pulley: the bench says the rope jerked, without numbers');
+  b.type('vx', 3); b.world; ok(!b.notice, 'typed toward it (the rope goes slack): the note goes'); b.endTyping();
+  b.loadPreset('atwood'); b.select(b.scene.get(3)); b.type('vy', 2.5); b.endTyping(); ok(!b.notice, 'Atwood, one block thrown up: the rope goes slack, nothing to say yet');
+  b.play(); for (let i = 0; i < 120 && !(b.notice && /jerked taut:/.test(b.notice.text)); i++) b.tick(1 / 60); ok(b.notice && /^The rope jerked taut: Block 1 and Block 2/.test(b.notice.text), 'when the slack rope is pulled tight during the run, that is said'); }
 
 done('bench');

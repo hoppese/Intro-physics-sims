@@ -199,7 +199,8 @@ class Panel {
     else if (w.stopped) text += ' The clock has stopped: ' + w.stopped.text + '.';
     else if (!b.started) text += ' Press ▶ Run to let go.';
     const still = w.bodies.every((x) => x.gone || (V.len(x.v) < 1e-6 && V.len(w.accel(x.id)) < 1e-6));
-    if (sc.blocks.length && still && !b.hidden) text += ' Everything is in equilibrium: the forces on each block add to zero.';
+    // (a task that hides the motion read-outs hides this too: it says the net force is zero)
+    if (sc.blocks.length && still && !b.hidden && !(b.task && b.task.rules.hides('motion'))) text += ' Everything is in equilibrium: the forces on each block add to zero.';
     return { statusText: b.playing ? 'running' : b.started ? 'paused' : 'set up', summaryText: text }; }
 
   share() { const app = this.app, st = this.ui;

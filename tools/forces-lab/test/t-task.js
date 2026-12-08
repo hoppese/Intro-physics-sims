@@ -110,6 +110,46 @@ const body = (s, id) => s.derived.bodies.find((x) => x.id === id);
   const b3 = open(CRATE, '&allow=block,rope'); ok(b3.canAdd('block') && !b3.canAdd('pulley') && b3.add('block') && b3.scene.els.length === 4, 'allow=block: blocks may be added');
   ok(BenchSummary.of(b3).changed.keys.includes('4.added'), 'and an added part counts as a change'); }
 
+// ---- locks bind only the task's own parts (Seth, 2026-12-07): a part the student adds is theirs to change, move and
+// remove, whatever the lock words say; bench-wide words (gravity, view) still hold; the catch-all and load agree ----
+{ const b = open(CRATE, '&allow=block,rope,push,floor&lock=' + LOCK_A + ',view'), t = new PointerTool(b), at = (p) => { const c = b.view.toCanvas(p); return { sx: c.x, sy: c.y, ...b.view.toWorld(c.x, c.y), coarse: false, shift: false }; };
+  const k = b.add('block'); ok(k && k.id === 4, 'an added block takes the next free id');
+  ok(['mass', 'muS', 'muK', 'vx', 'vy', 'w', 'h', 'x', 'y', 'angle'].every((key) => b.can(k, key)) && b.canMove(k) && b.canRemove(k), 'an added block: every setting free, movable, removable (mass, friction, velocity, size, layout locks are the task’s)');
+  ok(!b.can(b.scene.get(2), 'mass') && !b.canMove(b.scene.get(2)) && !b.canRemove(b.scene.get(3)), 'the task’s own parts stay locked'); ok(!b.can(k, 'g') && !b.can(null, 'g'), 'gravity is bench-wide: still locked');
+  b.select(k); ok(b.type('mass', 7.5) && b.scene.get(4).mass === 7.5, 'its mass can be typed'); b.endTyping(); b.type('vx', -2); b.endTyping(); ok(b.scene.get(4).vx === -2, 'and its starting velocity');
+  const p0 = { ...b.scene.get(4).pos }; t.down(at(p0)); for (let i = 1; i <= 6; i++) t.move(at({ x: p0.x - 0.15 * i, y: p0.y + 0.1 })); t.up(at({ x: p0.x - 0.9, y: p0.y + 0.1 }));
+  ok(Math.abs(b.scene.get(4).x - (p0.x - 0.9)) < 0.06, 'it can be dragged (layout is locked for the task’s parts only)');
+  b.select(b.scene.get(4)); b.nudge(0.2, 0); ok(Math.abs(b.scene.get(4).x - (p0.x - 0.7)) < 0.06, 'and nudged');
+  const pz = b.view.scale; b.select(null); t.down(at({ x: 3, y: 3 })); t.move(at({ x: 2, y: 2.5 })); t.up(at({ x: 2, y: 2.5 })); ok(b.view.scale === pz, 'view is bench-wide: still no panning');
+  b.select(b.scene.get(4)); b.pick(b.scene.get(4).choices()[0].items[2]); ok(b.scene.get(4).muS === 0.8, 'its friction chips work');
+  b.edit(() => { b.scene.get(4).set('h', 0.6); }); ok(b.scene.get(4).h === 0.6 && !/fixed/.test((b.notice || {}).text || ''), 'the catch-all lets its size change');
+  // a push the student adds to a task block: free, removable; the task block itself still fixed
+  b.startLink('push'); b.pickLink(b.scene.get(2)); const added = b.scene.els.find((e) => e instanceof Push && e.id !== 3); ok(added && b.can(added, 'angle') && b.can(added, 'F'), 'an added push is free to aim and size');
+  b.select(added); ok(b.remove() && !b.scene.get(added.id), 'and can be removed'); b.select(b.scene.get(4)); ok(b.remove() && !b.scene.get(4), 'the added block can be removed');
+  // an id deleted from the set-up is never handed to a new part (it would be locked, and counted as the task's)
+  const b2 = open(CRATE, '&allow=block&lock=mass'); b2.select(b2.scene.get(3)); ok(b2.remove() && !b2.scene.get(3), 'a removable set-up part is removed');
+  b2.undo(); b2.redo(); const n = b2.add('block'); ok(n && n.id > 3, 'a new block never takes a set-up part’s id (got ' + (n && n.id) + ')'); ok(b2.can(n, 'mass'), 'and its mass is free');
+  // load: a saved set-up with an added block, changed in every way, is accepted; one that changes a task part is not
+  const saved = Scene.from(CRATE); saved.get(3).set('F', 18); saved.add({ t: 'block', id: 9, x: 2, y: 0.3, mass: 6, w: 0.5, h: 0.6, vx: 1.2, muS: 0.1, muK: 0.05 });
+  const b3 = open(CRATE, '&allow=block&lock=' + LOCK_A); ok(b3.loadTask(saved.encode()) && b3.scene.get(9).mass === 6 && b3.scene.get(3).F === 18, 'load: an added block with its own mass, size, friction and velocity is accepted');
+  saved.get(2).set('mass', 9); ok(b3.loadTask(saved.encode()) === false && b3.scene.get(2).mass === 4.5, 'load: a task part changed is still refused'); }
+
+// ---- nothing inside a solid, on the task paths: the task's set-up and a saved set-up are put right before t = 0 ----
+{ const RAMP = { els: [{ t: 'surface', id: 1, x: -2, y: 0, angle: 30, length: 3, muS: 0, muK: 0 }, { t: 'surface', id: 2, x: -5, y: 0, angle: 0, length: 10, muS: 0, muK: 0 }, { t: 'block', id: 3, x: 0, y: 0.45, mass: 2 }] };
+  const inside = (sc) => sc.blocks.some((k) => sc.ofType(L.Surface).some((s) => Workbench.escape(k, s.solid())));
+  const b = open(RAMP, '&allow=&lock=mass'); ok(!inside(b.scene), 'a task set-up with a block inside the ramp opens with it on a surface'); ok(Math.abs(b.world.E0 - b.world.energy().E) < 1e-9, 'with nothing to pop out at t = 0');
+  ok(BenchSummary.of(b).changed.count === 0, 'and that corrected set-up is the task’s own (nothing counts as changed)');
+  const save = Scene.from(RAMP); save.get(3).set('x', 0.3); save.get(3).set('y', 0.3); ok(b.loadTask(save.encode()) && !inside(b.scene), 'a saved set-up with the block inside the ramp is put right on load');
+  b.play(); const E0 = b.world.E0; for (let i = 0; i < 30; i++) b.tick(1 / 60); const w = b.world; ok(w.E0 === E0 && E0 - w.energy().E >= -1e-9, 'and running it gains no energy'); }
+
+// ---- (regression, 2026-12-07) a lock on one setting with a capital in its name (1.muK, 2.vx) holds: the address is read
+// in lower case. And hide=motion also hides the summary's "Everything is in equilibrium" (it says the net force is zero). ----
+{ const b = open(CRATE, '&lock=1.muK,2.vx'); ok(!b.can(b.scene.get(1), 'muK') && b.can(b.scene.get(1), 'muS') && !b.can(b.scene.get(2), 'vx') && b.can(b.scene.get(2), 'vy'), 'lock=1.muK,2.vx: just those settings');
+  b.select(b.scene.get(1)); ok(b.type('muK', 0.1) === false && b.scene.get(1).muK === 0.3, 'typing the locked μk is refused');
+  const still = { els: [{ t: 'surface', id: 1, x: -2, y: 0, angle: 0, length: 4, muS: 0.4, muK: 0.3 }, { t: 'block', id: 2, x: 0, y: 0.15, mass: 2 }] };
+  ok(/equilibrium/.test(new Panel(fakeApp(open(still))).summary().summaryText), 'a block at rest: "in equilibrium" on the open task');
+  ok(!/equilibrium/.test(new Panel(fakeApp(open(still, '&hide=motion'))).summary().summaryText), 'with hide=motion it is not said'); }
+
 // ---- the canvas and the panel in task mode: drawn without error, and no label over another ----
 { let font = 13; const gw = new Proxy({}, { get: (t, k) => k === 'measureText' ? (str) => ({ width: str.length * font * 0.6 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]),
     set: (t, k, v) => { if (k === 'font') font = parseFloat(String(v).match(/(\d+(\.\d+)?)px/)[1]); t[k] = v; return true; } });

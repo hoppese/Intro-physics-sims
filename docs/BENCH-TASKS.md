@@ -34,6 +34,10 @@ and lets one bench serve any number of tasks.
 | `lock=a,b,c` | things the student may not change: ids of parts in the setup (`3`), one setting of one part (`3.angle`), or bench-specific words such as `gravity`, `mass`, `friction`, `view` (documented per bench) |
 | `show=a,b,c` / `hide=a,b,c` | readouts, graphs and switches to show or hide (a prediction task hides the values it asks about) |
 
+Locks bind only the parts the task's setup starts with: a part the student adds (as `allow=` lets them) is theirs to
+change, move and remove, while words that are not about a part (such as `gravity` or `view`) still hold for everything;
+the catch-all check and `load` use the same rule.
+
 Unknown parameters and unknown words are ignored, never an error. Without `task=1` the bench behaves exactly as before.
 
 ### Messages (window.postMessage between the bench's page and its parent page)
@@ -110,6 +114,8 @@ Added, all backward compatible (a bench or page that ignores them still works):
    `show`, `hide`; ignore anything unknown. `setup=` takes the same code as the bench's share link (and the plain JSON
    form, base64url).
 2. Task mode hides presets, share, "new / clear" and links to other sims; New becomes Reset (to the task's setup).
+   If the bench's own share links already use a parameter name the protocol uses (Forces Lab's `hide=1`), that old
+   meaning must be ignored when `task=1`.
 3. Locks enforced at every path (typing, chips, keys, drags, handles, add, delete, undo), plus one catch-all that
    compares the scene before and after any change and takes back what breaks a lock. Locked values show as plain text.
 4. Messages exactly as above, only with `task=1` and inside a frame: `ready`, `size`, `state { state, setup }`

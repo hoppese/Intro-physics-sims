@@ -372,9 +372,13 @@ class Renderer {
     if (bench.scene.isEmpty) { this.text('The bench is empty.', this.w / 2, this.h / 2 - 12, { font: '600 15px ' + Renderer.SANS, color: C.text }); this.text('Use + Add to put a surface and a block on it, or pick a preset.', this.w / 2, this.h / 2 + 12, { font: '500 13px ' + Renderer.SANS, color: C.dim }); }
     const n = bench.notice;
     if (n) { const age = Date.now() - n.at, life = 2600 + 35 * Math.max(0, n.text.length - 40); if (age >= life) bench.notice = null;
-      else { const alpha = Math.min(1, (life - age) / 400); live = true; g.save(); g.globalAlpha = alpha; g.font = '600 13px ' + Renderer.SANS; const tw = Math.min(this.w - 40, g.measureText(n.text).width + 26), x = (this.w - tw) / 2, y = this.h - 92;
-        g.fillStyle = 'rgba(15,23,34,0.94)'; g.strokeStyle = 'rgba(240,200,96,0.7)'; g.lineWidth = 1; g.setLineDash([]); g.beginPath(); if (g.roundRect) g.roundRect(x, y, tw, 30, 8); else g.rect(x, y, tw, 30); g.fill(); g.stroke();
-        g.fillStyle = '#f3e3b3'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n.text, this.w / 2, y + 15.5, tw - 16); g.restore(); this.boxes.push({ x0: x, y0: y, x1: x + tw, y1: y + 30 }); } }
+      else { const alpha = Math.min(1, (life - age) / 400); live = true; g.save(); g.globalAlpha = alpha; g.font = '600 13px ' + Renderer.SANS;
+        // (a long notice wraps onto more lines rather than being squeezed)
+        const room = Math.min(this.w - 40, 760) - 26, lines = []; let cur = '';
+        for (const word of n.text.split(' ')) { const t = cur ? cur + ' ' + word : word; if (cur && g.measureText(t).width > room) { lines.push(cur); cur = word; } else cur = t; } if (cur) lines.push(cur);
+        const tw = Math.min(this.w - 40, Math.max(...lines.map((l) => g.measureText(l).width)) + 26), ht = 30 + 17 * (lines.length - 1), x = (this.w - tw) / 2, y = this.h - 92 - 17 * (lines.length - 1);
+        g.fillStyle = 'rgba(15,23,34,0.94)'; g.strokeStyle = 'rgba(240,200,96,0.7)'; g.lineWidth = 1; g.setLineDash([]); g.beginPath(); if (g.roundRect) g.roundRect(x, y, tw, ht, 8); else g.rect(x, y, tw, ht); g.fill(); g.stroke();
+        g.fillStyle = '#f3e3b3'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, this.w / 2, y + 15.5 + 17 * i, tw - 16)); g.restore(); this.boxes.push({ x0: x, y0: y, x1: x + tw, y1: y + ht }); } }
     // (with no notice showing, a word on why some blocks have no arrows)
     if (crowded && !bench.notice) this.mark('Blocks touching: click one to see the forces on it', this.w / 2, this.h - 66, { ...small, align: 'center', color: C.gold });
     return live; }

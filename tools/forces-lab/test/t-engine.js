@@ -127,6 +127,63 @@ for (const [F, muS] of [[40, 0.6], [20, 0.6]]) { const m = 2, wall = { t: 'surfa
   const down = V.mul(V.polar(30), -1), a3 = V.dot(w2.accel(3), down), a4 = V.dot(w2.accel(4), down), want = 9.8 * (0.5 - 0.25 * Math.cos(rad(30)));
   near(a3, want, 1e-6, '100 kg on 3 kg on a ramp, faces μs 0 < μk 0.3: they slide down together, a = g (sin θ − μk cos θ)'); near(a4, want, 1e-6, 'the top block too'); }
 
+// ---- A rope that jerks taut (Seth, 2026-12-07): starting speeds a taut rope cannot allow, or a slack rope pulled tight,
+// end in a perfectly inelastic jerk. The impulse is the same size at both ends (ideal rope, ideal pulley), so the ends
+// leave with one speed along the rope, from momentum along it; the kinetic energy lost shows as thermal energy, and the
+// tension is never the impulsive one. Hand calculations: ----
+{ const thermal = (w) => w.E0 + w.W - w.energy().E;
+  // (1) frictionless table, the 4 kg block sent away from the pulley at 3 m/s, 1.5 kg hanging at rest: they leave at
+  // 4 x 3 / 5.5 = 2.1818 m/s together, losing 18 - 0.5 x 5.5 x 2.1818^2 = 4.909 J; then T = m1 m2 g / (m1 + m2) = 10.69 N
+  const tbl = { t: 'surface', id: 1, x: -3, y: 1, angle: 0, length: 3, muS: 0, muK: 0 };
+  const w = world([tbl, on(tbl, 1.5, { id: 2, mass: 4, vx: -3 }), { t: 'pulley', id: 3, x: 0.1, y: 1.07, r: 0.08 }, { t: 'block', id: 4, x: 0.18, y: 0.3, mass: 1.5 }, { t: 'rope', id: 5, from: 2, to: 4, via: [3] }]);
+  near(w.body(2).v.x, -12 / 5.5, 1e-9, 'jerk at the start: the table block leaves at m1 v / (m1 + m2)'); near(w.body(4).v.y, 12 / 5.5, 1e-9, 'and the hanging block rises at the same speed');
+  near(thermal(w), 18 - 0.5 * 5.5 * (12 / 5.5) ** 2, 1e-9, 'the kinetic energy lost (4.909 J) is thermal energy at t = 0'); near(w.tension(5), 4 * 1.5 * g / 5.5, 1e-9, 'and the tension is the ordinary one (10.69 N), never the jerk');
+  ok(w.notes.length === 1 && w.notes[0].what === 'jerk' && w.notes[0].t === 0 && w.notes[0].ends.join() === '2,4', 'the jerk is noted, at t = 0, for both blocks');
+  const E = w.energy().E + thermal(w); run(w, 0.3); near(w.energy().E + thermal(w), E, 1e-9, 'and the books balance afterwards');
+  // the example found in testing: the table preset with the table block typed at -20 m/s. 4 x 20 / 5.5 = 14.545 m/s; T = 8.55 N
+  const P = require('./load.js').PRESET('table'), els = JSON.parse(JSON.stringify(P.els)); els.find((e) => e.id === 2).vx = -20; const w2 = world(els);
+  near(w2.body(2).v.x, -80 / 5.5, 1e-9, 'table preset at -20 m/s: 14.545 m/s after the jerk'); near(w2.tension(5), 1.5 * (g - (1.5 * g + 0.2 * 4 * g) / 5.5), 1e-9, 'tension 8.55 N (the block slows at (m2 g + mu_k m1 g) / (m1 + m2)), not hundreds');
+  near(thermal(w2), 800 - 0.5 * 5.5 * (80 / 5.5) ** 2, 1e-9, '218.2 J lost in the jerk');
+  // (2) Atwood, 2 kg and 3 kg, the 3 kg block thrown up at 2 m/s: the rope goes slack (tension zero), the 2 kg block falls
+  // freely, and at t = 2/g the slack is gone with the 2 kg block moving down at 2 m/s and the 3 kg at rest. They leave at
+  // 2 x 2 / 5 = 0.8 m/s, losing 4 - 1.6 = 2.4 J.
+  const w3 = world([{ t: 'pulley', id: 1, x: 0, y: 3, r: 0.3 }, { t: 'block', id: 2, x: -0.3, y: 1.5, mass: 2 }, { t: 'block', id: 3, x: 0.3, y: 1.2, mass: 3, vy: 2 }, { t: 'rope', id: 4, from: 2, to: 3, via: [1] }]);
+  ok(w3.tension(4) === 0 && !w3.sol.ropes[0].taut && w3.notes.length === 0, 'thrown so the rope goes slack: no tension, no jerk at the start'); near(w3.accel(2).y, -g, 1e-9, 'the 2 kg block falls freely');
+  let maxT = 0; while (!w3.notes.length && w3.t < 0.4) { run(w3, 1 / 600); maxT = Math.max(maxT, w3.tension(4)); }
+  near(w3.notes.length && w3.notes[0].t, 2 / g, 2e-3, 'the rope jerks taut at t = 2/g'); near(w3.body(2).v.y, -0.8, 0.01, 'the 2 kg block then moves down at 0.8 m/s'); near(w3.body(3).v.y, 0.8, 0.01, 'and the 3 kg block up at 0.8 m/s');
+  near(thermal(w3), 2.4, 0.05, '2.4 J lost in the jerk (the rope counts as taut 2 mm early)'); ok(maxT < 2 * 2 * 3 * g / 5, 'the tension shown is never the impulsive one: ' + maxT);
+  near(w3.tension(4), 2 * 2 * 3 * g / 5, 1e-6, 'after it, the Atwood tension 2 m1 m2 g / (m1 + m2)');
+  // (3) a pendulum bob sent outward (1.5 m/s across, 2 m/s straight away from the anchor): the rope takes the 2 m/s; m (2^2)/2 = 2.4 J
+  const w4 = world([{ t: 'anchor', id: 1, x: 0, y: 3 }, { t: 'block', id: 2, x: 0, y: 1.5, mass: 1.2, w: 0.2, h: 0.2, vx: 1.5, vy: -2 }, { t: 'rope', id: 3, from: 1, to: 2, via: [] }]);
+  near(w4.body(2).v.x, 1.5, 1e-9, 'pendulum: the speed across the rope is kept'); near(w4.body(2).v.y, 0, 1e-9, 'the speed along it is gone'); near(thermal(w4), 2.4, 1e-9, '2.4 J lost');
+  near(w4.tension(3), 1.2 * (g + 1.5 * 1.5 / 1.5), 1e-9, 'T = m g + m v^2 / L, not the jerk');
+  // (4) the rope runs down from a block on a rough floor (mu_k 0.5) to a pulley below: the jerk also presses the block into
+  // the floor, so the floor's normal impulse J = -u_y P and friction 0.5 J act in the same instant. With u the rope's
+  // direction at the block and v0 = -3 m/s: P = -u_x v0 / (1/m2 + u_x (u_x - mu u_y) / m1), and the ends move at one speed.
+  const w5 = world([{ t: 'surface', id: 1, x: -4, y: 1, angle: 0, length: 4, muS: 0.6, muK: 0.5 }, { t: 'block', id: 2, x: -2, y: 1.15, mass: 2, vx: -3 }, { t: 'pulley', id: 3, x: 0.5, y: 0.2, r: 0.1 },
+    { t: 'block', id: 4, x: 0.6, y: -0.5, mass: 1 }, { t: 'rope', id: 5, from: 2, to: 4, via: [3] }]), u = w5.ropes[0].geo.pullA, Pj = 3 * u.x / (1 + u.x * (u.x - 0.5 * u.y) / 2);
+  near(w5.body(4).v.y, Pj, 1e-9, 'rope into a rough floor: the hanging block leaves at P / m2 (' + Pj.toFixed(4) + ' m/s)'); near(w5.body(2).v.x, -3 + (u.x - 0.5 * u.y) * Pj / 2, 1e-9, 'the block keeps -3 + (u_x - mu u_y) P / m1');
+  near(w5.body(2).v.y, 0, 1e-9, 'and stays on the floor'); near(-u.x * w5.body(2).v.x - w5.body(4).v.y, 0, 1e-9, 'the ends move at one speed along the rope'); }
+
+// ---- impact friction (Seth, 2026-12-07): landing on a rough surface, the surface grips with a friction impulse up to
+// mu_k J_n, against the slide and never past stopping it. ----
+{ const thermal = (w) => w.E0 + w.W - w.energy().E, fl = { t: 'surface', id: 1, x: -5, y: 0, angle: 0, length: 10, muS: 0.6, muK: 0.5 };
+  // at t = 0: 4 m/s down, 3 m/s across on mu_k = 0.5: it leaves at 3 - 0.5 x 4 = 1 m/s across, losing 25 - 1 = 24 J (2 kg)
+  let w = world([fl, on(fl, 2, { id: 2, mass: 2, vx: 3, vy: -4 })]); near(w.body(2).v.x, 1, 1e-9, 'landing at 4 m/s down and 3 m/s across, mu_k 0.5: 1 m/s across'); near(w.body(2).v.y, 0, 1e-9, 'no bounce');
+  near(thermal(w), 24, 1e-9, 'the 24 J lost is thermal energy');
+  // dropped from h = 16 / (2 g) with 3 m/s across: lands at 4 m/s (to within a step)
+  w = world([fl, { t: 'block', id: 2, x: -3, y: 0.15 + 16 / (2 * g), mass: 2, vx: 3 }]); let vy = 0; while (w.t < 1) { vy = w.body(2).v.y; run(w, 1 / 600); if (w.t > 0.1 && Math.abs(w.body(2).v.y) < 1e-9) break; }
+  near(w.body(2).v.x, 3 - 0.5 * (Math.abs(vy) + g / 600), 1e-9, 'dropped onto it: v_x after = 3 - mu_k |v_y| (' + (3 - 0.5 * Math.abs(vy)).toFixed(3) + ' m/s)'); near(Math.abs(vy), 4, 0.02, 'landing at 4 m/s');
+  // only up to stopping the slide: 1 m/s across onto mu_k 0.5 at 4 m/s down stops it dead
+  w = world([fl, on(fl, 2, { id: 2, mass: 2, vx: 1, vy: -4 })]); near(w.body(2).v.x, 0, 1e-12, 'a friction impulse never more than stops the slide');
+  // frictionless: nothing changes across
+  w = world([{ ...fl, muS: 0, muK: 0 }, on(fl, 2, { id: 2, mass: 2, vx: 3, vy: -4 })]); near(w.body(2).v.x, 3, 1e-12, 'mu = 0: the speed across is kept');
+  // block on block: 1 kg landing at 4 m/s down, 3 m/s across on a 2 kg block (faces mu_k 0.3) on a frictionless floor.
+  // J_n = 4 N s, friction impulse 0.3 x 4 = 1.2 N s: top 3 - 1.2 = 1.8 m/s, bottom 1.2 / 2 = 0.6 m/s (momentum 3 kept)
+  w = world([{ ...fl, muS: 0, muK: 0 }, on(fl, 2, { id: 2, mass: 2, w: 1.2, muS: 0.4, muK: 0.3 }), { t: 'block', id: 3, x: -3, y: 0.45, mass: 1, vx: 3, vy: -4 }]);
+  near(w.body(3).v.x, 1.8, 1e-4, 'block landing on a block: the top one leaves at 1.8 m/s'); near(w.body(2).v.x, 0.6, 1e-4, 'the bottom one is dragged to 0.6 m/s');
+  near(w.body(3).v.x * 1 + w.body(2).v.x * 2, 3, 1e-9, 'momentum across is kept'); }
+
 // ---- nothing blows up ----
 { let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   for (let trial = 0; trial < 60; trial++) { const els = [{ t: 'surface', id: 1, x: -5, y: 0, angle: 0, length: 10, muS: rnd(), muK: rnd() * 0.5 }, { t: 'surface', id: 2, x: -4, y: 0, angle: 10 + rnd() * 50, length: 3, muS: rnd(), muK: rnd() * 0.5 }];

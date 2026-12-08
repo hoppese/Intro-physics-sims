@@ -43,7 +43,8 @@ class TaskRules {
   static LOOKS = ['forces', 'values', 'graphs', 'fbd', 'grid', 'components', 'trails', 'tools', 'undo', 'clock', 'motion'];
   static NO = 'That is fixed for this task.';
   constructor(p, setup) { p = p || {}; this.words = new Set(); this.ids = new Set(); this.fields = new Set();
-    for (const w of p.lock || []) { const m = /^(\d+)(?:\.(\w+))?$/.exec(w); if (m) { if (m[2]) this.fields.add((+m[1]) + '.' + m[2]); else this.ids.add(+m[1]); } else this.words.add(w); }
+    // (setting names are matched without regard to case: the address is read in lower case, and the keys are muS, muK, vx ...)
+    for (const w of p.lock || []) { const m = /^(\d+)(?:\.(\w+))?$/.exec(w); if (m) { if (m[2]) this.fields.add((+m[1]) + '.' + m[2].toLowerCase()); else this.ids.add(+m[1]); } else this.words.add(w.toLowerCase()); }
     // (allow= present but empty, or allow=none: nothing may be added)
     this.allow = p.allow == null ? null : new Set(p.allow.filter((k) => ADD_MENU.some((m) => m.key === k)));
     this.setupIds = new Set(setup ? setup.els.map((e) => e.id) : []);
@@ -54,13 +55,18 @@ class TaskRules {
   get gLocked() { return this.words.has('gravity') || this.all; }
   hides(look) { return this.hidden.has(look); }
   shows(look) { return this.shown.has(look); }
+  // Locks bind only the parts the task starts with: a part the student adds (allow=) is theirs to change and remove.
+  // (Bench-wide words, gravity and view, still hold for everything.)
+  own(el) { return !!el && this.setupIds.has(el.id); }
+  // the first id a part the student adds may take (never one of the set-up's, even after that part is deleted)
+  get nextFree() { return Math.max(0, ...this.setupIds) + 1; }
   // a part of the set-up that may not change at all
-  whole(el) { return this.ids.has(el.id) || (this.all && this.setupIds.has(el.id)); }
-  canEdit(el, key) { if (key === 'g') return !this.gLocked; if (!el) return true; if (this.whole(el) || this.fields.has(el.id + '.' + key)) return false;
+  whole(el) { return this.own(el) && (this.ids.has(el.id) || this.all); }
+  canEdit(el, key) { if (key === 'g') return !this.gLocked; if (!el || !this.own(el)) return true; if (this.whole(el) || this.fields.has(el.id + '.' + String(key).toLowerCase())) return false;
     for (const w of this.words) { const map = TaskRules.WORDS[w]; if (map && [...(map[el.type] || []), ...(map['*'] || [])].includes(key)) return false; }
     return true; }
   canMove(el) { return this.canEdit(el, 'x') && this.canEdit(el, 'y'); }
-  canRemove(el) { return !this.whole(el) && !(this.words.has('remove') && this.setupIds.has(el.id)); }
+  canRemove(el) { return !this.whole(el) && !(this.words.has('remove') && this.own(el)); }
   canAdd(key) { return !this.allow || this.allow.has(key); }
   // may this element be added? (a surface is one thing however it is turned)
   canAddEl(el) { if (!this.allow) return true; if (el instanceof Surface) return ['floor', 'ramp', 'wall', 'ceiling'].some((k) => this.allow.has(k)); return this.allow.has(el.type); }

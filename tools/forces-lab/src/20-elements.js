@@ -109,6 +109,13 @@ class Surface extends Element {
   outline() { return { pts: [this.a, this.b], closed: false }; }
   get pad() { return 0.06; }
   choices() { return [frictionChoices(this)]; }
+  // Its solid body, as drawn: the wedge under a ramp (down to the level of its low end), or a thin slab behind any
+  // other face. A block may not be put inside it (Workbench.tidy).
+  static SLAB = 0.1;
+  get wedge() { const sl = this.slope; return this.normal.y > 0.2 && sl > 0.5 && sl < 89.5; }
+  solid() { const a = this.a, b = this.b;
+    if (this.wedge) { const lo = a.y < b.y ? a : b, hi = a.y < b.y ? b : a; return [lo, hi, { x: hi.x, y: lo.y }]; }
+    const back = V.mul(this.normal, -Surface.SLAB); return [a, b, V.add(b, back), V.add(a, back)]; }
 }
 
 class Pulley extends Element {

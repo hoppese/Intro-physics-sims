@@ -32,7 +32,7 @@ const PRESETS = (() => {
   { const t = { t: 'surface', id: 1, x: -3, y: 1.2, angle: 0, length: 3, muS: 0.3, muK: 0.2 }, b = Build.on(t, 1.2, { id: 2, mass: 4 }), p = Build.pulleyAtEnd(t, 0.3, 0.1, 3);
     out.push({ key: 'table', label: 'Table and hanging block', note: 'The hanging 1.5 kg block beats the most static friction (11.8 N) and drags the 4 kg block', els: [t, b, p, Build.hangFrom(p, 0.8, { id: 4, mass: 1.5 }), { t: 'rope', id: 5, from: 2, to: 4, via: [3] }, floor(6, -3, 4)], graph: 'forces' }); }
   { const r = { t: 'surface', id: 1, x: -3, y: 0, angle: 30, length: 3.2, muS: 0.25, muK: 0.15 }, b = Build.on(r, 1.4, { id: 2, mass: 3 }), p = Build.pulleyAtEnd(r, 0.3, 0.1, 3);
-    out.push({ key: 'rampPulley', label: 'Ramp with a pulley', note: 'Which way will it go? Compare m₂ g with m₁ g sin θ', els: [r, b, p, Build.hangFrom(p, 0.9, { id: 4, mass: 2.5 }), { t: 'rope', id: 5, from: 2, to: 4, via: [3] }, floor(6, -3, 6)], graph: 'motion', axis: 's' }); }
+    out.push({ key: 'rampPulley', label: 'Ramp with a pulley', note: 'Which way will it go? Compare m₂ g with m₁ g sin θ', els: [r, b, p, Build.hangFrom(p, 0.9, { id: 4, mass: 2.5, w: 0.3 }), { t: 'rope', id: 5, from: 2, to: 4, via: [3] }, floor(6, -3, 6)], graph: 'motion', axis: 's' }); }
   { const f = floor(1, -3, 11, [0.4, 0.3]);
     out.push({ key: 'harder', label: 'Pushing harder and harder', note: 'The push grows by 4 N each second. Static friction keeps up until 15.7 N (μs F_N), then the crate breaks free and kinetic friction is only 11.8 N',
       els: [f, Build.on(f, 2.5, { id: 2, mass: 4, w: 0.6, h: 0.5 }), { t: 'push', id: 3, on: 2, F: 0, angle: 0, rate: 4 }], view: { x0: -3, y0: 0, x1: 3, y1: 1 }, graph: 'forces' }); }

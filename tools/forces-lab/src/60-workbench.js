@@ -26,7 +26,14 @@ class Workbench {
     this.task = null; this.trusted = false; }   // task mode (66-task.js): { rules, setup, base }, or null for the open bench   // which graphs show under the bench (null: none), and the axis the motion graphs use
 
   // ---- the bench in motion ----
-  get world() { if (!this._world) this._world = new World(this.scene); return this._world; }
+  // (a new world: a note about the last one's rope jerking no longer applies, so it goes)
+  get world() { if (!this._world) { if (this.notice && this.notice.jerk) this.notice = null; this._world = new World(this.scene); this.told = 0; this.tell(); } return this._world; }
+  // what the world has noted (a rope that jerked taut), said once each
+  tell() { const w = this._world; if (!w) return; if ((this.told || 0) > w.notes.length) this.told = w.notes.length;
+    for (const n of w.notes.slice(this.told || 0)) { this.say(this.noteText(n)); this.notice.jerk = true; } this.told = w.notes.length; }
+  noteText(n) { const L = this.scene.labels(), names = n.ends.map((id) => L.get(id)).filter(Boolean), at = n.t > 0 ? '' : ' at the start';
+    return names.length > 1 ? 'The rope jerked taut' + at + ': ' + names.join(' and ') + ' now move at the same speed along it. The kinetic energy lost in the jerk became thermal energy.'
+      : 'The rope jerked taut' + at + ': ' + (names[0] || 'the block') + ' can no longer move away along it. The kinetic energy lost in the jerk became thermal energy.'; }
   get time() { return this._world ? this._world.t : 0; }
   get started() { return this.time > 0; }
   // the set-up changed: the clock goes back to zero and stops
@@ -36,15 +43,15 @@ class Workbench {
   toggle() { if (this.playing) this.pause(); else this.play(); }
   reset() { this._world = null; this.playing = false; this.rev++; this.dirty = true; }
   // run the clock on by `dt` seconds of wall time; true if anything moved
-  tick(dt) { if (!this.playing) return false; const w = this.world, before = w.events.length; w.advance(Math.min(dt, 0.1) * this.speed);
+  tick(dt) { if (!this.playing) return false; const w = this.world, before = w.events.length; w.advance(Math.min(dt, 0.1) * this.speed); this.tell();
     for (const e of w.events.slice(before)) this.say(this.scene.label(this.scene.get(e.id)) + ' ' + e.text + '.');
     if (w.stopped) { this.playing = false; this.say(w.stopped.id ? this.scene.label(this.scene.get(w.stopped.id)) + ' ' + w.stopped.text + '. Press ↺ to start again.' : 'The clock stopped: ' + w.stopped.text + '.'); this.rev++; }
     this.dirty = true; return true; }
   // back (or on) to a moment already run: the clock stops there, and runs on from there when played
-  seek(t) { const w = this._world; if (!w || !w.rec.length) return false; this.playing = false; w.restore(w.at(Math.max(0, t))); this.rev++; this.dirty = true; return true; }
+  seek(t) { const w = this._world; if (!w || !w.rec.length) return false; this.playing = false; w.restore(w.at(Math.max(0, t))); this.told = w.notes.length; this.rev++; this.dirty = true; return true; }
   setGraph(kind) { this.graph = kind || null; this.rev++; this.dirty = true; }
   setAxis(axis) { this.axis = axis; this.rev++; this.dirty = true; }
-  stepOnce() { if (this.scene.blocks.length === 0) return; this.playing = false; this.world.advance(1 / 30); this.rev++; this.dirty = true; }
+  stepOnce() { if (this.scene.blocks.length === 0) return; this.playing = false; this.world.advance(1 / 30); this.tell(); this.rev++; this.dirty = true; }
   // the numbers on the arrows (W = 19.6 N ...): off leaves each arrow with just its symbol. A way of looking, like hide:
   // not part of the set-up, so it is not undone and survives a new preset.
   showValues(on) { on = !!on; if (on === this.values) return; this.values = on; this.dirty = true; this.rev++; }
@@ -57,7 +64,7 @@ class Workbench {
   say(text) { this.notice = { text, at: Date.now() }; this.dirty = true; }
 
   // Run a change to the set-up; it becomes one undo step if anything really changed.
-  edit(fn, tag) { this.endTyping(); const before = this.scene.snapshot(), r = fn(this.scene); if (this.scene.snapshot() === before) return r;
+  edit(fn, tag) { this.endTyping(); const before = this.scene.snapshot(), sel = this.selected, from = sel instanceof Block ? sel.corners() : null, r = fn(this.scene); this.tidy(this.selected instanceof Block ? this.selected : null, this.selected === sel ? from : null); if (this.scene.snapshot() === before) return r;
     // (in a task, a change to something the task fixes is taken back, whatever made it)
     if (!this.lawful(before)) { this.refuse(before); return null; }
     this.history.record(before, tag); this.touch(); return r; }
@@ -66,6 +73,8 @@ class Workbench {
   canMove(el) { return !this.task || this.task.rules.canMove(el); }
   canRemove(el) { return !this.task || this.task.rules.canRemove(el); }
   canAdd(key) { return !this.task || this.task.rules.canAdd(key); }
+  // (in a task, what the student adds never takes the id of a part of the task's set-up, even one they deleted)
+  fresh(s) { if (this.task) s.nextId = Math.max(s.nextId, this.task.rules.nextFree); return s; }
   lawful(before) { return !this.task || this.trusted || this.task.rules.lawful(Scene.restore(before), this.scene); }
   refuse(before) { this.scene = Scene.restore(before); if (!this.selected) this.selId = 0; this.say(TaskRules.NO); this.touch(); }
 
@@ -77,11 +86,11 @@ class Workbench {
   add(key) { const m = ADD_MENU.find((a) => a.key === key); if (!m || !this.canAdd(key)) return null;
     if (m.link) { this.startLink(m.link); return null; }
     if (this.scene.full) { this.say('The bench holds ' + Scene.MAX + ' things. Remove one to add another.'); return null; }
-    return this.edit((s) => { const el = Element.from(m.make), at = this.spot(el); el.set('x', at.x); el.set('y', at.y); s.add(el); if (el instanceof Block) this.snap(el); this.selId = el.id; return el; }); }
+    return this.edit((s) => { this.fresh(s); const el = Element.from(m.make), at = this.spot(el); el.set('x', at.x); el.set('y', at.y); s.add(el); if (el instanceof Block) this.snap(el); this.selId = el.id; return el; }); }
   remove() { const el = this.selected; if (!el) return false; if (!this.canRemove(el)) { this.say(TaskRules.NO); return false; } this.edit((s) => s.remove(el.id)); this.selId = 0; return true; }
   duplicate() { const el = this.selected; if (!el || el.isLink) return null;
     if (this.scene.full) { this.say('The bench holds ' + Scene.MAX + ' things. Remove one to add another.'); return null; }
-    return this.edit((s) => { const c = el.clone(); c.id = 0; c.set('x', el.x + 0.3); c.set('y', el.y + (el instanceof Block ? 0.4 : -0.3)); s.add(c); if (c instanceof Block) this.snap(c); this.selId = c.id; return c; }); }
+    return this.edit((s) => { this.fresh(s); const c = el.clone(); c.id = 0; c.set('x', el.x + 0.3); c.set('y', el.y + (el instanceof Block ? 0.4 : -0.3)); s.add(c); if (c instanceof Block) this.snap(c); this.selId = c.id; return c; }); }
 
   // ---- joining things: a rope, a spring, an applied force ----
   // While joining, clicks pick what to join (see pickLink); Escape or a click on nothing gives up.
@@ -93,17 +102,17 @@ class Workbench {
     return n === 0 ? 'Rope: click a block or an anchor to start' : 'Rope: click any pulleys it goes over, then the block or anchor at its far end'; }
   // the element clicked while joining: true if it was taken
   pickLink(el) { const l = this.link; if (!l || !el) return false; const ok = (e) => e instanceof Block || e instanceof Anchor;
-    if (l.kind === 'push') { if (!(el instanceof Block)) { this.say('An applied force acts on a block.'); return false; } this.link = null; this.edit((s) => { const p = s.add({ t: 'push', on: el.id }); if (p) this.selId = p.id; }); return true; }
+    if (l.kind === 'push') { if (!(el instanceof Block)) { this.say('An applied force acts on a block.'); return false; } this.link = null; this.edit((s) => { const p = this.fresh(s).add({ t: 'push', on: el.id }); if (p) this.selId = p.id; }); return true; }
     if (l.kind === 'spring') { if (!ok(el)) { this.say('A spring joins blocks and anchors.'); return false; }
       if (!l.picks.length) { l.picks.push(el.id); this.rev++; this.dirty = true; return true; }
       const a = this.scene.get(l.picks[0]); if (el.id === a.id || (!(a instanceof Block) && !(el instanceof Block))) { this.say(el.id === a.id ? 'Click the other end.' : 'One end of a spring must be a block.'); return false; }
-      this.link = null; this.edit((s) => { const sp = s.add({ t: 'spring', from: a.id, to: el.id, rest: Math.max(0.05, Math.round(V.dist(a.pos, el.pos) * 20) / 20) }); if (sp) this.selId = sp.id; }); return true; }
+      this.link = null; this.edit((s) => { const sp = this.fresh(s).add({ t: 'spring', from: a.id, to: el.id, rest: Math.max(0.05, Math.round(V.dist(a.pos, el.pos) * 20) / 20) }); if (sp) this.selId = sp.id; }); return true; }
     // a rope: an end, any pulleys, an end
     if (!l.picks.length) { if (!ok(el)) { this.say('A rope starts at a block or an anchor.'); return false; } l.picks.push(el.id); this.rev++; this.dirty = true; return true; }
     if (el instanceof Pulley) { if (l.picks.includes(el.id)) { this.say('The rope already goes over that pulley.'); return false; } l.picks.push(el.id); this.rev++; this.dirty = true; return true; }
     if (!ok(el) || el.id === l.picks[0]) { this.say(el.id === l.picks[0] ? 'A rope needs two different ends.' : 'Click a pulley, or the block or anchor at the far end.'); return false; }
     const [from, ...via] = l.picks; this.link = null;
-    this.edit((s) => { const r = s.add({ t: 'rope', from, to: el.id, via }); if (r) this.selId = r.id; else this.say('That rope cannot be laid: does it go round a pulley too tightly?'); }); return true; }
+    this.edit((s) => { const r = this.fresh(s).add({ t: 'rope', from, to: el.id, via }); if (r) this.selId = r.id; else this.say('That rope cannot be laid: does it go round a pulley too tightly?'); }); return true; }
 
   // ---- a block put down near a surface or another block settles onto it ----
   // Returns true if it was snapped. Only what is below it (along the support's normal) and close counts.
@@ -113,6 +122,45 @@ class Workbench {
     for (const o of this.scene.blocks) { if (o === el) continue; const ov = V.polar(o.angle + 90), ou = V.polar(o.angle), rel = V.sub(el.pos, o.pos), along = V.dot(rel, ou), up = V.dot(rel, ov), gap = up - o.h / 2 - el.h / 2;
       if (Math.abs(along) > o.w / 2 || gap < -el.h || gap > reach) continue; if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { gap, at: V.add(V.add(o.pos, V.mul(ou, along)), V.mul(ov, o.h / 2 + el.h / 2)), ang: o.angle }; }
     if (!best) return false; el.set('angle', best.ang); el.x = Math.round(best.at.x * 1e6) / 1e6; el.y = Math.round(best.at.y * 1e6) / 1e6; return true; }
+
+  // ---- nothing is put inside a solid: a block that a drag, a typed value, a change to a surface or a loaded set-up
+  // would leave inside a ramp's wedge, a floor or another block is pushed out the shortest way (onto the face, taking its
+  // tilt, if that is a face that holds things up). So the clock always starts from a bench that obeys its own rules:
+  // nothing pops out, and no energy appears, when it runs. `first` (the block being moved) gives way to the others. ----
+  static EPS = 1e-4;   // m: an overlap this small is touching
+  // How far, and which way, block `el` must move to leave the convex polygon `pts`: { o, n }, or null if it is not
+  // inside. The shortest way out, except that a block being dragged or typed (`from`: its corners where it last was,
+  // clear of everything) leaves by the side it came in from, so it slides along a face instead of jumping through.
+  static escape(el, pts, from) { const R = el.corners(), axes = [];
+    for (const P of [R, pts]) for (let i = 0; i < P.length; i++) { const d = V.sub(P[(i + 1) % P.length], P[i]), l = V.len(d); if (l > 1e-12) axes.push({ x: -d.y / l, y: d.x / l }); }
+    const pr = (P, n) => { let lo = Infinity, hi = -Infinity; for (const p of P) { const x = V.dot(p, n); lo = Math.min(lo, x); hi = Math.max(hi, x); } return { lo, hi }; };
+    const cR = V.mul(R.reduce((s, p) => V.add(s, p), { x: 0, y: 0 }), 1 / R.length), cP = V.mul(pts.reduce((s, p) => V.add(s, p), { x: 0, y: 0 }), 1 / pts.length);
+    let best = null, kept = null;
+    for (const n of axes) { const a = pr(R, n), b = pr(pts, n), up = b.hi - a.lo, down = a.hi - b.lo, o = Math.min(up, down); if (o <= Workbench.EPS) return null;
+      if (!best || o < best.o - 1e-12) best = { o, n: up < down || (up === down && V.dot(V.sub(cR, cP), n) >= 0) ? n : V.mul(n, -1) };
+      if (from) { const f = pr(from, n);
+        if (f.lo >= b.hi - Workbench.EPS && (!kept || up < kept.o)) kept = { o: up, n };
+        if (f.hi <= b.lo + Workbench.EPS && (!kept || down < kept.o)) kept = { o: down, n: V.mul(n, -1) }; } }
+    return kept || best; }
+  // The scene with every block out of every solid; returns true if anything moved. `first` is the block being moved
+  // (the others hold still for it), `from` its corners where it last was.
+  static tidy(scene, first, from) { const blocks = scene.blocks; if (!blocks.length) return false; let moved = false;
+    const order = first && blocks.includes(first) ? [first, ...blocks.filter((b) => b !== first)] : blocks, surfaces = scene.ofType(Surface);
+    const put = (k, c) => { k.x = Math.round(c.x * 1e6) / 1e6; k.y = Math.round(c.y * 1e6) / 1e6; };
+    for (let pass = 0; pass < 12; pass++) { let any = false;
+      for (const k of order) for (let tries = 0; tries < 6; tries++) { let worst = null; const was = k === first && from ? from : null;
+        for (const s of surfaces) { const e = Workbench.escape(k, s.solid(), was); if (e && (!worst || e.o > worst.o)) worst = { ...e, s }; }
+        // (the block being moved gives way to the others; the others give way to it only if it could not)
+        for (const o of blocks) { if (o === k || (k !== first && o !== first && order.indexOf(o) > order.indexOf(k))) continue; const e = Workbench.escape(k, o.corners(), was); if (e && (!worst || e.o > worst.o)) worst = { ...e, s: null }; }
+        if (!worst) break; any = moved = true;
+        const s = worst.s;
+        // pushed out through a face that holds things up: it rests on that face, tilted with it
+        if (s && s.normal.y > 0.2 && V.dot(worst.n, s.normal) > 0.999) { const along = Math.max(0, Math.min(s.length, V.dot(V.sub(k.pos, s.a), s.dir)));
+          k.angle = World.tilt(s.dir); put(k, V.add(V.at(s.a, s.dir, along), V.mul(s.normal, k.h / 2))); }
+        else put(k, V.add(k.pos, V.mul(worst.n, worst.o))); }
+      if (!any) break; }
+    return moved; }
+  tidy(first, from) { return Workbench.tidy(this.scene, first || null, from || null); }
 
   // ---- what rests on what: a block resting on a surface or on another block goes with it when that is moved,
   // turned, stretched or resized, so that turning a ramp never leaves its block in mid-air or inside the ramp.
@@ -151,7 +199,7 @@ class Workbench {
   pick(item) { this.edit(() => item.pick()); }
   type(key, v) { const el = this.selected; if (!el || !isFinite(v) || !el.spec(key)) return false; if (!this.can(el, key)) { this.say(TaskRules.NO); return false; }
     if (!this.typing) this.typing = { id: el.id, before: this.scene.snapshot() };
-    this.carry(el, () => el.set(key, v)); this.touch(); return true; }
+    const from = el instanceof Block ? el.corners() : null; this.carry(el, () => el.set(key, v)); this.tidy(el instanceof Block ? el : null, from); this.touch(); return true; }
   endTyping(cancel) { const t = this.typing; if (!t) return; this.typing = null;
     if (cancel) { this.scene = Scene.restore(t.before); this.touch(); return; }
     if (this.scene.snapshot() !== t.before) this.history.record(t.before); this.dirty = true; }
@@ -170,7 +218,7 @@ class Workbench {
 
   // ---- whole-bench changes ----
   // (a new bench always starts with the clock at zero, even when it is the same set-up again: a preset picked twice, Reset)
-  replace(scene) { this.frame = null; this.reset(); const before = this.scene.snapshot(), was = this.trusted; this.trusted = true; try { this.edit(() => { this.scene = scene; }); } finally { this.trusted = was; } const after = this.scene.snapshot();
+  replace(scene) { this.frame = null; this.reset(); Workbench.tidy(scene); const before = this.scene.snapshot(), was = this.trusted; this.trusted = true; try { this.edit(() => { this.scene = scene; }); } finally { this.trusted = was; } const after = this.scene.snapshot();
     if (after !== before) { if (this.jumps.size > 300) this.jumps.clear(); this.jumps.add(before + '\n' + after); }
     this.selId = 0; this.hoverId = 0; this.link = null; this.fit(); }
   loadPreset(key) { const p = PRESET(key); if (!p || this.task) return false; this.replace(Scene.from({ els: p.els, opts: p.opts })); if (p.view) { this.frame = p.view; this.fit(); } this.graph = p.graph === undefined ? 'motion' : p.graph; this.axis = p.axis || 'x'; return true; }
@@ -178,7 +226,7 @@ class Workbench {
 
   // ---- task mode (docs/BENCH-TASKS.md): open set up for a task; Reset goes back to that set-up ----
   // p: TaskParams.read(). With no usable setup= the bench as it opened (a preset, a share link) is the task's set-up.
-  startTask(p) { const s = TaskSetup.read(p.setup) || { scene: this.scene.clone(), view: this.frame || null, graph: this.graph, axis: this.axis };
+  startTask(p) { const s = TaskSetup.read(p.setup) || { scene: this.scene.clone(), view: this.frame || null, graph: this.graph, axis: this.axis }; Workbench.tidy(s.scene);
     this.task = { rules: new TaskRules(p, s.scene), setup: s, base: s.scene.toJSON() }; this.resetTask(); this.history.clear();
     const R = this.task.rules; if (R.hides('forces')) this.hidden = true; else if (R.shows('forces')) this.hidden = false;
     if (R.hides('values')) this.values = false; else if (R.shows('values')) this.values = true; return true; }
@@ -190,7 +238,7 @@ class Workbench {
   // a set-up sent by the page (a student's saved work): it replaces the bench, and Reset still goes back to the task's
   // (one the task's rules would not have allowed -- an old save from before the task was changed, or one made by hand -- is
   // refused: the bench stays as it is)
-  loadTask(code) { const s = TaskSetup.read(code); if (!s || !this.task || !this.task.rules.lawful(this.task.setup.scene, s.scene)) return false; this.replace(s.scene); this.looks(); if (this.task.setup.view) { this.frame = this.task.setup.view; this.fit(); } this.history.clear(); return true; }
+  loadTask(code) { const s = TaskSetup.read(code); if (s) Workbench.tidy(s.scene); if (!s || !this.task || !this.task.rules.lawful(this.task.setup.scene, s.scene)) return false; this.replace(s.scene); this.looks(); if (this.task.setup.view) { this.frame = this.task.setup.view; this.fit(); } this.history.clear(); return true; }
   step(snap) { if (snap == null) return false; const now = this.scene.snapshot(); this.scene = Scene.restore(snap); if (!this.selected) this.selId = 0; this.hoverId = 0; this.touch();
     if (this.jumps.has(snap + '\n' + now) || this.jumps.has(now + '\n' + snap)) this.fit(); return true; }
   undo() { this.endTyping(); this.link = null; return this.step(this.history.undo(this.scene.snapshot())); }

@@ -35,8 +35,25 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
   T ≥ 0, a slack rope or open gap that would be violated) and fixes the worst until all hold. Static friction
   is never bigger than needed (`needless()`): where the equations allow any value (blocks side by side) it is
   zero. Answers match the closed forms to 1e-9.
-- Time steps are velocity Verlet at 1/600 s (exact for steady forces; springs keep their energy). Landing and
-  a rope snapping taut are perfectly inelastic. A block that reaches a pulley stops the clock.
+- Time steps are velocity Verlet at 1/600 s (exact for steady forces; springs keep their energy). A block that reaches
+  a pulley stops the clock.
+- **Jolts** (`World.impacts`) are perfectly inelastic and done as impulses. A block that lands on (or hits) a surface or
+  a block loses its approach speed (normal impulse J_n) and, on a rough face, also gets a friction impulse against its
+  sliding, up to μk J_n and never more than stops the slide: Δv_t = −sign(v_t) min(|v_t|, μk |Δv_n|) on a fixed surface,
+  shared by mass between two blocks. A rope that **jerks taut** (a slack rope pulled tight, or starting velocities a taut
+  rope cannot allow, such as a table block typed moving away from its pulley) gives both ends the same impulse along the
+  rope, so they leave with one speed along it (momentum along the rope is kept). Starting velocities are put right this
+  way at t = 0, so no impulsive tension or normal force is ever shown. What a jolt takes from the kinetic energy is
+  thermal energy (`E0 + W − E`: the energy graph and `derived.energy.Eth`). A rope that jerks taut faster than 0.05 m/s
+  is noted (`World.notes`) and the bench says so under the canvas, without numbers.
+- **Nothing is put inside a solid** (`Workbench.tidy`). A ramp's solid is the wedge drawn under it; any other surface has
+  a 0.1 m slab behind its face; blocks are solid. A block that a drag (Shift or not), a typed x, y, size or tilt, an
+  arrow key, a surface moved or turned into it, a share link, a task's `setup=` or a `load` would leave inside one is
+  pushed out (a dragged or typed block by the side it came from, so it slides along the face; otherwise the shortest
+  way), and onto the face, tilted with it, if that face holds things up. So a run never starts with something to pop
+  out. If that would move a part the task fixes, the change is refused. (Pulleys and anchors are not solid. During a
+  run the engine still knows only the working face of a surface: a block sliding into the back of a wedge passes
+  through it.)
 - Static friction is never weaker than kinetic: a μk typed bigger than μs is also used as μs (otherwise a block would
   break free, feel more friction sliding, stop, and chatter for ever). What sticks together stops together: a slide that
   ends stops every block stuck to it by static friction (a stack on a rough floor stops as one).
@@ -48,10 +65,10 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 
 | Suite | Covers |
 | --- | --- |
-| `t-engine.js` | Inclines (with and without friction), stopping, Atwood, table + hanging, incline + pulley, pushed pair (third law), stacked blocks sticking and slipping, block on a wall, springs (period, energy), hanging spring, projectile, landing, pendulum, slack rope, random benches. |
+| `t-engine.js` | Inclines (with and without friction), stopping, Atwood, table + hanging, incline + pulley, pushed pair (third law), stacked blocks sticking and slipping, block on a wall, springs (period, energy), hanging spring, projectile, landing, pendulum, slack rope, a rope jerking taut (at the start and after going slack, against hand calculations), impact friction (fixed surface and block on block), random benches. |
 | `t-presets.js` | Every preset loads exactly, runs, shares, and gives the numbers its note promises. |
-| `t-task.js` | Task mode: reading the address and set-up codes, locks (words, ids, `id.setting`) on every path (typing, chips, keys, drags, handles, the catch-all), allow, show / hide, Reset, a saved set-up put back, the state summary of both after-class tasks (forces, kinds, agents, net force, contacts, changed), labels clear of each other in both tasks, and that without `task=1` nothing changes. |
-| `t-bench.js` | Building by hand (snap, rope by clicks, springs, applied force, delete/undo), the surface handle, and the panel and renderer in every state of every preset. |
+| `t-task.js` | Task mode: reading the address and set-up codes, locks (words, ids, `id.setting`) on every path (typing, chips, keys, drags, handles, the catch-all), locks binding only the task's own parts (added parts free, ids never reused), allow, show / hide, Reset, a saved set-up put back, a set-up or saved set-up with a block inside a ramp put right, the state summary of both after-class tasks (forces, kinds, agents, net force, contacts, changed), labels clear of each other in both tasks, and that without `task=1` nothing changes. |
+| `t-bench.js` | Building by hand (snap, rope by clicks, springs, applied force, delete/undo), the surface handle, nothing put inside a solid on every path, and the panel and renderer in every state of every preset. |
 
 ## Task mode (bench task protocol, version 1)
 
@@ -66,8 +83,8 @@ what is on the bench, and the page's goal checks decide.
 | `task=1` | Task mode. Gone: Presets, New (it becomes **Reset**: back to the task's set-up, undoable), Share link, Clear bench, All sims. The menu keeps Info, Reset the task, Submit bug, and "Open the full bench (ungraded)" (a new tab). Presets and clearing are refused even by code. |
 | `setup=` | base64url of JSON (UTF-8), either the share-link form (`Scene.encode()`, what `?lab=` takes) or the plain form `{ "els": [...], "opts": { "g": 9.8 }, "view": { "x0", "y0", "x1", "y1" }, "graph": "motion" \| "forces" \| "energy" \| null, "axis": "x" \| "y" \| "s" }`. Each element is what `Element.toJSON()` gives: `{ "t": "block", "id": 2, "x", "y", "mass", "w", "h", "vx", "vy", "muS", "muK" }`, `{ "t": "surface", "id", "x", "y", "angle", "length", "muS", "muK" }`, `{ "t": "push", "id", "on", "F", "angle", "rate" }`, `rope { from, to, via, slack }`, `spring { from, to, k, rest }`, `pulley { x, y, r }`, `anchor { x, y }`. Give every part an id: the checks name them. Missing or unreadable: the bench as it opened (a preset, a share link) is the set-up. |
 | `allow=` | Add-menu keys: `block`, `floor`, `ramp`, `wall`, `ceiling`, `pulley`, `anchor`, `rope`, `spring`, `push`. `allow=` (empty) or `allow=none`: nothing may be added (the Add button goes). Absent: everything. |
-| `lock=` | Words: `gravity` (g), `mass`, `friction` (μs, μk of surfaces and blocks), `velocity` (starting vx, vy), `size` (block w, h; surface length; pulley r), `layout` (x, y of everything; a surface's angle and length: no dragging, nudging or handles), `remove` (nothing in the set-up can be deleted), `view` (no pan or zoom), `all` (nothing in the set-up may change). Part ids (`3`: that part not at all) and one setting of one part (`3.angle`, `3.rate`, `2.mass`; the setting names are the JSON keys above). A locked setting shows as a plain value, not a box; its chips, handle, Delete, Copy and turn buttons go. Every change is also checked as a whole against the locks (`TaskRules.lawful`) and taken back with "That is fixed for this task." if it breaks one, whatever made it. |
-| `show=` / `hide=` | `forces` (the arrows and force table; hidden also removes the Show-forces button), `values` (numbers on the arrows), `graphs` (the strip under the bench), `fbd`, `grid`, `components`, `trails` (View-menu switches), `tools` (tape and angle), `undo`, `clock` (Run, reset, step, speed), `motion` (a, v, net-force read-outs). Hide removes the switch too; hide wins over show. |
+| `lock=` | Words: `gravity` (g), `mass`, `friction` (μs, μk of surfaces and blocks), `velocity` (starting vx, vy), `size` (block w, h; surface length; pulley r), `layout` (x, y of everything; a surface's angle and length: no dragging, nudging or handles), `remove` (nothing in the set-up can be deleted), `view` (no pan or zoom), `all` (nothing in the set-up may change). Part ids (`3`: that part not at all) and one setting of one part (`3.angle`, `3.rate`, `2.mass`, `1.muK`; the setting names are the JSON keys above, matched without regard to case). **Locks bind only the parts the task's set-up starts with**: a part the student adds (as `allow=` lets them) is theirs to change, move and remove, whatever the words say; `gravity` and `view`, which are not about a part, hold for everything. A part the student adds never takes the id of a set-up part, even one they deleted. A locked setting shows as a plain value, not a box; its chips, handle, Delete, Copy and turn buttons go. Every change is also checked as a whole against the locks (`TaskRules.lawful`, the same rule) and taken back with "That is fixed for this task." if it breaks one, whatever made it. |
+| `show=` / `hide=` | `forces` (the arrows and force table; hidden also removes the Show-forces button), `values` (numbers on the arrows), `graphs` (the strip under the bench), `fbd`, `grid`, `components`, `trails` (View-menu switches), `tools` (tape and angle), `undo`, `clock` (Run, reset, step, speed), `motion` (a, v, net-force read-outs, and the summary's "Everything is in equilibrium"). Hide removes the switch too; hide wins over show. In task mode `hide=` is only this list: the share link's `hide=1` ("open with the forces hidden") does not apply, so a task that hides the graphs does not also hide its forces. |
 
 Unknown parameters and words are ignored.
 

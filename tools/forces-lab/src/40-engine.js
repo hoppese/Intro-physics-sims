@@ -34,7 +34,10 @@ class World {
     this.pushes = scene.ofType(Push).map((p) => ({ el: p, id: p.id, on: p.on, F0: p.F, rate: p.rate || 0, dir: V.polar(p.angle) }));
     this.W = 0; this.rec = [];   // work done so far by the applied forces; the recording (see record)
     this.modes = new Map();      // contact key -> 'stick' | 'slide'
-    this.settle(); this.sol = this.solve(); this.E0 = this.energy().E; this.record(); }
+    // (starting velocities a taut rope or a contact cannot allow -- a block typed moving away from the pulley that holds
+    // it, or into the floor it rests on -- are put right by a jolt at t = 0, as they would be the instant the clock
+    // started. The energy books start from the speeds as set up, so what the jolt takes shows as thermal energy.)
+    this.notes = []; this.settle(); this.E0 = this.energy().E; this.impacts(); this.sol = this.solve(); this.record(); }
   // an applied force now: steady, or growing at `rate` newtons a second
   pushF(p, t) { return V.mul(p.dir, Math.max(0, p.F0 + p.rate * (t == null ? this.t : t))); }
   power(t) { let P = 0; for (const p of this.pushes) { const b = this.byId.get(p.on); if (b && !b.gone) P += V.dot(this.pushF(p, t), b.v); } return P; }
@@ -190,7 +193,7 @@ class World {
     // kinetic friction stops a slide; it does not start one the other way
     const ends = sol.contacts.filter((c) => this.modes.get(c.key) === 'slide' && V.dot(this.rel(c, (b) => b.v), c.t) * c.s <= 0);   // (it has come to a stop within this step)
     if (ends.length) this.stopSlides(ends, sol.contacts);
-    this.t += h; this.W += (P0 + this.power()) * h / 2; this.settle(); this.check(); this.sol = this.solve();
+    this.t += h; this.W += (P0 + this.power()) * h / 2; this.settle(); this.check(); this.impacts(); this.sol = this.solve();
     if (Math.floor(this.t * World.REC + 1e-6) > Math.floor(this.rec[this.rec.length - 1].t * World.REC + 1e-6)) this.record(); }
 
   // ---- the recording: every 1/REC s of the run, what the graphs and the motion diagram need, and enough to
@@ -205,7 +208,7 @@ class World {
       s: { modes: [...this.modes], taut: this.ropes.map((r) => r.taut), stopped: this.stopped, nev: this.events.length, W: this.W } }); }
   // back to a recorded moment (the recording itself is kept until the clock runs on from there)
   restore(r) { if (!r) return; this.t = r.t; this.bodies.forEach((b, i) => { const x = r.b[i]; b.p = { ...x.p }; b.v = { ...x.v }; b.ang = x.ang; b.gone = x.gone; });
-    this.modes = new Map(r.s.modes); this.ropes.forEach((rp, i) => { rp.taut = r.s.taut[i]; }); this.stopped = r.s.stopped; this.events = this.events.slice(0, r.s.nev); this.W = r.s.W; this.sol = this.solve(); }
+    this.modes = new Map(r.s.modes); this.ropes.forEach((rp, i) => { rp.taut = r.s.taut[i]; }); this.stopped = r.s.stopped; this.events = this.events.slice(0, r.s.nev); this.notes = this.notes.filter((x) => x.t <= r.t + 1e-9); this.W = r.s.W; this.sol = this.solve(); }
   at(t) { const R = this.rec; if (!R.length) return null; let lo = 0, hi = R.length - 1; if (t <= R[0].t) return R[0]; if (t >= R[hi].t) return R[hi];
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (R[m].t <= t) lo = m; else hi = m; } return t - R[lo].t <= R[hi].t - t ? R[lo] : R[hi]; }
   // Slides that have come to a stop: each is stopped, and becomes a sticking contact. What is stuck to a block (by static
@@ -222,14 +225,35 @@ class World {
     if (!c.j) { for (const b of Gi) b.v = V.sub(b.v, V.mul(c.t, vt)); return; }
     let Gj = this.stuckTo(c.j, contacts); const shared = Gi.some((b) => Gj.includes(b)), A = shared ? [c.i] : Gi; if (shared) Gj = [c.j];
     const mi = mass(A), mj = mass(Gj); for (const b of A) b.v = V.sub(b.v, V.mul(c.t, vt * mj / (mi + mj))); for (const b of Gj) b.v = V.add(b.v, V.mul(c.t, vt * mi / (mi + mj))); }
-  // a block that lands, or a rope that snaps taut, loses the speed that would break the rule (a perfectly inelastic jolt)
-  impacts() { for (let it = 0; it < 30; it++) { let worst = 0;
-      for (const c of this.contacts()) { if (c.gap > World.TOL) continue; const vn = V.dot(this.rel(c, (b) => b.v), c.n); if (vn >= -World.VEPS) continue;
-        const wi = 1 / c.i.m, wj = c.j ? 1 / c.j.m : 0, P = -vn / (wi + wj); c.i.v = V.add(c.i.v, V.mul(c.n, P * wi)); if (c.j) c.j.v = V.sub(c.j.v, V.mul(c.n, P * wj)); worst = Math.max(worst, -vn); }
-      for (const r of this.ropes) { const s = this.ropeState(r); if (!s || s.L < r.L0 - World.TOL || s.Ldot <= World.VEPS) continue;
-        const w = (s.A ? V.dot(s.gA, s.gA) / s.A.m : 0) + (s.B ? V.dot(s.gB, s.gB) / s.B.m : 0); if (w <= 0) continue; const P = s.Ldot / w;
-        if (s.A) s.A.v = V.sub(s.A.v, V.mul(s.gA, P / s.A.m)); if (s.B) s.B.v = V.sub(s.B.v, V.mul(s.gB, P / s.B.m)); r.taut = true; worst = Math.max(worst, s.Ldot); }
-      if (worst < 1e-9) break; } }
+  // A block that lands (or hits a wall), or a rope that jerks taut, loses the speed that would break the rule: a perfectly
+  // inelastic jolt, done as impulses passed back and forth until every contact and rope is satisfied.
+  //   landing   the normal impulse J_n stops the approach; the surface also grips with a friction impulse against the
+  //             sliding, up to mu_k J_n and never more than stops the slide (impact friction; none on a frictionless face)
+  //   rope      an impulsive tension along the rope, the same size at both ends of an ideal rope over ideal pulleys, so
+  //             the two ends leave with one speed along the rope (momentum along the rope is kept)
+  // What the jolt takes from the kinetic energy shows as thermal energy (the books: E0 + W - E). A rope that jerks taut
+  // noticeably is noted (this.notes), for the bench to tell the student.
+  // The impulses are accumulated per contact and per rope and may be taken back (never below zero, and friction never past
+  // mu_k times the normal impulse), so that a contact, a rope and friction acting on one block at once all come out exact
+  // (sequential impulses; the projected Gauss-Seidel solution of the inelastic jolt).
+  impacts() { const cs = this.contacts().filter((c) => c.gap <= World.TOL), vrel = (c) => this.rel(c, (b) => b.v);
+    // (only when something breaks a rule: a resting bench is left exactly as it is)
+    const rs = this.ropes.map((r) => ({ r, s: this.ropeState(r) })).filter((x) => x.s && x.s.L >= x.r.L0 - World.TOL);
+    if (!cs.some((c) => V.dot(vrel(c), c.n) < -World.VEPS) && !rs.some((x) => x.s.Ldot > World.VEPS)) return;
+    const N = new Map(), Tt = new Map(), R = new Map(), jerked = new Set();
+    for (const x of rs) if (x.s.Ldot > World.JERK) jerked.add(x.r);
+    for (let it = 0; it < 400; it++) { let worst = 0;
+      for (const c of cs) { const wi = 1 / c.i.m, wj = c.j ? 1 / c.j.m : 0, w = wi + wj, n0 = N.get(c) || 0, n1 = Math.max(0, n0 - V.dot(vrel(c), c.n) / w), dn = n1 - n0;
+        if (dn) { c.i.v = V.add(c.i.v, V.mul(c.n, dn * wi)); if (c.j) c.j.v = V.sub(c.j.v, V.mul(c.n, dn * wj)); N.set(c, n1); worst = Math.max(worst, Math.abs(dn) * w); }
+        if (c.muK > 0) { const t0 = Tt.get(c) || 0, lim = c.muK * n1, t1 = Math.max(-lim, Math.min(lim, t0 - V.dot(vrel(c), c.t) / w)), dt = t1 - t0;
+          if (dt) { c.i.v = V.add(c.i.v, V.mul(c.t, dt * wi)); if (c.j) c.j.v = V.sub(c.j.v, V.mul(c.t, dt * wj)); Tt.set(c, t1); worst = Math.max(worst, Math.abs(dt) * w); } } }
+      for (const x of rs) { const s = this.ropeState(x.r); if (!s) continue; const w = (s.A ? V.dot(s.gA, s.gA) / s.A.m : 0) + (s.B ? V.dot(s.gB, s.gB) / s.B.m : 0); if (w <= 0) continue;
+        const p0 = R.get(x.r) || 0, p1 = Math.max(0, p0 + s.Ldot / w), dp = p1 - p0; if (!dp) continue;
+        if (s.A) s.A.v = V.sub(s.A.v, V.mul(s.gA, dp / s.A.m)); if (s.B) s.B.v = V.sub(s.B.v, V.mul(s.gB, dp / s.B.m)); R.set(x.r, p1); worst = Math.max(worst, Math.abs(dp) * w); }
+      if (worst < 1e-12) break; }
+    for (const x of rs) if ((R.get(x.r) || 0) > 0) x.r.taut = true;
+    for (const r of jerked) if ((R.get(r) || 0) > 0) { const s = this.ropeState(r); this.notes.push({ t: this.t, what: 'jerk', id: r.id, ends: s ? [s.A, s.B].filter(Boolean).map((b) => b.id) : [] }); } }
+  static JERK = 0.05;   // m/s: a rope that jerks taut faster than this is worth telling the student about
   // positions back onto the rules (nothing sunk into anything or hovering just off it, no rope longer than itself), and tilts onto supports
   settle() { for (let it = 0; it < 6; it++) {
       for (const b of this.bodies) { if (b.gone) continue; let best = null; for (const c of this.contacts()) if (c.i === b && c.sup !== null && c.gap <= World.TOL && (!best || c.n.y > best.n.y)) best = c; if (best) b.ang = best.sup; }

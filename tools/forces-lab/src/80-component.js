@@ -25,9 +25,12 @@ class Component extends DCLogic {
     if (!document.title) document.title = 'Forces Lab';
     // (a preset by name goes through loadPreset, which also frames the view the preset asks for)
     if (!(link.lab && scene) && link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else if (scene) b.replace(scene); else b.loadPreset('incline');
-    if (link.hide) b.hide(true); if (link.values === false) b.showValues(false);
-    // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was
-    const tp = TaskParams.read(); if (tp.on) { b.startTask(tp); this.taskLink(); }
+    // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was.
+    // (In a task, hide= is the task's list of read-outs to hide, not the share link's hide=1 for "forces hidden": a task
+    // that hid only the graphs used to open with its forces hidden too.)
+    const tp = TaskParams.read();
+    if (link.hide && !tp.on) b.hide(true); if (link.values === false) b.showValues(false);
+    if (tp.on) { b.startTask(tp); this.taskLink(); }
     b.history.clear(); this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
   componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }

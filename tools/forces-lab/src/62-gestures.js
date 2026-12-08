@@ -54,7 +54,10 @@ class PointerTool {
     else if (this.mode === 'turn' && el) this.aim(el, p);
     else if (this.mode === 'move' && el) { const step = p.shift ? 0.01 : 0.05, t = V.add(p, this.off);
       // (a block dragged near a surface or another block settles onto it, unless Shift is held; what rests on it comes along)
-      b.carry(el, () => { b.moveTo(el, Math.round(t.x / step) * step, Math.round(t.y / step) * step); if (el instanceof Block && !p.shift) { b.snap(el, 0.18); b.touch(); } }); }
+      const from = el instanceof Block ? el.corners() : null;
+      b.carry(el, () => { b.moveTo(el, Math.round(t.x / step) * step, Math.round(t.y / step) * step); if (el instanceof Block && !p.shift) { b.snap(el, 0.18); b.touch(); } });
+      // (and never into a ramp, a floor or another block: it slides along their faces instead, Shift or not)
+      b.tidy(el instanceof Block ? el : null, from); }
     else if (this.mode === 'pan' && !(b.task && b.task.rules.viewLocked)) { b.view.panBy(p.sx - this.last.sx, p.sy - this.last.sy); b.dirty = true; }
     this.last = p; }
   // a surface's handle sets where its far end is (angle in 5 degree steps, length in 0.1 m); a force's handle aims it
@@ -65,7 +68,7 @@ class PointerTool {
       const ny = V.left(V.polar(ang)).y; this.flipped = !!this.face && ny * this.face < -1e-9;
       this.b.carry(el, () => { if (this.flipped) { const far = V.at(P, V.polar(ang), len); el.set('x', far.x); el.set('y', far.y); el.set('angle', Angle.wrap(ang + 180)); }
         else { el.set('x', P.x); el.set('y', P.y); el.set('angle', ang); }
-        el.set('length', len); }); this.b.touch(); return; }
+        el.set('length', len); }); this.b.tidy(); this.b.touch(); return; }
     if (el instanceof Push) { const body = this.b.scene.get(el.on); if (!body) return; el.set('angle', Angle.snap(Angle.of(V.sub(body.pos, p)), fine ? 1 : 5)); this.b.touch(); } }
 
   up(p) { const b = this.b, mode = this.mode; this.mode = null; if (!mode) return;
