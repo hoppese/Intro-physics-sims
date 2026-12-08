@@ -124,7 +124,7 @@ class Panel {
 
   // ---- the canvas: clock (bottom left), zoom (bottom right), what is drawn, the graph tabs ----
   canvas() { const app = this.app, s = this.lab, sp = s.speed, box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
-    const zoom = (label, title, fn) => ({ label, title, style: UI.zoom, onClick: app.run(fn) }), canView = !s.locks.has('view');
+    const zoom = (label, title, fn) => ({ label, title, hold: label === '−' || label === '+' ? 'free' : '0', style: UI.zoom, onClick: app.run(fn) }), canView = !s.locks.has('view');
     const top = 'position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
     const dimBtns = s.canDim ? [['2d', '2D', 'The flat picture: ⊙ and ⊗ for what points out of or into the page'], ['3d', '3D', 'In perspective: drag to turn it, scroll to zoom; spin, torque and angular momentum as arrows']].map(([k, label, title]) => ({ label, title, style: UI.tool(s.is3d === (k === '3d')), onClick: app.run(() => s.setDim(k === '3d')) })) : [];
     const camBtns = s.is3d && canView ? Camera.NAMES[s.cam.kind].map(([k, label, title]) => ({ label, title, style: UI.tool(s.cam.view === k), onClick: app.run(() => s.camView(k)) })) : [];

@@ -160,3 +160,9 @@ Along x, Along y. Drag scheme: a charge, P or lead moves in its own plane (paral
 its gold ↕ handle, or Shift + drag, changes z. Links carry `z` (charges, P), `az`/`bz` (leads) and
 `view: { mode, az, el, zoom }`; links without them load on the page in 2D. The state summary adds `z`, `view.mode`,
 and each vector's `z` and `elevation`. `test/t-3d.js` checks it.
+
+## Holding a stepper
+
+`src/05-step-hold.js` is a copy of `tools/step-hold.js` (keep the two identical): a ± button marked `data-hold` keeps
+stepping while it is held (docs/CONVENTIONS.md, "Holding a stepper keeps it going"). `test/t-hold.js` checks it with a
+fake clock; `build.sh` runs it with the other tests.

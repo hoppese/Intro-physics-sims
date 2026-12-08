@@ -140,7 +140,7 @@ class Panel {
         { label: '↺', title: 'Back to the start', style: UI.zoom, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on a little', style: UI.zoom, onClick: app.run(() => s.step()) },
         { label: sp === 1 ? '1×' : sp === 0.25 ? '¼×' : '¹⁄₂₀×', title: 'Speed: full, a quarter, or a twentieth (to watch a collision happen)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Lab.SPEEDS.indexOf(sp); s.speed = Lab.SPEEDS[(k + 1) % 3]; s.bump(); }) }],
       timeStr: 't = ' + Fmt.dur(s.time),
-      viewBtns: [{ label: '−', title: 'Zoom out', style: UI.zoom, onClick: () => app.zoom(1 / 1.25) }, { label: '+', title: 'Zoom in', style: UI.zoom, onClick: () => app.zoom(1.25) }, { label: 'Fit', title: 'Back to the whole picture', style: UI.zoom, onClick: app.run(() => { s.view.frame(s.view.home); s.bump(); }) }],
+      viewBtns: [{ label: '−', hold: 'free', title: 'Zoom out', style: UI.zoom, onClick: () => app.zoom(1 / 1.25) }, { label: '+', hold: 'free', title: 'Zoom in', style: UI.zoom, onClick: () => app.zoom(1.25) }, { label: 'Fit', hold: '0', title: 'Back to the whole picture', style: UI.zoom, onClick: app.run(() => { s.view.frame(s.view.home); s.bump(); }) }],
       showChips: chips.map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })),
       graphTabs: (noGraphs ? [] : graphs).map(([k, label, title]) => ({ label, title, style: UI.chip(s.graph === k), onClick: app.run(() => s.setGraph(k)) })),
       hasAxes: !s.oneD && s.graph !== 'energy' && s.graph !== 'off', axisChips: ['x', 'y'].map((k) => ({ label: k, title: 'The ' + k + ' parts', style: UI.chip(s.axis === k), onClick: app.run(() => { s.axis = k; s.bump(); }) })),

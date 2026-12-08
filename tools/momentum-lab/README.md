@@ -132,3 +132,9 @@ With B at −0.4 m/s: `derived.before.P.x` = 0.65 × 0.5 − 0.45 × 0.4 = 0.145
 total momentum be for the stuck carts to end up at rest?". With B at −0.72 m/s, `before.P.x` = 0.001 kg·m/s and
 every check passes; after a run `derived.after.bodies[*].v.x` is 0.0009 m/s and `derived.collisions[0].kind` is
 `stick`.
+
+## Holding a stepper
+
+`src/05-step-hold.js` is a copy of `tools/step-hold.js` (keep the two identical): a ± button marked `data-hold` keeps
+stepping while it is held (docs/CONVENTIONS.md, "Holding a stepper keeps it going"). `test/t-hold.js` checks it with a
+fake clock; `build.sh` runs it with the other tests.

@@ -87,7 +87,7 @@ class Panel {
         for (const it of grp.rows) { row++; it.rowStyle += 'grid-column:' + col + ';grid-row:' + row + ';'; addItems.push(it); } } }
     const R = this.rules, none = 'display:none;';
     const presetItems = R ? [] : PRESETS.list.map(([name, label]) => ({ label, rowStyle: UI.row, onClick: () => { b.loadPreset(name); app.setState({ presetOpen: false }); } }));
-    const zoom = (label, title, fn) => ({ label, title, style: UI.zoom, onClick: app.run(fn) }), playing = sim.playing;
+    const zoom = (label, title, fn) => ({ label, title, hold: label === '−' || label === '+' ? 'free' : '0', style: UI.zoom, onClick: app.run(fn) }), playing = sim.playing;
     return { big: app.big, setCanvas: app.setCanvas, hintText: '',
       addOpen: !!st.addOpen, onToggleAdd: () => app.setState((s) => ({ addOpen: !s.addOpen, presetOpen: false })), onCloseAdd: set({ addOpen: false }), addItems, addBtnStyle: UI.drop(st.addOpen) + (addItems.length ? '' : none), addWrapStyle: addItems.length ? '' : none, presetWrapStyle: R ? none : '',
       presetOpen: !!st.presetOpen, onTogglePreset: () => app.setState((s) => ({ presetOpen: !s.presetOpen, addOpen: false })), onClosePreset: set({ presetOpen: false }), presetItems, presetBtnStyle: UI.drop(st.presetOpen) + (R ? none : ''),

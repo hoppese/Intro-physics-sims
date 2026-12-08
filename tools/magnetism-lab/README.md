@@ -196,3 +196,9 @@ preset in 3D with every layer, no label over another in 3D).
   direction of the induced current (the `faraday-induction` sim covers it for now).
 - Drawing a free-hand Amperian loop (circle and rectangle only, with handles).
 - A moving coil or magnet under its torque (the motor turns only in the numbers: τ is shown, not run).
+
+## Holding a stepper
+
+`src/05-step-hold.js` is a copy of `tools/step-hold.js` (keep the two identical): a ± button marked `data-hold` keeps
+stepping while it is held (docs/CONVENTIONS.md, "Holding a stepper keeps it going"). `test/t-hold.js` checks it with a
+fake clock; `build.sh` runs it with the other tests.

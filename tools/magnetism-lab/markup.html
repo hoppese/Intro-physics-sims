@@ -60,7 +60,7 @@
           <sc-if value="{{ is3d }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:4px;flex-wrap:wrap;max-width:300px;pointer-events:auto;"><sc-for list="{{ camBtns }}" as="cb" hint-placeholder-count="4"><button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for></div></sc-if>
         </div>
         <div style="position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:3px;">
-          <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3"><button sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button></sc-for>
+          <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3"><button data-hold="{{ z.hold }}" sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button></sc-for>
           <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#b7c2cd;min-width:32px;text-align:center;">{{ zoomPct }}</span>
         </div>
       </div>
@@ -70,7 +70,7 @@
       </div>
       <sc-if value="{{ is3d }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;color:#7a838c;margin-top:5px;line-height:1.35;">{{ hint3d }}</div></sc-if>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin-top:5px;min-height:22px;">
-        <span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">{{ sliceText }}</span><sc-for list="{{ sliceBtns }}" as="sb" hint-placeholder-count="3"><button sc-camel-on-click="{{ sb.onClick }}" title="{{ sb.title }}" style="{{ sb.style }}">{{ sb.label }}</button></sc-for><span style="width:10px;"></span>
+        <span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">{{ sliceText }}</span><sc-for list="{{ sliceBtns }}" as="sb" hint-placeholder-count="3"><button data-hold="{{ sb.hold }}" sc-camel-on-click="{{ sb.onClick }}" title="{{ sb.title }}" style="{{ sb.style }}">{{ sb.label }}</button></sc-for><span style="width:10px;"></span>
         <sc-if value="{{ hasLinesDensity }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">Lines:</span><sc-for list="{{ densityChips }}" as="dc" hint-placeholder-count="3"><button sc-camel-on-click="{{ dc.onClick }}" title="{{ dc.title }}" style="{{ dc.style }}">{{ dc.label }}</button></sc-for><span style="width:10px;"></span></sc-if><sc-if value="{{ hasRate }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:600;color:#6b737c;margin-right:2px;">Speed:</span><sc-for list="{{ rateChips }}" as="rc" hint-placeholder-count="5"><button sc-camel-on-click="{{ rc.onClick }}" title="{{ rc.title }}" style="{{ rc.style }}">{{ rc.label }}</button></sc-for></sc-if>
       </div>
     </div>

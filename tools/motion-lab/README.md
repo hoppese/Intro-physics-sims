@@ -5,7 +5,7 @@ on one road, program the motion piece by piece, the motion diagram, toss a ball,
 
 - `src/*.js` the lab (10 numbers, 20 the motion itself, 30 the Sim state, 50/55 drawing, 66 bench tasks, 70 the panel and
   the share link, 80 the component); `markup.html` the page around the canvas.
-- `build.sh` runs `test/t-kin.js`, `test/t-scene.js` and `test/t-task.js`, then writes the bundle `motion-lab/index.html`
+- `build.sh` runs `test/t-kin.js`, `test/t-scene.js`, `test/t-task.js` and `test/t-hold.js`, then writes the bundle `motion-lab/index.html`
   (never edit the bundle by hand). `build.sh test` runs the tests only.
 - Share links: `?activity=…` with full-word keys (see the comment above `Link` in `src/70-panel.js`).
 
@@ -125,3 +125,9 @@ By hand: 6.5 t = 30 + 0.225 t², so t = (6.5 − √(6.5² − 2 · 0.45 · 30))
 says 5.76639 and 23.1225). With Time shown at 7 s, `options.time` is 7, `late` fails, and the student reads "Your run goes on
 past the moment the runner first reaches the bus. Watch the x–t graph: where do the two lines first cross?". At 5.77
 s every check passes.
+
+## Holding a stepper
+
+`src/05-step-hold.js` is a copy of `tools/step-hold.js` (keep the two identical): a ± button marked `data-hold` keeps
+stepping while it is held (docs/CONVENTIONS.md, "Holding a stepper keeps it going"). `test/t-hold.js` checks it with a
+fake clock; `build.sh` runs it with the other tests.

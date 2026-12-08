@@ -257,3 +257,9 @@ With R₁ = 1.0 kΩ (the setup) the summary has `derived.parts[id=4].I = 0.00245
 reads "Too much current flows through R₂." With R₁ typed as 2400, it is `0.0015` (and `derived.Req = 3600`,
 `changed.keys = ['3.value']`) and every check passes. The same with a declarative rule:
 `{ near: 'derived.parts[id=4].I', to: 0.0015, rel: 0.02 }`.
+
+## Holding a stepper
+
+`src/05-step-hold.js` is a copy of `tools/step-hold.js` (keep the two identical): a ± button marked `data-hold` keeps
+stepping while it is held (docs/CONVENTIONS.md, "Holding a stepper keeps it going"). `test/t-hold.js` checks it with a
+fake clock; `build.sh` runs it with the other tests.

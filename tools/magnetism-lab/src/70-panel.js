@@ -81,7 +81,7 @@ class Panel {
       case 'probe': return svg('<circle cx="9" cy="7" r="4" fill="none" stroke="#525a63" stroke-width="1.4"/><path stroke="#525a63" stroke-width="1.2" d="M2,7 H5 M13,7 H16 M9,0.5 V3 M9,11 V13.5"/>');
       case 'amp': return svg('<circle cx="9" cy="7" r="5.5" fill="none" stroke="#c49a2c" stroke-width="1.4" stroke-dasharray="3,2"/>'); default: return ''; } }
 
-  canvasBar() { const app = this.app, b = this.b, viewLock = b.task.lock.has('view'), z = (label, title, fn) => ({ label, title, style: UI.zoom + (viewLock ? 'opacity:0.4;cursor:default;' : ''), onClick: viewLock ? () => {} : app.run(fn) });
+  canvasBar() { const app = this.app, b = this.b, viewLock = b.task.lock.has('view'), z = (label, title, fn) => ({ label, title, hold: label === '−' || label === '+' ? 'free' : '0', style: UI.zoom + (viewLock ? 'opacity:0.4;cursor:default;' : ''), onClick: viewLock ? () => {} : app.run(fn) });
     const is3d = b.is3d, cams = [['home', '↺ Home', 'Back to the usual 3D view'], ['above', 'From above', 'Straight down onto the page: the 2D picture'], ['alongX', 'Along x', 'Looking along the x axis'], ['alongY', 'Along y', 'Looking along the y axis']];
     const modeBtns = [['2d', '2D', 'The page: the textbook picture (a slice through 3D space); ⊙ and ⊗ for what points along your line of sight'], ['3d', '3D', 'The same bench in 3D: drag to turn it; things can sit off the page']].map(([m, l, t]) => ({ label: l, title: t, style: UI.pill(b.scene.opts.mode === m) + (viewLock ? 'opacity:0.5;cursor:default;' : ''), onClick: viewLock ? () => {} : app.run(() => b.setMode(m)) }));
     return { modeBtns, is3d, camBtns: is3d && !viewLock ? cams.map(([k, l, t]) => ({ label: l, title: t, style: UI.pill(false), onClick: app.run(() => b.camPreset(k)) })) : [], hint3d: is3d ? 'Drag empty space to turn · drag a part to move it in its own level · its gold ↕ handle (or Shift + drag) lifts it off the page' : '',
@@ -94,7 +94,7 @@ class Panel {
       chips.push({ label, title: k === 'field' && !b.scene.probe ? 'Add the field point P first (+ Add)' : title, style: UI.chip(!!o[k], off), onClick: off ? () => {} : app.run(() => b.setLayer(k, !o[k])) }); }
     const vlock = b.task.lock.has('view'), sz = o.sliceZ || 0;
     return { layerChips: chips, hasLinesDensity: !!(o.lines || o.lines3d), densityChips: [[0.5, 'fewer'], [1, 'normal'], [2, 'more']].map(([d, l]) => ({ label: l, title: 'How many field lines', style: UI.chip(o.density === d), onClick: app.run(() => b.setDensity(d)) })),
-      sliceText: 'Slice: z = ' + Fmt.cm(sz, 1), sliceBtns: vlock ? [] : [['−', -0.005, 'Move the slice (the page) down by 0.5 cm'], ['0', 0, 'The slice through z = 0'], ['+', 0.005, 'Move the slice up by 0.5 cm']].map(([l, d, t]) => ({ label: l, title: t, style: UI.chip(l === '0' && !sz), onClick: app.run(() => b.setSlice(d ? sz + d : 0)) })),
+      sliceText: 'Slice: z = ' + Fmt.cm(sz, 1), sliceBtns: vlock ? [] : [['−', -0.005, 'Move the slice (the page) down by 0.5 cm'], ['0', 0, 'The slice through z = 0'], ['+', 0.005, 'Move the slice up by 0.5 cm']].map(([l, d, t]) => ({ label: l, hold: d ? '1' : '0', title: t, style: UI.chip(l === '0' && !sz), onClick: app.run(() => b.setSlice(d ? sz + d : 0)) })),
       hasRate: b.hasRun, rateChips: [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']].map(([r, l]) => ({ label: l, title: 'Playback speed (the clock shows the real time)', style: UI.chip(o.rate === r), onClick: app.run(() => b.setRate(r)) })) }; }
 
   // ---- the selected part ----

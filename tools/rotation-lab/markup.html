@@ -46,7 +46,7 @@
         </div>
         <div style="{{ viewBoxStyle }}">
           <sc-for list="{{ viewBtns }}" as="vb" hint-placeholder-count="3">
-            <button sc-camel-on-click="{{ vb.onClick }}" title="{{ vb.title }}" style="{{ vb.style }}">{{ vb.label }}</button>
+            <button data-hold="{{ vb.hold }}" sc-camel-on-click="{{ vb.onClick }}" title="{{ vb.title }}" style="{{ vb.style }}">{{ vb.label }}</button>
           </sc-for>
         </div>
       </div>

@@ -60,7 +60,7 @@
           <sc-if value="{{ is3d }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:4px;flex-wrap:wrap;max-width:300px;"><sc-for list="{{ camBtns }}" as="cb" hint-placeholder-count="4"><button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for></div></sc-if>
         </div>
         <div style="position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:3px;">
-          <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3"><button sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button></sc-for>
+          <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3"><button data-hold="{{ z.hold }}" sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button></sc-for>
           <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#b7c2cd;min-width:32px;text-align:center;">{{ zoomPct }}</span>
         </div>
       </div>
