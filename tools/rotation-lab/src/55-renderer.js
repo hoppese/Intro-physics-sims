@@ -14,10 +14,13 @@
 class Renderer {
   memory = new Map();
   static C = { bg: '#0f1722', grid: 'rgba(255,255,255,0.045)', text: '#cdd8e3', dim: '#8496a8', gold: '#f0c860', halo: 'rgba(9,14,21,0.92)', steel: '#9fb3c6',
-    spin: '#7fd6ff', mom: '#c9a0ff', torque: '#ffb35c', force: '#ff9f43', gravity: '#ff7a7a', normal: '#6cb8ff', friction: '#ffc24d', vel: '#9fe6b8', arm: '#e8dcc0' };
+    spin: '#7fd6ff', mom: '#c9a0ff', torque: '#ffb35c', force: '#ff9f43', gravity: '#ff7a7a', normal: '#6cb8ff', friction: '#ffc24d', vel: '#9fe6b8', arm: '#e8dcc0', sand: '#a68a58' };
+  // sand grains: dots spread evenly (the same every frame) over a patch given as f(u, v), u and v from 0 to 1
+  static speckle(g, f, n) { g.save(); for (let i = 0; i < n; i++) { const u = (i * 0.618034) % 1, v = (i * 0.754878 + 0.31) % 1, p = f(u, v); g.fillStyle = i % 3 ? 'rgba(60,44,20,0.45)' : 'rgba(240,220,170,0.5)'; g.fillRect(p.x, p.y, 1.6, 1.6); } g.restore(); }
   static COLS = ['#4f86c6', '#c0574f', '#4f9d6b', '#b7863a', '#8a63b8', '#3f9fa8'];
   static MONO = "'JetBrains Mono', monospace"; static SERIF = "'Source Serif 4', serif"; static SANS = "'Source Sans 3', sans-serif";
   static LABEL = '600 13px ' + Renderer.MONO;
+  static LINE_COST = 12;       // the placer's price of each px of a line (arrow, axis, outline) running through a label
   // ---- symbols set as in print: runs of { t, f, vec, dy, mark } ----
   static sym(letter, sub, o) { o = o || {}; const px = o.px || 14, out = [{ t: letter, f: 'italic 600 ' + px + 'px ' + Renderer.SERIF, vec: !!o.vec, px }];
     if (sub) out.push({ t: sub, f: (o.roman ? '' : 'italic ') + '600 ' + Math.max(10.5, Math.round(px * 0.72)) + 'px ' + Renderer.SERIF, dy: px * 0.3 }); return out; }
@@ -45,7 +48,10 @@ class Renderer {
     for (let x = Math.ceil(a.x / step) * step; x <= b.x; x += step) { const X = Math.round(this.P({ x, y: 0 }).x) + 0.5; g.moveTo(X, 0); g.lineTo(X, this.h); }
     for (let y = Math.ceil(a.y / step) * step; y <= b.y; y += step) { const Y = Math.round(this.P({ x: 0, y }).y) + 0.5; g.moveTo(0, Y); g.lineTo(this.w, Y); } g.stroke(); }
   line(a, b, col, w, dash) { const g = this.g; g.save(); g.strokeStyle = col; g.lineWidth = w || 1.5; g.setLineDash(dash || []); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore(); this.lines.push([a.x, a.y, b.x, b.y]); }
-  circle(c, r, fill, stroke, lw) { const g = this.g; g.beginPath(); g.arc(c.x, c.y, Math.max(0.5, r), 0, 2 * Math.PI); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); } }
+  circle(c, r, fill, stroke, lw) { const g = this.g; g.beginPath(); g.arc(c.x, c.y, Math.max(0.5, r), 0, 2 * Math.PI); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); if (r >= 9) this.arcLines(c, r, 0, 2 * Math.PI); } }
+  // an arc's outline as short lines, for the label placer (labels keep off outlines as well as arrows)
+  arcLines(c, r, a0, a1) { const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) * Math.min(48, r / 3) / (2 * Math.PI))); let p = { x: c.x + r * Math.cos(a0), y: c.y + r * Math.sin(a0) };
+    for (let i = 1; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, q = { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) }; this.lines.push([p.x, p.y, q.x, q.y]); p = q; } }
   // an arrow in canvas px, from a to b, flat with a dark edge (as Forces Lab's free-body arrows)
   arrow(a, b, col, o) { o = o || {}; const g = this.g, d = V.sub(b, a), l = V.len(d); if (l < 2) return; const u = V.mul(d, 1 / l), n = V.left(u), wd = o.width || 3.2, head = Math.min(o.head || 12, l * 0.6), hw = (o.hw || 5.5);
     const base = V.at(b, u, -head), pts = [V.at(a, n, wd / 2), V.at(base, n, wd / 2), V.at(base, n, hw), b, V.at(base, n, -hw), V.at(base, n, -wd / 2), V.at(a, n, -wd / 2)];
@@ -59,7 +65,7 @@ class Renderer {
     g.restore(); }
   // a curved arrow round c (canvas px), counter-clockwise on the page if ccw
   turnArrow(c, r, ccw, col, sweep, start) { const g = this.g, a0 = start == null ? -0.3 : start, sw = (sweep || 4.2) * (ccw ? -1 : 1), a1 = a0 + sw;
-    g.save(); g.strokeStyle = col; g.lineWidth = 2.4; g.setLineDash([]); g.beginPath(); g.arc(c.x, c.y, r, a0, a1, !!ccw); g.stroke();
+    g.save(); g.strokeStyle = col; g.lineWidth = 2.4; g.setLineDash([]); g.beginPath(); g.arc(c.x, c.y, r, a0, a1, !!ccw); g.stroke(); this.arcLines(c, r, a0, a1);
     const tip = { x: c.x + r * Math.cos(a1), y: c.y + r * Math.sin(a1) }, tan = V.mul({ x: -Math.sin(a1), y: Math.cos(a1) }, ccw ? -1 : 1), n = V.left(tan);
     g.fillStyle = col; g.beginPath(); g.moveTo(tip.x + tan.x * 8, tip.y + tan.y * 8); g.lineTo(tip.x + n.x * 5, tip.y + n.y * 5); g.lineTo(tip.x - n.x * 5, tip.y - n.y * 5); g.closePath(); g.fill(); g.restore(); }
   handle(p, id, role) { const g = this.g; g.save(); g.setLineDash([]); this.circle(p, 7.5, 'rgba(240,200,96,0.25)'); this.circle(p, 5, Renderer.C.gold, 'rgba(5,9,14,0.8)', 1.2); g.restore(); this.handles.push({ id, role, x: p.x, y: p.y }); }
@@ -76,19 +82,24 @@ class Renderer {
     // (what is off the canvas, zoomed or panned away, is not labelled)
     if (o.anchor && (o.anchor.x < -8 || o.anchor.x > this.w + 8 || o.anchor.y < -8 || o.anchor.y > this.h + 8)) return; g.font = o.font || Renderer.LABEL; const tw = rich ? this.runsWidth(str) : g.measureText(str).width, th = rich ? 20 : 16, anchor = o.anchor, prev = o.key ? this.memory.get(o.key) : undefined;
     const all = cands.slice();
-    if (anchor) for (const r of [26, 40, 56, 76, 100, 128]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, cx = Math.cos(a), cy = Math.sin(a); all.push({ x: anchor.x + cx * (r + tw / 2 * Math.abs(cx)), y: anchor.y + cy * (r + th / 2 * Math.abs(cy)), far: 30 + r, lead: true }); }
+    if (anchor) for (const r of [26, 40, 56, 76, 100, 128, 160, 200]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, cx = Math.cos(a), cy = Math.sin(a); all.push({ x: anchor.x + cx * (r + tw / 2 * Math.abs(cx)), y: anchor.y + cy * (r + th / 2 * Math.abs(cy)), far: 30 + r, lead: true }); }
     let best = null, least = Infinity;
     for (let i = 0; i < all.length; i++) { const c = all[i]; let x0 = c.align === 'left' ? c.x : c.align === 'right' ? c.x - tw : c.x - tw / 2;
       const slid = Math.max(5, Math.min(this.w - tw - 5, x0)), slip = Math.abs(slid - x0); x0 = slid; const box = { x0: x0 - 3, y0: c.y - th / 2, x1: x0 + tw + 3, y1: c.y + th / 2, tx: x0 };
       let cost = (c.far || i * 2) + 2 * slip + 200 * (Math.max(0, 2 - box.y0) + Math.max(0, box.y1 - this.h + 2)) - (i === prev ? 6 : 0); if (cost >= least) continue;
       for (const b of this.boxes) { const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) cost += 5000 + 40 * ox * oy; } if (cost >= least) continue;
       for (const b of this.bodies) { const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) cost += 60 + 4 * ox * oy; } if (cost >= least) continue;
-      for (const l of this.lines) { cost += 6 * Renderer.within(l, box.x0, box.y0 + 2, box.x1, box.y1 - 2); if (cost >= least) break; }
+      for (const l of this.lines) { cost += Renderer.LINE_COST * Renderer.within(l, box.x0 - 1, box.y0 + 1, box.x1 + 1, box.y1 - 1); if (cost >= least) break; }
       if (cost < least) { least = cost; best = { c, box, i }; } }
     if (o.key) { this.memory.set(o.key, best.i); this.seen.add(o.key); }
     const box = best.box; this.boxes.push(box);
+    // (where no clear place was left, a dark plate under it keeps it readable over the lines it sits on)
+    if (this.crossing(box) > 0.5) { g.save(); g.fillStyle = 'rgba(12,19,28,0.84)'; g.beginPath(); if (g.roundRect) g.roundRect(box.x0 - 1, box.y0 + 1, box.x1 - box.x0 + 2, box.y1 - box.y0 - 2, 4); else g.rect(box.x0 - 1, box.y0 + 1, box.x1 - box.x0 + 2, box.y1 - box.y0 - 2); g.fill(); g.restore(); box.plate = true; }
     if (best.c.lead) { const nx = Math.max(box.x0, Math.min(box.x1, anchor.x)), ny = Math.max(box.y0, Math.min(box.y1, anchor.y)); g.save(); g.strokeStyle = o.color || Renderer.C.text; g.globalAlpha = 0.55; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(anchor.x, anchor.y); g.lineTo(nx, ny); g.stroke(); g.restore(); }
     if (rich) this.runs(str, box.tx, best.c.y, o); else this.text(str, box.tx, best.c.y, { ...o, align: 'left' }); }
+  // how much of the drawing a label's box sits on: px of lines through it, and (weighted) area of bodies under it
+  crossing(box) { let c = 0; for (const l of this.lines) c += Renderer.within(l, box.x0 - 1, box.y0 + 1, box.x1 + 1, box.y1 - 1);
+    for (const b of this.bodies) { const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) c += Math.sqrt(ox * oy); } return c; }
   runsWidth(runs) { const g = this.g; let w = 0; for (const r of runs) { if (r.mark) { w += 17; continue; } g.font = r.f; w += g.measureText(r.t).width; } return w; }
   runs(runs, x, y, o) { const g = this.g; g.save(); g.textAlign = 'left'; g.textBaseline = 'middle'; g.setLineDash([]); g.lineJoin = 'round';
     for (const pass of [0, 1]) { let at = x;
@@ -113,8 +124,8 @@ class Renderer {
     // the platform
     g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 14; g.shadowOffsetX = 4; g.shadowOffsetY = 6;
     if (P.shape === 'disk') { const gr = g.createRadialGradient(O.x - Rpx * 0.35, O.y - Rpx * 0.4, Rpx * 0.1, O.x, O.y, Rpx); gr.addColorStop(0, '#5f7f9f'); gr.addColorStop(1, '#2f4459'); this.circle(O, Rpx, gr); }
-    else if (P.shape === 'ring') { g.lineWidth = Math.max(6, 0.07 * Rpx); g.strokeStyle = '#4d6b88'; g.beginPath(); g.arc(O.x, O.y, Rpx - g.lineWidth / 2, 0, 2 * Math.PI); g.stroke(); }
-    else { const a = rot({ x: -P.R, y: 0 }), b = rot({ x: P.R, y: 0 }); g.lineWidth = Math.max(10, 0.12 * Rpx); g.strokeStyle = '#4d6b88'; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+    else if (P.shape === 'ring') { g.lineWidth = Math.max(6, 0.07 * Rpx); g.strokeStyle = '#4d6b88'; g.beginPath(); g.arc(O.x, O.y, Rpx - g.lineWidth / 2, 0, 2 * Math.PI); g.stroke(); this.arcLines(O, Rpx, 0, 2 * Math.PI); }
+    else { const a = rot({ x: -P.R, y: 0 }), b = rot({ x: P.R, y: 0 }); g.lineWidth = Math.max(10, 0.12 * Rpx); g.strokeStyle = '#4d6b88'; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); this.lines.push([a.x, a.y, b.x, b.y]); }
     g.restore();
     if (P.shape === 'disk') { this.circle(O, Rpx, null, 'rgba(200,220,240,0.55)', 1.5); for (let k = 0; k < 12; k++) { const q = rot(V.polar(k * 30, P.R * 0.9)); this.circle(q, 2.2, 'rgba(220,232,244,0.6)'); } }
     if (P.shape === 'ring') for (let k = 0; k < 4; k++) this.line(O, rot(V.polar(k * 90 + 45, P.R * 0.96)), 'rgba(200,220,240,0.35)', 1.2);
@@ -129,8 +140,8 @@ class Renderer {
     // the dropped ring: hovering (dashed, lifted) until it lands
     const d = w.drop; if (d) { const Rd = d.R * sc, up = w.dropped ? 0 : 9, c = { x: O.x - up * 0.6, y: O.y - up }, col = '#c9965a';
       g.save(); if (!w.dropped) { g.globalAlpha = 0.85; g.setLineDash([7, 5]); }
-      if (d.shape === 'ring') { g.lineWidth = Math.max(5, 0.05 * sc); g.strokeStyle = col; g.beginPath(); g.arc(c.x, c.y, Rd, 0, 2 * Math.PI); g.stroke(); }
-      else { g.fillStyle = w.dropped ? 'rgba(201,150,90,0.55)' : 'rgba(201,150,90,0.18)'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, Rd, 0, 2 * Math.PI); g.fill(); g.stroke(); }
+      if (d.shape === 'ring') { g.lineWidth = Math.max(5, 0.05 * sc); g.strokeStyle = col; g.beginPath(); g.arc(c.x, c.y, Rd, 0, 2 * Math.PI); g.stroke(); this.arcLines(c, Rd, 0, 2 * Math.PI); }
+      else { g.fillStyle = w.dropped ? 'rgba(201,150,90,0.55)' : 'rgba(201,150,90,0.18)'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, Rd, 0, 2 * Math.PI); g.fill(); g.stroke(); this.arcLines(c, Rd, 0, 2 * Math.PI); }
       g.restore(); if (w.dropped) { const q = rot(V.polar(90, d.R)); this.circle(q, 3, '#ffe0b0'); }
       this.hit(d.id, { x: c.x, y: c.y, r: Rd + 5, ring: Rd });
       const nm = L.get(d.id).name, when = w.dropped ? '' : ', lands at ' + Fmt.time(d.at); this.label(nm + (vals ? ' ' + Fmt.q(d.m, 'kg') : '') + when, [{ x: c.x, y: c.y - Rd - 14 }, { x: c.x, y: c.y + Rd + 14 }, { x: c.x + Rd * 0.75 + 8, y: c.y - Rd * 0.75, align: 'left' }], { key: 'drop', color: '#f0c79a', anchor: { x: c.x, y: c.y - Rd } }); }
@@ -174,7 +185,7 @@ class Renderer {
   // ================= the ramp, from the side, lanes going back =================
   ramp() { const lab = this.lab, s = lab.setup, w = lab.world, g = this.g, C = Renderer.C, n = Math.max(1, s.parts.length), dl = { x: 22, y: -16 }, back = V.mul(dl, SCENES.ramp.lanes), vals = this.values;
     const T = this.P(w.top), B = this.P(w.bottom), F0 = this.P({ x: w.wall, y: 0 }), land = this.P({ x: -0.5, y: w.H }), base0 = this.P({ x: -0.5, y: 0 }), slabB = this.P({ x: w.wall, y: -0.12 }), slabA = this.P({ x: -0.5, y: -0.12 });
-    const poly = (pts, fill, stroke) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } };
+    const poly = (pts, fill, stroke) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; this.lines.push([p.x, p.y, q.x, q.y]); }); } };
     const off = (p, k) => V.add(p, V.mul(dl, k));
     // the floor slab and its top, the ramp's top face (the lanes) and its front
     poly([base0, F0, off(F0, 4), off(base0, 4)], '#27384a', 'rgba(5,9,14,0.6)'); poly([slabA, slabB, F0, base0], '#1c2a38', 'rgba(5,9,14,0.6)');
@@ -182,8 +193,12 @@ class Renderer {
     for (let k = 1; k < 4; k++) this.line(off(T, k), off(B, k), 'rgba(255,255,255,0.07)', 1);
     poly([base0, land, T, B], '#2c3e52', 'rgba(5,9,14,0.7)'); this.line(T, B, '#c9d3dd', 2);
     this.lines.push([base0.x, base0.y, F0.x, F0.y]);
-    // the end stop, the finish line at the foot of the ramp, the start line
-    poly([F0, this.P({ x: w.wall, y: 0.25 }), off(this.P({ x: w.wall, y: 0.25 }), 4), off(F0, 4)], '#56687a', 'rgba(5,9,14,0.7)');
+    // the sand pit at the end of the floor (it catches them), the finish line at the foot of the ramp
+    { const Q0 = this.P({ x: w.pit0, y: 0 }), Q1 = F0, dz = this.P({ x: w.pit0, y: -0.08 }).y - Q0.y, rim = this.P({ x: w.wall, y: 0.05 });
+      poly([Q0, Q1, off(Q1, 4), off(Q0, 4)], C.sand, 'rgba(5,9,14,0.5)'); poly([Q0, Q1, { x: Q1.x, y: Q1.y + dz }, { x: Q0.x, y: Q0.y + dz }], Renderer.shade(C.sand, 0.72), 'rgba(5,9,14,0.5)');
+      Renderer.speckle(this.g, (u, v) => V.add(V.add(Q0, V.mul(V.sub(Q1, Q0), u)), V.mul(dl, 4 * v)), 90);
+      poly([F0, rim, off(rim, 4), off(F0, 4)], '#6b5a3c', 'rgba(5,9,14,0.6)');
+      this.label('sand', [{ x: (Q0.x + Q1.x) / 2, y: Q0.y + dz / 2 + 10 }, { x: (Q0.x + Q1.x) / 2, y: Q0.y + dz + 12 }], { key: 'sand', color: '#d9c08a', font: '500 12px ' + Renderer.SANS, anchor: { x: (Q0.x + Q1.x) / 2, y: Q0.y + 4 } }); }
     for (let k = 0; k < 8; k++) { const a = off(B, k / 2), b = off(B, (k + 1) / 2); this.line(a, b, k % 2 ? '#f4f4f4' : '#22272d', 4); }
     this.hit('scene', { seg: [T, B], r: 10, ramp: true });
     // the objects, back lane first
@@ -195,6 +210,8 @@ class Renderer {
     if (lab.sel === 'scene' && lab.canEdit('ramp.angle')) this.handle(V.at(T, V.unit(V.sub(T, B)), 16), 'scene', 'rampTop');
     this.label('finish', [{ x: B.x + 8, y: B.y + 16, align: 'left' }, { x: B.x - 8, y: B.y + 16, align: 'right' }], { key: 'finish', color: '#aab6c2', font: '500 12px ' + Renderer.SANS, anchor: B }); }
   roller(b, c) { const lab = this.lab, w = lab.world, g = this.g, C = Renderer.C, sc = this.s, R = Math.max(4, b.R * sc), col = Renderer.colour(b.lane), sel = lab.sel === b.id, lb = lab.labels.get(b.id), vals = this.values, onRamp = b.u < w.D - 1e-12;
+    // in the sand it sinks in a little as it ploughs to a stop (drawing only: the physics keeps it on the level)
+    const sink = w.sunk(b) * 0.22 * R, ground = c.y + R; c = { x: c.x, y: c.y + sink };
     g.save(); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 6; g.shadowOffsetX = 2; g.shadowOffsetY = 3; g.translate(c.x, c.y); g.rotate(b.kind === 'block' ? (onRamp ? w.th : 0) : b.phi);
     if (b.kind === 'block') { g.fillStyle = 'rgba(190,225,245,0.85)'; g.beginPath(); g.rect(-R, -R, 2 * R, 2 * R); g.fill(); g.shadowColor = 'transparent'; g.strokeStyle = '#e8f6ff'; g.lineWidth = 1.2; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.moveTo(-R * 0.6, -R * 0.2); g.lineTo(-R * 0.1, -R * 0.65); g.stroke(); }
     else if (b.kind === 'hoop') { g.strokeStyle = col; g.lineWidth = Math.max(3, R * 0.22); g.beginPath(); g.arc(0, 0, R - g.lineWidth / 2, 0, 2 * Math.PI); g.stroke(); g.shadowColor = 'transparent'; this.circle({ x: 0, y: -(R - g.lineWidth / 2) }, Math.max(2, R * 0.12), '#fff3cf'); }
@@ -203,7 +220,9 @@ class Renderer {
     else { const gr = g.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R); gr.addColorStop(0, Renderer.shade(col, b.kind === 'shell' ? 1.55 : 1.4)); gr.addColorStop(1, Renderer.shade(col, b.kind === 'shell' ? 0.85 : 0.6)); this.circle({ x: 0, y: 0 }, R, gr); g.shadowColor = 'transparent';
       g.strokeStyle = 'rgba(255,243,207,0.8)'; g.lineWidth = Math.max(1.2, R * 0.08); g.beginPath(); g.ellipse(0, 0, R * 0.35, R * 0.97, 0, 0, 2 * Math.PI); g.stroke();
       if (b.kind === 'shell') { g.setLineDash([3, 3]); g.strokeStyle = 'rgba(15,23,34,0.6)'; g.beginPath(); g.arc(0, 0, R * 0.78, 0, 2 * Math.PI); g.stroke(); g.setLineDash([]); } }
-    g.restore(); if (sel) this.circle(c, R + 4, null, C.gold, 2);
+    g.restore();
+    if (b.sand) { const k = w.sunk(b), hx = R * (0.6 + 0.35 * k), x0 = c.x + 0.3 * R; g.save(); g.fillStyle = C.sand; g.strokeStyle = 'rgba(5,9,14,0.35)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x0, ground, hx, sink + 1.5 + 2 * k, 0, Math.PI, 2 * Math.PI); g.lineTo(x0 + hx, ground + sink + 1); g.lineTo(x0 - hx, ground + sink + 1); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+    if (sel) this.circle(c, R + 4, null, C.gold, 2);
     this.body({ x0: c.x - R, y0: c.y - R, x1: c.x + R, y1: c.y + R }); this.hit(b.id, { x: c.x, y: c.y, r: R + 6 });
     // its velocity, and (picked) the forces on it and its spin
     const dir = onRamp ? w.d : { x: 1, y: 0 }, showNow = !lab.hidden || lab.time === 0;
@@ -211,8 +230,8 @@ class Renderer {
       if (sel) this.label(Renderer.named('v', '', vals ? Fmt.q(b.v, 'm/s') : null), Renderer.around(tip, 12), { key: 'v' + b.id, color: C.vel, anchor: tip }); }
     if (sel && lab.show.forces && lab.vis('vectors') && showNow) { const k = 0.45 / (b.m * w.g) * sc;
       for (const f of w.forces(b)) { const contact = V.add(c, V.mul({ x: onRamp ? -w.n.x : 0, y: onRamp ? w.n.y : 1 }, R)), from = f.kind === 'gravity' ? c : contact, tip = { x: from.x + f.F.x * k, y: from.y - f.F.y * k };
-        const col = f.kind === 'gravity' ? C.gravity : f.kind === 'normal' ? C.normal : C.friction, sym = f.kind === 'gravity' ? ['F', 'G'] : f.kind === 'normal' ? ['F', 'N'] : ['f', f.kind === 'static' ? 's' : 'k'];
-        this.arrow(from, tip, col, { width: 3, head: 10, hw: 5 }); this.label(Renderer.named(sym[0], sym[1], vals ? Fmt.q(V.len(f.F), 'N') : null), Renderer.around(tip, 14), { key: f.kind + b.id, color: col, anchor: tip }); }
+        const col = f.kind === 'gravity' ? C.gravity : f.kind === 'normal' ? C.normal : f.kind === 'sand' ? '#e0c07a' : C.friction, sym = f.kind === 'gravity' ? ['F', 'G'] : f.kind === 'normal' ? ['F', 'N'] : f.kind === 'sand' ? ['F', 'sand'] : ['f', f.kind === 'static' ? 's' : 'k'];
+        this.arrow(from, tip, col, { width: 3, head: 10, hw: 5 }); this.label(Renderer.named(sym[0], sym[1], vals ? Fmt.q(V.len(f.F), 'N') : null, { roman: true }), Renderer.around(tip, 14), { key: f.kind + b.id, color: col, anchor: tip }); }
       if (b.w > 1e-6) this.label([{ mark: 'in', col: C.spin }, ...Renderer.named('ω', '', vals ? Fmt.q(b.w, 'rad/s') : null)], Renderer.around({ x: c.x, y: c.y - R - 18 }, 6), { key: 'om' + b.id, color: C.spin, anchor: c }); }
     const fin = b.tFinish != null && b.tFinish <= w.t + 1e-9 ? lab.place(b.id) : '';
     this.label(lb.name + (fin ? ' · ' + fin + (vals ? ', ' + Fmt.time(b.tFinish) : '') : ''), [{ x: c.x, y: c.y - R - 14 }, { x: c.x, y: c.y + R + 14 }, { x: c.x + R + 8, y: c.y - R, align: 'left' }, { x: c.x - R - 8, y: c.y - R, align: 'right' }],
@@ -257,7 +276,7 @@ class Renderer {
       let a, b; if (f.kind === 'support' || f.kind === 'floor') { const touch = f.kind === 'floor' ? on : V.sub(on, V.mul(this.D(nU), T / 2 * sc)); b = touch; a = V.at(touch, dc, -len); }
       else if (f.kind === 'gravity') { const src = f.id === 'beam' ? on : this.P(V.add(V.add(w.pos(f.x), V.mul(nU, T / 2)), V.mul(nU, Math.max(0.16, 0.2 * Math.cbrt(w.loads.find((p) => p.id === f.id).m / 10)) / 2))); a = src; b = V.at(src, dc, len); }
       else { a = on; b = V.at(on, dc, len); }
-      const col = f.kind === 'gravity' ? C.gravity : f.kind === 'applied' ? C.force : C.normal, lb = f.id === 'beam' ? 'beam' : f.id === 'floor' ? 'floor' : L.get(f.id).sub, sym = f.kind === 'gravity' ? ['F', 'G,' + lb] : f.kind === 'applied' ? ['F', lb] : ['F', 'N,' + lb];
+      const col = f.kind === 'gravity' ? C.gravity : f.kind === 'applied' ? C.force : C.normal, sym = ['F', w.sub(f, L)];
       this.arrow(a, b, col, { width: 3.2, alpha: f.kind === 'applied' || f.kind === 'gravity' ? 1 : 0.95 });
       const tipEnd = f.kind === 'support' || f.kind === 'floor' ? a : b; this.label(Renderer.named(sym[0], sym[1], vals ? Fmt.q(mag, 'N') : null, { roman: true }), Renderer.around(tipEnd, 14), { key: 'f' + f.id, color: col, anchor: tipEnd });
       if (f.kind === 'applied') { this.hit(f.id, { seg: [a, b], r: 8 }); if (lab.sel === f.id && lab.canDrag(f.id) && lab.time === 0) { this.handle(b, f.id, 'tip'); this.handle(a, f.id, 'tail'); } } }

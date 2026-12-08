@@ -37,6 +37,19 @@ for (const [sc, key] of presets) { const lab = new Lab(); lab.load(sc, key); lab
     lab.cam.setView('tilt'); lab.cam.zoom = Z; lab.cam.update(); lab.play(); for (let i = 0; i < 10; i++) { lab.tick(0.3); look('running'); }
     ok(!worst, key + ' in 3D at ' + W + ' x ' + H + ', zoom ' + Z + ': no label over another, ' + worst); } }
 
+// ---- labels sit in clear space, not across lines: arrows, axes and outlines (2026-12-07). Every preset, 2D and every set view
+//      and two hand-turned ones, at two canvas sizes: almost no label is left on a line, none badly, and one that is gets a plate ----
+{ let font = 13; const gm = new Proxy({}, { get: (t, k) => k === 'measureText' ? (str) => ({ width: String(str).length * font * 0.6 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]),
+    set: (t, k, v) => { if (k === 'font') { const m = String(v).match(/(\d+(\.\d+)?)px/); if (m) font = parseFloat(m[1]); } t[k] = v; return true; } });
+  const T = { chair: 2.4, ringDrop: 1.5, spinUp: 1, angled: 1, spinDown: 2, combo: 1, whichWay: 1, speedSlow: 1.5, lStays: 2.5, alongR: 1, tilted: 1, race: 1.3, sizes: 1.3, slideRoll: 1.3, skid: 0.8, walkOut: 2 };
+  let total = 0, on = 0, worst = 0, where = '', unplated = '';
+  for (const [sc, key] of presets) for (const [W, H] of [[560, 400], [900, 520]]) for (const v of ['2d', 'tilt', 'flat', 'edge', '-20,40', '-130,15']) {
+    const lab = new Lab(); lab.load(sc, key); if (v === '2d') { lab.setDim(false); lab.view.resize(W, H); lab.fit(); } else { lab.setDim(true); lab.cam.resize(W, H); if (/,/.test(v)) { const [y, p] = v.split(',').map(Number); lab.cam.yaw = y; lab.cam.pitch = p; lab.cam.view = null; lab.cam.update(); } else lab.cam.setView(v); }
+    if (T[key]) { lab.play(); for (let t = 0; t < T[key] - 1e-9; t += 0.1) lab.tick(0.1); lab.playing = false; } if (sc === 'ramp') lab.select('r1');
+    const r = v === '2d' ? new Renderer() : new Renderer3D(); r.draw(gm, lab);
+    for (let i = v === '2d' ? 4 : 5; i < r.boxes.length; i++) { total++; const c = r.crossing(r.boxes[i]); if (c > 0.5) { on++; if (!r.boxes[i].plate && !unplated) unplated = key + ' ' + v; } if (c > worst) { worst = c; where = key + ' ' + v + ' ' + W + 'x' + H; } } }
+  ok(on / total < 0.03, 'labels on a line or an object: ' + on + ' of ' + total + ' (under 3%)'); ok(worst < 45, 'the worst crosses ' + Math.round(worst) + ' px of lines (' + where + ')'); ok(!unplated, 'every label left on a line has a plate under it ' + unplated); }
+
 // ---- on screen, the vectors point the way the physics says ----
 { const lab = new Lab(); lab.load('turntable', 'speedSlow'); lab.cam.resize(560, 400); lab.cam.setView('tilt'); const up = (h) => lab.cam.P(h).y; // screen y of a point: smaller is higher
   ok(up({ x: 0, y: 0, z: 1 }) < up({ x: 0, y: 0, z: 0 }), 'in the tilted view +z (the axle, counter-clockwise) points up the screen');

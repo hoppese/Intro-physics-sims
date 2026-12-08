@@ -69,6 +69,10 @@ class Panel {
       for (const [g, nm] of G_CHOICES) chips.push({ isHead: false, isChip: true, label: nm, title: 'g = ' + g + ' m/s²', style: UI.chip(Math.abs(set.g - g) < 1e-9) + (locked ? 'opacity:0.5;cursor:default;' : ''), onClick: locked ? () => {} : app.run(() => s.setField(null, 'g', g)) }); }
     const L = s.labels, title = sel ? L.get(sel.id).name : { turntable: 'Platform', ramp: 'Ramp', beam: 'Beam' }[s.scene];
     return { cardTitle: title, cardNote: this.cardNote(sel), cardBoxes: boxes, cardChips: chips, hasChips: chips.length > 0, canDelete: !!sel && s.canRemove(sel.id), onDelete: app.run(() => s.remove(sel.id)), hasPart: !!sel, onDeselect: app.run(() => s.select(null)) }; }
+  // where the heat is: from skidding (kinetic friction) and in the sand that catches it at the end; the parts add up to what it has lost
+  static heat(w, b, e, val) { const skid = Math.max(0, w.E0[w.bodies.indexOf(b)] - e.K - e.Kr - e.U - e.S), out = [];
+    if (skid > 5e-7) out.push(', heat from skidding ' + val(skid, 'J')); if (b.sand) out.push(', heat in the sand ' + val(Math.max(0, e.S), 'J'));
+    return out.length ? out.join('') : ', heat ' + val(0, 'J'); }
   // one line under the card: the formula that goes with what is picked, worked with its numbers
   cardNote(p) { const s = this.lab, set = s.setup, n = (x, u) => Fmt.q(x, u), show = this.shown;
     if (set.scene === 'turntable') { const P = set.platform, c = SHAPES[P.shape].c;
@@ -79,10 +83,12 @@ class Panel {
       return 'τ = r F sin θ' + (p.tilt ? ' cos β' : '') + (show ? ' = ' + Fmt.sig(p.r) + ' × ' + Fmt.sig(p.F) + ' × sin ' + Fmt.deg(p.dir) + (p.tilt ? ' × cos ' + Fmt.deg(p.tilt) : '') + ' = ' + n(Turntable.torque(p), 'N·m') : '') + '. Drag the gold dots.'; }
     if (set.scene === 'ramp') { if (!p) return 'Rolling needs μs ≥ c tan θ / (1 + c). Drag the gold dot to tilt the ramp.'; const w = s.world, b = w.bodies.find((x) => x.id === p.id), pr = w.predict(b);
       // (a skidding object's a is not g sin θ / (1 + c): kinetic friction, μk, sets it)
-      return p.kind === 'block' ? 'Slides on ice: a = g sin θ' + (show ? ' = ' + n(pr.a, 'm/s²') : '') + '.' : 'I = ' + { disk: '½', hoop: '', sphere: '⅖', shell: '⅔' }[p.kind] + 'mR². ' + (b.rolls ? 'It rolls, so a = g sin θ / (1 + c)' : 'Not enough grip: it skids, so a = g (sin θ − μk cos θ)') + (show ? ' = ' + n(pr.a, 'm/s²') : '') + '.'; }
+      return p.kind === 'block' ? 'Slides on ice: a = g sin θ' + (show ? ' = ' + n(pr.a, 'm/s²') : '') + '.' : 'I = ' + { disk: '½', hoop: '', sphere: '⅖', shell: '⅔' }[p.kind] + 'mR². ' + (b.rolls ? 'It rolls, so a = g sin θ / (1 + c)' : 'Not enough grip: it skids, so a = g (sin θ − μk cos θ)') + (show ? ' = ' + n(pr.a, 'm/s²') : '') + '.'
+        + (!b.rolls && set.ramp.muK > set.ramp.muS ? ' Kinetic friction is never stronger than static, so μk acts as μs = ' + Fmt.sig(set.ramp.muS) + ' here.' : ''); }
     if (!p) return 'Drag P (the gold point) to take torques about another point.' + (show ? ' Gravity on the beam, Mg = ' + n(set.beam.M * set.g, 'N') + ', acts at its middle.' : '');
     if (p.kind === 'weight') return 'Gravity on it, mg' + (show ? ' = ' + n(p.m * set.g, 'N') : '') + ', acts ' + Fmt.q(Math.abs(p.x - set.pivot), 'm') + ' from P. Drag it along the beam.';
-    if (p.kind === 'support') return 'Supports only push. Drag it along the beam.';
+    if (p.kind === 'support') return s.world.isPin(p.id) ? 'A pin: it pushes up on the beam, and sideways too when something pulls the beam sideways, so its force F_pin need not point straight up. Drag it along the beam.'
+      : 'A roller: it can only push straight up on the beam, a normal force F_N. Drag it along the beam.';
     return 'Its torque about P: τ = r F sin θ. Drag the gold dots to aim it or move it.'; }
 
   // ---- the read-outs for the scene ----
@@ -103,9 +109,9 @@ class Panel {
     if (sc === 'ramp') { const done = (b) => b.tFinish != null && b.tFinish <= w.t + 1e-9;
       out.rampRows = w.bodies.map((b) => { const p = w.predict(b); return { name: s.labels.get(b.id).sub, nameStyle: 'font-size:11px;font-weight:700;color:' + Panel.ink(b.lane) + ';white-space:nowrap;', a: val(p.a, ''), v: val(b.v, ''), fin: done(b) ? (s.vis('times') && show ? Fmt.fix(b.tFinish, 2) + ' s' : '') + ' ' + s.place(b.id) : '–', grip: b.c === 0 ? 'slides' : b.rolls ? 'rolls' : 'skids' }; });
       const sel = w.bodies.find((b) => b.id === s.sel), e = sel ? w.energy(sel) : null;
-      out.rampLine = sel && s.vis('energy') ? s.labels.get(sel.id).name + (s.is3d ? ': ω = ⟨ 0, 0, ' + (show ? Fmt.sig(sel.w > 1e-9 ? -sel.w : 0) : '•••') + ' ⟩ rad/s;' : ':') + ' K moving ' + val(e.K, 'J') + ', K spinning ' + val(e.Kr, 'J') + ', U height ' + val(e.U, 'J') + ', heat ' + val(Math.max(0, w.E0[w.bodies.indexOf(sel)] - e.K - e.Kr - e.U), 'J') : 'Pick an object to see where its energy goes.'; out.hasRampRows = out.rampRows.length > 0; }
+      out.rampLine = sel && s.vis('energy') ? s.labels.get(sel.id).name + (s.is3d ? ': ω = ⟨ 0, 0, ' + (show ? Fmt.sig(sel.w > 1e-9 ? -sel.w : 0) : '•••') + ' ⟩ rad/s;' : ':') + ' K moving ' + val(e.K, 'J') + ', K spinning ' + val(e.Kr, 'J') + ', U height ' + val(e.U, 'J') + Panel.heat(w, sel, e, val) : 'Pick an object to see where its energy goes.'; out.hasRampRows = out.rampRows.length > 0; }
     if (sc === 'beam') { const xp = s.setup.pivot, T = w.torques(xp).filter((f) => V.len(f.F) > 1e-9 || f.kind === 'support'), L = s.labels, sup = !(s.hidden && s.time > 0);
-      out.beamRows = T.map((f) => { const nm = f.id === 'beam' ? 'G,beam' : f.id === 'floor' ? 'N,floor' : (f.kind === 'support' ? 'N,' : f.kind === 'gravity' ? 'G,' : '') + L.get(f.id).sub, hideIt = f.kind === 'support' && (!s.vis('supports') || !sup);
+      out.beamRows = T.map((f) => { const nm = w.sub(f, L), hideIt = f.kind === 'support' && (!s.vis('supports') || !sup);
         return { tex: 'F_{\\text{' + nm + '}}', F: hideIt ? H : val(V.len(f.F), ''), d: show ? Fmt.sig(f.d) : H, tau: hideIt || !s.vis('torques') ? H : s.is3d ? (show ? '⟨0,0,' + Fmt.sig(Math.abs(f.tau) < 1e-9 ? 0 : f.tau) + '⟩' : H) : val(f.tau, '') }; });
       out.tauHead = s.is3d ? 'τ as a vector (N·m)' : 'τ (N·m)';
       const net = T.reduce((a, f) => a + f.tau, 0), Fn = T.reduce((a, f) => V.add(a, f.F), { x: 0, y: 0 });

@@ -7,8 +7,8 @@ three scenes that share one look and one set of controls:
 | Scene | What is on it | What it is for |
 | --- | --- | --- |
 | **Turntable** | a platform (disk, ring or rod) on an axle, seen from above; weights on it that can slide in or out; a ring or disk dropped onto it; forces pushing at a point and an angle; axle friction | τ = r F sin θ, τ_net = I α, I of point masses and shapes and their sums, θ ω α graphs, ½ I ω², L = I ω kept when the weights slide (the spinning chair) and when the ring lands (a rotational "collision": L kept, K lost) |
-| **Ramp** | up to four objects (solid disk, hoop, solid sphere, hollow sphere, an ice block that slides) let go together, one per lane | the race, a = g sin θ / (1 + c), v = R ω, energy split between moving and spinning; skidding when the ramp is too steep for its grip |
-| **Beam** | a beam on one pivot or two supports, loads on it, forces pulling it, and the point P that torques are taken about | ΣF = 0 and Στ = 0, support forces, torques about any point; out of balance it tips |
+| **Ramp** | up to four objects (solid disk, hoop, solid sphere, hollow sphere, an ice block that slides) let go together, one per lane; a sand pit at the end of the floor catches them | the race, a = g sin θ / (1 + c), v = R ω, energy split between moving and spinning; skidding when the ramp is too steep for its grip |
+| **Beam** | a beam on one pivot or two supports (the left one a pin, its force F_pin; a right one a roller, its force a normal force F_N), loads on it, forces pulling it, and the point P that torques are taken about | ΣF = 0 and Στ = 0, support forces, torques about any point; out of balance it tips |
 
 ### 2D and 3D
 
@@ -29,7 +29,8 @@ things dimmer and thinner, cone heads that show whether an arrow points at you o
   fingers) round τ⃗ = r⃗ × F⃗ (the thumb), and for a tilted force the part of τ⃗ along the axle (dashed), the only part
   a fixed axle lets act. A force can be tilted out of the platform's plane (`tilt`, −80° to 80°).
 - **Ramp**: the lanes go back into the page; each object's ω⃗ = ⟨0, 0, −ω⟩ along its axle (into the page when it rolls
-  to the right). Forces on a rolling object are drawn in 2D only.
+  to the right). Forces on a rolling object are drawn in 2D only. The sand pit is drawn in both views; an object in it
+  sinks in a little and pushes up a small heap of sand (drawing only), and in 2D the sand's push on it is F_sand.
 - **Beam**: a beam on its supports with its forces; with **r × F** on, each force's torque about P as a vector along z,
   side by side, and Στ⃗; a picked load or force gets r⃗ from P and the right-hand curl.
 - In 3D a press on the canvas picks and any drag orbits: parts are moved in 2D or by typing.
@@ -54,7 +55,7 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
 | `40-presets.js` | `PRESETS` | Nineteen presets, each with a one-line note; five open in 3D. |
 | `50-view.js` | `View`, `History` | Metres to pixels; undo. |
 | `52-camera.js` | `V3`, `Camera` | 3-vectors; the 3D view's orbit camera and its set views. |
-| `55-renderer.js` | `Renderer` | The three scenes; labels placed clear of each other (Forces Lab's placer); ⊙/⊗ marks drawn, never typed. |
+| `55-renderer.js` | `Renderer` | The three scenes; labels placed clear of each other (Forces Lab's placer) and of lines: every arrow, axis and outline (circles, arcs, polygon edges, the kit's tubes and surfaces in 3D) is kept in `lines`, and a label crossing them costs `LINE_COST` per px; a label still left on a line gets a dark plate under it; ⊙/⊗ marks drawn, never typed. |
 | `56-renderer3d.js` | `Renderer3D` | The same scenes in perspective (G3 kit), with the vectors of turning; reuses the label placer. |
 | `57-graphs.js` | `Graphs` | θ ω α / I L K (turntable), speeds / energy (ramp), torque bars / tilt (beam). |
 | `60-lab.js` | `Lab` | The page's state: set-up, world, clock, editing, drags, task rules, **the state summary**. |
@@ -75,13 +76,21 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
   under ω(t) by Simpson's rule on 1/600 s steps (exact while I is steady); every event falls on a step boundary.
 - **Ramp.** I = c m R² (c = ½, 1, ⅖, ⅔; the ice block slides with no friction). It rolls without slipping while
   μs ≥ c tan θ / (1 + c): a = g sin θ / (1 + c), α = a / R, static friction f_s = c m a. Otherwise it skids:
-  a = g (sin θ − μk cos θ), α = μk g cos θ / (c R). On the level floor a skidding object is dragged into rolling,
-  then rolls on to an end stop. Every object's centre starts the same distance D up the slope from where it meets the
+  a = g (sin θ − μk cos θ), α = μk g cos θ / (c R). Kinetic friction is never stronger than static: a μk typed
+  bigger than μs acts as μs (otherwise it would push a skidding object back up the ramp). On the level floor a skidding
+  object is dragged into rolling, then rolls on into a **sand pit** at the end of the floor (length max(0.6 m, 0.3 L),
+  starting where the old end stop was). From where its centre reaches the sand it slows at a steady rate and stops after
+  d = v² / (2 × 12 m/s²), at least 0.1 m and never further than the pit allows (it always ends inside the pit); v and ω
+  reach zero together. Its kinetic energy there becomes heat in the sand; heat from skidding is kept apart, and
+  U + K moving + K spinning + heat from skidding + heat in the sand = the energy it started with, exactly. The race
+  is decided at the finish line (the foot of the ramp), before the sand; the run ends when every object is at rest.
+  Every object's centre starts the same distance D up the slope from where it meets the
   floor, so one shape ties with itself whatever its mass or size. Each phase has steady accelerations, so the motion
   is exact, with phase ends solved from their quadratics.
 - **Beam.** Positions x are measured along the beam from its left end. Loads are points on the beam's line; beam and
   loads are one rigid body. One support is a pin; with two, the left is a pin and the right a roller; supports only
-  push. In balance the support forces come from ΣF = 0 and Στ = 0. Out of balance the beam turns about the support it
+  push. The pin's force is called **F_pin** everywhere (picture, table, torque bars, summary): it can push sideways as
+  well as up, so it is not a normal force. A roller's force (straight up) and the floor's are normal forces, F_N. In balance the support forces come from ΣF = 0 and Στ = 0. Out of balance the beam turns about the support it
   still rests on (I_P α = τ, Runge-Kutta on 1/1200 s steps), the pivot's force is M_tot a_cm − ΣF, and it stops when an
   end reaches the floor (the floor then shares the load).
 - Not modelled: air resistance, rolling resistance, bending, the loads' own height on the beam, a beam sliding off.
@@ -116,7 +125,7 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
   `{ type: 'ready' }` then `{ type: 'state', state, setup }` (`setup`: the bench now as a set-up code, for the page to save);
   `{ type: 'size', width, height }` (the card, `[data-bench-card]`, at the start and whenever it changes); states while something changes (at most five a second, and at
   once when a run starts, pauses or ends); events `run-start`, `paused`, `run-end`, `landed` (the ring; with
-  `before` and `after`: I, omega, L, K), `stopped` (turntable stopped by friction, or a ramp object at the end stop,
+  `before` and `after`: I, omega, L, K), `stopped` (turntable stopped by friction, or a ramp object come to rest in the sand,
   with `id`), `finish` (ramp, with `id`), `tipped` and `settled` (beam). From the parent, `{ source: 'task', v: 1, type }`
   with `get`, `reset`, `run`, `pause`, and `{ type: 'load', setup }` (a student's saved work back on the bench; refused if it is
   another scene or breaks a lock; Start over and `changed` still go from the task's set-up).
@@ -157,9 +166,9 @@ it stays). Everything is clamped to its field's range; unknown keys and kinds ar
   Parts: platform `{ shape, M, R, I }`, weight `{ m, r, r_to, angle_deg, I }`, drop `{ shape, m, R, at, I }`,
   force `{ F, r, angle_deg, position_deg, tilt_deg, at, duration, torque, r_vec, F_vec, tau_vec }` (torque is τ_z, what turns it; tau_vec = r_vec × F_vec).
 - **ramp** `derived.objects: [{ id, rolls, a, alpha, friction, friction_kind, mu_needed, t_bottom, v_bottom,
-  now: { s, v, omega, omega_vec, K_trans, K_rot, U_g, finished, t_finish } }]`, `predicted_order`. Parts `{ kind, lane, m, R, c, I }`.
-- **beam** `derived`: `balanced`, `tips` (`{ about, way: cw|ccw }` or null), `lifts`, `supports: [{ id, x, Fx, Fy }]`,
-  `forces: [{ id, kind: gravity|support|applied|floor, x, Fx, Fy, torque, tau_vec }]` (torques about P; tau_vec = [0, 0, torque]), `pivot_x`, `net_torque`,
+  now: { s, v, omega, omega_vec, K_trans, K_rot, U_g, heat_skid, heat_sand, in_sand, finished, t_finish } }]`, `predicted_order`. Parts `{ kind, lane, m, R, c, I }`.
+- **beam** `derived`: `balanced`, `tips` (`{ about, way: cw|ccw }` or null), `lifts`, `supports: [{ id, type: pin|roller, sym, x, Fx, Fy }]`,
+  `forces: [{ id, kind: gravity|support|applied|floor, sym, x, Fx, Fy, torque, tau_vec }]` (`sym`: the force's symbol as on the bench, `F_pin` for the pin, `F_N,2` for a roller, `F_N,floor`, `F_G,beam`, `F_G,A`, `F_1`; `kind` stays `support` for both supports) (torques about P; tau_vec = [0, 0, torque]), `pivot_x`, `net_torque`,
   `net_force`, `angle_deg`, `omega`, `alpha`. Parts: beam `{ L, M }`, support `{ x }`, weight `{ m, x }`, force `{ F, x, angle_deg }`.
 
 Numbers are rounded to six significant figures; ids never change from one message to the next.
@@ -185,7 +194,7 @@ The page's checks, most important first (the same function is run in `test/t-sce
 
 | Suite | Covers |
 | --- | --- |
-| `t-physics.js` | τ⃗ = r⃗ × F⃗ against hand calculations (⟨0, 0, 4⟩, the sign flip when F reverses, zero for F along r, a 50° tilt) and 200 random forces (⊥ r, ⊥ F, size r F sin θ); a tilted push spins it up with τ_z / I; α⃗ along ω⃗ while speeding up, against it while slowing (sampled through a run that reverses); L⃗ the same vector through the slide and the drop while ω⃗ changes. I of each shape and of a combination; τ = r F sin θ, α = τ/I, θ ω under steady α, coasting, work = τΔθ; two forces' net torque; axle friction (stopping time and angle, holding still, beating it); L kept to 1e-12 through the slide, both ways, θ against a fine sum; L kept and K lost when a ring or disk lands; the goal example's numbers; the recording and rewinding; ramp a for each shape ((2/3) g sin θ for the disk), s = ½at², v = Rω, energy kept while rolling, K_rot/K_trans = c, race order and finish times, ties, the ice block, skidding (the μs needed, its a, rolling again on the floor, heat); beam support forces (seesaw, plank 633 N / 347 N, an angled pull), Στ = 0 about any point, ΣF = 0, a rod let go (α = 3g/2L, pivot force Mg/4), tipping (energy kept, stop angle, floor force). |
+| `t-physics.js` | τ⃗ = r⃗ × F⃗ against hand calculations (⟨0, 0, 4⟩, the sign flip when F reverses, zero for F along r, a 50° tilt) and 200 random forces (⊥ r, ⊥ F, size r F sin θ); a tilted push spins it up with τ_z / I; α⃗ along ω⃗ while speeding up, against it while slowing (sampled through a run that reverses); L⃗ the same vector through the slide and the drop while ω⃗ changes. I of each shape and of a combination; τ = r F sin θ, α = τ/I, θ ω under steady α, coasting, work = τΔθ; two forces' net torque; axle friction (stopping time and angle, holding still, beating it); L kept to 1e-12 through the slide, both ways, θ against a fine sum; L kept and K lost when a ring or disk lands; the goal example's numbers; the recording and rewinding; ramp a for each shape ((2/3) g sin θ for the disk), s = ½at², v = Rω, energy kept while rolling, K_rot/K_trans = c, race order and finish times, ties, the ice block, skidding (the μs needed, its a, rolling again on the floor, heat); beam support forces (seesaw, plank 633 N / 347 N, an angled pull), Στ = 0 about any point, ΣF = 0, a rod let go (α = 3g/2L, pivot force Mg/4), tipping (energy kept, stop angle, floor force).; the sand pit (the four presets and 160 random ramps on three planets: every object stops inside the pit, over at least 0.1 m and several frames, never before the finish line, the sand takes exactly the kinetic energy it came in with, no skidding heat made in the sand, the stop event at its time; finish times unchanged). |
 | `t-scenes.js` | The set-up format (clamping, ids, bad codes); every preset loads, shares, runs to an end, has a small summary, no derived quantity of exactly 1, and gives the numbers its note promises; task parameters (allow, lock, show, hide, t, sel, scene, graph, share links); the message protocol (ready, get, reset, run, pause, events, at most five states a second, stable ids); the README's goal test; undo, redo, add, remove. |
-| `t-3d.js` | The 2D/3D toggle keeps the bench and the clock; share links and tasks carry the view and camera (old links open in 2D); `lock=dimension` and `lock=view`; every preset draws in 3D from every set view, picked, hidden, running, ended; no label over another in 3D for the vector presets and others at four sizes and zooms and three views, r × F on and off; on screen x right, y up, z at the viewer from the 2D direction; the axis vectors drawn the way their signs say and to scale; the pointer picks and orbits without moving anything; hidden values leave no number on the 3D canvas. |
-| `t-bench.js` | The panel, canvas and graphs draw in every state of every preset; no canvas label over another or over the clock and zoom boxes, at 560×400, 900×520, 700×450 at 50% and 250%, picked or not, lever arms on, values off, running; dragging weights, force tips and tails, loads, supports, P and the ramp; locked parts stay put; hidden values leave no number on the canvas or in the read-outs. |
+| `t-3d.js` | The 2D/3D toggle keeps the bench and the clock; share links and tasks carry the view and camera (old links open in 2D); `lock=dimension` and `lock=view`; every preset draws in 3D from every set view, picked, hidden, running, ended; no label over another in 3D for the vector presets and others at four sizes and zooms and three views, r × F on and off; on screen x right, y up, z at the viewer from the 2D direction; the axis vectors drawn the way their signs say and to scale; the pointer picks and orbits without moving anything; hidden values leave no number on the 3D canvas.; labels kept off lines: every preset in 2D, the three set views and two hand-turned views at 560×400 and 900×520, under 3% of labels left on a line or object, none across more than 45 px of lines, each of those on a plate. |
+| `t-bench.js` | The panel, canvas and graphs draw in every state of every preset; no canvas label over another or over the clock and zoom boxes, at 560×400, 900×520, 700×450 at 50% and 250%, picked or not, lever arms on, values off, running; dragging weights, force tips and tails, loads, supports, P and the ramp; locked parts stay put; hidden values leave no number on the canvas or in the read-outs.; F_pin everywhere for the pin (summary `sym` and `type`, the 2D picture, 3D torques, torque bars, table, cards), F_N for a roller and the floor; the sand pit in the picture at three sizes, every object drawn inside it, the energy line puts all of a rolling disk's energy in the sand. |

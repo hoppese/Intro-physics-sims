@@ -33,7 +33,10 @@ class Graphs {
       return rows([{ title: ['v', 'm/s'], series, legend: true }]); }
     if (kind === 'energy') { const i = Math.max(0, w.bodies.findIndex((b) => b.id === lab.sel)), b = w.bodies[i]; if (!b) return this.note('Add something to roll: + Add.'); const E0 = w.E0[i];
       const ser = [{ vals: R.map((r) => r.b[i].K), col: '#6cb8ff', name: 'K moving' }, { vals: R.map((r) => r.b[i].Kr), col: '#c9a0ff', name: 'K spinning', dash: [6, 4] }, { vals: R.map((r) => r.b[i].U), col: '#7fd68f', name: 'U height' }];
-      if (R.some((r) => E0 - r.b[i].K - r.b[i].Kr - r.b[i].U > 1e-6)) ser.push({ vals: R.map((r) => E0 - r.b[i].K - r.b[i].Kr - r.b[i].U), col: '#ff9f6b', name: 'heat' });
+      // heat: from skidding, and (once it reaches the end) in the sand that catches it
+      const skid = R.map((r) => E0 - r.b[i].K - r.b[i].Kr - r.b[i].U - (r.b[i].S || 0)), sand = R.map((r) => r.b[i].S || 0);
+      if (skid.some((x) => x > 1e-6)) ser.push({ vals: skid, col: '#ff9f6b', name: 'heat, skidding' });
+      if (sand.some((x) => x > 1e-6)) ser.push({ vals: sand, col: '#e0c07a', name: 'heat in sand' });
       return rows([{ title: ['E', 'J'], series: ser, legend: true, of: lab.labels.get(b.id).name }]); } }
   note(text) { const g = this.g; g.fillStyle = Graphs.C.text; g.font = "500 12px 'Source Sans 3', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, this.W / 2, this.H / 2); }
   // one panel: series over time
@@ -69,9 +72,9 @@ class Graphs {
     bars.forEach((b, i) => { const cx = x0 + (x1 - x0) * (i + 0.5) / n, y = Y(b.tau), col = b.net ? '#e8eef4' : b.f.kind === 'gravity' ? Renderer.C.gravity : b.f.kind === 'applied' ? Renderer.C.force : Renderer.C.normal;
       g.fillStyle = col; g.globalAlpha = b.net ? 0.9 : 0.85; g.fillRect(cx - bw / 2, Math.min(y, mid), bw, Math.max(1, Math.abs(y - mid))); g.globalAlpha = 1; if (b.net) { g.strokeStyle = '#f0c860'; g.lineWidth = 1.5; g.strokeRect(cx - bw / 2, Math.min(y, mid), bw, Math.max(1, Math.abs(y - mid))); }
       // (the symbol with a real subscript: F_G,A as F with "G,A" set small and low)
-      const nm = b.net ? ['Στ', ''] : b.f.id === 'beam' ? ['F', 'G,beam'] : b.f.id === 'floor' ? ['F', 'N,floor'] : [b.f.kind === 'applied' ? 'F' : 'F', (b.f.kind === 'support' ? 'N,' : b.f.kind === 'gravity' ? 'G,' : '') + L.get(b.f.id).sub];
-      g.font = "italic 600 14px 'Source Serif 4', serif"; const w1 = g.measureText(nm[0]).width; g.font = "italic 600 10.5px 'Source Serif 4', serif"; const w2 = nm[1] ? g.measureText(nm[1]).width + 1 : 0; let lx = cx - (w1 + w2) / 2;
+      const nm = b.net ? ['Στ', ''] : ['F', w.sub(b.f, L)];
+      g.font = "italic 600 14px 'Source Serif 4', serif"; const w1 = g.measureText(nm[0]).width; g.font = "600 10.5px 'Source Serif 4', serif"; const w2 = nm[1] ? g.measureText(nm[1]).width + 1 : 0; let lx = cx - (w1 + w2) / 2;
       g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = b.net ? '#f0c860' : C.ink; g.font = (b.net ? '600 14px ' : "italic 600 14px ") + "'Source Serif 4', serif"; g.fillText(nm[0], lx, bot + 4); lx += w1 + 1;
-      if (nm[1]) { g.font = "italic 600 10.5px 'Source Serif 4', serif"; g.fillText(nm[1], lx, bot + 10); } g.textAlign = 'center';
+      if (nm[1]) { g.font = "600 10.5px 'Source Serif 4', serif"; g.fillText(nm[1], lx, bot + 10); } g.textAlign = 'center';
       if (vals) { g.font = "10.5px 'JetBrains Mono', monospace"; g.fillStyle = C.text; g.textBaseline = b.tau >= 0 ? 'bottom' : 'top'; g.fillText(Fmt.sig(Math.abs(b.tau) < 1e-9 ? 0 : b.tau, 3), cx, b.tau >= 0 ? Math.min(y, mid) - 2 : Math.max(y, mid) + 2); } }); }
 }

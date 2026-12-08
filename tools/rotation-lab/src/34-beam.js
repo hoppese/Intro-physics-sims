@@ -101,6 +101,14 @@ class Beam {
   restore(r) { this.t = r.t; this.phi = r.phi; this.w = r.w; this.stopped = r.stopped; this.ended = false; if (!r.stopped) this.stoppedAt = null; }
   truncate() { this.rec = this.rec.filter((r) => r.t <= this.t + 1e-9); this.events = this.events.filter((e) => e.t <= this.t + 1e-9); }
 
+  // which support is a pin: the left one (both, if they stand together); a right one apart from it is a roller
+  isPin(id) { const S = this.supports; return S.length < 2 || Math.abs(S[1].x - S[0].x) < 1e-9 || S[0].id === id; }
+  // the subscript of a force's symbol (F with it), the one place every view takes it from: the pin's force is F_pin
+  // (a pin can push sideways as well as up, so it is not a normal force); a roller's and the floor's are normal forces, F_N
+  sub(f, labels) { const lb = (id) => (labels && labels.get(id) || { sub: '' }).sub;
+    if (f.id === 'beam') return 'G,beam'; if (f.kind === 'floor') return 'N,floor'; if (f.kind === 'gravity') return 'G,' + lb(f.id);
+    if (f.kind === 'support') { if (!this.isPin(f.id)) return 'N,' + lb(f.id); return this.supports.filter((q) => this.isPin(q.id)).length > 1 ? 'pin,' + lb(f.id) : 'pin'; }
+    return lb(f.id); }
   // torque of each force about a point x_p on the beam (now), and their sum: [{ id, kind, x, F, r, tau }]
   torques(xp) { const c = Math.cos(this.phi), s = Math.sin(this.phi);
     return this.forces().map((f) => { const d = f.x - xp, r = { x: d * c, y: d * s }; return { ...f, d, tau: V.cross(r, f.F) }; }); }

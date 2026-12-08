@@ -70,4 +70,30 @@ const drag = (lab, ptr, r, from, to) => { r.draw(g, lab); ptr.down(at(lab, from)
   ok(/μk/.test(hoop) && /4\.42/.test(hoop) && !/1 \+ c/.test(hoop), 'skidding hoop: a = g (sin θ − μk cos θ) = 4.42 m/s² (' + hoop + ')');
   ok(/1 \+ c/.test(disk) && /4\.2/.test(disk), 'rolling disk: a = g sin θ / (1 + c) (' + disk + ')');
   lab.select('r2'); lab.play(); for (let i = 0; i < 30; i++) lab.tick(1 / 30); const line = pan.all().rampLine; ok(/heat/.test(line) && !/_/.test(line), 'the energy line names the heat, in words (' + line + ')'); }
+// ---- the pin's force is F_pin everywhere (it can push sideways, so it is not a normal force); a roller's and the floor's stay F_N (2026-12-07) ----
+{ const texts = []; const gt = new Proxy({}, { get: (t, k) => k === 'measureText' ? (x) => ({ width: String(x).length * 7 }) : k === 'fillText' ? (x) => texts.push(String(x)) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]), set: (t, k, v) => { t[k] = v; return true; } });
+  const R3 = L.Renderer3D, sum = (lab) => lab.summary().derived;
+  for (const key of ['seesaw', 'plank', 'walkOut', 'angledPull']) { const lab = new Lab(); lab.load('beam', key); lab.view.resize(900, 520); lab.fit(); lab.show.cross = true;
+    const d = sum(lab), pins = d.supports.filter((q) => q.type === 'pin'), pushes = Math.hypot(pins[0].Fx, pins[0].Fy) > 1e-6;
+    ok(pins.length === 1 && pins[0].sym === 'F_pin', key + ': the summary calls the pin\'s force F_pin (' + JSON.stringify(d.supports.map((q) => q.sym)) + ')');
+    ok(d.forces.filter((f) => f.kind === 'support').every((f) => f.sym === d.supports.find((q) => q.id === f.id).sym), key + ': and its forces list agrees (kind stays "support")');
+    ok(d.supports.filter((q) => q.type === 'roller').every((q) => /^F_N,/.test(q.sym) && Math.abs(q.Fx) < 1e-12), key + ': a roller pushes straight up, F_N');
+    texts.length = 0; new Renderer().draw(gt, lab); const t2 = texts.join(' '); ok((!pushes || /\bpin\b/.test(t2)) && !/N,pivot|N,1/.test(t2), key + ': the 2D picture labels F_pin (' + texts.filter((x) => /pin|N,/.test(x)).join(' / ') + ')');
+    lab.setDim(true); lab.cam.resize(900, 520); texts.length = 0; new R3().draw(gt, lab); ok(!/N,pivot|N,1/.test(texts.join(' ')), key + ': 3D: no torque of the pin called τ_N');
+    texts.length = 0; lab.graph = 'torques'; new Graphs().draw(gt, lab, 560, Graphs.H); ok((!pushes || texts.includes('pin')) && !texts.some((x) => /N,pivot|N,1$/.test(x)), key + ': the torque bars say F_pin');
+    const rows = new Panel(fakeApp(lab)).readouts().beamRows.map((r) => r.tex); ok(rows.includes('F_{\\text{pin}}') && !rows.some((x) => /N,pivot/.test(x)), key + ': the table says F_pin (' + rows.join(' ') + ')'); }
+  { const lab = new Lab(); lab.load('beam', 'angledPull'); const q = sum(lab).supports[0]; ok(Math.abs(q.Fx) > 1 && q.sym === 'F_pin', 'angled pull: the pin pushes sideways (Fx = ' + q.Fx + ' N) and is F_pin'); }
+  { const lab = new Lab(); lab.load('beam', 'walkOut'); lab.play(); for (let i = 0; i < 400 && lab.playing; i++) lab.tick(1 / 20); const f = sum(lab).forces.find((x) => x.kind === 'floor');
+    ok(!!f && f.sym === 'F_N,floor', 'walking the plank: once tipped, the floor\'s push is a normal force, F_N,floor'); }
+  { const lab = new Lab(); lab.load('beam', 'plank'); const pan = new Panel(fakeApp(lab)), pin = sum(lab).supports.find((q) => q.type === 'pin').id, rol = sum(lab).supports.find((q) => q.type === 'roller').id;
+    ok(/F_pin/.test(pan.cardNote(Setup.part(lab.setup, pin))) && /F_N/.test(pan.cardNote(Setup.part(lab.setup, rol))), 'the cards say which support is a pin and which a roller'); } }
+// ---- the sand pit: drawn in 2D and 3D, inside the picture at every size; the energy line puts the heat in the sand (2026-12-07) ----
+{ const R3 = L.Renderer3D; for (const key of ['race', 'sizes', 'slideRoll', 'skid']) for (const [W, H] of [[560, 400], [900, 520], [358, 300]]) { const lab = new Lab(); lab.load('ramp', key); lab.view.resize(W, H); lab.fit(); const w = lab.world;
+    const a = lab.view.toCanvas({ x: w.pit0, y: 0 }), b = lab.view.toCanvas({ x: w.wall, y: 0 }); ok(a.x > 0 && b.x < W && b.x - a.x > 20, key + ' at ' + W + ' x ' + H + ': the sand pit is in the picture (' + Math.round(a.x) + ' to ' + Math.round(b.x) + ' px)');
+    lab.play(); for (let i = 0; i < 2000 && lab.playing; i++) lab.tick(1 / 30); ok(w.ended && w.bodies.every((q) => q.stopped && q.sand), key + ': every object ends in the sand');
+    ok(w.bodies.every((q) => { const c = lab.view.toCanvas(w.centre(q)), r = q.R * lab.view.scale; return c.x - r > a.x - 1 && c.x + r < b.x + 1; }), key + ' at ' + W + ': and is drawn inside the pit, on the canvas');
+    let fine = true; try { new Renderer().draw(g, lab); lab.setDim(true); lab.cam.resize(W, H); new R3().draw(g, lab); } catch (e) { fine = false; console.log(e.stack); } ok(fine, key + ': draws in the sand in 2D and 3D'); }
+  const lab = new Lab(); lab.view.resize(560, 400); lab.load('ramp', 'race'); lab.select('r1'); const pan = new Panel(fakeApp(lab)); lab.play(); for (let i = 0; i < 2000 && lab.playing; i++) lab.tick(1 / 30);
+  const line = pan.all().rampLine, e = lab.world.energy(lab.world.bodies[0]); ok(/heat in the sand 5\.93 J/.test(line) && !/skidding/.test(line), 'a rolling disk: all its energy ends as heat in the sand (' + line + ')');
+  near(e.S, lab.world.E0[0], 1e-9, 'and that is all the height energy it started with'); }
 done('bench');

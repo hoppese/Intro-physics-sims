@@ -79,6 +79,30 @@ const run = (w, t) => { w.advance(t); return w; };
   const e = w.energy(h), lost = w.E0[1] - e.U - e.K - e.Kr; ok(h.stopped || lost > 0.05, 'and skidding turned some energy into heat'); }
 { const w = new RampRace(Setup.normalize({ scene: 'ramp', parts: [] })); w.advance(1); ok(w.ended, 'an empty ramp just ends'); }
 
+// ---- the sand pit at the end of the floor (2026-12-07): it catches each object over a short distance, not in one frame;
+//      the heat it takes is the kinetic energy it came in with, the bookkeeping adds up, and the race is decided before it ----
+{ let n = 0, worst = '', seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, kinds = ['disk', 'hoop', 'sphere', 'shell', 'block'];
+  const cases = ['race', 'sizes', 'slideRoll', 'skid'].map((k) => presetSetup('ramp', k));
+  for (let i = 0; i < 160; i++) cases.push(Setup.normalize({ scene: 'ramp', g: [9.8, 1.62, 3.71][i % 3], ramp: { angle: 5 + 40 * rnd(), length: 0.5 + 4.5 * rnd(), muS: 1.5 * rnd() * rnd(), muK: 1.5 * rnd() * rnd() },
+    parts: Array.from({ length: 1 + (i % 4) }, () => ({ kind: kinds[Math.floor(rnd() * 5)], m: 0.05 + 19.95 * rnd(), R: 0.02 + 0.23 * rnd() })) }));
+  for (const s of cases) { const w = new RampRace(s), seen = w.bodies.map(() => ({ frames: 0, skid: null, entered: null })), fail = (m) => { if (!worst) worst = m + ' ' + JSON.stringify(s.ramp) + ' ' + JSON.stringify(s.parts); };
+    while (!w.ended) { w.advance(1 / 60); w.bodies.forEach((b, i) => { const e = w.energy(b), E0 = w.E0[i], skid = E0 - e.U - e.K - e.Kr - e.S;
+      if (skid < -1e-9 || e.S < -1e-9) fail('negative heat');
+      if (b.sand) { if (seen[i].skid == null) { seen[i].skid = skid; seen[i].entered = w.t; if (b.tFinish == null || b.tFinish > b.sand.t) fail('in the sand before the finish line'); }
+        if (Math.abs(skid - seen[i].skid) > 1e-9 * Math.max(1, E0)) fail('the sand phase made skidding heat'); if (b.v > 0 && !b.stopped) seen[i].frames++;
+        const x = w.centre(b).x; if (x < w.pit0 - 1e-9 || x + b.R > w.wall + 1e-9) fail('outside the pit: ' + x); } }); }
+    w.bodies.forEach((b, i) => { if (!b.sand) return; n++; const e = w.energy(b), sd = b.sand;
+      if (!b.stopped) fail('never stops in the sand'); else { if (Math.abs(e.S - sd.K0) > 1e-9 * Math.max(1, sd.K0)) fail('the sand does not take all its kinetic energy');
+        const ev = w.events.find((x) => x.name === 'stopped' && x.id === b.id); if (!ev || Math.abs(ev.t - (sd.t + sd.T)) > 1e-9) fail('stopped event not at its stopping time');
+        if (Math.abs(w.centre(b).x - (sd.x0 + sd.d)) > 1e-9) fail('stops ' + (w.centre(b).x - sd.x0) + ' in, not ' + sd.d); }
+      if (sd.d < 0.1 - 1e-12 || sd.T < 0.05) fail('stopped too abruptly: d = ' + sd.d + ', T = ' + sd.T); if (seen[i].frames < 3) fail('slows over only ' + seen[i].frames + ' frames'); }); }
+  ok(!worst, 'the sand catches every object inside the pit, over a short distance (' + n + ' objects): ' + worst);
+  // the race itself is unchanged: finish times are the textbook's, decided at the foot of the ramp
+  const w = run(new RampRace(presetSetup('ramp', 'race')), 20); for (const b of w.bodies) near(b.tFinish, w.predict(b).tBottom, 1e-9, b.kind + ': finish time from the textbook, before the sand');
+  ok(w.bodies.every((b) => b.stopped && b.sand), 'and every racer ends in the sand');
+  const d = w.bodies[0], vIn = w.predict(d).vBottom; near(d.sand.d, vIn * vIn / (2 * RampRace.A_SAND), 1e-9, 'a disk coming in at ' + vIn.toFixed(2) + ' m/s ploughs v² / 2a = ' + d.sand.d.toFixed(3) + ' m into the sand'); }
+
+
 // ---- statics on the beam ----
 { const w = new Beam(presetSetup('beam', 'seesaw')); ok(w.statics.balanced, 'seesaw: 30 × 1.6 = 40 × 1.2 balances');
   near(w.forces().find((f) => f.kind === 'support').F.y, 90 * 9.8, 1e-9, 'the pivot holds up everything: 882 N');

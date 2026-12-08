@@ -183,7 +183,7 @@ class Lab {
     else if (s.scene === 'ramp') { sum.settings = { angle_deg: s.ramp.angle, length: s.ramp.length, mu_s: s.ramp.muS, mu_k: s.ramp.muK, start_distance: r(w.D) };
       for (const b of w.bodies) { const p = w.predict(b), e = w.energy(b); sum.parts.push({ kind: b.kind, id: b.id, name: name(b.id), lane: b.lane + 1, m: b.m, R: b.R, c: r(b.c), I: r(b.I) });
         (sum.derived.objects = sum.derived.objects || []).push({ id: b.id, rolls: b.rolls, a: r(p.a), alpha: r(p.alpha), friction: r(p.friction), friction_kind: p.frictionKind, mu_needed: r(p.needMu), t_bottom: r(p.tBottom), v_bottom: r(p.vBottom),
-          now: { s: r(b.u), v: r(b.v), omega: r(b.w), omega_vec: [0, 0, r(-b.w)], K_trans: r(e.K), K_rot: r(e.Kr), U_g: r(e.U), finished: b.tFinish != null, t_finish: b.tFinish == null ? null : r(b.tFinish) } }); }
+          now: { s: r(b.u), v: r(b.v), omega: r(b.w), omega_vec: [0, 0, r(-b.w)], K_trans: r(e.K), K_rot: r(e.Kr), U_g: r(e.U), heat_skid: r(Math.max(0, w.E0[w.bodies.indexOf(b)] - e.K - e.Kr - e.U - e.S)), heat_sand: r(e.S), in_sand: !!b.sand, finished: b.tFinish != null, t_finish: b.tFinish == null ? null : r(b.tFinish) } }); }
       sum.derived.objects = sum.derived.objects || []; sum.derived.predicted_order = w.bodies.slice().sort((a, b) => w.predict(a).tBottom - w.predict(b).tBottom || a.lane - b.lane).map((b) => b.id);
       sum.run.order = w.order; }
     else { sum.settings = { L: s.beam.L, M: s.beam.M, h: s.beam.h, pivot_x: s.pivot };
@@ -191,8 +191,8 @@ class Lab {
       for (const p of s.parts) sum.parts.push(p.kind === 'force' ? { kind: 'force', id: p.id, name: name(p.id), F: p.F, x: p.x, angle_deg: p.dir } : p.kind === 'weight' ? { kind: 'weight', id: p.id, name: name(p.id), m: p.m, x: p.x } : { kind: 'support', id: p.id, name: name(p.id), x: p.x });
       const T = w.torques(s.pivot), net = T.reduce((a, f) => V.add(a, f.F), { x: 0, y: 0 }), st = w.statics;
       sum.derived = { balanced: st.balanced, tips: st.tips ? { about: st.tips.about, way: st.tips.way > 0 ? 'ccw' : 'cw' } : null, lifts: !!st.lifts,
-        supports: T.filter((f) => f.kind === 'support').map((f) => ({ id: f.id, x: f.x, Fx: r(f.F.x), Fy: r(f.F.y) })),
-        forces: T.map((f) => ({ id: f.id, kind: f.kind, x: r(f.x), Fx: r(f.F.x), Fy: r(f.F.y), torque: r(f.tau), tau_vec: [0, 0, r(f.tau)] })), pivot_x: s.pivot, net_torque: r(T.reduce((a, f) => a + f.tau, 0)), net_force: { x: r(net.x), y: r(net.y) },
+        supports: T.filter((f) => f.kind === 'support').map((f) => ({ id: f.id, type: w.isPin(f.id) ? 'pin' : 'roller', sym: 'F_' + w.sub(f, this.labels), x: f.x, Fx: r(f.F.x), Fy: r(f.F.y) })),
+        forces: T.map((f) => ({ id: f.id, kind: f.kind, sym: 'F' + (w.sub(f, this.labels) ? '_' + w.sub(f, this.labels) : ''), x: r(f.x), Fx: r(f.F.x), Fy: r(f.F.y), torque: r(f.tau), tau_vec: [0, 0, r(f.tau)] })), pivot_x: s.pivot, net_torque: r(T.reduce((a, f) => a + f.tau, 0)), net_force: { x: r(net.x), y: r(net.y) },
         angle_deg: r(Angle.deg(w.phi)), omega: r(w.w), alpha: r(w.alpha) }; }
     if (this.is3d) sum.camera = this.cam.state; return sum; }
 }
