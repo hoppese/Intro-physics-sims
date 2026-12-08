@@ -35,19 +35,19 @@
         <canvas ref="{{ setCanvas }}" width="600" height="440" title="{{ editHint }}" style="display:block;width:100%;height:auto;aspect-ratio:600/440;border-radius:10px;touch-action:none;"></canvas>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;">
-        <sc-for list="{{ clockBtns }}" as="cb" hint-placeholder-count="4"><button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for>
+        <sc-for list="{{ clockBtns }}" as="cb" hint-placeholder-count="4"><button sc-camel-on-click="{{ cb.onClick }}" data-hold="{{ cb.hold }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for>
         <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#8a6310;width:82px;flex:none;white-space:nowrap;padding:0 3px;">{{ timeStr }}</span>
         <span style="flex:1;"></span>
         <sc-for list="{{ showChips }}" as="sc" hint-placeholder-count="5"><button sc-camel-on-click="{{ sc.onClick }}" title="{{ sc.title }}" style="{{ sc.style }}">{{ sc.label }}</button></sc-for>
       </div>
-      <div title="{{ editHint }}" style="font-size:10.5px;line-height:1.4;color:#8a929b;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ editHint }}</div>
+      <div title="{{ editHintTitle }}" style="font-size:10.5px;line-height:1.4;color:#8a929b;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><sc-for list="{{ editHintSegs }}" as="sg" hint-placeholder-count="1"><sc-if value="{{ sg.isTex }}" hint-placeholder-val="{{ false }}"><x-formula data-tex="{{ sg.tex }}"></x-formula></sc-if><sc-if value="{{ sg.isText }}" hint-placeholder-val="{{ true }}"><span>{{ sg.t }}</span></sc-if></sc-for></div>
       <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px;margin-top:6px;border-bottom:1px solid #15212e;">
         <sc-if value="{{ showGraphBar }}" hint-placeholder-val="{{ true }}"><sc-for list="{{ graphTabs }}" as="gt" hint-placeholder-count="4"><button sc-camel-on-click="{{ gt.onClick }}" title="{{ graphHint }}" style="{{ gt.style }}">{{ gt.label }}</button></sc-for></sc-if>
         <span style="flex:1;"></span>
         <sc-if value="{{ showEvents }}" hint-placeholder-val="{{ true }}">
-        <button sc-camel-on-click="{{ onPrevEvent }}" title="Back to the event before (←)" style="{{ evPrevStyle }}">◀</button>
+        <button sc-camel-on-click="{{ onPrevEvent }}" data-hold="prev" title="Back to the event before (←)" style="{{ evPrevStyle }}">◀</button>
         <span title="{{ evTitle }}" style="{{ evLabelStyle }}">{{ evLabel }}</span>
-        <button sc-camel-on-click="{{ onNextEvent }}" title="On to the next event: a turning point, the fastest or slowest point, leaving the track, a landing… (→)" style="{{ evNextStyle }}">▶</button>
+        <button sc-camel-on-click="{{ onNextEvent }}" data-hold="next" title="On to the next event: a turning point, the fastest or slowest point, leaving the track, a landing… (→)" style="{{ evNextStyle }}">▶</button>
         </sc-if>
       </div>
       <div style="{{ graphBoxStyle }}">
@@ -71,7 +71,7 @@
           <sc-if value="{{ hasLoopChips }}" hint-placeholder-val="{{ false }}"><span style="width:1px;height:16px;background:#d7dbe0;margin:0 3px;"></span><sc-for list="{{ loopChips }}" as="lc" hint-placeholder-count="2"><button sc-camel-on-click="{{ lc.onClick }}" title="{{ lc.title }}" style="{{ lc.style }}">{{ lc.label }}</button></sc-for></sc-if>
           <sc-if value="{{ isCustom }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ onRestore }}" title="Back to the ready-made track" style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;">↺ Ready-made</button></sc-if>
         </div>
-        <div title="{{ trackNoteFull }}" style="font-size:11px;line-height:1.4;color:#8a929b;cursor:help;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{{ trackNote }}</div>
+        <div title="{{ trackNoteFull }}" style="font-size:11px;line-height:1.4;color:#8a929b;cursor:help;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;"><sc-for list="{{ trackNoteSegs }}" as="sg" hint-placeholder-count="1"><sc-if value="{{ sg.isTex }}" hint-placeholder-val="{{ false }}"><x-formula data-tex="{{ sg.tex }}"></x-formula></sc-if><sc-if value="{{ sg.isText }}" hint-placeholder-val="{{ true }}"><span>{{ sg.t }}</span></sc-if></sc-for></div>
       </div>
 
       <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:3px;">
@@ -87,7 +87,7 @@
           </div>
         </sc-for>
         <div style="display:flex;align-items:center;gap:6px;margin-top:2px;"><button sc-camel-on-click="{{ onFriction }}" title="{{ frictionTitle }}" style="{{ frictionStyle }}">{{ frictionLabel }}</button><span style="font-size:10.5px;color:#9aa2ab;">{{ frictionNote }}</span></div>
-        <div style="display:flex;align-items:center;gap:6px;"><button sc-camel-on-click="{{ onLanding }}" title="{{ landTitle }}" style="{{ landStyle }}">{{ landLabel }}</button><span title="{{ landTitle }}" style="{{ landNoteStyle }}">{{ landNote }}</span></div>
+        <div style="display:flex;align-items:center;gap:6px;"><button sc-camel-on-click="{{ onLanding }}" title="{{ landTitle }}" style="{{ landStyle }}">{{ landLabel }}</button><span title="{{ landTitle }}" style="{{ landNoteStyle }}"><sc-for list="{{ landNoteSegs }}" as="sg" hint-placeholder-count="1"><sc-if value="{{ sg.isTex }}" hint-placeholder-val="{{ false }}"><x-formula data-tex="{{ sg.tex }}"></x-formula></sc-if><sc-if value="{{ sg.isText }}" hint-placeholder-val="{{ true }}"><span>{{ sg.t }}</span></sc-if></sc-for></span></div>
       </div>
 
       <div>
@@ -104,7 +104,7 @@
         <sc-for list="{{ resultRows }}" as="rr" hint-placeholder-count="3">
           <div title="{{ rr.what }}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:help;"><x-formula data-tex="{{ rr.tex }}" style="font-size:12px;color:#3a414a;"></x-formula><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#2a3038;white-space:nowrap;">{{ rr.val }} <span style="color:#2f8f56;">{{ rr.mark }}</span></span></div>
         </sc-for>
-        <sc-for list="{{ aheadLines }}" as="al" hint-placeholder-count="2"><div title="{{ al.full }}" style="font-size:11px;line-height:1.4;color:#5c646d;margin-top:2px;">{{ al.t }}</div></sc-for>
+        <sc-for list="{{ aheadLines }}" as="al" hint-placeholder-count="2"><div title="{{ al.full }}" style="font-size:11px;line-height:1.4;color:#5c646d;margin-top:2px;"><sc-for list="{{ al.segs }}" as="sa" hint-placeholder-count="1"><sc-if value="{{ sa.isTex }}" hint-placeholder-val="{{ false }}"><x-formula data-tex="{{ sa.tex }}"></x-formula></sc-if><sc-if value="{{ sa.isText }}" hint-placeholder-val="{{ true }}"><span>{{ sa.t }}</span></sc-if></sc-for></div></sc-for>
       </div>
     </div>
   </div>
@@ -142,7 +142,7 @@
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
               <li style="margin-bottom:6px;">An ice cube, a ball or a coaster car released on a track you can reshape. As it runs, <b>kinetic energy</b> <i>K</i> and <b>gravitational potential energy</b> <i>U</i><sub>g</sub> trade places; without friction their total stays exactly the same, whatever the shape.</li>
               <li style="margin-bottom:6px;">The <b>energy line</b> is the height the cart would reach if all of <i>K</i> + <i>U</i><sub>g</sub> were <i>U</i><sub>g</sub>. Where the track rises to meet it, <i>K</i> = 0: the cart turns back. If the line is above every hill ahead, it gets over.</li>
-              <li style="margin-bottom:6px;">The <b>normal force</b> depends on the curve: less than <i>mg</i> over a crest, more in a dip. A ball rests on the track, so where the track would have to pull it in it flies off; a coaster car's wheels clamp round the rail, so the rail can pull.</li>
+              <li style="margin-bottom:6px;">The <b>normal force</b> <i>F</i><sub>N</sub> depends on the curve: less than the force of gravity <i>F</i><sub>G</sub> = <i>mg</i> over a crest, more in a dip. A ball rests on the track, so where the track would have to pull it in it flies off; a coaster car's wheels clamp round the rail, so the rail can pull.</li>
               <li style="margin-bottom:6px;"><b>Friction</b> (kinetic, μ<sub>k</sub>; taken as also holding a cart at rest when the slope is gentle enough) turns mechanical energy into thermal energy: <i>K</i> + <i>U</i><sub>g</sub> + <i>E</i><sub>th</sub> stays the same. A hard landing puts energy there too.</li>
               <li style="margin-bottom:6px;"><b>Sliding or rolling.</b> The ice cube slides: all its kinetic energy is ½<i>mv</i>². A ball rolls without slipping, so part of its kinetic energy is spin, <i>K</i><sub>rot</sub> = ½<i>Iω</i>² (β = <i>I</i>/<i>mr</i>² = 2/5 solid, 2/3 hollow): from the same drop it goes slower, √(2<i>g</i>Δ<i>h</i>/(1+β)), and needs 2.7 <i>r</i> (not 2.5 <i>r</i>) to get round a loop. Static friction makes it turn but does no work. Mass and radius cancel.</li>
               <li>The model: a point at the track (the ball drawn resting on it, turning as it rolls), no air resistance, <i>g</i> = 9.8 m/s². The coaster car’s wheels are left out: it moves like something sliding.</li>

@@ -111,7 +111,11 @@ const BenchSummary = {
       slide: F ? n(F.d) : null, drop: F ? n(F.h) : null, run: F ? n(F.dx) : null, holds: s.vals.v0 === 0 && mu > 0 && Math.tan(R.rad) <= mu + 1e-12 && !!F && F.d > 0 }; },
   rider(s) { const n = BenchSummary.n, g = s.track.geo(s.track.uAt(s.s0)), R = Sim.riderOf(s.rider);
     return { id: 2, kind: 'rider', rider: s.rider, name: R ? R[2] : s.rider, rolls: s.rolling, beta: n(s.beta), clamped: s.rider === 'car', mass: n(s.vals.m),
-      start: { along: n(s.s0), x: n(g.p.x), y: n(g.p.y), h: n(g.p.y - s.vals.y0) }, v0: n(s.vals.v0) }; },
+      start: { along: n(s.s0), x: n(g.p.x), y: n(g.p.y), h: n(g.p.y - s.vals.y0), ...BenchSummary.atStart(s) }, v0: n(s.vals.v0) }; },
+  // the energies at the start, with U_g from the zero as it is now (a task about the zero of U_g reads these; they do not
+  // depend on the clock): K (with a rolling ball's spin), U_g = m g h, and E = K + U_g
+  atStart(s) { const n = BenchSummary.n, K = 0.5 * s.vals.m * s.vals.v0 * s.vals.v0 * (1 + s.beta), U = s.vals.m * G * (s.h0 - s.vals.y0);
+    return { K: n(K), Ug: n(U), E: n(K + U) }; },
   of(s, base) { const n = BenchSummary.n, v = BenchSummary.v, r = s.ride, now = r.now(), e = s.energy(now), m = s.vals.m, t = r.t;
     const past = r.rec.filter((x) => x.t <= t + 1e-9); let vmax = 0, ymax = -Infinity, ymin = Infinity; for (const x of past) { vmax = Math.max(vmax, Math.sqrt(2 * x.K / m)); ymax = Math.max(ymax, x.y); ymin = Math.min(ymin, x.y); }
     const evs = r.events.filter((x) => x.t <= t + 1e-7), first = (k) => { const x = evs.find((y) => y.kind === k); return x ? { t: n(x.t), x: n(x.r.x), y: n(x.r.y), v: n(x.d.v != null ? x.d.v : Math.sqrt(2 * x.r.K / m)) } : null; };

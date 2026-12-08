@@ -8,7 +8,7 @@
 // front rail and a back rail joined by cross-ties, on lit posts with shadows
 // on the ground), the control points while the track can be edited, the
 // start, the trail, the rider (an ice cube that slides, a ball that visibly turns as it rolls, or a coaster car),
-// and its vectors (w, n, f_k or a rolling ball's f_s, and v,
+// and its vectors (F_G, F_N, f_k or a rolling ball's f_s, and v,
 // flat arrows with a dark edge) labelled with their sizes, placed so no label
 // covers another. Also the screen <-> world mapping the gestures use.
 // =====================================================================
@@ -35,11 +35,11 @@ class Renderer {
 
   draw(g, sim, W, H) { this.g = g; this.fit(W, H); this.boxes = []; this.labels = []; this.lines = []; const n = sim.ride.now(), C = Renderer.C;
     const bg = g.createRadialGradient(W * 0.42, H * 0.25, 0, W * 0.42, H * 0.25, Math.max(W, H) * 0.9); bg.addColorStop(0, C.bg0); bg.addColorStop(1, C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    this.grid(); this.ground(); this.zeroLine(sim); this.posts(sim.track);
+    this.grid(); this.ground(); this.zeroLine(sim); this.scale(); this.posts(sim.track);
     if (sim.show.eline && !sim.hidden) this.energyLine(sim, n);
     this.rail(sim.track); if (sim.ramp) this.rampMarks(sim); if (sim.time === 0 && !sim.playing) { if (sim.can('shape')) this.handles(sim); this.start(sim); }
     if (sim.show.trail) this.trail(sim);
-    this.rider(sim, n); if (sim.show.height) this.height(sim, n); this.vectors(sim, n);
+    this.rider(sim, n); if (sim.show.height) this.height(sim, n); this.vectors(sim, n); this.zeroHandle(sim);
     const note = this.status(sim, true); if (note) this.boxes.push(note); this.placeLabels(); this.status(sim); this.notice(sim); }
   // a short note at the top (a task refusing a change: "That is fixed for this task.")
   static NOTICE = 2600;
@@ -67,9 +67,11 @@ class Renderer {
   grid() { const g = this.g, w = Track.WORLD, C = Renderer.C, top = this.Y(w.y1), bot = this.Y(0); g.save(); g.lineWidth = 1;
     for (const pass of [0, 1]) { g.beginPath(); g.strokeStyle = pass ? C.grid5 : C.grid;
       for (let x = Math.ceil(w.x0); x <= w.x1; x++) { if ((x % 5 === 0) !== !!pass) continue; const X = Math.round(this.X(x)) + 0.5; g.moveTo(X, top); g.lineTo(X, bot); }
-      for (let y = 1; y <= w.y1; y++) { if ((y % 5 === 0) !== !!pass) continue; const Y = Math.round(this.Y(y)) + 0.5; g.moveTo(this.X(w.x0), Y); g.lineTo(this.X(w.x1), Y); } g.stroke(); }
-    g.font = '500 10px ' + Renderer.MONO; g.fillStyle = C.text; g.textAlign = 'left'; g.textBaseline = 'middle';
-    for (let y = 5; y <= w.y1; y += 5) { g.fillText(y + ' m', this.X(w.x0) + 4, this.Y(y) - 7); this.boxes.push({ x0: this.X(w.x0) + 2, y0: this.Y(y) - 14, x1: this.X(w.x0) + 36, y1: this.Y(y) }); } g.restore(); }
+      for (let y = 1; y <= w.y1; y++) { if ((y % 5 === 0) !== !!pass) continue; const Y = Math.round(this.Y(y)) + 0.5; g.moveTo(this.X(w.x0), Y); g.lineTo(this.X(w.x1), Y); } g.stroke(); } g.restore(); }
+  // the height scale's numbers, over the zero of U_g's dashed line (which may run right through one), with a dark halo
+  scale() { const g = this.g, w = Track.WORLD, C = Renderer.C; g.save(); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,17,25,0.9)';
+    g.font = '500 11px ' + Renderer.MONO; g.fillStyle = C.text; g.textAlign = 'left'; g.textBaseline = 'middle';
+    for (let y = 5; y <= w.y1; y += 5) { g.strokeText(y + ' m', this.X(w.x0) + 4, this.Y(y) - 7); g.fillText(y + ' m', this.X(w.x0) + 4, this.Y(y) - 7); this.boxes.push({ x0: this.X(w.x0) + 2, y0: this.Y(y) - 14, x1: this.X(w.x0) + 36, y1: this.Y(y) }); } g.restore(); }
   // the ground: a slab, its top face running back along dv, its front face darkening downward
   ground() { const g = this.g, C = Renderer.C, y = this.Y(0), dv = this.dv; g.save();
     g.beginPath(); g.moveTo(0, y); g.lineTo(this.W, y); g.lineTo(this.W, y + dv.y); g.lineTo(0, y + dv.y); g.closePath(); const top = g.createLinearGradient(0, y + dv.y, 0, y); top.addColorStop(0, Renderer.tone(C.earth, 1.12)); top.addColorStop(1, Renderer.tone(C.earth, 1.35)); g.fillStyle = top; g.fill();
@@ -92,9 +94,11 @@ class Renderer {
       g.strokeStyle = Renderer.tone(C.tie, 1.25); g.lineWidth = lw * 0.9; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
     g.restore(); G3.tube(g, pts, lw, C.rail); this.lines.push(...Renderer.thin(pts, 8)); }
   static thin(pts, k) { const out = []; for (let i = 0; i + k < pts.length; i += k) out.push([pts[i].x, pts[i].y, pts[i + k].x, pts[i + k].y]); return out; }
-  zeroLine(sim) { const g = this.g, yl = this.Y(sim.vals.y0), C = Renderer.C; g.save(); g.setLineDash([7, 5]); g.strokeStyle = G3.alpha(C.zero, 0.7); g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, yl); g.lineTo(this.W, yl); g.stroke(); g.setLineDash([]);
-    // the handle: a tag at the right-hand end, with grips showing it moves up and down (kept whole on the canvas: the zero may sit at its very bottom)
-    const w = 66, x = this.W - w - 6, y = Math.max(12, Math.min(this.H - 12, yl)); this.zeroTag = { x0: x, y0: y - 11, x1: x + w, y1: y + 11 }; this.boxes.push(this.zeroTag);
+  // the zero of U_g: a dashed line behind the track; its tag is drawn last (zeroHandle), so the track and the rider never cover it
+  zeroLine(sim) { const g = this.g, yl = this.Y(sim.vals.y0), C = Renderer.C; g.save(); g.setLineDash([7, 5]); g.strokeStyle = G3.alpha(C.zero, 0.7); g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, yl); g.lineTo(this.W, yl); g.stroke(); g.restore();
+    const w = 66, x = this.W - w - 6, y = Math.max(12, Math.min(this.H - 12, yl)); this.zeroTag = { x0: x, y0: y - 11, x1: x + w, y1: y + 11 }; this.boxes.push(this.zeroTag); }
+  // the handle: a tag at the right-hand end, with grips showing it moves up and down (kept whole on the canvas: the zero may sit at its very bottom)
+  zeroHandle(sim) { const g = this.g, C = Renderer.C, T = this.zeroTag, w = T.x1 - T.x0, x = T.x0, y = (T.y0 + T.y1) / 2; g.save();
     g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = 'rgba(12,38,40,0.95)'; g.beginPath(); if (g.roundRect) g.roundRect(x, y - 11, w, 22, 11); else g.rect(x, y - 11, w, 22); g.fill(); g.shadowColor = 'transparent';
     g.strokeStyle = G3.alpha(C.zero, 0.9); g.lineWidth = 1.2; g.stroke(); g.fillStyle = C.zero; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = 'italic 600 13px ' + Renderer.SERIF; g.fillText('U', x + 10, y);
     g.font = 'italic 600 9px ' + Renderer.SERIF; g.fillText('g', x + 19.5, y + 4); g.font = '600 11px ' + Renderer.MONO; g.fillText(' = 0', x + 23, y);
@@ -183,7 +187,7 @@ class Renderer {
     const draw = (w, h, colr) => { const hb = { x: c.x - u.x * h, y: c.y - u.y * h }; g.strokeStyle = colr; g.fillStyle = colr; g.lineWidth = w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(hb.x, hb.y); g.stroke();
       g.beginPath(); g.moveTo(c.x + u.x * (w > lw ? 1 : 0), c.y + u.y * (w > lw ? 1 : 0)); g.lineTo(hb.x - u.y * h * 0.5, hb.y + u.x * h * 0.5); g.lineTo(hb.x + u.y * h * 0.5, hb.y - u.x * h * 0.5); g.closePath(); g.fill(); };
     g.save(); g.lineCap = 'butt'; g.lineJoin = 'round'; g.setLineDash([]); draw(lw + 2.4, head + 1.5, 'rgba(6,10,16,0.75)'); draw(lw, head, col); g.restore(); }
-  vectors(sim, n) { const A = this.cs, mg = n.m * G, sym = (l, s, col, rest) => { if (!sim.show.nums) rest = ''; const out = [{ t: l, f: 'italic 600 14px ' + Renderer.SERIF, col }]; if (s) out.push({ t: s, f: 'italic 600 10px ' + Renderer.SERIF, col, dy: 4 }); if (rest) out.push({ t: rest, f: '700 12px ' + Renderer.MONO, col }); return out; };
+  vectors(sim, n) { const A = this.cs, mg = n.m * G, sym = (l, s, col, rest) => { if (!sim.show.nums) rest = ''; const out = [{ t: l, f: 'italic 600 14px ' + Renderer.SERIF, col }]; if (s) out.push({ t: s, f: '600 10px ' + Renderer.SERIF, col, dy: 4 }); if (rest) out.push({ t: rest, f: '700 12px ' + Renderer.MONO, col }); return out; };
     // (an arrow longer than 0.4 of the picture's height is drawn at that length: its label still gives the true size)
     const arrow = (vec, scale, col, lw, runs) => { let k = scale * this.s; const L = Math.hypot(vec.x, vec.y) * k, cap = 0.4 * this.H; if (L > cap) k *= cap / L; const B = { x: A.x + vec.x * k, y: A.y - vec.y * k }; if (Math.hypot(B.x - A.x, B.y - A.y) < 3) return;
       this.flat(A, B, col, lw, lw > 2.5 ? 9 : 8); this.labels.push({ runs, at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] }); };
@@ -201,25 +205,28 @@ class Renderer {
         const cost = (hits(b) ? 1000 : 0) + (crosses(b) ? 60 : 0) + r * 0.6 + Math.abs(turn) * 8; if (cost < bestCost) { bestCost = cost; best = { cx, cy, b }; } if (cost < 30) break; }
       this.boxes.push(best.b); let x = best.cx - w / 2;
       for (const pass of [0, 1]) { let xx = x; for (const r of L.runs) { g.font = r.f; g.textAlign = 'left'; g.textBaseline = 'middle'; if (!pass) { g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,16,24,0.92)'; g.strokeText(r.t, xx, best.cy + (r.dy || 0)); } else { g.fillStyle = r.col; g.fillText(r.t, xx, best.cy + (r.dy || 0)); } xx += g.measureText(r.t).width; } } } }
-  // Text with its symbols typeset: a lone K, U, E, F, m, g, h, v, r or θ is an italic serif variable, X_sub gets a lowered
-  // subscript (one letter italic, a word like rot or th upright), and an m right after a number is the unit, left upright.
-  static VARS = new Set(['K', 'U', 'E', 'F', 'm', 'g', 'h', 'v', 'r', 'θ']);
+  // Text with its symbols typeset: a lone K, U, E, F, f, m, g, h, v, r, θ or μ is an italic serif variable, X_sub gets a
+  // lowered subscript (a variable such as the g of U_g or the x of v_x italic; a label such as N, G, k, s, th or rot upright, as
+  // in F_N, F_G, f_k, μk, E_th), and an m right after a number is the unit, left upright. "μk", "μs" and "v⊥" are written so.
+  static VARS = new Set(['K', 'U', 'E', 'F', 'f', 'm', 'g', 'h', 'v', 'r', 'θ', 'μ']);
+  static upright(x) { return x.length > 1 || /[A-Zks⊥0-9]/.test(x); }
   static rich(text, w, px, face, prev = '') { const out = [], plain = w + ' ' + px + 'px ' + face, it = 'italic ' + w + ' ' + (px * 1.12).toFixed(1) + 'px ' + Renderer.SERIF;
-    const sub = (x) => (x.length === 1 && /[a-zθ]/.test(x) ? 'italic ' : '') + w + ' ' + (px * 0.74).toFixed(1) + 'px ' + (x.length === 1 && /[a-zθ]/.test(x) ? Renderer.SERIF : face);
-    const re = /([A-Za-zθ]+)(?:_([A-Za-z0-9]+))?/g; let k = 0, mt; text = text.replace(/v₀/g, 'v_0');
+    const sub = (x) => (Renderer.upright(x) ? '' : 'italic ') + w + ' ' + (px * 0.74).toFixed(1) + 'px ' + (Renderer.upright(x) ? face : Renderer.SERIF);
+    const re = /([A-Za-zθμ]+)(?:_([A-Za-z0-9⊥]+))?/g; let k = 0, mt; text = text.replace(/v₀/g, 'v_0').replace(/μ([ks])\b/g, 'μ_$1').replace(/v⊥/g, 'v_⊥');
     const add = (t, f, dy) => { if (!t) return; const l = out[out.length - 1]; if (l && l.f === f && (l.dy || 0) === (dy || 0)) l.t += t; else out.push({ t, f, dy }); };
     while ((mt = re.exec(text))) { const [all, base, s] = mt, before = prev + text.slice(0, mt.index), unit = /\d\s?$/.test(before) && !s;
       add(text.slice(k, mt.index), plain); k = mt.index + all.length;
       if (!Renderer.VARS.has(base) || unit) { add(base + (s ? '_' + s : ''), plain); continue; }
       add(base, it); out[out.length - 1].pad = px * 0.12; if (s) add(s, sub(s), px * 0.32); }
     add(text.slice(k), plain); return out; }
+  // typeset text wrapped into lines of runs no wider than `width`
+  static wrapRich(g, text, w, px, face, width) { const sp = Renderer.rich(' ', w, px, face), lines = []; let cur = [], cw = 0, prev = '';
+    for (const word of text.split(' ')) { const R = Renderer.rich(word, w, px, face, prev), ww = Renderer.runsW(g, R), sw = cur.length ? Renderer.runsW(g, sp) : 0;
+      prev = word + ' '; if (cur.length && cw + sw + ww > width) { lines.push(cur); cur = R.slice(); cw = ww; } else { if (cur.length) cur.push(...sp); cur.push(...R); cw += sw + ww; } }
+    if (cur.length) lines.push(cur); return lines; }
   static runsW(g, runs) { let w = 0; for (const r of runs) { g.font = r.f; w += g.measureText(r.t).width + (r.pad || 0); } return w; }
   card(sim, i, measure) { const D = sim.describe(i), g = this.g, maxW = Math.min(this.W - 24, 600), pad = 10;
-    // wrap typeset text into lines of runs
-    const wrap = (text, w, px, face, width) => { const sp = Renderer.rich(' ', w, px, face), lines = []; let cur = [], cw = 0, prev = '';
-      for (const word of text.split(' ')) { const R = Renderer.rich(word, w, px, face, prev), ww = Renderer.runsW(g, R), sw = cur.length ? Renderer.runsW(g, sp) : 0;
-        prev = word + ' '; if (cur.length && cw + sw + ww > width) { lines.push(cur); cur = R.slice(); cw = ww; } else { if (cur.length) cur.push(...sp); cur.push(...R); cw += sw + ww; } }
-      if (cur.length) lines.push(cur); return lines; };
+    const wrap = (text, w, px, face, width) => Renderer.wrapRich(g, text, w, px, face, width);
     const inner = maxW - 2 * pad, S = Renderer.SANS;
     const rows = [...wrap((i + 1) + ' of ' + sim.events.length + ' · ' + D.title, 700, 12.5, S, inner).map((t) => ({ t, c: '#f0c860', h: 18 })), ...wrap(D.why, 500, 11.5, S, inner).map((t) => ({ t, c: '#e6edf3', h: 16 })),
       ...(D.tally ? wrap(D.tally, 600, 10, Renderer.MONO, inner).map((t, k) => ({ t, c: '#9fb2c4', h: 15, gap: k === 0 ? 4 : 0 })) : [])];
@@ -235,10 +242,11 @@ class Renderer {
 
   // ---- what has happened (it left the track, it landed, it stopped), across the top ----
   // Paused at an event of the history, it is a card instead: what happened and why, then the energies there and what changed since the event before.
-  status(sim, measure) { const ride = sim.ride, at = sim.playing || (sim.task && sim.task.rules.hides('events')) ? -1 : sim.evIndex; if (at >= 0) return this.card(sim, at, measure); const text = ride.done || ride.event; if (!text) return null; const g = this.g, maxW = Math.min(this.W - 24, 520); g.font = '600 12px ' + Renderer.SANS;
-    const words = text.split(' '), lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW - 20 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
-    const h = 10 + lines.length * 16, wd = Math.max(...lines.map((l) => g.measureText(l).width)) + 20, x = Math.max(12, (this.W - wd) / 2), y = 10; if (measure) return { x0: x, y0: y, x1: x + wd, y1: y + h };
+  // (its symbols typeset as in the cards: F_N, μk, m g sin θ)
+  status(sim, measure) { const ride = sim.ride, at = sim.playing || (sim.task && sim.task.rules.hides('events')) ? -1 : sim.evIndex; if (at >= 0) return this.card(sim, at, measure); const text = ride.done || ride.event; if (!text) return null; const g = this.g, maxW = Math.min(this.W - 24, 520);
+    const lines = Renderer.wrapRich(g, text, 600, 12, Renderer.SANS, maxW - 20);
+    const h = 10 + lines.length * 16, wd = Math.max(...lines.map((l) => Renderer.runsW(g, l))) + 20, x = Math.max(12, (this.W - wd) / 2), y = 10; if (measure) return { x0: x, y0: y, x1: x + wd, y1: y + h };
     g.save(); g.fillStyle = ride.done ? 'rgba(60,40,22,0.9)' : 'rgba(17,26,38,0.9)'; g.strokeStyle = 'rgba(240,200,96,0.45)'; g.lineWidth = 1;
     g.beginPath(); if (g.roundRect) g.roundRect(x, y, wd, h, 8); else g.rect(x, y, wd, h); g.fill(); g.stroke(); g.fillStyle = '#f3f6f9'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    lines.forEach((l, i) => g.fillText(l, x + 10, y + 13 + i * 16)); g.restore(); }
+    lines.forEach((l, i) => { let xx = x + 10; for (const q of l) { g.font = q.f; g.fillText(q.t, xx, y + 13 + i * 16 + (q.dy || 0)); xx += g.measureText(q.t).width + (q.pad || 0); } }); g.restore(); }
 }

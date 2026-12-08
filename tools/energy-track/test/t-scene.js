@@ -1,6 +1,6 @@
 // The picture, the graphs and the panel: every track, rider, toggle and graph draws without error, at rest, running,
 // in the air and stopped; the labels never cover each other; the share link round-trips; it loads paused.
-const L = require('./load.js'), { Sim, Renderer, Graphs, Panel, Link, PRESETS, ok, near, done } = L;
+const L = require('./load.js'), { Sim, Renderer, Graphs, Panel, Link, PRESETS, Fmt, ok, near, done } = L;
 let font = 12; const grad = { addColorStop() {} };
 const g = new Proxy({}, { get: (t, k) => k === 'measureText' ? (s) => ({ width: String(s).length * font * 0.6 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]),
   set: (t, k, v) => { if (k === 'font') { const m = String(v).match(/(\d+(\.\d+)?)px/); if (m) font = parseFloat(m[1]); } t[k] = v; return true; } });
@@ -90,5 +90,59 @@ for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); const 
   const c = new Sim(); Link.apply(c, '?track=ramp&angle=37&friction=0'); ok(c.vals.th === 37 && !c.friction, 'share link: friction=0 turns the Ramp’s friction off');
   const hid = new Sim(); hid.choose('ramp'); hid.hide(true); ok(new Panel(app(hid)).results().resultRows.length === 0, 'hidden energies: no Ramp prediction');
   const ice = new Sim(); ice.choose('hill'); ok(!new Panel(app(ice)).all().riderChips.some((c) => c.label === 'Crate'), 'the crate is offered only on the Ramp'); }
+
+// ---- names and symbols: the force of gravity is F_G (never "mg" as a name); every symbol a student reads is typeset ----
+{ const raw = (t) => /_|μ[ks](?![A-Za-z])|v⊥/.test(t);
+  const runs = Renderer.rich('so friction f_k = μk m g cos θ took f_k × 9.5 m into E_th; F_N = 0; F_G = m g; U_g; ½ m v⊥² and μs', 500, 11.5, Renderer.SANS);
+  ok(runs.every((q) => !raw(q.t)), 'canvas text: no underscore, no "μk", no "v⊥" left as plain text (' + runs.map((q) => q.t).join('|') + ')');
+  const sub = (t) => runs.find((q) => q.t === t && q.dy > 0), it = (t) => runs.find((q) => q.t === t && /italic/.test(q.f));
+  ok(sub('k') && !/italic/.test(sub('k').f) && sub('th') && !/italic/.test(sub('th').f) && sub('N') && !/italic/.test(sub('N').f) && sub('G') && !/italic/.test(sub('G').f), 'label subscripts upright: f_k, μk, E_th, F_N, F_G');
+  ok(it('f') && it('μ') && it('E') && runs.some((q) => q.t === 'g' && q.dy > 0 && /italic/.test(q.f)) && sub('⊥'), 'the letters italic; the g of U_g italic; v⊥ a subscript');
+  // every event card and status line of every track and rider, run to the end
+  let bad = '';
+  for (const key of Object.keys(PRESETS)) for (const rider of ['ice', 'ball', 'car', 'crate']) for (const fr of [false, true]) {
+    const sim = new Sim(); sim.choose(key); if (rider !== 'crate' || sim.ramp) sim.setRider(rider); sim.setFriction(fr); if (key === 'ski' || key === 'halfPipe') sim.set('v0', 6); sim.set('y0', 3.3);
+    sim.play(); for (let i = 0; i < 60 * 20 && sim.playing; i++) sim.tick(1 / 60);
+    for (let i = 0; i < sim.events.length; i++) { const D = sim.describe(i); for (const t of [D.title, D.why, D.tally]) if (Renderer.rich(t, 500, 11.5, Renderer.SANS).some((q) => raw(q.t))) bad = key + '/' + rider + ' event ' + D.short + ': ' + t; }
+    for (const t of [sim.ride.done, sim.ride.event]) if (t && Renderer.rich(t, 600, 12, Renderer.SANS).some((q) => raw(q.t))) bad = key + ' status: ' + t;
+    const P = new Panel(app(sim)).all(), segs = [P.trackNoteSegs, P.editHintSegs, P.landNoteSegs, ...P.aheadLines.map((l) => l.segs)].flat();
+    for (const q of segs) if (q.isText && raw(q.t)) bad = key + ' panel note: ' + q.t;
+    for (const t of [P.trackNoteFull, P.editHintTitle, P.evTitle, ...P.aheadLines.map((l) => l.full), ...P.resultRows.map((x) => x.what + ' ' + x.mark), ...P.nowCells.map((c) => c.what), P.frictionTitle, P.frictionNote, P.landTitle, ...P.showChips.map((c) => c.title)]) if (/_|μ[ks](?![A-Za-z])/.test(t || '')) bad = key + ' title: ' + t;
+    if (P.nowCells.some((c) => c.tex === 'm g')) bad = 'the NOW table still names the weight m g'; }
+  ok(!bad, 'every card, status line, panel note and title is typeset or in words' + (bad ? ' (' + bad + ')' : ''));
+  const sim = new Sim(); sim.choose('ramp'); sim.play(); for (let i = 0; i < 60 * 8 && sim.playing; i++) sim.tick(1 / 60);
+  const P = new Panel(app(sim)).all(), Fg = P.nowCells.find((c) => c.tex === 'F_{\\text{G}}');
+  ok(Fg && Fg.val === Fmt.N(sim.vals.m * 9.8) && /force of gravity/.test(Fg.what), 'the NOW table: F_G = m g, named the force of gravity');
+  ok(P.landNoteSegs.some((q) => q.tex === 'v_{\\perp}^2') && P.landNoteSegs.some((q) => q.tex === 'E_{\\text{th}}'), 'the landing chip: ½ m v⊥² goes to E_th, typeset');
+  const ev = sim.events.findIndex((e) => e.kind === 'marker'), D = sim.describe(ev); ok(/f_k = μk m g cos θ/.test(D.why) && /friction f_k/.test(D.why), 'the End-of-the-ramp card keeps its formula (typeset when drawn)');
+  const segs = Panel.segs('F_N, F_G, f_k, E_th, U_g, K_rot, v_x, μk and μs'); ok(segs.filter((q) => q.isTex).map((q) => q.tex).join(' ') === 'F_{\\text{N}} F_{\\text{G}} f_{\\text{k}} E_{\\text{th}} U_{g} K_{\\text{rot}} v_{x} \\mu_{\\text{k}} \\mu_{\\text{s}}', 'Panel.segs: each symbol to TeX, labels upright');
+  ok(segs.filter((q) => q.isText).map((q) => q.t).join('') === ', , , , , , ,  and ', 'Panel.segs: the words between are kept');
+  ok(Panel.plain('f_k = μk F_N; E_th') === 'fₖ = μₖ the normal force; Eₜₕ', 'Panel.plain: a hover title with no underscores');
+  // the normal-force graph names the force of gravity F_G
+  const gs = new Sim(); gs.choose('valley'); gs.graph = 'normal'; gs.play(); for (let i = 0; i < 60; i++) gs.tick(1 / 60); const texts = []; const rec = new Proxy(g, { get: (t, k) => (k === 'fillText' ? (x) => texts.push(String(x)) : t[k]) });
+  gr.draw(rec, gs, 600, 200); ok(texts.includes('G') && !texts.includes('mg'), 'the normal-force graph: F_G, not "mg"'); }
+
+// ---- negative energies: the zero above everything, the bars hang below the axis, and nothing is drawn outside its box ----
+{ const sim = new Sim(); sim.choose('valley'); sim.set('y0', 15); sim.play(); for (let i = 0; i < 90; i++) sim.tick(1 / 60); const e = sim.energy();
+  ok(e.U < 0 && e.E < 0 && e.K > 0, 'with the zero above the track, U_g and E are negative, K is not');
+  const at = []; const rec = new Proxy(g, { get: (t, k) => (k === 'fillText' ? (txt, x, y) => at.push({ txt: String(txt), x, y }) : k === 'roundRect' ? (x, y, w, h, rr) => at.push({ rr, y, h }) : t[k]) });
+  let fine = true; try { gr.draw(rec, sim, 600, 200); sim.graph = 'x'; gr.draw(rec, sim, 600, 200); } catch (err) { fine = false; }
+  ok(fine, 'the graphs draw with negative energies'); ok(at.some((q) => q.rr && q.rr[2] === 3 && q.rr[0] === 0), 'a negative bar has its rounded end at the bottom');
+  const vals = at.filter((q) => q.txt && q.x > 442 && /^−?\d+$/.test(q.txt.replace(/,/g, ''))); ok(vals.length >= 3 && vals.every((q) => q.y <= 200 - Graphs.M.b), 'bar values stay inside the plot (above the symbol row)'); }
+
+// ---- holding a stepper keeps it going (72-hold.js), on a fake clock: one step at once, the first repeat after 0.4 s, then
+// about 8 a second, a little faster after a while; stops on release or at the end of the range; a quick press is one step ----
+{ const { Hold } = L; let now = 0, q = []; const clock = { now: () => now, set: (f, ms) => { const t = { at: now + ms, f }; q.push(t); return t; }, clear: (t) => { q = q.filter((x) => x !== t); } };
+  const advance = (ms) => { const end = now + ms; for (;;) { q.sort((a, b) => a.at - b.at); const t = q[0]; if (!t || t.at > end) break; q.shift(); now = t.at; t.f(); } now = end; };
+  let n = 0; const h = new Hold(clock); h.start('step', () => { n++; }); ok(n === 1 && h.on, 'hold: one step at once'); advance(399); ok(n === 1, 'hold: nothing more before 0.4 s');
+  advance(1101); ok(n >= 9 && n <= 11, 'hold 1.5 s: about 8 to 10 more steps (' + (n - 1) + ')'); const at = n; h.stop(); advance(3000); ok(n === at && !h.on, 'hold: stops on release');
+  n = 0; h.start('step', () => { n++; }); h.stop(); advance(2000); ok(n === 1, 'a quick press is exactly one step');
+  n = 0; h.start('next', () => { n++; return n < 4; }); advance(5000); ok(n === 4 && !h.on, 'hold: stops at the end of the range');
+  n = 0; h.start('step', () => { n++; }); advance(400 + 1500); const slow = n; advance(1000); ok(n - slow >= 10, 'hold: a little faster after a second or two (' + (n - slow) + ' in the next second)'); h.stop();
+  n = 0; ok(h.start('prev', () => false) === false && !h.on && q.length === 0, 'hold: a stepper already at its end does not start');
+  // the bench's own steppers: ⏭ steps the clock 1/30 s and stops at the end of the run; ◀ ▶ walk the events
+  const sim = new Sim(); sim.choose('valley'); sim.setFriction(true); sim.set('mu', 0.5); const P = new Panel(app(sim)).all(), step = P.clockBtns.find((b) => b.hold === 'step');
+  ok(step && P.clockBtns.filter((b) => b.hold).length === 1, 'the clock: only ⏭ is a held stepper'); step.onClick({ detail: 0 }); near(sim.time, 1 / 30, 1e-9, 'a keyboard click on ⏭ is one step');
+  const appH = { ...app(sim), hold: new Hold(clock) }; new Panel(appH).all().clockBtns.find((b) => b.hold === 'step').onClick({ detail: 1 }); near(sim.time, 1 / 30, 1e-9, 'a pointer click after the press does not step again'); }
 
 done('scene');

@@ -18,7 +18,7 @@ const TASKS = { loop: [LOOP, '&allow=&lock=' + FIXED + ',speed&hide=results,info
 const open = (setup, extra) => { const s = new Sim(); s.choose('hill'); s.startTask(TaskParams.read('?task=1&setup=' + TaskSetup.encode(setup) + (extra || ''))); return s; };
 const runFor = (s, sec) => { s.play(); for (let i = 0; i < sec * 60 && s.playing; i++) s.tick(1 / 60); };
 const sum = (s) => JSON.parse(JSON.stringify(BenchSummary.of(s, s.task && s.task.base)));
-const part = (S, id) => S.parts.find((p) => p.id === id);
+const part = (S, id) => S.parts.find((p) => p.id === id), byLabel = (P, l) => P.fields.find((f) => f.label === l);
 
 // ---- reading the address ----
 { const p = TaskParams.read('?task=1&setup=abc&allow=&lock=Start,2.mass,1&show=graphs&hide=energies,Values,nonsense');
@@ -155,5 +155,19 @@ for (const [name, [setup, extra]] of Object.entries(TASKS)) { const s = open(set
   // labels: the marker, θ and the start never cover each other, in the task's look and the open look
   for (const look of [s, open(RAMP)]) { const rr = new Renderer(); let worst = ''; const chk = () => { for (const [W, H] of [[600, 440], [360, 264]]) { rr.draw(g, look, W, H); const B = rr.boxes.slice(-rr.labels.length); for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const p = B[i], q = B[j]; if (Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) > 0.5 && Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) > 0.5) worst = 'labels ' + i + ' and ' + j; } } };
     look.resetTask(); chk(); look.play(); for (let i = 0; i < 60 * 12 && look.playing; i++) { look.tick(1 / 60); if (i % 30 === 0) chk(); } chk(); ok(!worst, 'Ramp task: no label covers another' + (worst ? ' (' + worst + ')' : '')); } }
+
+// ---- tasks about the zero of U_g: the energies at the start in the summary, and hide=height takes the height above the zero ----
+{ const VAL = { track: 'valley', rider: 'ice', mass: 3, height: 5, speed: 6, zero: 0, friction: 0, graph: 'off' };
+  const s = open(VAL, '&allow=&lock=track,rider,mass,start,speed,friction,landing&hide=energies,eline,height,results,events,graphs'); let S = sum(s), R = part(S, 2);
+  near(R.start.K, 0.5 * 3 * 36, 1e-6, 'start.K = ½ m v0²'); near(R.start.Ug, 3 * G * R.start.y, 1e-3, 'start.Ug = m g h from the zero'); near(R.start.E, R.start.K + R.start.Ug, 1e-3, 'start.E = K + U_g');
+  ok(s.set('y0', 5 + 36 / (2 * G)) !== false && sum(s).changed.keys.join() === 'zero', 'the zero may move: "zero"'); S = sum(s); R = part(S, 2);
+  ok(Math.abs(R.start.E) < 0.01 && R.start.Ug < 0 && R.start.h < 0, 'E = 0 with the zero v0²/2g above the start; U_g and h negative');
+  runFor(s, 6); S = sum(s); ok(Math.abs(S.run.turned.y - s.vals.y0) < 0.01 && Math.abs(part(S, 2).start.E) < 0.01, 'it turns back on the zero line; the start energies do not follow the clock');
+  const P = new Panel(app(s)).all(); ok(P.nowCells.find((c) => c.tex === 'h').val === '•••' && !s.show.height && P.showChips.every((c) => c.label !== 'Height'), 'hide=height: the height above the zero, its switch and its line are gone');
+  ok(byLabel(P, 'Zero of').isInput && ['Mass', 'Start height', 'Start speed'].every((l) => byLabel(P, l).isFixed), 'only the zero is a box');
+  s.toggleShow('height'); ok(!s.show.height, 'and the Height switch is refused');
+  const o = open(VAL); ok(/m$/.test(new Panel(app(o)).all().nowCells.find((c) => c.tex === 'h').val), 'without hide=height the height above the zero is shown');
+  // the zero's lock and its paths: the box (set y0) and the drag (the same setter)
+  const z = open(VAL, '&lock=zero'); ok(z.set('y0', 4) === false && z.vals.y0 === 0, 'lock=zero: the zero stays'); }
 
 done('task');

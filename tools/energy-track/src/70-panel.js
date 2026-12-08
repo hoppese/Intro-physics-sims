@@ -28,6 +28,21 @@ function typedBox(app, p, slot, draft, set) {
 
 class Panel {
   static TEX = { weight: 'F_{\\text{G}}', normal: 'F_{\\text{N}}', kinetic: 'f_{\\text{k}}', static: 'f_{\\text{s}}' };
+  // A note with its symbols typeset, for the panel: plain text split into pieces, each { t } (text) or { tex } (KaTeX):
+  // F_N, F_G, f_k, E_th, U_g, K_rot, v_x and the like, μk and μs, v⊥². A label subscript (N, G, k, s, th, rot) is upright,
+  // a variable's (the g of U_g, the x of v_x) italic, as everywhere else in the panel.
+  static SYM = /μ([ks])(?![A-Za-z])|v⊥(²?)|\b([A-Za-z])_([A-Za-z0-9]+)/g;
+  static segs(text) { const out = [], T = String(text || ''); let k = 0, m; Panel.SYM.lastIndex = 0;
+    const put = (t, tex) => { if (tex) out.push({ tex, isTex: true, isText: false, t: '' }); else if (t) out.push({ t, isTex: false, isText: true, tex: '' }); };
+    while ((m = Panel.SYM.exec(T))) { put(T.slice(k, m.index)); k = m.index + m[0].length;
+      if (m[1]) put('', '\\mu_{\\text{' + m[1] + '}}'); else if (m[0][0] === 'v' && m[0][1] === '⊥') put('', 'v_{\\perp}' + (m[2] ? '^2' : ''));
+      else put('', m[3] + '_{' + (Renderer.upright(m[4]) ? '\\text{' + m[4] + '}' : m[4]) + '}'); }
+    put(T.slice(k)); return out; }
+  // the same for a hover title, which cannot typeset: the subscripts Unicode has (μₖ, Eₜₕ, fₖ, Kᵣₒₜ, v₀); F_N, F_G and U_g are
+  // written in words where they appear in a title
+  static plain(text) { return String(text || '').replace(/μk(?![A-Za-z])/g, 'μₖ').replace(/μs(?![A-Za-z])/g, 'μₛ').replace(/E_th/g, 'Eₜₕ').replace(/f_k/g, 'fₖ').replace(/f_s/g, 'fₛ')
+    .replace(/K_rot/g, 'Kᵣₒₜ').replace(/K_tr/g, 'Kₜᵣ').replace(/v_x/g, 'vₓ').replace(/v_0/g, 'v₀')
+    .replace(/F_N/g, 'the normal force').replace(/F_G/g, 'the force of gravity').replace(/U_g/g, 'the potential energy'); }
   constructor(app) { this.app = app; }
   get sim() { return this.app.sim; }
   get ui() { return this.app.state; }
@@ -62,11 +77,12 @@ class Panel {
     // (in a task the page around the bench says what to do: the preset's note, which may hold the answer, is not shown)
     const full = R ? 'A task: the page around this bench checks your work.' : (s.custom ? 'Your own track, reshaped from ' + P.name + '. ' : '') + P.note;
     const hints = [s.loopMode === 'circle' ? (s.can('radius') ? 'Perfect circle: set r' + (s.can('loop') ? ', or choose Spline loop to reshape it' : '') : '') : s.ramp ? (s.can('angle') ? 'A straight ramp: set its angle θ' : '') : s.can('shape') ? 'Drag the white points to reshape · double-click the track to add a point, a point to remove it' : '',
-      s.can('start') ? 'drag the ' + s.who + ' to set the start' : '', s.can('zero') ? 'drag the Ug = 0 tag to move the zero' : ''].filter(Boolean);
+      s.can('start') ? 'drag the ' + s.who + ' to set the start' : '', s.can('zero') ? 'drag the U_g = 0 tag to move the zero' : ''].filter(Boolean);
+    const note = R ? full : Panel.first(P.note), hint = hints.length ? hints.join(' · ').replace(/^./, (c) => c.toUpperCase()) : ['mass', 'speed', 'radius', 'angle', 'friction', 'zero'].some((k) => s.can(k)) ? 'Change what has a box in the panel; the rest is fixed for this task' : 'Run it and watch: the set-up is fixed for this task';
     return { trackItems, tracksOpen: open, trackIcon: P.icon, trackName: P.name + (s.custom ? ' (reshaped)' : ''), trackPick: !R, onToggleTracks: () => { if (!R) app.setState((x) => ({ tracksOpen: !x.tracksOpen, menuOpen: false })); }, onCloseTracks: () => app.setState({ tracksOpen: false }),
       trackBtnStyle: "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 11px;border-radius:9px;cursor:" + (R ? 'default' : 'pointer') + ';text-align:left;border:1px solid ' + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
-      riderChips, hasLoopChips: loopChips.length > 0, loopChips, trackNote: R ? full : Panel.first(P.note), trackNoteFull: full, isCustom: s.custom && !R, onRestore: app.run(() => s.choose(s.key)),
-      editHint: hints.length ? hints.join(' · ').replace(/^./, (c) => c.toUpperCase()) : ['mass', 'speed', 'radius', 'angle', 'friction'].some((k) => s.can(k)) ? 'Change what has a box in the panel; the rest is fixed for this task' : 'Run it and watch: the set-up is fixed for this task' }; }
+      riderChips, hasLoopChips: loopChips.length > 0, loopChips, trackNote: note, trackNoteSegs: Panel.segs(note), trackNoteFull: Panel.plain(full), isCustom: s.custom && !R, onRestore: app.run(() => s.choose(s.key)),
+      editHint: hint, editHintSegs: Panel.segs(hint), editHintTitle: Panel.plain(hint) }; }
 
   // a value to the slider's step, unless it is finer than that (a set-up's 2.5 kg is not shown as 3 kg)
   static show(v, dec) { return Math.abs(Math.round(v * Math.pow(10, dec)) / Math.pow(10, dec) - v) < 1e-9 ? Fmt.fix(v, dec) : Fmt.fix(v, Math.min(3, dec + 2)).replace(/0+$/, ''); }
@@ -83,7 +99,7 @@ class Panel {
     if (s.friction && !s.rolling) fields.push(field(Sim.P.mu, s.vals.mu, (v) => s.set('mu', v), s.can('friction') && undefined));
     // a ball rolling without slipping: friction grips but does no work (the contact point does not slide), so there is nothing to switch
     if (s.rolling) return { fields, frictionLabel: 'Rolls without slipping', frictionStyle: UI.chip(false).replace('cursor:pointer', 'cursor:default').replace('#d7dbe0', '#e4e7ea') + 'color:#8a929b;', frictionNote: 'static friction does no work: no energy lost',
-      frictionTitle: 'Static friction at the contact makes it turn, but the contact point is not sliding, so it does no work: K_tr + K_rot + U_g stays the same. (Kinetic friction is for something that slides: try the ice cube.)', onFriction: () => {} };
+      frictionTitle: 'Static friction at the contact makes it turn, but the contact point is not sliding, so it does no work: its kinetic energy (both kinds) plus its potential energy stays the same. (Kinetic friction is for something that slides: try the ice cube.)', onFriction: () => {} };
     if (!s.can('friction')) return { fields, frictionLabel: s.friction ? 'Friction on' : 'Friction off', frictionStyle: UI.chip(s.friction).replace('cursor:pointer', 'cursor:default'), frictionNote: (s.friction ? 'kinetic friction turns mechanical energy into thermal' : 'no energy lost') + ' (fixed)',
       frictionTitle: 'Fixed for this task', onFriction: () => {} };
     return { fields, frictionLabel: s.friction ? '✓ Friction on' : 'Friction off', frictionStyle: UI.chip(s.friction), frictionNote: s.friction ? 'kinetic friction turns mechanical energy into thermal' : 'no energy lost',
@@ -92,7 +108,7 @@ class Panel {
   // landings: lose energy (the default, physical) or keep it (unphysical: the warning is red)
   landing() { const app = this.app, s = this.sim, soft = s.softLanding, free = s.can('landing');
     return { landFixed: !free, landLabel: soft ? '⚠ Landings keep energy' : 'Landings lose energy', landStyle: UI.chip(false).replace('cursor:pointer', free ? 'cursor:pointer' : 'cursor:default') + (soft ? 'border-color:#c23b3b;background:#fdecec;color:#b02a2a;' : ''),
-      landNote: soft ? 'unphysical: a real landing jolt always takes energy' : '½ m v⊥² goes to E_th', landNoteStyle: 'font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (soft ? 'color:#c23b3b;font-weight:700;' : 'color:#9aa2ab;'),
+      landNote: soft ? 'unphysical: a real landing jolt always takes energy' : '½ m v⊥² goes to E_th', landNoteSegs: Panel.segs(soft ? 'unphysical: a real landing jolt always takes energy' : '½ m v⊥² goes to E_th'), landNoteStyle: 'font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (soft ? 'color:#c23b3b;font-weight:700;' : 'color:#9aa2ab;'),
       landTitle: soft ? 'Now: on landing its whole speed is turned along the track and nothing is lost. Unphysical. Click for real landings, where the part of v into the track is stopped and ½ m v⊥² becomes thermal energy.' : 'Now: a landing stops the part of the velocity into the track, and ½ m v⊥² becomes thermal energy (it does not bounce). Click to compare with landings that lose nothing (unphysical).',
       onLanding: free ? app.run(() => s.setSoftLanding(!soft)) : () => {} }; }
 
@@ -100,14 +116,14 @@ class Panel {
   energy() { const s = this.sim, n = s.ride.now(), e = s.energy(n), E0 = s.E0, hid = s.hidden, mg = n.m * G, roll = s.rolling, th = (s.friction && !roll) || e.th > 0.05, H = '•••', blank = { tex: '', col: '#23262b', val: '', what: '' };
     const en = roll ? [{ tex: 'K_{\\text{tr}}', col: '#2f7fc8', val: hid ? H : Fmt.J(e.K), what: 'translational kinetic energy, ½ m v²' }, { tex: 'K_{\\text{rot}}', col: '#7a52c7', val: hid ? H : Fmt.J(e.Kr), what: 'rotational kinetic energy, ½ I ω² = ' + (s.rider === 'ball' ? '2/5' : '2/3') + ' of ½ m v² while it rolls' },
         { tex: 'U_g', col: '#3f8f2a', val: hid ? H : Fmt.J(e.U), what: 'gravitational potential energy, m g h, from the zero line' }, ...(th ? [{ tex: 'E_{\\text{th}}', col: '#c2621f', val: hid ? H : Fmt.J(e.th), what: 'thermal energy from landing jolts' }] : []),
-        { tex: 'E', col: '#23262b', val: hid ? H : Fmt.J(e.E), what: 'the total: K_tr + K_rot + U_g' + (th ? ' + E_th' : '') }]
+        { tex: 'E', col: '#23262b', val: hid ? H : Fmt.J(e.E), what: 'the total: both kinds of kinetic energy, the potential energy' + (th ? ' and the thermal energy' : '') }]
       : [{ tex: 'K', col: '#2f7fc8', val: hid ? H : Fmt.J(e.K), what: 'kinetic energy, ½ m v²' }, { tex: 'U_g', col: '#3f8f2a', val: hid ? H : Fmt.J(e.U), what: 'gravitational potential energy, m g h, from the zero line' },
       th ? { tex: 'E_{\\text{th}}', col: '#c2621f', val: hid ? H : Fmt.J(e.th), what: 'thermal energy made by friction (and landing jolts)' } : blank,
-      { tex: 'E', col: '#23262b', val: hid ? H : Fmt.J(e.E), what: 'the total: K + U_g' + (th ? ' + E_th' : '') }];
-    const R = s.task && s.task.rules, noV = !!(R && R.hides('speed')), noN = !!(R && R.hides('normal'));
-    const mo = [{ tex: 'h', col: '#3a414a', val: Fmt.m(n.p.y - s.vals.y0), what: 'height above the zero of U_g' }, { tex: 'v', col: '#3a414a', val: noV ? H : Fmt.vel(n.speed), what: noV ? 'speed (hidden for this task)' : 'speed' },
-      noN ? { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: H, what: 'the normal force (hidden for this task)' } : n.mode !== 'air' ? { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: Fmt.N(n.n), what: n.n < -1e-6 ? 'the normal force: negative, the rail pulls the car toward it' : 'the normal force: ' + (n.n < mg * 0.995 ? 'less than m g' : n.n > mg * 1.005 ? 'more than m g' : 'about m g') } : { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: '0 (in the air)', what: 'in the air, nothing pushes on it' },
-      { tex: 'm g', col: '#c23b3b', val: Fmt.N(mg), what: 'the force of gravity' }];
+      { tex: 'E', col: '#23262b', val: hid ? H : Fmt.J(e.E), what: 'the total: kinetic plus potential energy' + (th ? ' plus thermal energy' : '') }];
+    const R = s.task && s.task.rules, noV = !!(R && R.hides('speed')), noN = !!(R && R.hides('normal')), noH = !!(R && R.hides('height'));
+    const mo = [{ tex: 'h', col: '#3a414a', val: noH ? H : Fmt.m(n.p.y - s.vals.y0), what: noH ? 'height above the zero of potential energy (hidden for this task)' : 'height above the zero of potential energy (negative below it)' }, { tex: 'v', col: '#3a414a', val: noV ? H : Fmt.vel(n.speed), what: noV ? 'speed (hidden for this task)' : 'speed' },
+      noN ? { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: H, what: 'the normal force (hidden for this task)' } : n.mode !== 'air' ? { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: Fmt.N(n.n), what: n.n < -1e-6 ? 'the normal force: negative, the rail pulls the car toward it' : 'the normal force: ' + (n.n < mg * 0.995 ? 'less than the force of gravity' : n.n > mg * 1.005 ? 'more than the force of gravity' : 'about the same as the force of gravity') } : { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: '0 (in the air)', what: 'in the air, nothing pushes on it' },
+      { tex: 'F_{\\text{G}}', col: '#c23b3b', val: Fmt.N(mg), what: 'the force of gravity, m g' }];
     const nowCells = []; for (let i = 0; i < Math.max(en.length, mo.length); i++) nowCells.push(en[i] || blank, mo[i] || blank);
     const same = Math.abs(e.E - E0) <= Math.max(0.05, 1e-5 * Math.abs(E0));
     return { nowCells, energyNote: hid ? 'Energies hidden: work out the kinetic, potential and total energy at the start and here, then press Show energies.' : same ? 'E is the same as at the start (' + Fmt.J(E0) + '): energy is conserved' : 'E is not the same as at the start (' + Fmt.J(E0) + ')',
@@ -124,10 +140,10 @@ class Panel {
     if (s.loopMode === 'circle' && !s.friction && !s.hidden) { const L = s.track.loop, r = L.r, v0 = s.vals.v0, seen = s.ride.seen || {}, m = n.m;
       const vb2 = v0 * v0 + 2 * G * (s.h0 - L.bottom) / (1 + b), vt2 = v0 * v0 + 2 * G * (s.h0 - L.y) / (1 + b), nb = m * (vb2 / r + G), nt = m * (vt2 / r - G);
       const check = (k, pred) => { const got = seen[k]; return !got ? '' : Math.abs(got.n - pred) <= 1e-3 * Math.max(1, Math.abs(pred)) ? '✓ = the ride' : '≠ the ride (' + Fmt.N(got.n) + ')'; };
-      out.push({ tex: 'F_{\\text{N, bottom}} = m(v_{\\text{b}}^2/r + g)', val: Fmt.N(nb), what: 'just inside the circle at the bottom, with v_b from energy (no friction); ✓ once the ride has passed and agrees', mark: check('bottom', nb) });
+      out.push({ tex: 'F_{\\text{N, bottom}} = m(v_{\\text{b}}^2/r + g)', val: Fmt.N(nb), what: 'just inside the circle at the bottom, with the speed there from energy (no friction); ✓ once the ride has passed and agrees', mark: check('bottom', nb) });
       if (vt2 < 0) out.push({ tex: 'F_{\\text{N, top}}', val: 'never gets there', what: 'it has too little energy to reach the top', mark: '' });
-      else out.push({ tex: 'F_{\\text{N, top}} = m(v_{\\text{t}}^2/r - g)', val: Fmt.N(nt), what: 'at the top of the circle, with v_t from energy (no friction)' + (nt < 0 && s.rider !== 'car' ? ': negative, so the ' + s.who + ' leaves the track before the top' : nt < 0 ? ': negative, so the rail pulls the car up' : ''),
-        mark: nt < 0 && s.rider !== 'car' ? 'F_N < 0: leaves first' : check('top', nt) }); }
+      else out.push({ tex: 'F_{\\text{N, top}} = m(v_{\\text{t}}^2/r - g)', val: Fmt.N(nt), what: 'at the top of the circle, with the speed there from energy (no friction)' + (nt < 0 && s.rider !== 'car' ? ': negative, so the ' + s.who + ' leaves the track before the top' : nt < 0 ? ': negative, so the rail pulls the car up' : ''),
+        mark: nt < 0 && s.rider !== 'car' ? 'so it leaves first' : check('top', nt) }); }
     // the Ramp: the hand formula at the end of the straight, beside what the ride gave as it passed; friction holding it at the start
     const RP = s.ramp, F = RP && RP.fromStart(s.s0), lines = [];
     if (RP && F && F.d > 0 && !s.hidden && !roll) { const mu = s.friction ? s.vals.mu : 0, v0 = s.vals.v0, m = s.vals.m, seen = (s.ride.seen || {}).marker, v2 = v0 * v0 + 2 * G * (F.h - mu * F.dx), hold = v0 === 0 && mu > 0 && Math.tan(RP.rad) <= mu;
@@ -135,22 +151,26 @@ class Panel {
       if (hold) lines.push({ t: 'Friction holds the ' + s.who + ': tan θ = ' + Fmt.num(Math.tan(RP.rad), 3) + ' is not more than μk = ' + Fmt.num(mu, 2) + ', so it never starts to slide.', full: 'Along the slope gravity pulls with m g sin θ; friction can hold up to μ m g cos θ (here static friction is taken equal to kinetic). It slides only if m g sin θ > μ m g cos θ, that is tan θ > μ.' });
       else { out.push({ tex: mu > 0 ? 'v_{\\text{end}} = \\sqrt{' + (v0 > 0 ? 'v_0^2 + ' : '') + '2 g\\,(h - \\mu_{\\text{k}}\\,\\Delta x)}' : 'v_{\\text{end}} = \\sqrt{' + (v0 > 0 ? 'v_0^2 + ' : '') + '2 g\\,h}', val: v2 > 0 ? Fmt.vel(Math.sqrt(v2)) : 'never gets there',
           what: 'the speed at the end of the ramp from energy: h = ' + Fmt.m(F.h) + ' (the drop) and Δx = ' + Fmt.m(F.dx) + ' (the run) from the start to the marker; ✓ once the ride has passed and agrees', mark: seen && v2 > 0 ? (same(seen.v, Math.sqrt(v2)) ? '✓ = the ride' : '≠ the ride (' + Fmt.vel(seen.v) + ')') : '' });
-        if (mu > 0 && v2 > 0) out.push({ tex: 'E_{\\text{th}} = \\mu_{\\text{k}}\\, m g\\,\\Delta x', val: Fmt.J(mu * m * G * F.dx), what: 'the thermal energy friction makes on the straight: f_k = μk m g cos θ, times ' + Fmt.m(F.d) + ' along the slope (= μk m g Δx)', mark: seen ? (same(seen.th, mu * m * G * F.dx) ? '✓ = the ride' : '≠ the ride') : '' }); } }
+        if (mu > 0 && v2 > 0) out.push({ tex: 'E_{\\text{th}} = \\mu_{\\text{k}}\\, m g\\,\\Delta x', val: Fmt.J(mu * m * G * F.dx), what: Panel.plain('the thermal energy friction makes on the straight: f_k = μk m g cos θ, times ' + Fmt.m(F.d) + ' along the slope (= μk m g Δx)'), mark: seen ? (same(seen.th, mu * m * G * F.dx) ? '✓ = the ride' : '≠ the ride') : '' }); } }
     const A = s.ahead(), who = s.who;
     if (A && !s.hidden) { if (A.turn) lines.push({ t: 'Energy line ' + Fmt.m(A.yE) + ': the ' + who + ' turns back where the track reaches it' + (A.top ? ' (after the ' + Fmt.m(A.top.y) + ' hilltop)' : '') + '.', full: 'The energy line is at ' + Fmt.m(A.yE) + ': the track ahead rises to meet it, so K reaches zero there and the ' + who + ' turns back.' });
       else lines.push({ t: 'Energy line ' + Fmt.m(A.yE) + ': above everything ahead, so it gets over.', full: 'The energy line is at ' + Fmt.m(A.yE) + ', above everything ahead' + (A.top ? ' (the highest hilltop is ' + Fmt.m(A.top.y) + ')' : '') + ': it has the energy to get over.' }); }
     const hm = s.track.hminFor(b), L = s.track.loop, free = s.rider !== 'car', fx = hm && hm.exact ? Fmt.num(hm.f, roll && s.rider === 'hollow' ? 2 : 1) : '';
     if (hm && hm.exact) { if (free) lines.push({ t: 'Lowest start (from rest, no friction): ' + fx + ' r above the bottom = ' + Fmt.m(hm.h) + (s.h0 >= hm.h - 1e-9 ? ' ✓' : ': this start is lower, so it leaves near the top') + '.',
       full: 'To stay on round the loop the ' + who + ' needs v² ≥ g r at the top. From rest with no friction that means starting at least ' + fx + ' r above the bottom: ' + Fmt.m(L.bottom) + ' + ' + fx + ' × ' + Fmt.m(L.r) + ' = ' + Fmt.m(hm.h) + '.' + (roll ? ' Rolling, it needs (1 + β) × ½ m v² of kinetic energy at the top, not ½ m v²: 2 r + (1 + ' + bt + ') r/2 instead of the sliding 2.5 r.' : '') }); }
-    else if (hm && free && s.h0 + s.vals.v0 * s.vals.v0 / (2 * G) > hm.y) lines.push({ t: 'Lowest start that keeps the ' + who + ' on (from rest, no friction): ' + Fmt.m(hm.h) + (s.h0 >= hm.h ? ' ✓' : ': this start is lower, so it leaves') + '.', full: 'Lowest start, from rest with no friction, that keeps F_N ≥ 0 everywhere on the track.' });
+    else if (hm && free && s.h0 + s.vals.v0 * s.vals.v0 / (2 * G) > hm.y) lines.push({ t: 'Lowest start that keeps the ' + who + ' on (from rest, no friction): ' + Fmt.m(hm.h) + (s.h0 >= hm.h ? ' ✓' : ': this start is lower, so it leaves') + '.', full: 'Lowest start, from rest with no friction, that keeps the normal force from going negative anywhere on the track.' });
     if (L && !L.exact && free) lines.push({ t: 'For a circle, ' + Fmt.num(2 + (1 + b) / 2, s.rider === 'hollow' ? 2 : 1) + ' r above the bottom would be ' + Fmt.m(L.bottom + (2 + (1 + b) / 2) * L.r) + ': this loop is not quite a circle.', full: 'The loop: top at ' + Fmt.m(L.y) + ', radius there r = ' + Fmt.m(L.r) + '. For a circle of radius r the rule is “start 2.5 r above the bottom” = ' + Fmt.m(L.bottom + 2.5 * L.r) + '; this spline loop is not quite a circle, so the exact lowest start differs.' });
+    for (const l of lines) { l.segs = Panel.segs(l.t); l.full = Panel.plain(l.full); }
     return { resultRows: out, aheadLines: lines }; }
 
-  canvas() { const app = this.app, s = this.sim, sp = s.speed, R = s.task && s.task.rules;
+  // a stepper that keeps going while held (72-hold.js): the press itself steps (Component.holdDown), so a pointer's click
+  // after it does nothing; a click with no pointer press (detail 0: the keyboard, a script) steps once
+  static held(app, fn) { return (e) => { if (e && e.detail > 0 && app.hold) return; fn(); app.refresh(); }; }
+  canvas() { const app = this.app, s = this.sim, sp = s.speed, R = s.task && s.task.rules, HOLD = 'touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;';
     return { setCanvas: app.setCanvas, setGraphCanvas: app.setGraphCanvas, showClock: !(R && R.hides('clock')), showGraphBar: !(R && R.hides('graphs')),
-      clockBtns: R && R.hides('clock') ? [] : [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing) + 'min-width:64px;justify-content:center;', onClick: app.run(() => s.toggle()) },
-        { label: '↺', title: 'Reset: back to the start', style: UI.tool(false), onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s (→ and ← jump between events)', style: UI.tool(false), onClick: app.run(() => s.step()) },
-        { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
+      clockBtns: R && R.hides('clock') ? [] : [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing) + 'min-width:64px;justify-content:center;', hold: '', onClick: app.run(() => s.toggle()) },
+        { label: '↺', title: 'Reset: back to the start', style: UI.tool(false), hold: '', onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s (hold to keep stepping; → and ← jump between events)', style: UI.tool(false) + HOLD, hold: 'step', onClick: Panel.held(app, () => s.step()) },
+        { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), hold: '', onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
       timeStr: 't = ' + Fmt.time(s.time),
       showChips: Sim.SHOW.filter(([k]) => !(R && R.hides(Sim.LOOK[k] || k))).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]).replace('padding:3px 8px', 'padding:3px 6px'), onClick: app.run(() => s.toggleShow(k)) })),
       graphTabs: Sim.GRAPHS.map(([k, label]) => ({ label, style: UI.tab(s.graph === k), onClick: app.run(() => s.setGraph(k)) })), graphOn: s.graph !== 'off', graphBoxStyle: 'background:#0f1722;border-radius:0 0 10px 10px;overflow:hidden;' + (s.graph === 'off' ? 'display:none;' : ''),
@@ -158,11 +178,11 @@ class Panel {
 
   // ---- the history: step from one noteworthy moment of the run to the next (← →); the canvas shows what happened there and why ----
   history() { const app = this.app, s = this.sim, E = s.events, at = s.evIndex, last = s.evLast, cur = at >= 0 ? at : last, D = cur >= 0 ? s.describe(cur) : null;
-    const btn = (on) => 'font-size:11px;font-weight:700;height:22px;min-width:24px;padding:0 6px;margin-bottom:3px;border-radius:6px;cursor:' + (on ? 'pointer' : 'default') + ';border:1px solid #d7dbe0;background:#fff;color:' + (on ? '#3a414a' : '#c3c8ce') + ';';
+    const btn = (on) => 'font-size:11px;font-weight:700;height:22px;min-width:24px;padding:0 6px;margin-bottom:3px;border-radius:6px;cursor:' + (on ? 'pointer' : 'default') + ';border:1px solid #d7dbe0;background:#fff;color:' + (on ? '#3a414a' : '#c3c8ce') + ';touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;';
     const canPrev = E.some((e) => e.t < s.time - 1e-7), canNext = !s.ride.done || E.some((e) => e.t > s.time + 1e-7);
-    return { showEvents: !(s.task && s.task.rules.hides('events')), evPrevStyle: btn(canPrev), evNextStyle: btn(canNext), onPrevEvent: app.run(() => s.prevEvent()), onNextEvent: app.run(() => s.nextEvent()),
+    return { showEvents: !(s.task && s.task.rules.hides('events')), evPrevStyle: btn(canPrev), evNextStyle: btn(canNext), onPrevEvent: Panel.held(app, () => s.prevEvent()), onNextEvent: Panel.held(app, () => s.nextEvent()),
       evLabel: D ? (at >= 0 ? 'Event ' + (at + 1) + ' of ' + E.length + ': ' : 'After ' + (cur + 1) + ': ') + D.short : 'Events',
-      evTitle: D ? (cur + 1) + '. ' + D.title + ' — ' + D.why : 'Step through the run’s noteworthy moments',
+      evTitle: D ? Panel.plain((cur + 1) + '. ' + D.title + ': ' + D.why) : 'Step through the run’s noteworthy moments',
       evLabelStyle: "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;margin-bottom:3px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:164px;flex:none;box-sizing:border-box;text-align:center;cursor:help;color:" + (at >= 0 ? '#8a6310' : '#8a929b') + ';' }; }
 
   share() { const app = this.app, st = this.ui;
@@ -178,7 +198,7 @@ class Panel {
       { expr: 'K_i + U_i = K_f + U_f', desc: 'conservation of mechanical energy, when only gravity does work (the normal force is always at right angles to the motion, so it does none)' },
       { expr: 'v = \\sqrt{v_0^2 + 2 g\\,\\Delta h}', desc: 'the speed after a drop Δh, whatever the shape of the track' },
       { expr: 'v = \\sqrt{v_0^2 + \\dfrac{2 g\\,\\Delta h}{1+\\beta}}', desc: 'rolling: slower, since part of the energy spins it; mass and radius cancel (a solid ball: √(10 g Δh/7) from rest)' },
-      { expr: '\\Delta E_{\\text{th}} = f_k\\, d', desc: 'friction turns mechanical energy into thermal energy; the total, mechanical plus thermal, stays the same' },
+      { expr: '\\Delta E_{\\text{th}} = f_{\\text{k}}\\, d', desc: 'friction turns mechanical energy into thermal energy; the total, mechanical plus thermal, stays the same' },
       { expr: 'F_{\\text{N}} = m\\left(g\\cos\\theta \\pm \\dfrac{v^2}{r}\\right)', desc: 'the normal force on a curve of radius r: less than m g cosθ over a crest (−), more in a dip (+)' },
       { expr: 'h \\ge 2.5\\,r', desc: 'something sliding from rest gets round a circular loop of radius r (without friction) only from at least 2.5 r above the bottom: then v² ≥ g r at the top' },
       { expr: 'h \\ge 2.7\\,r', desc: 'a solid ball rolling from rest needs 2.7 r (2 r + 7/10 r): its spin takes part of the energy (a hollow ball needs 2.83 r)' }] }; }

@@ -16,6 +16,7 @@ class Component extends DCLogic {
   graphs = new Graphs();
   panel = new Panel(this);
   shown = '';
+  hold = new Hold();
 
   renderVals() { return this.panel.all(); }
   componentDidMount() { window.__energy = this; if (!document.title) document.title = 'Energy Track'; Link.apply(this.sim);
@@ -24,8 +25,24 @@ class Component extends DCLogic {
     else if (tp.setup) { const o = TaskSetup.read(tp.setup); if (o) this.sim.load(o); }   // (?setup= opens the open bench too: the same format as a task's)
     this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
-  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
-  windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown]]; }
+  componentWillUnmount() { this.hold.stop(); clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+  windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown],
+    ['pointerdown', this.holdDown], ['pointermove', this.holdMove], ['pointerup', this.holdUp], ['pointercancel', this.holdUp], ['blur', this.holdUp], ['keydown', this.holdKey], ['keyup', this.holdKeyUp], ['contextmenu', this.holdMenu]]; }
+
+  // ---- steppers that keep going while held (72-hold.js): ⏭ and the event stepper's ◀ ▶, found by their data-hold name, so a
+  // re-render that re-creates the button mid-hold changes nothing. Pointer: the press steps, the click after it does not;
+  // keyboard: Enter or Space down on the button steps and repeats until it comes up (its click is prevented). ----
+  holdAction(k) { const s = this.sim;
+    if (k === 'step') return () => { if (s.ride.done && s.atEnd) return false; s.step(); return !(s.ride.done && s.atEnd); };
+    if (k === 'prev') return () => s.prevEvent(); if (k === 'next') return () => s.nextEvent(); return null; }
+  holdOf(e) { const b = e && e.target && e.target.closest ? e.target.closest('[data-hold]') : null; return b && b.dataset.hold ? b.dataset.hold : null; }
+  holdStart(k, src) { const fn = this.holdAction(k); if (!fn) return; this.hold.start(k, () => { const r = fn(); this.refresh(); return r; }, src); }
+  holdDown = (e) => { const k = this.holdOf(e); if (!k || (e.button != null && e.button !== 0)) return; e.preventDefault(); this.holdStart(k, 'pointer'); };
+  holdMove = (e) => { if (this.hold.on && this.hold.src === 'pointer' && this.holdOf(e) !== this.hold.key) this.hold.stop(); };
+  holdUp = () => { this.hold.stop(); };
+  holdKey = (e) => { const k = this.holdOf(e); if (!k || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.holdStart(k, 'key'); };
+  holdKeyUp = (e) => { if (this.hold.src === 'key' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.hold.stop(); } };
+  holdMenu = (e) => { if (this.holdOf(e)) e.preventDefault(); };
 
   run(fn) { return () => { fn(); this.refresh(); }; }
   refresh() { this.shown = this.stamp; this.forceUpdate(); }
@@ -64,15 +81,17 @@ class Component extends DCLogic {
   local(e, el) { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   get editable() { return true; }
   // what is under the pointer: a control point, the rider, the zero tag, or the track
-  // (in a task, what it fixes cannot be picked up: the points of a fixed shape, a fixed start, a fixed zero)
+  // (in a task, what it fixes cannot be picked up: the points of a fixed shape, a fixed start, a fixed zero; pressing a fixed
+  // rider or a fixed zero tag says so on the canvas)
   pick(q) { const R = this.renderer, s = this.sim; if (!R.s) return null; const pts = s.can('shape') ? s.track.pts : [];
     let best = -1, bd = 11; pts.forEach((p, i) => { const d = Math.hypot(R.X(p.x) - q.x, R.Y(p.y) - q.y); if (d < bd) { bd = d; best = i; } }); if (best >= 0) return { kind: 'point', i: best };
-    if (R.hit && s.can('start') && Math.hypot(R.hit.x - q.x, R.hit.y - q.y) < R.hit.r) return { kind: 'rider' };
-    const z = R.zeroTag; if (z && s.can('zero') && q.x >= z.x0 - 4 && q.x <= z.x1 + 4 && q.y >= z.y0 - 4 && q.y <= z.y1 + 4) return { kind: 'zero' };
+    if (R.hit && Math.hypot(R.hit.x - q.x, R.hit.y - q.y) < R.hit.r) return s.can('start') ? { kind: 'rider' } : { kind: 'locked' };
+    const z = R.zeroTag; if (z && q.x >= z.x0 - 4 && q.x <= z.x1 + 4 && q.y >= z.y0 - 4 && q.y <= z.y1 + 4) return s.can('zero') ? { kind: 'zero' } : { kind: 'locked' };
     if (!s.can('shape')) return null; const w = R.toWorld(q.x, q.y), near = s.track.nearest(w); if (near.d * R.s < 9) return { kind: 'track', u: near.u }; return null; }
   onHover = (e) => { if (this.drag || !this.canvas) return; const h = this.pick(this.local(e, this.canvas)), s = this.sim, i = h && h.kind === 'point' ? h.i : null;
-    this.canvas.style.cursor = !h ? 'default' : h.kind === 'zero' ? 'ns-resize' : h.kind === 'track' ? 'copy' : 'grab'; if (i !== s.hover) { s.hover = i; s.dirty = true; } };
-  onDown = (e) => { if (e.button !== 0) return; const q = this.local(e, this.canvas), h = this.pick(q); if (!h || h.kind === 'track') return; e.preventDefault(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    this.canvas.style.cursor = !h ? 'default' : h.kind === 'locked' ? 'not-allowed' : h.kind === 'zero' ? 'ns-resize' : h.kind === 'track' ? 'copy' : 'grab'; if (i !== s.hover) { s.hover = i; s.dirty = true; } };
+  onDown = (e) => { if (e.button !== 0) return; const q = this.local(e, this.canvas), h = this.pick(q); if (!h || h.kind === 'track') return;
+    if (h.kind === 'locked') { this.sim.say(TaskRules.NO); this.refresh(); return; } e.preventDefault(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
     this.drag = h; if (h.kind === 'point') this.sim.sel = h.i; this.canvas.style.cursor = h.kind === 'zero' ? 'ns-resize' : 'grabbing'; this.sim.dirty = true; };
   onMove = (e) => { const d = this.drag; if (!d) return; const s = this.sim, R = this.renderer;
     if (d.kind === 'graph') { const t = this.graphs.timeAt(this.local(e, this.gcanvas).x); if (t != null) { s.seek(t); this.refresh(); } return; }
