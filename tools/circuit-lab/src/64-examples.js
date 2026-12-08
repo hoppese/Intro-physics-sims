@@ -14,7 +14,7 @@ class WorkedExample {
   // { title, blurb, given: [{tex}], steps: [{n, title, tex, note}], tip }
   model() { const s = this.spec, m = s.solve(this.vals, WorkedExample.TEX); return { title: s.title, blurb: s.blurb, tip: s.tip, given: m.given.map((tex) => ({ tex })), steps: m.steps.map((x, i) => ({ n: i + 1, title: x[0], tex: x[1], note: x[2] || '' })) }; }
   // put this circuit on the bench with these numbers
-  build(bench) { bench.loadPreset(this.spec.preset); const c = bench.circuit; this.spec.apply(this.vals, { bat: c.ofType(Battery)[0], rs: c.ofType(Resistor), cap: c.ofType(Capacitor)[0], ind: c.ofType(Inductor)[0] }); bench.sim.reset(); }
+  build(bench) { if (!bench.loadPreset(this.spec.preset)) return false; const c = bench.circuit; this.spec.apply(this.vals, { bat: c.ofType(Battery)[0], rs: c.ofType(Resistor), cap: c.ofType(Capacitor)[0], ind: c.ofType(Inductor)[0] }); bench.sim.reset(); }
 }
 // the bits of LaTeX every solution is written with
 // cur(): one unit for all of a problem's currents, set by the largest of them -- mA, as the meters

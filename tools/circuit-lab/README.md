@@ -25,6 +25,7 @@ bundle-editing notes in `docs/CONVENTIONS.md`.
 | `60-workbench.js` | `Scope`, `Simulation`, `Workbench` | `Scope` records ΔV and I for every part, for the Probe variant (off in the main sim). The clock (backward-differentiation steps up to fourth order, restarted at first order after any jump: see *The clock* below) and what the user is doing to the circuit: selection, probe, notices, history, automatic view. |
 | `62-gestures.js` | `Gesture` → `PanGesture`, `PinchGesture`, `WireGesture`, `MoveGesture`; `PointerTool` | Mouse and touch input. |
 | `64-examples.js` | `WorkedExample`, `ShareLink` | Worked-example text built from the live circuit; share URLs. |
+| `66-task.js` | `TaskParams`, `TaskSetup`, `TaskRules`, `TaskPhysics`, `BenchSummary` | Task mode (`?task=1`): the address, the setup code, what the student may change, the state summary. See *Task mode* below. |
 | `70-panel.js` | `Panel` | Everything the side panel and menus show. |
 | `80-component.js` | `Component` | The page controller: wires DOM events to the classes above. |
 
@@ -150,7 +151,7 @@ No other file should need a `type ===` check.
 ## Tests
 
 `test/load.js` loads files 10–79 into one scope and exports the classes.
-`t-circuit`, `t-solver`, `t-presets`, `t-bench` cover the model, the physics
+`t-task` covers task mode (see *Task mode*). `t-circuit`, `t-solver`, `t-presets`, `t-bench` cover the model, the physics
 (against closed-form RC / RL / RLC / AC answers), the presets and the
 pointer tool. `t-fixes` holds one block per bug found by hand, so a fixed
 bug stays fixed: add to it whenever a new one turns up.
@@ -158,3 +159,101 @@ bug stays fixed: add to it whenever a new one turns up.
 `80-component.js` (the page controller: keyboard, mounting, the tab title) is not loaded by the tests. F127 in
 `t-fixes` presses every handler the panel hands to the page on every preset, which catches a handler that names
 something out of scope; anything else in that file has to be tried in a browser.
+
+## Task mode (bench task protocol, version 1)
+
+Circuit Lab follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it nothing below happens
+and the bench is exactly the open bench. The bench never grades: it tells the page around it what is on the bench,
+and the page's goal checks decide. The after-class tasks are in `intro-physics-i/afterclass/tasks/circuits.js`.
+
+### The address
+
+| parameter | Circuit Lab |
+| --- | --- |
+| `task=1` | Task mode. Gone: Presets, New (it becomes **Reset**: back to the task's circuit, undoable), Share link, Clear circuit, Worked example, All sims. The menu keeps Info, Reset the task, Clean up wires / circuit (unless the wiring is fixed or `hide=tidy`), Submit bug, and "Open the full bench (ungraded)" (a new tab). Presets, worked examples and clearing are refused even by code. |
+| `setup=` | The circuit: a share-link string (what `?net=` takes: `b12.9-12.13@6_w12.8-12.9_...`), or base64url of JSON `{ "net": "<that string>", "ids": [..], "hide": true }`, or that JSON itself. The parts are numbered 1, 2, 3 ... in the order `net` lists them (wires are not parts), unless `ids` gives their ids in that order. A setup with a part on top of another is refused (the bench would drop it and every id after it would name the wrong part). Missing or unreadable: the circuit the bench opened with is the setup. `hide: true` starts with the readings hidden (the Hide-solution switch stays). |
+| `allow=` | The kinds of part the student may add: `battery`, `ac`, `resistor`, `capacitor`, `inductor`, `switch`, `switch2` (the 2-position switch), `voltmeter`, `ammeter`, `ground`. `allow=` (empty) or `allow=none`: nothing may be added (the Add button goes). Absent: everything. Laying wire is not adding a part: see `wiring`. |
+| `lock=` | Words: `values` (every typed setting of the setup's parts: R, C, L, EMF, internal resistance, amplitude, frequency), `layout` (where the setup's parts lie and which way round: no dragging, arrow keys, turning or flipping), `wiring` (what the setup's parts are wired to: no wire may be laid, moved or deleted, and no part spliced into the setup's wiring; a wire that leads nowhere may still take a part), `remove` (no setup part may be deleted), `switches` (no switch may be thrown), `view` (no pan or zoom), `all` (values, layout, wiring and remove; switches stay free, add `switches` to fix them too). Part ids (`3`: that part not at all, switch included) and one setting of one part: `3.value`, `3.ri`, `3.freq`, `3.layout`, `3.switch`. Parts the student adds are always free. A fixed setting shows as plain text, not a box; Delete, Rotate and Flip go for a part that cannot be deleted or moved; a fixed switch's button says "(fixed for this task)". Every edit is also checked as a whole against the locks (`TaskRules.lawful`, comparing the circuit with the setup) and taken back with "That is fixed for this task." if it breaks one, whatever made it (typing, keys, drags, drops, the menu, undo). |
+| `show=` / `hide=` | `values` (hide: every reading on the canvas, in the card, the meter list, the graph and the probe shows "?", and the Hide-solution button and the per-meter "check" go; show: start with readings shown), `graphs` (hide: no meter graphs and no graph buttons; show: every meter graphing at the start), `undo` (the undo / redo buttons and keys), `clock` (Run / Pause and t = 0), `current` (the moving dots), `tidy` (the clean-up menu items). Hide wins over show. |
+
+Unknown parameters and words are ignored.
+
+### Messages
+
+Only in task mode and only inside a frame. To `window.parent` (target `*`), each with
+`{ source: 'bench', v: 1, lab: 'circuit-lab' }`:
+
+- `ready`, once.
+- `size { width, height }`: the bench card's size in CSS pixels (`[data-bench-card]`), whenever it changes.
+- `state { state, setup }`: the summary below, plus `setup`, the circuit as it is now as a setup code that keeps the
+  part ids (base64url JSON `{ net, ids }`), for the page to save and send back after a reload. Sent after `ready`,
+  when anything changes (at most five a second, only if the summary changed), when the clock starts or stops, and in
+  answer to `get`. (The open bench's old `sim-state` message is still sent as well; the page ignores it.)
+- `event { name, data }`: `switch-closed` / `switch-opened` (`data.id`, `data.at`: the clock time it was thrown),
+  `switch-thrown` (a 2-position switch: `data.position`), `clock-reset` (the t = 0 button), `reset` (the task reset),
+  `run-start` (the clock starts: Run pressed, or something that changes with time is wired into a loop), `pause` (Pause pressed), `run-stop` (nothing left that changes with time).
+
+From the parent (only `event.source === window.parent`, with `{ source: 'task', v: 1 }`): `get`, `reset`, `run`,
+`pause`, and `load { setup }` (a saved circuit replaces the bench; Reset still goes back to the task's own circuit; one
+the locks would not allow is refused).
+
+### The state summary
+
+Numbers are SI (ohms, farads, henries, volts, amperes, coulombs, joules, seconds), six significant figures; `null`
+where there is no number (no path, no answer). Ids are the setup's and never change; a part the student adds gets a
+new id. Nothing in it depends on where a part sits on the screen.
+
+```
+{ lab: 'circuit-lab', v: 1,
+  parts: [ { id, kind, label: 'R₁', tex: 'R_{1}', value,          // kind: battery ac resistor capacitor inductor switch
+             ri, freq, closed, position, graph,                    //   switch2 voltmeter ammeter ground; value in SI
+             terminals: ['a','b'], nodes: ['n1','n3'], wired } ],  // a battery's a is its + end; switch2: a, b1, b2
+  derived: {
+    solved, short, clash,
+    nodes: [ { id: 'n1', parts: [ids], ground, V } ],             // electrical nodes (see below); V: potential if grounded
+    parts: [ { id, dV, i, V, I,                                     // dV = V(a) − V(b); i from a to b (a source: out of +)
+               P,                                                  // resistor: I²R; battery: power delivered
+               Rload,                                              // battery: the resistance of everything else
+               Q, U, R, tau, Vfinal,                               // capacitor: charge, energy, the resistance it sees,
+               U, R, tau, Ifinal,                                  //   R C, its voltage once settled; inductor: L / R ...
+               reading } ],                                        // a meter: its reading (null: nothing to read)
+    Req },                                                         // one battery: its Rload
+  run: { running, timed, t, events: [ { k, t, name, id, ... } ] },
+  changed: { count, ids: [...], keys: ['3.value', '4.added', '2.removed', '5.switch', '1.layout', 'wiring'] } }
+```
+
+- **Nodes.** Grid points joined by wire, by an ammeter (a piece of wire that reads) or by a closed switch are one
+  node. Nodes are named `n1`, `n2`, ... in the order the parts (by id) and their terminals first reach them, so two
+  circuits wired the same way have the same names however they are drawn. `derived.nodes[].parts` lists the parts that
+  carry current into or out of the node: not a voltmeter or a ground, not an open switch, not a part with both ends on
+  the one node (a shorted part, an ammeter, a closed switch). So two parts are **in series** when some node's `parts` is
+  exactly those two, and **in parallel** when their `nodes` are the same pair.
+- **R and tau.** `R` is the Thevenin resistance the rest of the circuit presents across a capacitor or inductor (the
+  part taken out, every source turned to zero, other capacitors open and inductors as wire, switches as they are now),
+  and `tau` is `R C` or `L / R`; `null` when there is no closed path (or, for a capacitor, no resistance at all). So a
+  student's two resistors in series, or a resistor drawn on the other side of the capacitor, are graded on the physics.
+  `Vfinal` / `Ifinal`: the capacitor's voltage / inductor's current once everything has settled, with the switches as
+  they are now (`TaskPhysics.settled`).
+- The live values (`dV`, `i`, `Q`, readings) are those at the clock's time `run.t`; a meter reading is the same number
+  the meter shows (hidden or not).
+
+### A worked goal test
+
+"Make R₂ carry 1.50 mA" (`branchCurrent` in `afterclass/tasks/circuits.js`): a 9 V battery (id 1), R₁ (id 3, the only
+thing the student may change) in series with R₂ = 2 kΩ (id 4) ∥ R₃ = 3 kΩ (id 5). In the page (afterclass
+`engine/bench.js` rules), most important first:
+
+```js
+lock: ['layout', 'wiring', 'remove', 'switches', '1', '2', '4', '5', '6'], allow: [],
+checks: [
+  { id: 'unchanged', counts: false, rule: { above: 'changed.count', value: 0 }, msg: 'You have not changed anything yet. …' },
+  { id: 'much',   rule: { fn: (s) => s.derived.parts.find((p) => p.id === 4).I <= 0.0015 * 1.02 },
+    msg: ['Too much current flows through R₂.', 'More resistance in series … Make R₁ bigger.', '…'] },
+  { id: 'little', rule: { fn: (s) => s.derived.parts.find((p) => p.id === 4).I >= 0.0015 * 0.98 }, msg: ['Too little current …', '…', '…'] },
+]
+```
+
+With R₁ = 1.0 kΩ (the setup) the summary has `derived.parts[id=4].I = 0.00245455`, so `much` fails and the student
+reads "Too much current flows through R₂." With R₁ typed as 2400, it is `0.0015` (and `derived.Req = 3600`,
+`changed.keys = ['3.value']`) and every check passes. The same with a declarative rule:
+`{ near: 'derived.parts[id=4].I', to: 0.0015, rel: 0.02 }`.

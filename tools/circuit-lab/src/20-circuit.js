@@ -370,7 +370,8 @@ class Circuit {
     const pl = this.plan(el, target); let t = null;
     if (pl.ok) { if (pl.spliced) { t = this.reshape(el, target); if (!t.ok) t = null; } } else t = this.turnOnto(el, target) || this.squeezeOnto(el, target);
     if (!t) return back();
-    el.id = id; this.nextId = snap.nextId; this.elements.splice(this.elements.indexOf(el), 1); this.elements.splice(at, 0, el); return { ...t, lifted: !slid }; }
+    // (the meter gets its own id back; the wires laid meanwhile keep theirs, so the next new part's id is past all of them: F132)
+    el.id = id; this.nextId = Math.max(snap.nextId, ...this.elements.map((e) => e.id + 1)); this.elements.splice(this.elements.indexOf(el), 1); this.elements.splice(at, 0, el); return { ...t, lifted: !slid }; }
   // A quarter turn about the part's own middle, in the direction asked. What is
   // drawn afterwards is always that turn, or the part does not move at all:
   // the same key never turns a part one way now and the other way later.

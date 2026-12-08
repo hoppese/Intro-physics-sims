@@ -176,7 +176,7 @@ class Workbench {
   static NC = 64; static NR = 44;
   static SETTERS = { value: 'setValue', ri: 'setRi', freq: 'setFreq' };
   constructor() { this.circuit = new Circuit(Workbench.NC, Workbench.NR); this.history = new History(); this.view = new View(View.boardOf(Workbench.NC, Workbench.NR)); this.sim = new Simulation(this.circuit);
-    this.selId = null; this.probe = null; this.notice = null; this.flash = null; this.turn = null; this.typing = null; }
+    this.selId = null; this.probe = null; this.notice = null; this.flash = null; this.turn = null; this.typing = null; this.task = null; }
   get sol() { return this.sim.sol; }
   get selected() { return this.selId == null ? null : this.circuit.byId(this.selId); }
   select(el) { this.endTyping(); this.selId = el ? el.id : null; }
@@ -191,7 +191,9 @@ class Workbench {
   // ---- edits ----
   // Run one edit on the circuit. It goes into the undo history only if it took.
   // `tag` lets a run of like edits count as one undo step (see History.record).
+  // (in a task, an edit that changes something the task fixes is taken back, whatever made it: see TaskRules.lawful)
   edit(fn, tag) { this.endTyping(); const before = this.circuit.snapshot(), r = fn(this.circuit) || { ok: true };
+    if (r.ok && !this.lawful()) { this.circuit.restoreLayout(before); if (this.selId != null && !this.circuit.byId(this.selId)) this.selId = null; this.sim.refresh(); return { ok: false, why: 'that is fixed for this task', locked: true }; }
     if (r.ok) { this.hush(); this.history.record(before, false, tag); this.settle(); this.keepInView(); } return r; }
   // after any change to the circuit: drop what no longer exists, solve again
   settle() { if (this.selId != null && !this.circuit.byId(this.selId)) this.selId = null; if (this.probe && !this.circuit.anchor(this.probe)) this.probe = null; this.jolt(); }
@@ -205,7 +207,7 @@ class Workbench {
       : verbs.length === 1 ? list + ' ' + verbs[0] + ' at once — no resistance in the loop to limit the current'
       : list + ' shared their charge at once — no resistance between them to limit the current'); }
   // back to t = 0 (the "t=0" button)
-  restart() { this.sim.reset(); this.tellJump(); }
+  restart() { this.sim.reset(); this.tellJump(); this.event('clock-reset'); }
   // the same, for an edit to the selected part
   // (a refusal names the part: "Can’t rotate S₁ — R₁ is in the way")
   act(verb, fn, tag) { const el = this.selected; if (!el) return null; const r = this.edit((c) => fn(c, el), tag); if (!r.ok) this.refuse(verb.replace(/\bit\b/, this.circuit.nameIn(el)), r.why); else if (r.el) this.selId = r.el.id; return r; }
@@ -218,7 +220,7 @@ class Workbench {
   // a turn that brings the part back to one of them puts that wiring back. Any other change to the layout ends
   // the run. `par` counts the times the part has been turned end for end under its wires: where the wiring put
   // back is that of the part the other way round, this turn has reversed it (or put it right again) and says so.
-  rotate(dir) { const el = this.selected; if (!el) return null; const c = this.circuit, pivot = el.pivot(); this.hush('turn');   // (what the last turn did is no longer news)
+  rotate(dir) { const el = this.selected; if (!el) return null; if (!this.mayMove()) return { ok: false, why: TaskRules.NO }; const c = this.circuit, pivot = el.pivot(); this.hush('turn');   // (what the last turn did is no longer news)
     let spin = this.spin; if (!spin || spin.circuit !== c || spin.id !== el.id || spin.now !== Workbench.drawn(c)) { spin = { circuit: c, id: el.id, par: 0, seen: new Map() }; Workbench.note(spin, c, el); }
     const r = this.act('rotate it', (cc, x) => { const res = cc.rotate(x, dir); if (!res.ok) return res; if (res.swapped) spin.par ^= 1;
       const m = spin.seen.get(Workbench.lies(x)); if (!m) return res;
@@ -232,15 +234,30 @@ class Workbench {
   static lies(el) { return el.terminals().map((t) => P.key(t.p)).join('-'); }
   static drawn(c) { return [...c.wireEdges()].sort().join(' ') + '/' + c.parts.map((e) => e.id + ':' + Workbench.lies(e)).join(' '); }
   static note(spin, c, el) { const key = Workbench.lies(el); if (!spin.seen.has(key)) spin.seen.set(key, { edges: [...c.wireEdges()], auto: [...c.autoEdges], par: spin.par }); }
-  flip() { return this.act('flip it', (c, el) => c.flip(el)); }
-  nudge(dc, dr) { return this.act('move it there', (c, el) => c.move(el, dc, dr), 'nudge' + this.selId); }
-  remove() { const r = this.act('delete it', (c, el) => c.remove(el)); this.selId = null; return r; }
-  drawWire(pts) { const r = this.edit((c) => c.addWire(pts)); if (!r.ok) { this.refuse('draw that wire', r.why); this.flashPath(pts); } return r; }
-  tidyWires() { const r = this.edit((c) => ({ ok: c.tidyWires() })); this.say(r.ok ? 'Wires tidied' : 'The wires are already tidy'); }
-  tidyLayout() { const r = this.edit((c) => ({ ok: c.tidyLayout() })); this.say(r.ok ? 'Circuit tidied' : 'Nothing to tidy'); }
+  flip() { if (!this.mayMove()) return null; return this.act('flip it', (c, el) => c.flip(el)); }
+  nudge(dc, dr) { if (!this.mayMove()) return null; return this.act('move it there', (c, el) => c.move(el, dc, dr), 'nudge' + this.selId); }
+  remove() { const el = this.selected; if (el && !this.canRemove(el)) { this.say(TaskRules.NO, true); return null; } const r = this.act('delete it', (c, el) => c.remove(el)); this.selId = null; return r; }
+  drawWire(pts) { if (!this.canWire()) { this.say(TaskRules.NO, true); return { ok: false, why: TaskRules.NO }; } const r = this.edit((c) => c.addWire(pts)); if (!r.ok) { this.refuse('draw that wire', r.why); this.flashPath(pts); } return r; }
+  tidyWires() { const r = this.edit((c) => ({ ok: c.tidyWires() })); this.say(r.locked ? TaskRules.NO : r.ok ? 'Wires tidied' : 'The wires are already tidy', !!r.locked); }
+  tidyLayout() { const r = this.edit((c) => ({ ok: c.tidyLayout() })); this.say(r.locked ? TaskRules.NO : r.ok ? 'Circuit tidied' : 'Nothing to tidy', !!r.locked); }
+
+  // ---- task mode: what the student may change (TaskRules); with no task everything may ----
+  can(el, key) { return !this.task || this.task.rules.canEdit(el, key); }
+  canMove(el) { return !this.task || this.task.rules.canMove(el); }
+  canRemove(el) { return !this.task || this.task.rules.canRemove(el); }
+  canAdd(type) { return !this.task || this.task.rules.canAdd(type); }
+  canSwitch(el) { return !this.task || this.task.rules.canSwitch(el); }
+  canWire() { return !this.task || this.task.rules.canWire(); }
+  // is the circuit as it is now one the task allows?
+  lawful() { return !this.task || this.task.rules.lawful(this.task.base, this.circuit); }
+  // (the selected part may be moved, turned or flipped; if not, say so)
+  mayMove() { const el = this.selected; if (!el || this.canMove(el)) return true; this.say(TaskRules.NO, true); return false; }
+  // a moment worth telling the page about (a switch thrown, the clock reset): see Component.taskSend
+  // (`k` numbers them, so the page is told each one once however many are kept)
+  event(name, data) { const T = this.task; if (!T) return; T.seen = (T.seen || 0) + 1; T.events.push({ k: T.seen, t: BenchSummary.n(this.sim.shown), name, ...(data || {}) }); if (T.events.length > 60) T.events.splice(0, 20); }
 
   // put a new part on the bench, as near the middle of what is on screen as it fits
-  add(type) { const I = ELEMENTS[type].info, v = this.view.visibleGrid(), h = (I.span || 4) / 2;
+  add(type) { if (!ELEMENTS[type]) return null; if (!this.canAdd(type)) { this.say(TaskRules.NO, true); return null; } const I = ELEMENTS[type].info, v = this.view.visibleGrid(), h = (I.span || 4) / 2;
     const box = { c0: Math.max(0, v.c0 + 1), c1: Math.min(this.circuit.NC, v.c1 - 1), r0: Math.max(0, v.r0 + 1), r1: Math.min(this.circuit.NR, v.r1 - 1) };
     const make = I.isThrow ? (c, r) => ThrowSwitch.at({ c: c - 1, r }, 1)
       : I.vertical ? (c, r) => Element.create(type, { c, r: r - Math.floor(h) }, { c, r: r + Math.ceil(h) })
@@ -260,6 +277,7 @@ class Workbench {
   // While a number is being typed the part follows along; the whole visit to the
   // box becomes one undo step when it ends.
   type(field, v) { const el = this.selected; if (!el || !isFinite(v) || typeof el[Workbench.SETTERS[field]] !== 'function') return false;   // (a part with no such setting: nothing to type)
+    if (!this.can(el, field)) { this.say(TaskRules.NO, true); return false; }
     if (!this.typing) this.typing = { id: el.id, before: this.circuit.snapshot() };
     const ok = el[Workbench.SETTERS[field]](v); if (!ok) return false;
     const L = el.limits(field);
@@ -271,8 +289,10 @@ class Workbench {
 
   // ---- things that are state, not layout (never in the undo history) ----
   // throw a switch; `position` picks a throw of a 2-position switch
-  toggle(el, position) { if (!el || typeof el.toggle !== 'function' || (position && el.position === position)) return; el.toggle(); this.sim.mark(); this.jolt(); }
-  toggleGraph(meter) { meter.graph = !meter.graph; this.sim.face(); this.sim.sample(); }
+  toggle(el, position) { if (!el || typeof el.toggle !== 'function' || (position && el.position === position)) return; if (!this.canSwitch(el)) { this.say(TaskRules.NO, true); return; }
+    const t = this.sim.shown; el.toggle(); this.sim.mark(); this.jolt();
+    if (this.task) { const name = el instanceof ThrowSwitch ? 'switch-thrown' : el.closed ? 'switch-closed' : 'switch-opened'; this.event(name, { id: el.id, position: el.position, at: BenchSummary.n(t) }); } }
+  toggleGraph(meter) { if (this.task && this.task.rules.hides('graphs')) return; meter.graph = !meter.graph; this.sim.face(); this.sim.sample(); }
   // what the graph is plotting just now
   traces() { return this.sim.traces(this.selId); }
   // the Probe variant: what the selected part's trace shows, and whether it stays on the graph afterwards
@@ -285,7 +305,21 @@ class Workbench {
   // swap in another circuit; undo brings the old one back
   replace(other) { this.endTyping(); const before = this.circuit.snapshot(); this.circuit.NC = Math.max(this.circuit.NC, other.NC); this.circuit.NR = Math.max(this.circuit.NR, other.NR);
     this.circuit.restore(other.snapshot()); this.history.record(before, true); this.fresh(); }
-  loadPreset(name) { this.replace(PRESETS.build(name, Workbench.NC, Workbench.NR)); }
+  loadPreset(name) { if (this.task || !PRESETS.has(name)) return false; this.replace(PRESETS.build(name, Workbench.NC, Workbench.NR)); return true; }
+
+  // ---- task mode (docs/BENCH-TASKS.md): open set up for a task; Reset goes back to that set-up ----
+  // p: TaskParams.read(). With no usable setup= the circuit the bench opened with (a share link, the default) is the set-up.
+  startTask(p) { const s = TaskSetup.read(p.setup) || TaskSetup.read(TaskSetup.code(this.circuit));
+    this.task = { rules: new TaskRules(p, s.circuit), base: s.circuit, code: TaskSetup.code(s.circuit), hide: s.hide, events: [] };
+    this.resetTask(); this.history.clear(); this.task.events = []; return this.task; }
+  // back to the task's set-up (undoable, like New), with the clock at zero
+  resetTask() { const t = this.task; if (!t) return false; this.replace(TaskSetup.read(t.code).circuit); this.looks(); this.event('reset'); return true; }
+  // the task's show= / hide= words for the switches that live in the circuit (each meter's graph)
+  looks() { const R = this.task && this.task.rules; if (!R) return; const on = R.hides('graphs') ? false : R.shows('graphs') ? true : null;
+    if (on !== null) { for (const m of this.circuit.ofType(Meter)) m.graph = on; this.sim.face(); } }
+  // a set-up sent by the page (a student's saved work): it replaces the bench, and Reset still goes back to the task's
+  // own set-up. One the task's rules would not allow (an old save from before the task changed, one made by hand) is refused.
+  loadTask(code) { const s = TaskSetup.read(code); if (!s || !this.task || !this.task.rules.lawful(this.task.base, s.circuit)) return false; this.replace(s.circuit); this.looks(); this.history.clear(); return true; }
   // a different circuit is on the bench: nothing selected, clock at zero, brought into view
   fresh() { this.selId = null; this.probe = null; this.sim.scope.clear(); this.sim.reset(); this.tellJump(); this.fit(); }
   static GROW = 1.1;
@@ -304,8 +338,8 @@ class Workbench {
     go(View.CORNER.h, 0); const above = { scale: V.scale, ox: V.ox, oy: V.oy };
     go(0, View.CORNER.w); if (this.covered() || V.scale < above.scale * 1.02) Object.assign(V, above); }
   covered() { const V = this.view, a = V.toWorld(V.w - View.CORNER.w, V.h - View.CORNER.h); return Renderer.boxes(this.circuit, V.labelScale).some((o) => o.x1 > a.x && o.y1 > a.y); }
-  undo() { this.endTyping(); this.stepHistory(this.history.undo(this.circuit), 'undo'); }
-  redo() { this.endTyping(); this.stepHistory(this.history.redo(this.circuit), 'redo'); }
+  undo() { if (this.task && this.task.rules.hides('undo')) return; this.endTyping(); this.stepHistory(this.history.undo(this.circuit), 'undo'); }
+  redo() { if (this.task && this.task.rules.hides('undo')) return; this.endTyping(); this.stepHistory(this.history.redo(this.circuit), 'redo'); }
   // (a notice about the edit being taken back -- "Circuit tidied" -- must not outlive it)
   stepHistory(kind, word) { if (!kind) return this.say('Nothing to ' + word); this.notice = null; if (kind === 'whole') this.fresh(); else { this.settle(); this.keepInView(); } }
 }

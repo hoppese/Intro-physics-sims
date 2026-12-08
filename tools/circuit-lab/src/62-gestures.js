@@ -18,7 +18,7 @@ class Gesture {
 
 class PanGesture extends Gesture {
   constructor(bench, at, onClick) { super(bench, at, onClick); const v = bench.view; this.from = { ox: v.ox, oy: v.oy, auto: v.auto }; }
-  drag(at) { this.bench.view.panTo(this.from.ox + at.sx - this.start.sx, this.from.oy + at.sy - this.start.sy); }
+  drag(at) { const b = this.bench; if (b.task && b.task.rules.viewLocked) return; b.view.panTo(this.from.ox + at.sx - this.start.sx, this.from.oy + at.sy - this.start.sy); }
   cancel() { const v = this.bench.view; v.panTo(this.from.ox, this.from.oy); v.auto = this.from.auto; }
   get cursor() { return 'grabbing'; }
 }
@@ -29,7 +29,7 @@ class PinchGesture extends Gesture {
   constructor(bench, a, b) { super(bench, a, null); const v = bench.view, m = PinchGesture.mid(a, b); this.moved = true;
     this.from = { scale: v.scale, ox: v.ox, oy: v.oy, auto: v.auto }; this.span = m.d; this.anchor = v.toWorld(m.sx, m.sy); }
   static mid(a, b) { return { sx: (a.sx + b.sx) / 2, sy: (a.sy + b.sy) / 2, d: Math.max(1, Math.hypot(a.sx - b.sx, a.sy - b.sy)) }; }
-  update(a, b) { const m = PinchGesture.mid(a, b); this.bench.view.place(this.anchor, m.sx, m.sy, this.from.scale * m.d / this.span); }
+  update(a, b) { if (this.bench.task && this.bench.task.rules.viewLocked) return; const m = PinchGesture.mid(a, b); this.bench.view.place(this.anchor, m.sx, m.sy, this.from.scale * m.d / this.span); }
   cancel() { const v = this.bench.view; v.scale = this.from.scale; v.panTo(this.from.ox, this.from.oy); v.auto = this.from.auto; }
   get cursor() { return 'grabbing'; }
 }
@@ -79,6 +79,8 @@ class MoveGesture extends Gesture {
     b.sim.refresh(true); }
   drop() { const b = this.bench; this.ghost = null;
     if (this.refused) { const why = this.refused; this.cancel(); b.say('Put back where it was — can’t go there: ' + why, true); return; }
+    // (in a task, a drop that changes something the task fixes -- a free part spliced into wiring that is fixed -- goes back)
+    if ((this.good.dc || this.good.dr) && !b.lawful()) { this.cancel(); b.say(TaskRules.NO, true); return; }
     if (this.good.dc || this.good.dr) { b.history.record(this.before); b.settle(); b.keepInView(); if (this.lifted) b.say('Moved into this wire — the wire it came out of has closed up'); else if (this.squeezed) b.say('Shortened to fit this stretch of wire'); else if (this.turned) b.say('Turned to go in line with the wire'); } }
   cancel() { const b = this.bench; b.circuit.restoreLayout(this.before); b.selId = this.id0; this.ghost = null; b.settle(); }
   decorate(scene) { scene.ghost = this.ghost; }
@@ -115,11 +117,14 @@ class PointerTool {
   down(at, pan) { const b = this.bench; if (this.gesture) this.cancel();
     if (pan) { this.gesture = new PanGesture(b, at); return; }
     const h = this.pick(at.x, at.y, at.coarse), clear = () => { b.select(null); b.probe = null; };
-    if (h.kind === 'terminal') this.gesture = new WireGesture(b, at, h.p, () => { b.select(null); b.probeAt(h.p); });
-    else if (h.kind === 'dot') this.gesture = new WireGesture(b, at, h.p, clear);
-    else if (h.kind === 'wire' && h.p) this.gesture = new WireGesture(b, at, h.p, () => { b.select(h.el); b.probeAt(h.p); });
-    else if (h.kind === 'wire') { b.select(h.el); this.gesture = new MoveGesture(b, at, h.el, () => b.probeAt(h.near)); }
-    else if (h.kind === 'part') { b.select(h.el); b.probe = null; this.gesture = new MoveGesture(b, at, h.el, () => { if (h.press) b.toggle(h.el, h.press.position); }); }
+    // (in a task that fixes the wiring, a press that would lay a wire only clicks; one on a part fixed in place selects it
+    // and a drag pans the view instead of moving it)
+    const wire = (click) => b.canWire() ? new WireGesture(b, at, h.p, click) : new PanGesture(b, at, click), move = (el, click) => b.canMove(el) ? new MoveGesture(b, at, el, click) : new PanGesture(b, at, click);
+    if (h.kind === 'terminal') this.gesture = wire(() => { b.select(null); b.probeAt(h.p); });
+    else if (h.kind === 'dot') this.gesture = wire(clear);
+    else if (h.kind === 'wire' && h.p) this.gesture = wire(() => { b.select(h.el); b.probeAt(h.p); });
+    else if (h.kind === 'wire') { b.select(h.el); this.gesture = move(h.el, () => b.probeAt(h.near)); }
+    else if (h.kind === 'part') { b.select(h.el); b.probe = null; this.gesture = move(h.el, () => { if (h.press) b.toggle(h.el, h.press.position); }); }
     else this.gesture = new PanGesture(b, at, clear); }
   move(at) { if (this.gesture) this.gesture.move(at); else this.under = this.pick(at.x, at.y); }
   up(at) { const g = this.gesture; if (!g) return; this.gesture = null; g.end(at); this.under = this.pick(at.x, at.y); }

@@ -27,9 +27,14 @@ class Component extends DCLogic {
     if (!document.title) document.title = 'Circuit Lab' + (Scope.on ? ' (Probe)' : '');
     if (link) { try { const c = Circuit.decode(link.net, Workbench.NC, Workbench.NR); if (!c.isEmpty) { b.replace(c); loaded = true; if (link.hide) this.setState({ hide: true }); } } catch (e) {} }
     if (!loaded) b.loadPreset('series');
-    b.history.clear(); this.publish(); this.forceUpdate(); }
-  componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+    b.history.clear();
+    // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was
+    const tp = TaskParams.read(); if (tp.on) { b.startTask(tp); const R = b.task.rules;
+      if (R.hides('values') || (b.task.hide && !R.shows('values'))) this.setState({ hide: true, peek: {} }); else if (R.shows('values')) this.setState({ hide: false, peek: {} });
+      this.taskLink(); }
+    this.publish(); this.forceUpdate(); }
+  componentDidUpdate() { this.publish(); this.taskSend(); }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['keyup', this.onKeyUp], ['blur', this.onWindowBlur]]; }
 
   // run something from a button, then show the result
@@ -87,7 +92,8 @@ class Component extends DCLogic {
     let turn = null; const T = b.turn; if (T) { const u = (now - T.at) / (T.ok ? 260 : 300);
       if (!(u >= 0 && u < 1) || this.still) b.turn = null;
       else turn = { id: T.id, pivot: T.pivot, settled: T.ok ? u : 1, angle: T.ok ? -T.dir * (Math.PI / 2) * (1 - u) ** 2.4 : T.dir * 0.3 * Math.sin(Math.PI * u) * (1 - u) }; }
-    const scene = { circuit: b.circuit, view: b.view, sol: b.sol, dpr: this.dpr, names: b.circuit.labels(), selId: b.selId, hide: !!st.hide, revealed: (id) => !!st.peek[id], flowing: true,
+    const R = b.task && b.task.rules, sealed = !!(R && R.hides('values'));
+    const scene = { circuit: b.circuit, view: b.view, sol: b.sol, dpr: this.dpr, names: b.circuit.labels(), selId: b.selId, hide: !!st.hide || sealed, revealed: (id) => !sealed && !!st.peek[id], flowing: !(R && R.hides('current')),
       probe: b.probe, probeV: b.probeV, turn,
       message: b.notice ? { text: b.notice.text, bad: b.notice.bad, at: b.notice.at, alpha: fade((life - (now - b.notice.at)) / 400) } : null,
       flash: b.flash ? { segs: b.flash.segs, alpha: fade(1 - (now - b.flash.at) / 700) } : null };
@@ -96,15 +102,15 @@ class Component extends DCLogic {
     // not yet caught up with a change of size shows dark there, never the white of the card behind
     if (dock.on) { g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.fillStyle = '#0b121b'; g.fillRect(0, this._ch - dock.h, this._cw, dock.h); }
     const cur = this.tool.cursor; if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur;
-    if (this.gctx && dock.on) this.drawGraph(scene.names, dock); }
+    if (this.gctx && dock.on) this.drawGraph(scene.names, dock, sealed); }
   // the graph keeps its own buffer matched to its box, which changes size as it is enlarged.
   // (openbig.js pins every canvas after the first to the width it had at load, so that a companion strip
   // does not balloon; this one is meant to span its dock at any size, so the pin is taken off again.)
-  drawGraph(names, dock) { const c = this.gcanvas, b = this.bench, st = this.state, dpr = window.devicePixelRatio || 1; if (c.style.maxWidth) c.style.removeProperty('max-width');
+  drawGraph(names, dock, sealed) { const c = this.gcanvas, b = this.bench, st = this.state, dpr = window.devicePixelRatio || 1; if (c.style.maxWidth) c.style.removeProperty('max-width');
     const w = Math.round(c.clientWidth), h = Math.round(c.clientHeight); if (!(w > 40 && h > 40)) return;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     this.graphs.draw(this.gctx, { dpr, w, h, top: dock.big ? 30 : 0, clear: dock.big ? 0 : 66, t: b.sim.t, origin: b.sim.origin, hover: this.ghover, empty: Scope.on ? 'Click any part to see its trace.' : '',
-      traces: b.traces().map((tr) => ({ ...tr, name: (names.get(tr.id) || {}).text || 'Wire', shown: !st.hide || !!st.peek[tr.id] })) }); }
+      traces: b.traces().map((tr) => ({ ...tr, name: (names.get(tr.id) || {}).text || 'Wire', shown: !sealed && (!st.hide || !!st.peek[tr.id]) })) }); }
 
   // ---- pointer ----
   at(e) { const r = this.canvas.getBoundingClientRect(), v = this.bench.view, sx = (e.clientX - r.left) * (this._cw / (r.width || this._cw)), sy = (e.clientY - r.top) * (this._ch / (r.height || this._ch)); return { sx, sy, ...v.toWorld(sx, sy), coarse: e.pointerType === 'touch' }; }
@@ -121,7 +127,7 @@ class Component extends DCLogic {
   // The wheel zooms -- except inside a frame (a Moodle page), where a plain wheel
   // has to stay the page's scroll: there only a pinch or Ctrl/Cmd+wheel zooms.
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
-  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const p = this.at(e); this.bench.view.zoomAbout(p.sx, p.sy, Math.exp(e.ctrlKey ? -Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : -e.deltaY * 0.0015));
+  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; if (this.bench.task && this.bench.task.rules.viewLocked) return; e.preventDefault(); const p = this.at(e); this.bench.view.zoomAbout(p.sx, p.sy, Math.exp(e.ctrlKey ? -Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : -e.deltaY * 0.0015));
     // (the grid has moved under a pointer that has not: the hover ring goes to whatever is under it now)
     if (!this.tool.gesture) this.tool.move(this.at(e)); this.dirty = true; };
   onWindowBlur = () => { this.tool.space = false; this.tool.touches.clear(); };
@@ -138,6 +144,7 @@ class Component extends DCLogic {
       if (tag === 'INPUT' && e.target.type === 'number') { if (key === 'Enter') e.target.blur(); else if (key === 'Escape') { this.endField(true); e.target.blur(); } }
       return; }
     const done = () => { e.preventDefault(); this.dirty = true; };
+    if (mod && b.task && b.task.rules.hides('undo')) return;
     if (mod) { const k = key.toLowerCase(); if (k === 'z') { if (e.shiftKey) b.redo(); else b.undo(); done(); } else if (k === 'y') { b.redo(); done(); } return; }
     if (e.altKey) return;
     if (e.code === 'Space') { if (tag !== 'BUTTON') { this.tool.space = true; e.preventDefault(); } return; }
@@ -166,6 +173,38 @@ class Component extends DCLogic {
     window.simAPI = { get: () => this.snapshot(), set: () => {}, hideValues: (on) => this.setState({ hide: !!on, peek: {} }), play: (on) => { sim.playing = on !== false; this.refresh(); }, reset: () => { this.bench.restart(); this.refresh(); },
       share: () => ShareLink.url(this.bench.circuit, this.state.hide) };
     if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'sim-state', sim: 'circuit-lab', ...snap }, '*'); } catch (e) {} }
+
+  // ---- task mode: the messages of protocol version 1 between the bench and the page around it ----
+  // Only with ?task=1 and only inside a frame. Everything goes to window.parent with target '*' (nothing in it is
+  // secret); only messages whose source is window.parent are taken.
+  post(msg) { try { window.parent.postMessage({ source: 'bench', v: 1, lab: 'circuit-lab', ...msg }, '*'); } catch (e) {} }
+  taskLink() { if (!this.framed) return; this.taskLast = ''; this.taskAt = 0; this.taskRun = null; this.taskEvents = 0;
+    this.onTaskMsg = (e) => { const d = e.data; if (e.source !== window.parent || !d || typeof d !== 'object' || d.source !== 'task' || d.v !== 1) return; const b = this.bench;
+      if (d.type === 'get') { this.taskSend(true); return; }
+      if (d.type === 'reset') b.resetTask(); else if (d.type === 'run') b.sim.playing = true; else if (d.type === 'pause') b.sim.playing = false;
+      else if (d.type === 'load' && typeof d.setup === 'string') { b.loadTask(d.setup); b.select(null); } else return;
+      this.refresh(); this.taskSend(true); };
+    window.addEventListener('message', this.onTaskMsg);
+    this.post({ type: 'ready' }); this.taskSize(); this.taskSend(true);
+    // (the page sizes its frame to the bench's card, so nothing is cut off and there is no grey margin)
+    const watch = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(watch, 200); return; }
+      try { this.sizeObs = new ResizeObserver(() => this.taskSize()); this.sizeObs.observe(card); this.sizeObs.observe(document.body); } catch (e) {} this.taskSize(); };
+    watch(); window.addEventListener('resize', () => this.taskSize()); }
+  // the size of everything the bench shows: its card (and the tools column beside it in ?big=1)
+  taskSize() { const card = document.querySelector('[data-bench-card]'); if (!card) return;
+    const c = card.getBoundingClientRect(), w = Math.ceil(c.right + window.scrollX), h = Math.ceil(c.bottom + window.scrollY);
+    if (w + 'x' + h === this.taskWH) return; this.taskWH = w + 'x' + h; this.post({ type: 'size', width: w, height: h }); }
+  // the state summary, at most five times a second and only when it has changed (now: straight away); and the
+  // events since the last one (a switch thrown, the clock reset, the run started or paused)
+  taskSend(now) { const b = this.bench; if (!b.task || !this.framed || !this.onTaskMsg) return; const sim = b.sim;
+    const run = sim.running ? 'on' : 'off';
+    // (the clock stops when Pause is pressed, and also when nothing is left on the bench that changes with time)
+    if (this.taskRun && run !== this.taskRun) this.post({ type: 'event', name: run === 'on' ? 'run-start' : sim.playing ? 'run-stop' : 'pause', data: { t: BenchSummary.n(sim.shown) } });
+    for (const x of b.task.events) if (x.k > (this.taskEvents || 0)) { const { name, k, ...data } = x; this.post({ type: 'event', name, data }); this.taskEvents = k; }
+    const turned = this.taskRun !== run; this.taskRun = run;
+    const ms = Date.now() - this.taskAt; if (!now && !turned && ms < 200) { if (!this.taskTimer) this.taskTimer = setTimeout(() => { this.taskTimer = null; this.taskSend(); }, 200 - ms); return; }
+    const state = BenchSummary.of(b), text = JSON.stringify(state); if (!now && text === this.taskLast) return;
+    this.taskLast = text; this.taskAt = Date.now(); this.post({ type: 'state', state, setup: TaskSetup.code(b.circuit) }); }
 
   copyShare() { const url = ShareLink.url(this.bench.circuit, this.state.shareHide), done = () => this.setState({ shareCopied: true });
     try { const r = navigator.clipboard && navigator.clipboard.writeText(url); if (r && r.then) r.then(done, done); else done(); } catch (e) { done(); } }

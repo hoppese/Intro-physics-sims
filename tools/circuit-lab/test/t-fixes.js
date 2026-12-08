@@ -1319,5 +1319,22 @@ for (const R of [3, 12, 20, 30, 100, 1000]) { const b = bench('rlc'), c = b.circ
       ok(shown > 0, 'F130 the current moves when the solution is showing (' + shown + ' parts)'); ok(calls.length === 0, 'F130 and not at all in Hide-solution mode (' + calls.length + ')'); }
     finally { for (const k of Object.keys(PAINTERS)) PAINTERS[k].current = saved[k]; } } }
 
+// ---- F131 (2026-12-07) the arrow keys in a value box step from 0, not from a floor that is not a whole step: a resistor's
+// box (floor 0.5 Ω, steps of 1 Ω) gave 1000.5 Ω for ↑ on 1000 Ω, since a browser counts its steps from the box's min ----
+{ const { Panel } = L; ok(Panel.stepBase(Resistor.info) === 0, 'F131 the resistor box counts its steps from 0');
+  for (const K of [Battery, Capacitor, Inductor, L.AcSource]) ok(Panel.stepBase(K.info) === K.info.min, 'F131 ' + K.info.name + ': its floor is a whole step, kept as min (' + K.info.min + ' / ' + K.info.step + ')');
+  const b = bench('series'); b.select(b.circuit.ofType(Resistor)[0]); const app = { bench: b, state: { hide: false, peek: {} }, big: false, example: new WorkedExample('series'), graphs: { span: 8, shorter() {} }, dock: { on: false, big: false, h: 0, full: 400 }, run: (f) => f, setState() {}, refresh() {} };
+  const ins = new Panel(app).inspector(); ok(ins.selMin === 0 && ins.selStep === 1 && ins.selMax === 100000, 'F131 the card hands the box min 0, step 1');
+  b.type('value', 0.2); b.endTyping(); ok(b.selected.value === 0.5, 'F131 and the part still keeps its 0.5 Ω floor'); }
+
+// ---- F132 (2026-12-07) an ammeter lifted out of one wire into another kept its id, and the count of ids was put back to
+// where it was before the move -- but the wires laid in the move had taken ids past it, so the next part added got the
+// id of a wire (two elements with one id; selecting or deleting one could act on the other) ----
+{ const b = bench('parallel'), tool = new PointerTool(b), am = b.circuit.ofType(Ammeter)[0] || b.add('amm');
+  drag(b, tool, P.of((am.a.c + am.b.c) / 2, (am.a.r + am.b.r) / 2), P.of(18, 7)); drag(b, tool, P.of(18, 7), P.of(13, 4));
+  ok(/closed up/.test((b.notice || {}).text || ''), 'F132 the ammeter was lifted from the R1 branch into the top rail: ' + ((b.notice || {}).text || ''));
+  ok(b.circuit.nextId > Math.max(...b.circuit.elements.map((e) => e.id)), 'F132 the next id is past every id in use');
+  const el = b.add('ind'); clean(b, 'F132 a part added after it'); ok(b.circuit.elements.filter((e) => e.id === el.id).length === 1, 'F132 and it has an id of its own'); }
+
 console.log(bad ? bad + ' of ' + n + ' FAILED' : 'fixes: all ' + n + ' checks passed');
 process.exit(bad ? 1 : 0);
