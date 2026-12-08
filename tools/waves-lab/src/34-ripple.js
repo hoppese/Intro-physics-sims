@@ -32,7 +32,7 @@ class Ripple {
   static frame(r) { let pts; if (r.plane && r.barrier) pts = r.barrier.n === 2 ? [{ x: r.barrier.x, y: r.barrier.d / 2 }, { x: r.barrier.x, y: -r.barrier.d / 2 }] : [{ x: r.barrier.x, y: 0 }];
     else { const on = (r.sources || []).filter((q) => q.on); pts = on.length >= 2 ? on.slice(0, 2) : on.length ? [on[0]] : [{ x: 0.06, y: 0 }]; }
     const M = pts.length === 2 ? { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } : { x: pts[0].x, y: pts[0].y };
-    let u = { x: 1, y: 0 }; if (pts.length === 2 && V.dist(pts[0], pts[1]) > 1e-9) { const e = V.unit(V.sub(pts[1], pts[0])); u = V.left(e); if (u.x < 0 || (Math.abs(u.x) < 1e-12 && u.y < 0)) u = V.mul(u, -1); }
+    let u = { x: 1, y: 0 }; if (pts.length === 2 && V.dist(pts[0], pts[1]) >= 1e-3) { const e = V.unit(V.sub(pts[1], pts[0])); u = V.left(e); if (u.x < 0 || (Math.abs(u.x) < 1e-12 && u.y < 0)) u = V.mul(u, -1); }
     return { M, u, v: V.left(u) }; }
   static onArc(F, R, th) { return { x: F.M.x + R * (F.u.x * Math.cos(th) + F.v.x * Math.sin(th)), y: F.M.y + R * (F.u.y * Math.cos(th) + F.v.y * Math.sin(th)) }; }
   arcPoint(th) { return Ripple.onArc(this.arc, this.arc.R, th); }
@@ -42,7 +42,7 @@ class Ripple {
   arcQ(th) { const p = this.arcPoint(th), q = this.paths(p.x, p.y); return q ? q.q : 0; }
   get dPhi() { const p = this.pair; return p ? (p[1].ph - p[0].ph) / TAU : 0; }
   // where the arc meets the lines Δr = (target − Δφ)λ, for every whole (bright) or half (dark) target the arc reaches
-  arcCross(half) { if (!this.arc || !this.pair) return []; const lo = -Math.PI / 2, hi = Math.PI / 2, qa = this.arcQ(lo), qb = this.arcQ(hi), s = qb >= qa ? 1 : -1, qmin = Math.min(qa, qb), qmax = Math.max(qa, qb), out = [], eps = 1e-9;
+  arcCross(half) { if (!this.arc || !this.pair || this.coincide) return []; const lo = -Math.PI / 2, hi = Math.PI / 2, qa = this.arcQ(lo), qb = this.arcQ(hi), s = qb >= qa ? 1 : -1, qmin = Math.min(qa, qb), qmax = Math.max(qa, qb), out = [], eps = 1e-9;
     for (let n = Math.ceil(qmin - (half ? 0.5 : 0) - eps); n + (half ? 0.5 : 0) <= qmax + eps; n++) { const t = n + (half ? 0.5 : 0); let a = lo, b = hi;
       for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if ((this.arcQ(m) - t) * s < 0) a = m; else b = m; } let th = (a + b) / 2;
       const graze = Math.abs(qa - t) < 1e-6 ? lo : Math.abs(qb - t) < 1e-6 ? hi : null; if (graze != null) th = graze;
@@ -79,6 +79,8 @@ class Ripple {
   // the two paths the path difference is about: two sources, or the two slits
   get pair() { if (this.src.length >= 2) return [this.src[0], this.src[1]]; if (this.bar && this.bar.n === 2) { const b = this.bar; return [{ id: 'slit1', x: b.x, y: b.d / 2, ph: 0 }, { id: 'slit2', x: b.x, y: -b.d / 2, ph: 0 }]; } return null; }
   get d() { const p = this.pair; return p ? V.dist(p[0], p[1]) : 0; }
+  // two sources on top of each other (closer than 1 mm): Δr is 0 everywhere, no fringes, the screen evenly lit
+  get coincide() { return !!this.pair && this.d < 1e-3; }
   // the path difference at a point and what it means
   paths(x, y) { const p = this.pair; if (!p) return null; const r1 = Math.hypot(x - p[0].x, y - p[0].y), r2 = Math.hypot(x - p[1].x, y - p[1].y), dphi = (p[1].ph - p[0].ph) / TAU, q = (r2 - r1) / this.lambda + dphi;
     const fr = Math.abs(q - Math.round(q)), type = fr < 0.08 ? 'constructive' : Math.abs(fr - 0.5) < 0.08 ? 'destructive' : 'between';
@@ -93,7 +95,10 @@ class Ripple {
     return out; }
   // the time-averaged intensity along the screen line x = xs (relative to its largest), n points from bottom to top
   screen(xs, n) { n = n || 200; const ys = [], I = []; let big = 0; for (let i = 0; i < n; i++) { const y = -this.H / 2 + this.H * i / (n - 1), a = this.amplitude(xs, y), v = a * a; ys.push(y); I.push(v); if (v > big) big = v; }
-    const rel = I.map((v) => (big > 0 ? v / big : 0)), peaks = []; for (let i = 1; i < n - 1; i++) if (rel[i] >= rel[i - 1] && rel[i] > rel[i + 1] && rel[i] > 0.3) peaks.push(ys[i]); return { ys, I: rel, peaks, big }; }
+    const rel = I.map((v) => (big > 0 ? v / big : 0)), peaks = []; for (let i = 1; i < n - 1; i++) if (rel[i] >= rel[i - 1] && rel[i] > rel[i + 1] && rel[i] > 0.3) peaks.push(this.peakNear(xs, ys[i - 1], ys[i + 1])); return { ys, I: rel, peaks, big }; }
+  // the brightest point between two samples of the screen (golden section): the grid alone is 2 mm coarse
+  peakNear(xs, a, b) { const r = (Math.sqrt(5) - 1) / 2; let c = b - r * (b - a), d = a + r * (b - a), fc = this.amplitude(xs, c), fd = this.amplitude(xs, d);
+    for (let k = 0; k < 28; k++) { if (fc > fd) { b = d; d = c; fd = fc; c = b - r * (b - a); fc = this.amplitude(xs, c); } else { a = c; c = d; fc = fd; d = a + r * (b - a); fd = this.amplitude(xs, d); } } return (a + b) / 2; }
   // ---- one slit (and the envelope of two wide slits) ----
   // Far from a slit of width a the dark directions are a sin θ = mλ (m = ±1, ±2, …): pair each strip of the slit's upper
   // half with the strip a/2 below it; at those angles their paths differ by λ/2 and every pair cancels. Near the slit

@@ -52,12 +52,76 @@ const bridge = (q, now) => { const lab = open(q), sent = [], card = { getBoundin
   const saved = Setup.encode(Setup.normalize({ scene: 'string', string: { ...lab.setup.string, FT: 33 } })); b.receive({ source: 'task', v: 1, type: 'load', setup: saved }); ok(lab.setup.string.FT === 33, 'load: a saved setup');
   ok(lab.summary().changed.ids.includes('string'), 'changed is counted from the task’s setup after load'); b.receive({ source: 'task', v: 1, type: 'reset' }); ok(lab.setup.string.FT === 12, 'reset after load: the task’s own setup');
   ok(!b.receive({ source: 'task', v: 2, type: 'reset' }) && !b.receive({ source: 'other', v: 1, type: 'run' }) && !b.receive({ source: 'task', v: 1, type: 'dance' }), 'wrong version, wrong source, unknown type: ignored'); }
+// load is refused when it breaks the task's locks, adds what allow= forbids or is for another scene (found 2026-12-07)
+{ const semi = { scene: 'ripple', ripple: { ...presetSetup(PRESET('semicircle')).ripple } }, code = (o) => Setup.encode(Setup.normalize(o));
+  const { lab, b, sent } = bridge('?task=1&lock=frequency,speed,phase,screen,detector,add&setup=' + code(semi)); b.start();
+  const bad = (f) => { const o = JSON.parse(JSON.stringify(semi)); f(o.ripple); return code(o); };
+  const before = JSON.stringify(lab.setup);
+  b.receive({ source: 'task', v: 1, type: 'load', setup: bad((r) => { r.f = 9; }) }); ok(JSON.stringify(lab.setup) === before, 'load: a locked frequency changed is refused');
+  b.receive({ source: 'task', v: 1, type: 'load', setup: bad((r) => { r.sources.push({ id: 's3', x: 0.1, y: 0, phase: 0, on: true }); }) }); ok(JSON.stringify(lab.setup) === before, 'load: a source added under lock=add is refused');
+  b.receive({ source: 'task', v: 1, type: 'load', setup: bad((r) => { r.arc = null; r.screen = 0.5; }) }); ok(JSON.stringify(lab.setup) === before, 'load: a locked screen changed is refused');
+  b.receive({ source: 'task', v: 1, type: 'load', setup: Setup.encode(Setup.normalize({ scene: 'osc' })) }); ok(JSON.stringify(lab.setup) === before && lab.scene === 'ripple', 'load: another scene is refused');
+  b.receive({ source: 'task', v: 1, type: 'load', setup: 'not a setup' }); ok(JSON.stringify(lab.setup) === before, 'load: rubbish is refused');
+  lab.play(); lab.tick(0.1); lab.tick(0.1); sent.length = 0; b.receive({ source: 'task', v: 1, type: 'load', setup: bad((r) => { r.sources[0].y = 0.1; r.sources[1].y = -0.1; }) });
+  ok(lab.setup.ripple.sources[0].y === 0.1 && lab.time === 0 && !lab.playing, 'load: a lawful one replaces the bench, clock at zero'); ok(lab.summary().changed.ids.includes('s1'), 'and changed counts from the task');
+  b.receive({ source: 'task', v: 1, type: 'load', setup: bad((r) => { r.f = 9; }) }); ok(lab.setup.ripple.sources[0].y === 0.1, 'a refused load leaves the loaded set-up as it was');
+  // allow=: a part the task forbids
+  const o = open('?task=1&allow=pendulum&preset=spring'), b2 = new Bridge(o, () => {}, () => null);
+  b2.receive({ source: 'task', v: 1, type: 'load', setup: code({ scene: 'osc', osc: { g: 9.8, parts: [...presetSetup(PRESET('spring')).osc.parts, { id: 'o2', kind: 'spring', m: 1, k: 10, x0: 0.1 }] } }) }); ok(o.setup.osc.parts.length === 1, 'load: a spring added when only pendulums are allowed is refused');
+  b2.receive({ source: 'task', v: 1, type: 'load', setup: code({ scene: 'osc', osc: { g: 9.8, parts: [...presetSetup(PRESET('spring')).osc.parts, { id: 'o2', kind: 'pendulum', L: 0.5, m: 1, th0: 10 }] } }) }); ok(o.setup.osc.parts.length === 2, 'load: a pendulum (allowed) is taken'); }
+// locked settings are shown as plain text, not left out (found 2026-12-07); a hidden kind of number reads •••
+{ const lab = open('?task=1&lock=frequency,speed,spacing&hide=spacing&preset=semicircle'); lab.select('tank'); const c = new Panel(fakeApp(lab)).card();
+  ok(!c.fields.some((f) => /Frequency|Wave speed|spacing/.test(f.label)), 'locked: not offered as a box'); const ff = c.fixedFields.map((f) => f.label + '=' + f.text).join('; ');
+  ok(/Wave speed=30 cm\/s/.test(ff) && /Frequency=6 Hz/.test(ff), 'locked: shown as plain text (' + ff + ')'); ok(/Source spacing=•••/.test(ff), 'and a hidden one as •••');
+  const open2 = open('?preset=semicircle'); open2.select('tank'); ok(new Panel(fakeApp(open2)).card().fixedFields.length === 0, 'no locks: nothing fixed, the open bench as before'); }
+// locks bind only the task's own parts: what the student adds is theirs (docs/BENCH-TASKS.md, 2026-12-07)
+{ const lab = open('?task=1&lock=mass,damping,o1&allow=spring&preset=spring'); const id = lab.add('spring'); ok(id === 'o2', 'a spring added');
+  ok(lab.setField('o2', 'm', 1.3) && lab.setField('o2', 'b', 0.4), 'its mass and damping are the student’s, though mass and damping are locked'); ok(!lab.setField('o1', 'm', 1.3) && !lab.setField('o1', 'k', 30), 'the task’s own spring stays locked');
+  lab.select('o2'); const c2 = new Panel(fakeApp(lab)).card(); ok(c2.fields.some((f) => f.label === 'Mass') && c2.cardChips.some((c) => c.label === 'Critical') && !c2.fixedFields.length, 'its card offers mass and the damping chips');
+  lab.select('o1'); ok(new Panel(fakeApp(lab)).card().fixedFields.some((f) => f.label === 'Mass'), 'the task’s spring shows its mass as fixed text');
+  ok(lab.remove('o2') && lab.setup.osc.parts.length === 1, 'and the student may take it away again');
+  const g = open('?task=1&lock=gravity&allow=pendulum&preset=spring'); g.add('pendulum'); ok(!g.setGravity(1.62), 'a word not about a part (gravity) still holds');
+  const t = open('?task=1&lock=sources,phase&allow=source&preset=twosrc'); const sid = t.add('source'); ok(sid === 's3' && t.setField(sid, 'phase', 90) && t.setField(sid, 'x', 0.1), 'an added source may be moved and re-phased under lock=sources,phase'); ok(!t.setField('s1', 'x', 0.1), 'the task’s sources may not');
+  const b = new Bridge(t, () => {}, () => null), saved = Setup.encode(t.setup); b.receive({ source: 'task', v: 1, type: 'reset' }); b.receive({ source: 'task', v: 1, type: 'load', setup: saved }); ok(t.setup.ripple.sources.length === 3 && t.setup.ripple.sources[2].phase === 90, 'load takes saved work with the student’s own part changed');
+  // a new part never takes a removed task part's id (it would be locked again)
+  const r = open('?task=1&lock=mass&preset=compare'); ok(r.remove('o2') && r.add('pendulum') === 'o3', 'a new part gets a fresh id, not the task’s o2'); }
+// the share links' hide=1 ("predict first") means nothing in a task: there hide= names words
+{ const lab = open('?task=1&hide=1&preset=spring'); ok(lab.values && !lab.hidden, 'task=1&hide=1: values not all hidden'); const o = open('?hide=1&preset=spring'); ok(o.hidden, 'the open bench: hide=1 as before'); }
+// reset after a run with nothing changed still restarts the clock; run-start comes before the state it leads to
+{ const { lab, b, sent } = bridge('?task=1&preset=twosrc'); b.start(); sent.length = 0; b.receive({ source: 'task', v: 1, type: 'run' });
+  ok(sent[0] && sent[0].type === 'event' && sent[0].name === 'run-start' && sent[1].type === 'state' && sent[1].state.run.running, 'run: the run-start event first, then the state');
+  for (let i = 0; i < 20; i++) lab.tick(0.1); ok(lab.time > 0.3, 'it ran'); sent.length = 0; b.receive({ source: 'task', v: 1, type: 'reset' }); const st = sent.filter((m) => m.type === 'state').pop();
+  ok(lab.time === 0 && !lab.playing && st && st.state.run.t === 0 && st.state.changed.count === 0, 'reset with nothing changed: the clock back to zero'); }
+// the catch-all and the parts a setting shows or hides (found 2026-12-07: "No screen" was refused in every task)
+{ let lab = open('?task=1&lock=frequency&preset=twosrc'); ok(lab.setScreen('none') && lab.setup.ripple.screen === null, 'a task with unrelated locks: No screen works'); ok(lab.setScreen('flat') && lab.setup.ripple.screen != null, 'and the flat screen comes back');
+  lab = open('?task=1&lock=screen&preset=twosrc'); ok(!lab.setScreen('none') && !lab.edit((t) => { t.ripple.screen = null; }) && lab.setup.ripple.screen === 0.52, 'lock=screen: the screen stays, also by a raw edit');
+  lab = open('?task=1&lock=add&preset=twosrc'); ok(!lab.edit((t) => { t.ripple.sources.push({ id: 's3', x: 0.1, y: 0, phase: 0, on: true }); }) && lab.setup.ripple.sources.length === 2, 'lock=add: the catch-all refuses a source added by a raw edit');
+  ok(!lab.edit((t) => { t.ripple.sources.pop(); }), 'lock=add: and one removed'); ok(lab.set('tank', 'plane', true) && lab.set('tank', 'plane', false) && lab.setup.ripple.sources.length === 2, 'lock=add: the plane wave hides the sources, it does not remove them');
+  lab = open('?task=1&lock=barrier&preset=twoslit'); ok(!lab.edit((t) => { t.ripple.barrier = null; }), 'lock=barrier: the barrier cannot be taken away');
+  lab = open('?task=1&allow=source&preset=twosrc'); ok(lab.setScreen('arc') && lab.setup.ripple.arc, 'allow=source: the semicircle (not a part one adds) is still a choice'); }
 { const lab = open('?task=1&preset=doppler'), sent = [], b = new Bridge(lab, (m) => sent.push(m), () => null); b.start(); lab.play(); for (let i = 0; i < 400 && lab.playing; i++) lab.tick(0.1); b.pump(99999); ok(sent.some((m) => m.name === 'run-end'), 'event run-end when the source has gone'); }
 // ---- the summary: SI, six figures, stable ids, small ----
 { for (const k of ['compare', 'standing', 'twoslit', 'openpipe', 'beats', 'doppler']) { const lab = open('?preset=' + k), a = lab.summary(); lab.play(); lab.tick(0.05); const b2 = lab.summary(); ok(JSON.stringify(a.parts.map((p) => p.id)) === JSON.stringify(b2.parts.map((p) => p.id)), k + ': ids stay the same');
     const nums = []; JSON.stringify(a, (key, v) => { if (typeof v === 'number') nums.push(v); return v; }); ok(nums.every((x) => Number(x.toPrecision(6)) === x), k + ': six significant figures'); ok(JSON.stringify(a).length < 50000, k + ': under 50 kB');
     ok(['parts', 'derived', 'run', 'changed'].every((x) => x in a) && a.changed.count === 0, k + ': parts, derived, run, changed (nothing changed yet)'); } }
 
+// the flat screen's bright peaks in the summary are the true maxima, not the 2 mm sampling grid (found 2026-12-07: the middle one read −1.1 mm)
+for (const k of ['twoslit', 'twosrc', 'missing']) { const lab = open('?preset=' + k), pk = lab.summary().derived.screen.peaks, w = lab.world, xs = lab.setup.ripple.screen;
+  ok(pk.some((y) => Math.abs(y) < 1e-6), k + ': a peak exactly in the middle (' + pk.join(', ') + ')'); ok(pk.every((y) => pk.some((z) => Math.abs(z + y) < 1e-6)), k + ': peaks symmetric');
+  ok(pk.every((y) => w.amplitude(xs, y) >= w.amplitude(xs, y + 2e-4) && w.amplitude(xs, y) >= w.amplitude(xs, y - 2e-4)), k + ': each peak brighter than 0.2 mm either side'); }
+// the semicircle always goes round the two sources or slits, so the count is 2·floor(d/λ) + 1 (found 2026-12-07)
+{ const lab = open('?preset=semicircle'); for (const [R, d] of [[0.05, 0.18], [0.08, 0.3], [0.05, 0.4], [0.6, 0.4], [0.12, 0.215]]) { lab.setField('screen', 'R', R); lab.setSpacing(d); const a = lab.summary().derived.arc;
+    ok(lab.setup.ripple.arc.R >= d / 2 && a.count === 2 * a.mMax + 1 && a.mMax === Math.floor(a.dOverLambda + 1e-9), `R ${R}, d ${d}: R ${a.R} round the sources, ${a.count} fringes for m ≤ ${a.mMax}`); }
+  lab.select('screen'); lab.setSpacing(0.18); const rf = new Panel(fakeApp(lab)).card().fields.find((f) => f.label === 'Screen radius'); ok(rf && rf.min === 10, 'the radius box and slider start at the smallest allowed radius (' + (rf && rf.min) + ' cm)');
+  const s = open('?preset=twoslit'); s.setScreen('arc'); s.setField('screen', 'R', 0.05); ok(s.setup.ripple.arc.R >= 0.06 && s.summary().derived.arc.count === 2 * s.summary().derived.arc.mMax + 1, 'slits too: the screen goes round them'); }
+// moving a source moves the semicircle and P with it, but P is not counted as changed (found 2026-12-07); one fringe is "1 bright fringe"
+{ const lab = open('?task=1&lock=detector,screen&preset=semicircle'); ok(lab.setField('s1', 'y', 0.12), 'a source moves'); const ch = lab.summary().changed.ids; ok(ch.includes('s1') && !ch.includes('P'), 'changed: s1, not P (' + ch.join() + ')');
+  ok(lab.edit((t) => { t.ripple.arc.th = 30; }) === false, 'and P itself stays locked');
+  const one = open('?preset=semicircle'); one.setSpacing(0.03); const r = new Renderer(); one.view.resize(560, 400); one.fit(); r.draw(fakeCanvas(), one); const t = r.boxes.map((b) => b.t || '').find((x) => /bright fringe/.test(x)); ok(t && / 1 bright fringe$/.test(t), 'one fringe: "' + t + '"'); }
+// two sources dragged on top of each other: no fringes, no "90°: grazing" (found 2026-12-07)
+{ const lab = open('?preset=semicircle'); lab.edit((t) => { t.ripple.sources[1].x = t.ripple.sources[0].x; t.ripple.sources[1].y = t.ripple.sources[0].y + 2e-8; }); const a = lab.summary().derived.arc;
+  ok(a.coincident && a.count === 0 && a.fringes.length === 0 && a.mMax === null, 'coincident sources: no fringes (' + JSON.stringify([a.count, a.mMax]) + ')');
+  const r = new Renderer(); lab.view.resize(560, 400); lab.fit(); r.draw(fakeCanvas(), lab); ok(r.boxes.some((b) => /no fringes/.test(b.t || '')) && !r.boxes.some((b) => /grazing/.test(b.t || '')), 'and the canvas says so'); }
 // ---- the worked goal tests in the README, one per scene ----
 const check = (goal, s) => { for (const c of goal) if (!c.test(s)) return { pass: false, say: c.say }; return { pass: true }; };
 // 1. Oscillator: "change the mass so the period is 1.4 s"

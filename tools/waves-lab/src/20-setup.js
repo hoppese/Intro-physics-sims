@@ -98,6 +98,9 @@ const Setup = {
       if (out.ripple.barrier.n === 2 && out.ripple.barrier.d < out.ripple.barrier.w + 0.004) out.ripple.barrier.d = out.ripple.barrier.w + 0.004; }
     // a semicircular screen (absent in older links: a flat screen, as before); P sits on it at angle th
     out.ripple.arc = null; if (r.arc && typeof r.arc === 'object') { const a = { R: Setup.num(r.arc.R, FIELDS.arc[0], 0.4), th: Setup.num(r.arc.th, FIELDS.arcP[0], 20) }; out.ripple.arc = a;
+      // the screen goes round the sources (or slits): a radius under half their spacing would put them outside it, where
+      // m ≤ d/λ no longer counts the fringes (found 2026-12-07: R = 5 cm, d = 18 cm gave five fringes beside "m ≤ 3")
+      a.R = Math.max(a.R, Setup.arcMin(out.ripple));
       const F = Ripple.frame(out.ripple), q = Ripple.onArc(F, a.R, a.th * Math.PI / 180); out.ripple.P = { x: q.x, y: q.y }; }
     const u = s.sound || D.sound, DU = D.sound; out.sound = { kind: ['tube', 'beats', 'doppler'].includes(u.kind) ? u.kind : 'tube' };
     const tb = u.tube || DU.tube; out.sound.tube = { ...Setup.fix(tb, 'tube', DU.tube), ends: ['oo', 'co', 'cc'].includes(tb.ends) ? tb.ends : 'oo', mode: tb.mode === 'travel' ? 'travel' : 'standing' };
@@ -121,9 +124,14 @@ const Setup = {
     return out; },
   // what differs between two set-ups: ids of the parts (and scene words) that changed
   diff(a, b) { const ids = []; if (!a || !b) return { ids, count: 0 }; if (a.scene !== b.scene) return { ids: ['scene'], count: 1 };
-    const A = new Map(Setup.parts(a).map((p) => [p.id, JSON.stringify(p)])), B = new Map(Setup.parts(b).map((p) => [p.id, JSON.stringify(p)]));
+    // on a semicircle P is set by its angle: when the sources move, P moves with the screen, but the student has not moved it
+    const key = (s, p) => JSON.stringify(s.scene === 'ripple' && s.ripple.arc && p.id === 'P' ? { th: p.th } : p);
+    const A = new Map(Setup.parts(a).map((p) => [p.id, key(a, p)])), B = new Map(Setup.parts(b).map((p) => [p.id, key(b, p)]));
     for (const [id, t] of A) if (B.get(id) !== t) ids.push(id); for (const id of B.keys()) if (!A.has(id)) ids.push(id);
     if (a.scene === 'osc' && a.osc.g !== b.osc.g) ids.push('gravity'); if (a.scene === 'ripple' && a.ripple.snap !== b.ripple.snap) {}
     return { ids, count: ids.length }; },
+  // the smallest semicircle radius (m): half the spacing of the two sources (or slits) and 1 cm, to the half centimetre
+  arcMin(r) { const on = r.sources.filter((q) => q.on), half = r.plane ? (r.barrier && r.barrier.n === 2 ? r.barrier.d / 2 : 0) : on.length >= 2 ? Math.hypot(on[0].x - on[1].x, on[0].y - on[1].y) / 2 : 0;
+    return Math.max(FIELDS.arc[0].min / FIELDS.arc[0].k, Math.min(FIELDS.arc[0].max / FIELDS.arc[0].k, Math.ceil((half + 0.01) * 200 - 1e-9) / 200)); },
   newId(list, letter) { const have = new Set(list.map((p) => p.id)); for (let i = 1; ; i++) if (!have.has(letter + i)) return letter + i; },
 };

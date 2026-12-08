@@ -138,7 +138,7 @@ class Graphs {
     if (!lab.hides('count')) { g.font = "700 10.5px 'JetBrains Mono', monospace"; g.textAlign = 'center'; g.textBaseline = 'bottom'; let lastX = -1e9; const placed = [];
       for (const f of F.slice().sort((a, b) => Math.abs(a.m) - Math.abs(b.m))) { const x = r.X(f.theta * deg), txt = (f.m > 0 ? '+' : f.m < 0 ? '−' : '') + Math.abs(f.m); if (placed.some((q) => Math.abs(q - x) < 16)) continue; placed.push(x);
         g.fillStyle = f.grazing ? '#ffb35c' : '#f6dc8a'; g.fillRect(x - 0.75, r.Y(1.08), 1.5, 5); g.fillText(txt, clamp(x, r.rc.x0 + 6, r.rc.x1 - 6), r.Y(1.08) - 1); } }
-    if (lab.values && !lab.hides('count') && w.pair) { const tx = Math.abs(w.dPhi) < 1e-9 ? 'mλ = d sin θ, sin θ ≤ 1: m ≤ d/λ = ' + Fmt.fix(w.d / w.lambda, 2) + ', ' + F.length + ' fringes' : F.length + ' bright fringes'; g.font = "500 11px 'Source Sans 3', sans-serif"; const tw = g.measureText(tx).width;
+    if (lab.values && !lab.hides('count') && w.pair) { const tx = w.coincide ? 'the sources coincide: no fringes' : Math.abs(w.dPhi) < 1e-9 ? 'mλ = d sin θ, sin θ ≤ 1: m ≤ d/λ = ' + Fmt.fix(w.d / w.lambda, 2) + ', ' + F.length + (F.length === 1 ? ' fringe' : ' fringes') : F.length + (F.length === 1 ? ' bright fringe' : ' bright fringes'); g.font = "500 11px 'Source Sans 3', sans-serif"; const tw = g.measureText(tx).width;
       g.fillStyle = 'rgba(18,28,40,0.88)'; g.fillRect(r.rc.x1 - tw - 10, r.rc.y0 + 1, tw + 8, 16); g.fillStyle = Graphs.C.ink; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText(tx, r.rc.x1 - 6, r.rc.y0 + 3); } }
 
   // ---- sound ----

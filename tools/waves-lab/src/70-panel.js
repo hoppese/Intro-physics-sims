@@ -30,6 +30,9 @@ function typedBox(app, p, slot, draft, set) {
 
 class Panel {
   constructor(app) { this.app = app; }
+  // a setting in its box: to the field's step, or with up to three more decimals when that is its exact value (a typed 3.795° stays 3.795, not 4) (a preset's
+  // 3.795 Hz shows as 3.795, not 3.8 beside a read-out of 3.79); a dragged value that is not exact stays at the step
+  static boxText(v, dec) { for (let k = dec; k <= dec + 3; k++) { const p = Math.pow(10, k); if (Math.abs(Math.round(v * p) / p - v) <= 1e-9 * Math.max(1, Math.abs(v))) return Fmt.plain(v, k); } return Fmt.plain(v, dec); }
   get b() { return this.app.lab; }
   get ui() { return this.app.state; }
   all() { return { ...this.header(), ...this.nav(), ...this.adds(), ...this.card(), ...this.readouts(), ...this.canvas(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
@@ -73,8 +76,8 @@ class Panel {
     return { hasAdd: kinds.length > 0 || env.length > 0, addChips: kinds.map((k) => ({ label: names[k], title: tips[k], style: UI.chip(false), onClick: app.run(() => b.add(k)) })), envChips: env, hasEnv: env.length > 0 }; }
 
   // ---- the picked part ----
-  card() { const app = this.app, b = this.b, id = b.sel, g = id ? b.group(id) : null, d = this.ui.draft, none = { hasCard: false, cardTitle: '', cardChips: [], hasCardChips: false, fields: [], canRemove: false, onRemove: () => {}, cardDotStyle: '' };
-    if (!g) return none; const s = b.setup, o = g.obj, chips = [], chip = (label, on, fn, title, word) => { if (word && b.locked(word)) return; chips.push({ label, title: title || '', style: UI.chip(on), onClick: app.run(fn) }); };
+  card() { const app = this.app, b = this.b, id = b.sel, g = id ? b.group(id) : null, d = this.ui.draft, none = { hasCard: false, cardTitle: '', cardChips: [], hasCardChips: false, fields: [], fixedFields: [], canRemove: false, onRemove: () => {}, cardDotStyle: '' };
+    if (!g) return none; const s = b.setup, o = g.obj, chips = [], chip = (label, on, fn, title, word) => { if (word && b.locked(word) && !b.own(id)) return; chips.push({ label, title: title || '', style: UI.chip(on), onClick: app.run(fn) }); };
     let title = '', col = '#bf8a1e', keys = (FIELDS[g.group] || []).map((f) => f.key);
     if (s.scene === 'osc') { const i = s.osc.parts.indexOf(o) + 1; title = (o.kind === 'pendulum' ? 'Pendulum ' : o.kind === 'hang' ? 'Hanging spring ' : 'Spring ') + i; col = o.kind === 'pendulum' ? '#c0574f' : '#5f86b0';
       const os = b.world.get(id), bc = o.kind === 'pendulum' ? 2 * o.m * Math.sqrt(s.osc.g / o.L) : 2 * Math.sqrt(o.k * o.m);
@@ -103,14 +106,18 @@ class Panel {
         if (o.mode === 'standing') for (const [e, n] of [['oo', 'Open both ends'], ['co', 'Closed at one end'], ['cc', 'Closed both ends']]) chip(n, o.ends === e, () => b.set('tube', 'ends', e), '', 'ends'); keys = o.mode === 'standing' ? ['L', 'n'] : ['L', 'f']; }
       else if (k === 'beats') { title = 'Two tuning forks'; col = '#9aa8ff'; } else { title = 'The moving source'; col = '#ffd66b'; } }
     if (s.scene === 'ripple' && id === 'screen') { title = s.ripple.arc ? 'Semicircular screen' : 'Flat screen'; col = '#e8eef4'; }
-    const fields = keys.map((key) => Setup.field(g.group, key)).filter((f) => f && b.canEdit(id, f.key) && !b.locks.has(f.lock)).map((f) => { const v = clamp(o[f.key] * f.k, f.min, f.max), dec = f.step >= 1 ? 0 : f.step >= 0.1 ? 1 : f.step >= 0.01 ? 2 : 3, label = g.group === 'tube' && f.key === 'n' && o.ends === 'co' ? 'Harmonic (odd: ' + (2 * o.n - 1) + ')' : f.label;
-      return { label, tex: f.tex, unit: f.unit, min: f.min, max: f.max, step: f.step, value: String(v), text: d && d.id === id && d.key === f.key ? d.text : Fmt.plain(v, dec),
+    const fields = keys.map((key) => Setup.field(g.group, key)).filter((f) => f && b.canEdit(id, f.key) && (b.own(id) || !b.locks.has(f.lock))).map((f) => { if (g.group === 'arc' && f.key === 'R') f = { ...f, min: Math.round(Setup.arcMin(s.ripple) * f.k * 10) / 10 }; const v = clamp(o[f.key] * f.k, f.min, f.max), dec = f.step >= 1 ? 0 : f.step >= 0.1 ? 1 : f.step >= 0.01 ? 2 : 3, label = g.group === 'tube' && f.key === 'n' && o.ends === 'co' ? 'Harmonic (odd: ' + (2 * o.n - 1) + ')' : f.label;
+      return { label, tex: f.tex, unit: f.unit, min: f.min, max: f.max, step: f.step, value: String(v), text: d && d.id === id && d.key === f.key ? d.text : Panel.boxText(v, dec),
         onSlide: (e) => { b.setField(id, f.key, parseFloat(e.target.value) / f.k); app.refresh(); }, ...typedBox(app, f, 'draft', (text) => ({ id, key: f.key, text }), (v) => b.setField(id, f.key, v / f.k)) }; });
     // the tank: the source (or slit) spacing d as one number (the sources move apart about their middle)
     if (s.scene === 'ripple' && id === 'tank' && b.spacing != null && !b.locked('spacing') && !b.locked('sources')) { const f = FIELDS.spacing[0], v = clamp(b.spacing * f.k, f.min, f.max);
       fields.push({ label: s.ripple.plane ? 'Slit spacing' : f.label, tex: f.tex, unit: f.unit, min: f.min, max: f.max, step: f.step, value: String(v), text: d && d.id === 'tank' && d.key === 'd' ? d.text : Fmt.plain(v, 2),
         onSlide: (e) => { b.setSpacing(parseFloat(e.target.value) / f.k); app.refresh(); }, ...typedBox(app, f, 'draft', (text) => ({ id: 'tank', key: 'd', text }), (v) => b.setSpacing(v / f.k)) }); }
-    return { hasCard: true, cardTitle: title, cardChips: chips, hasCardChips: chips.length > 0, fields, canRemove: b.canRemove(id), onRemove: app.run(() => b.remove(id)), cardDotStyle: 'display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:' + col + ';border:1px solid rgba(0,0,0,0.2);' }; }
+    // a setting the task fixes is shown as plain text (docs/BENCH-TASKS.md), or ••• when the task hides that kind of number
+    const fixedFields = keys.map((key) => Setup.field(g.group, key)).filter((f) => f && !(b.canEdit(id, f.key) && (b.own(id) || !b.locks.has(f.lock)))).map((f) => { const v = clamp(o[f.key] * f.k, f.min, f.max), dec = f.step >= 1 ? 0 : f.step >= 0.1 ? 1 : f.step >= 0.01 ? 2 : 3;
+      return { label: f.label || '', tex: f.tex, text: b.hideKeys.has(f.lock) ? '•••' : Panel.boxText(v, dec) + (f.unit ? (f.unit === '°' ? '' : ' ') + f.unit : ''), title: 'Fixed for this task' }; });
+    if (s.scene === 'ripple' && id === 'tank' && b.spacing != null && (b.locked('spacing') || b.locked('sources'))) { const f = FIELDS.spacing[0]; fixedFields.push({ label: s.ripple.plane ? 'Slit spacing' : f.label, tex: f.tex, text: b.hideKeys.has('spacing') ? '•••' : Fmt.plain(clamp(b.spacing * f.k, f.min, f.max), 2) + ' ' + f.unit, title: 'Fixed for this task' }); }
+    return { hasCard: true, cardTitle: title, cardChips: chips, hasCardChips: chips.length > 0, fields, fixedFields, canRemove: b.canRemove(id), onRemove: app.run(() => b.remove(id)), cardDotStyle: 'display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:' + col + ';border:1px solid rgba(0,0,0,0.2);' }; }
 
   // ---- the numbers: rows of { tex, val, what, col }; a hidden one reads ••• and shows when clicked ----
   rows() { const b = this.b, s = b.setup, w = b.world, rows = []; let head = 'Numbers', note = '', ncol = '#8a929b', full = '';

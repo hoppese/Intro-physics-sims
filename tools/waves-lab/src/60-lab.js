@@ -49,21 +49,30 @@ class Lab {
 
   // ---- the rules of a task ----
   locked(word) { return this.locks.has(word) || (this.locks.has('all') && word !== 'view'); }
-  canEdit(id, key) { if (this.locks.has('all') || this.locks.has(id) || this.locks.has(id + '.' + key)) return false; const g = this.group(id); const f = g && Setup.field(g.group, key); return !(f && this.locks.has(f.lock)); }
+  // a part the student added in a task (not in the task's own set-up) is theirs: locks bind only the task's parts (docs/BENCH-TASKS.md)
+  own(id) { if (!this.task || !/^[os]\d$/.test(id)) return false; return !Setup.parts(this.task.setup).some((p) => p.id === id); }
+  canEdit(id, key) { if (this.own(id)) return true; if (this.locks.has('all') || this.locks.has(id) || this.locks.has(id + '.' + key)) return false; const g = this.group(id); const f = g && Setup.field(g.group, key); return !(f && this.locks.has(f.lock)); }
+  taskParts() { return this.task ? Setup.parts(this.task.setup) : []; }
   allows(kind) { return !this.allow || this.allow.includes(kind); }
   canAdd(kind) { if (this.locked('add') || !this.allows(kind)) return false; const s = this.setup;
     if (kind === 'source') return s.scene === 'ripple' && !s.ripple.plane && s.ripple.sources.length < 4; if (['spring', 'hang', 'pendulum'].includes(kind)) return s.scene === 'osc' && s.osc.parts.length < 3; return false; }
-  canRemove(id) { const s = this.setup; if (this.locked('add') || this.locks.has(id)) return false; if (s.scene === 'osc') return s.osc.parts.length > 1 && !!s.osc.parts.find((p) => p.id === id); if (s.scene === 'ripple') return /^s\d$/.test(id) && s.ripple.sources.length > 1; return false; }
+  canRemove(id) { const s = this.setup; if (!this.own(id) && (this.locked('add') || this.locks.has(id))) return false; if (s.scene === 'osc') return s.osc.parts.length > 1 && !!s.osc.parts.find((p) => p.id === id); if (s.scene === 'ripple') return /^s\d$/.test(id) && s.ripple.sources.length > 1; return false; }
   // the catch-all: may the set-up change from a to b? (every edit, whatever made it, goes through this)
   lawful(a, b) { if (!this.task && !this.locks.size) return true; if (a.scene !== b.scene && this.locked('scene')) return false; if (a.scene !== b.scene) return true;
     if (a.scene === 'osc' && a.osc.g !== b.osc.g && this.locked('gravity')) return false;
     if (a.scene === 'sound' && a.sound.kind !== b.sound.kind) return !this.locked('scene');
     const A = new Map(Setup.parts(a).map((p) => [p.id, p])), B = new Map(Setup.parts(b).map((p) => [p.id, p]));
-    for (const [id, p] of A) { const q = B.get(id); if (!q) { if (!this.canRemove(id)) return false; continue; }
-      for (const k of new Set([...Object.keys(p), ...Object.keys(q)])) if (JSON.stringify(p[k]) !== JSON.stringify(q[k])) { if (!this.canEdit(id, k) || this.locks.has(Lab.WORD[k])) return false; } }
-    for (const [id, q] of B) if (!A.has(id) && !this.allows(q.kind === 'source' ? 'source' : q.kind)) return false; return true; }
+    // oscillators and sources are added and removed (lock word add, allow=); the screen, the barrier, P are shown or
+    // not by a setting (their own lock words); sources hidden by the plane wave are still there, not removed
+    const added = (id) => /^[os]\d$/.test(id), kept = (s, id) => s.scene === 'ripple' && s.ripple.sources.some((x) => x.id === id);
+    const free = (id) => !this.locks.has('all') && !this.locks.has(id) && !this.locks.has(Lab.PART_WORD[id]);
+    for (const [id, p] of A) { const q = B.get(id); if (!q) { if (kept(b, id)) continue; if (added(id) ? !this.canRemove(id) : !free(id)) return false; continue; }
+      for (const k of new Set([...Object.keys(p), ...Object.keys(q)])) if (JSON.stringify(p[k]) !== JSON.stringify(q[k])) { if (!this.canEdit(id, k) || (!this.own(id) && this.locks.has(Lab.WORD[k]))) return false; } }
+    for (const [id, q] of B) if (!A.has(id) && !kept(a, id) && (added(id) ? this.locked('add') || !this.allows(q.kind === 'source' ? 'source' : q.kind) : !free(id))) return false; return true; }
   // the lock word behind a setting that has no field (a choice made by a chip)
   static WORD = { kind: 'ends', on: 'sources', plane: 'barrier', barrier: 'barrier', n: 'barrier', start: 'amplitude', decay: 'speed', ends: 'ends', mode: 'ends', xj: 'density' };
+  // the lock word behind a part that a setting shows or hides
+  static PART_WORD = { screen: 'screen', barrier: 'barrier', P: 'detector' };
 
   // ---- editing ----
   // where a part's settings live: { obj, group }
@@ -82,7 +91,7 @@ class Lab {
   // set one number (SI) of one part
   setField(id, key, v) { const g = this.group(id); if (!g || !this.canEdit(id, key)) return false; const f = Setup.field(g.group, key); if (!f || !isFinite(v)) return false;
     return this.edit((s) => { const h = this.group(id, s); h.obj[key] = v; if (g.group === 'tube' && key === 'n') h.obj.n = Math.round(v); }); }
-  set(id, key, v) { if (!this.canEdit(id, key) || this.locks.has(Lab.WORD[key])) return false; return this.edit((s) => { const h = this.group(id, s); if (h) h.obj[key] = v; }); }
+  set(id, key, v) { if (!this.canEdit(id, key) || (!this.own(id) && this.locks.has(Lab.WORD[key]))) return false; return this.edit((s) => { const h = this.group(id, s); if (h) h.obj[key] = v; }); }
   // the spacing d of the two sources (point sources) or the two slits, keeping their middle and their direction
   get spacing() { const r = this.setup.ripple; if (r.plane) return r.barrier && r.barrier.n === 2 ? r.barrier.d : null; const on = r.sources.filter((q) => q.on); return on.length >= 2 ? V.dist(on[0], on[1]) : null; }
   setSpacing(d) { const r = this.setup.ripple; if (this.locked('spacing') || this.locked('sources') || !isFinite(d)) return false; d = clamp(d, 0.01, 0.4);
@@ -93,8 +102,8 @@ class Lab {
   setScreen(shape) { if (this.locked('screen')) return false; return this.edit((t) => { const r = t.ripple; if (shape === 'arc') { r.arc = r.arc || { R: Math.min(0.5, Math.max(0.2, 2.2 * (this.spacing || 0.12))), th: 20 }; } else { r.arc = null; r.screen = shape === 'flat' ? (r.screen != null ? r.screen : 0.52) : null; if (shape === 'flat' && t.ripple.P.x > Setup.W) t.ripple.P = { x: 0.45, y: 0.1 }; } }); }
   setGravity(g) { if (this.locked('gravity')) return false; return this.edit((s) => { s.osc.g = g; }); }
   add(kind) { if (!this.canAdd(kind)) { this.say('That cannot be added here.'); return null; } let id = null;
-    this.edit((s) => { if (kind === 'source') { id = Setup.newId(s.ripple.sources, 's'); const n = s.ripple.sources.length; s.ripple.sources.push({ id, x: 0.06, y: [0.12, -0.12, 0, 0.18][n % 4], phase: 0, on: true }); }
-      else { id = Setup.newId(s.osc.parts, 'o'); s.osc.parts.push(kind === 'pendulum' ? { id, kind, L: 0.8, m: 0.5, th0: 15, b: 0 } : { id, kind, m: 0.5, k: 20, x0: 0.1, b: 0, F0: 0, fd: 1 }); } });
+    this.edit((s) => { if (kind === 'source') { id = Setup.newId([...s.ripple.sources, ...this.taskParts()], 's'); const n = s.ripple.sources.length; s.ripple.sources.push({ id, x: 0.06, y: [0.12, -0.12, 0, 0.18][n % 4], phase: 0, on: true }); }
+      else { id = Setup.newId([...s.osc.parts, ...this.taskParts()], 'o'); s.osc.parts.push(kind === 'pendulum' ? { id, kind, L: 0.8, m: 0.5, th0: 15, b: 0 } : { id, kind, m: 0.5, k: 20, x0: 0.1, b: 0, F0: 0, fd: 1 }); } });
     if (id) this.sel = id; return id; }
   remove(id) { if (!this.canRemove(id)) return false; const ok = this.edit((s) => { if (s.scene === 'osc') s.osc.parts = s.osc.parts.filter((p) => p.id !== id); else s.ripple.sources = s.ripple.sources.filter((p) => p.id !== id); }); if (ok) this.sel = this.defaultSel(); return ok; }
   select(id) { this.sel = id || null; this.bump(); }
@@ -103,8 +112,12 @@ class Lab {
   // back to where this bench started: the task's set-up, or the preset
   restart() { const p = this.preset; if (this.task || !p) this.use(Setup.clone(this.origin), false); else { const g = this.graph, sp = this.speed; this.load(p.key); this.graph = g; this.speed = sp; } this.history.clear(); this.bump(); }
   // a saved set-up from the page (task protocol `load`): Reset still goes back to the task's own set-up
-  loadSaved(code) { const o = typeof code === 'string' ? Setup.decode(code) : code; if (!o) return false; const s = Setup.clone(this.setup); for (const k of SCENE_KEYS) if (o[k]) s[k] = o[k]; if (o.scene && !this.locked('scene')) s.scene = o.scene;
-    this.setup = Setup.normalize(s); this.playing = false; this.sel = this.defaultSel(); this.build(false); this.fit(); return true; }
+  // A set-up that breaks the task's locks (judged from the task's own set-up, as the student could not have reached it), adds a
+  // part allow= forbids or is for another scene is refused and the bench stays as it is. The clock starts at zero.
+  loadSaved(code) { const o = typeof code === 'string' ? Setup.decode(code) : code; if (!o || typeof o !== 'object') return false; const s = Setup.clone(this.setup); for (const k of SCENE_KEYS) if (o[k] && typeof o[k] === 'object') s[k] = o[k];
+    if (o.scene && o.scene !== this.setup.scene) { if (this.locked('scene')) return false; s.scene = o.scene; }
+    const next = Setup.normalize(s); if (this.task && !this.lawful(this.task.setup, next)) return false;
+    this.use(next, false); this.history.clear(); this.bump(); return true; }
 
   // ---- dragging on the canvas: one undo step per drag ----
   beginDrag() { this.dragBefore = JSON.stringify(this.setup); this.dragging = true; this.dragChanged = false; }
@@ -199,11 +212,11 @@ class Lab {
       paths: q ? { r1: r6(q.r1), r2: r6(q.r2), dr: r6(q.dr), drAbs: r6(Math.abs(q.dr)), drOverLambda: r6(q.dr / w.lambda), phaseDifference: r6(q.dphi * 360), q: r6(q.q), type: q.type, nodalLine: q.nodal, brightLine: q.type === 'constructive' ? Math.abs(q.m) : null } : null,
       nodalLines: w.lines('nodal').length, screenShape: s.ripple.arc ? 'semicircle' : s.ripple.screen != null ? 'flat' : null,
       arc: w.arc ? (() => { const F = w.fringes(), th = s.ripple.arc.th * Math.PI / 180, near = F.length ? F.reduce((a, f) => (Math.abs(f.theta - th) < Math.abs(a.theta - th) ? f : a)) : null, deg = (x) => (x == null ? null : r6(x * 180 / Math.PI));
-        return { R: r6(w.arc.R), center: { x: r6(w.arc.M.x), y: r6(w.arc.M.y) }, d: w.pair ? r6(w.d) : null, dOverLambda: w.pair ? r6(w.d / w.lambda) : null, mMax: w.mMax, count: F.length, darkCount: w.darks().length,
+        return { R: r6(w.arc.R), center: { x: r6(w.arc.M.x), y: r6(w.arc.M.y) }, d: w.pair ? r6(w.d) : null, dOverLambda: w.pair ? r6(w.d / w.lambda) : null, mMax: w.coincide ? null : w.mMax, count: F.length, coincident: w.coincide, darkCount: w.darks().length,
           fringes: F.map((f) => ({ m: f.m, thetaDeg: deg(f.theta), formulaDeg: deg(f.formula), grazing: f.grazing })), P: { thetaDeg: r6(s.ripple.arc.th), nearestM: near ? near.m : null, fringeThetaDeg: near ? deg(near.theta) : null, formulaDeg: near ? deg(near.formula) : null } }; })() : null,
       slit: w.bar ? (() => { const sa = Panel.slitAt(w, P); return { slits: w.bar.n, a: r6(w.a), aOverLambda: r6(w.a / w.lambda), d: w.bar.n === 2 ? r6(w.bar.d) : null, minima: w.minima().map((q) => ({ m: q.m, thetaDeg: r6(q.theta * 180 / Math.PI) })),
         centralBandWidthDeg: w.minima().length ? r6(2 * w.minima().find((q) => q.m === 1).theta * 180 / Math.PI) : null, missingOrders: w.missingOrders(),
-        P: sa ? { thetaDeg: r6(sa.theta * 180 / Math.PI), aSinTheta: r6(sa.aSinTheta), ratio: r6(sa.ratio), verdict: sa.verdict, minimum: sa.m } : null }; })() : null, screen: s.ripple.screen != null ? { x: r6(s.ripple.screen), peaks: w.screen(s.ripple.screen).peaks.map(r6) } : null, gainBehindBarrier: r6(w.gain) }; }
+        P: sa ? { thetaDeg: r6(sa.theta * 180 / Math.PI), aSinTheta: r6(sa.aSinTheta), ratio: r6(sa.ratio), verdict: sa.verdict, minimum: sa.m } : null }; })() : null, screen: s.ripple.screen != null ? { x: r6(s.ripple.screen), peaks: w.screen(s.ripple.screen).peaks.map((y) => r6(Math.round(y * 1e7) / 1e7)) } : null, gainBehindBarrier: r6(w.gain) }; }
     else { const k = s.sound.kind; if (k === 'tube') { const n = w.nodes(); out.derived = { v: V_SOUND, f: r6(w.f), lambda: r6(w.lambda), harmonic: w.mode === 'standing' ? w.h : null, harmonics: w.mode === 'standing' ? w.harmonics(5).map((h) => ({ n: h.n, f: r6(h.f) })) : [], displacementNodes: n.disp.map(r6), pressureNodes: n.press.map(r6), pressureAmplitude: r6(w.pAmp) }; }
       else if (k === 'beats') out.derived = { fBeat: r6(w.fBeat), fAverage: r6(w.f), beatPeriod: w.fBeat > 0 ? r6(1 / w.fBeat) : null };
       else { const D = SoundSim.DOP; out.derived = { v: V_SOUND, mach: r6(w.mach), ahead: { x: D.xa, heard: r6(w.heard(D.xa)), predicted: r6(w.predicted(D.xa)) }, behind: { x: D.xb, heard: r6(w.heard(D.xb)), predicted: r6(w.predicted(D.xb)) }, source: { x: r6(w.srcX(w.t)) } }; } }

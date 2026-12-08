@@ -73,4 +73,12 @@ const drag = (lab, ptr, r, from, to) => { draw(lab, r); ptr.down(from); for (let
   ok(v.menuItems.map((m) => m.label).join(',') === 'All sims,Info,Worked example,Share link,Submit bug', 'menu in the house order'); }
 // Random problem: values hidden, a fresh set-up, Show solution brings them back
 { let n = 0; const rnd = () => ((n = (n * 9301 + 49297) % 233280) / 233280); for (const k of ['spring', 'travel', 'twosrc', 'openpipe', 'beats', 'doppler']) { const lab = new Lab(); lab.load(k); Panel.random(lab, rnd); ok(!lab.values && lab.hidden, k + ': random problem hides the values'); lab.hide(false); ok(lab.values, k + ': show solution brings them back'); } }
+// the λ label never sits on the detector P on the semicircular screen (found 2026-12-07: it covered P in the semicircle preset)
+for (const [W, H] of [[560, 400], [900, 520], [700, 450], [366, 290]]) for (const k of ['semicircle', 'newfringe']) for (const th of [-60, -25, 0, 25, 49, 80]) { const lab = new Lab(); lab.view.resize(W, H); lab.load(k); lab.edit((t) => { t.ripple.arc.th = th; }); lab.fit();
+  const r = new Renderer(); r.draw(fakeCanvas(), lab); const P = r.handles.find((h) => h.id === 'P'), lam = r.boxes.find((b) => /^λ/.test(b.t || ''));
+  ok(!lam || !(lam.x0 < P.x + 14 && lam.x1 > P.x - 14 && lam.y0 < P.y + 14 && lam.y1 > P.y - 14), `${k} ${W}×${H} P at ${th}°: the λ label is clear of P`); }
+// the number box shows the preset's own value (found 2026-12-07: the standing-wave preset's 3.795 Hz read 3.8 in the box, 3.79 in the read-outs)
+for (const p of PRESETS) { const lab = new Lab(); lab.load(p.key); for (const id of ids(lab)) { lab.select(id); const c = new Panel(fakeApp(lab)).card(); for (const f of c.fields) { const F = Object.values(L.FIELDS).flat().find((q) => q.label === f.label && q.tex === f.tex); if (!F) continue;
+  near(Number(f.text), Number(f.value), 1e-9 * Math.max(1, Math.abs(Number(f.value))), p.key + ' ' + id + ' ' + (f.label || f.tex) + ': the box shows ' + f.text + ' for ' + f.value); } } }
+{ ok(Panel.boxText(3.795, 2) === '3.795' && Panel.boxText(42.34567, 1) === '42.3' && Panel.boxText(12.000000000000002, 0) === '12' && Panel.boxText(3.795, 0) === '3.795', 'boxText: exact presets in full, dragged values to the step'); }
 done('bench');

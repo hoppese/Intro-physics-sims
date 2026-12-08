@@ -255,7 +255,7 @@ class Renderer {
     // a scale bar (the bench's own; the ruler is the tool)
     const sb = this.v.toWorld(this.w - 84, this.h - 22), s0 = this.P(w.arc ? sb : { x: 0.02, y: -Setup.H / 2 + 0.015 }), s1 = this.P(w.arc ? { x: sb.x + 0.05, y: sb.y } : { x: 0.07, y: -Setup.H / 2 + 0.015 }); this.line(s0, s1, '#e8eef4', 2); this.line({ x: s0.x, y: s0.y - 4 }, { x: s0.x, y: s0.y + 4 }, '#e8eef4', 2); this.line({ x: s1.x, y: s1.y - 4 }, { x: s1.x, y: s1.y + 4 }, '#e8eef4', 2);
     this.label('5 cm', [{ x: (s0.x + s1.x) / 2, y: s0.y - 11 }], { font: '600 11px ' + Renderer.MONO, color: '#e8eef4', key: 'scale', plate: true, optional: true });
-    if (vals && !lab.hides('wavelength')) this.label(Renderer.named('λ', null, Fmt.cm(w.lambda)), [{ x: this.tank.b.x - 8, y: this.tank.a.y + 12, align: 'right' }, { x: this.tank.b.x - 8, y: this.tank.b.y - 30, align: 'right' }, { x: this.tank.a.x + 8, y: this.tank.a.y + 12, align: 'left' }, { x: this.tank.b.x - 70, y: this.tank.a.y + 12, align: 'right' }], { key: 'lam', plate: true, optional: true });
+    if (vals && !lab.hides('wavelength')) this.label(Renderer.named('λ', null, Fmt.cm(w.lambda)), [...(w.arc ? [{ x: this.w - 10, y: 48, align: 'right' }, { x: this.w - 10, y: this.h - 50, align: 'right' }] : []), { x: this.tank.b.x - 8, y: this.tank.a.y + 12, align: 'right' }, { x: this.tank.b.x - 8, y: this.tank.b.y - 30, align: 'right' }, { x: this.tank.a.x + 8, y: this.tank.a.y + 12, align: 'left' }, { x: this.tank.b.x - 70, y: this.tank.a.y + 12, align: 'right' }], { key: 'lam', plate: true, optional: true });
     this.hint = w.arc ? 'Semicircle: every direction, −90° … +90°' : w.single ? 'Dark lines: a sin θ = mλ, the far pattern (close to the slit it is not yet formed) · drag P' : 'Drag P, the sources, the barrier or the screen line · click the water for the tank’s settings';
   }
 
@@ -278,7 +278,7 @@ class Renderer {
     const h = this.P(w.arcPoint(-80 * Math.PI / 180)); if (lab.canEdit('screen', 'R')) { this.handle(h, 'arcR', 'arcR', 4.5); this.handles.pop(); this.handles.push({ id: 'arcR', role: 'arcR', x: h.x, y: h.y, r: 9 }); }
     this.label(vals && !lab.hides('spacing') ? Renderer.named('R', null, Fmt.cm(A.R)) : Renderer.sym('R', null), [{ x: h.x + 10, y: h.y + 4, align: 'left' }, { x: h.x - 10, y: h.y + 4, align: 'right' }], { color: '#e8eef4', key: 'aR', anchor: h, optional: true });
     // the count, written the professor's way
-    if (vals && !lab.hides('count') && w.pair) { const inStep = Math.abs(w.dPhi) < 1e-9, txt = inStep ? 'm ≤ d/λ = ' + Fmt.fix(w.d / w.lambda, 2) + ' → ' + F.length + ' bright fringes' : F.length + ' bright fringes on the screen';
+    if (vals && !lab.hides('count') && w.pair) { const inStep = Math.abs(w.dPhi) < 1e-9, txt = w.coincide ? 'S₁ on top of S₂: no fringes, the screen evenly lit' : inStep ? 'm ≤ d/λ = ' + Fmt.fix(w.d / w.lambda, 2) + ' → ' + F.length + (F.length === 1 ? ' bright fringe' : ' bright fringes') : F.length + (F.length === 1 ? ' bright fringe' : ' bright fringes') + ' on the screen';
       this.labels.unshift({ str: txt, at: [{ x: 14, y: this.h - 16, align: 'left' }, { x: this.w - 14, y: 48, align: 'right' }, { x: this.w - 14, y: this.h - 40, align: 'right' }], o: { font: '700 12.5px ' + Renderer.MONO, color: '#f6dc8a', key: 'cnt', plate: true } }); } }
 
   // ================= sound =================
