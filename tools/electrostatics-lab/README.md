@@ -77,23 +77,55 @@ Values are clamped to the controls' ranges; unknown kinds and words are dropped.
 
 ## Task protocol v1 (docs/BENCH-TASKS.md)
 
-- `task=1` hides Presets and Share; New becomes Reset (back to the task's set-up).
-- `allow=` kinds: `charge probe volt rod ring plates uniform conductor insulator gauss`.
-- `lock=` part ids, or `all` (every part as set up), `add`, `view`, `layers`, `values`, `unit`.
+Opening the bench for a task (URL parameters; unknown parameters and words are ignored):
+
+- `task=1` (or `true`, `yes`): task mode. Presets and Share link are hidden; New becomes Reset (back to the task's set-up),
+  and "Clear bench" in the menu becomes "Start the task again". The Info overlay keeps its OpenStax reading links.
+- `setup=`: the starting bench, in the setup format above (the same code a share link carries).
+- `allow=` kinds the + Add menu offers: `charge probe volt rod ring plates uniform conductor insulator gauss`.
+  No `allow=`: everything; `allow=` with nothing, or `allow=none`: nothing may be added (+ Add is gone).
+- `lock=` part ids (`q1`, `P`, `cond1`), one setting of one part (`q1.q`, `P.x`, `rod1.ang`, `V.ax`; the keys of the setup
+  format), or the words `all` (every part of the set-up), `add` (nothing new), `remove` (no part of the set-up may be
+  deleted), `layout` (where the set-up's parts are, and their angles and sizes: `x y z ax ay az bx by bz ang L R d`),
+  `charge` (the set-up's `q q0 Q sigma E ground`), `view` (no zoom, pan, orbit or 2D/3D), `layers`, `values`, `unit`.
+  Locks bind only the parts the task starts with: a part the student adds is theirs to change and delete, and never
+  takes the id of a set-up part (even one that was deleted).
 - `show=` / `hide=` layers (`forces tip vectors field grid lines vmap equip axes`); `hide=` also takes `values` (every
-  number), or one kind of number: `E V F U dV W flux Q`.
-- Messages as in the doc: `ready`, `state` (debounced, at most 5/s), parent → `get`, `reset`. No `run` (nothing runs).
+  number), or one kind of number: `E V F U dV W flux Q`. (These also work without `task=1`, on a share link.)
 
-**State summary** (`Summary.state`, SI, 6 significant figures, ids stable):
+Locks hold on every path: typed boxes (a fixed value is plain text, not a box), shape and plate chips, arrow keys,
+Delete, drags, the gold handles, lifting out of the page in 3D, + Add, undo, the unit switch. Behind them is one catch-all
+(`Workbench.guard`, `Task.lawful`): after any change, a bench that breaks a lock is put back to the last one that did not,
+with the note "That is fixed for this task." A charge let go in the metal of a conductor whose charge is fixed is not
+taken in; the move is taken back.
 
-    { parts: [ { kind, id, label, x, y, q | q0 | Q | sigma | L | R …, shape, cavity, grounded } ],
-      derived: { P: { E: {x,y,mag,angle}, V, F: {…}, inMetal, parts: [ { id, E } ] },
-                 forces: { q1: { net: {x,y,mag,angle}, parts: [ { from, F } ] } },
+Messages (only with `task=1`, and only inside a frame; `Bridge` in `64-share.js`), each with `{ source: 'bench', v: 1,
+lab: 'electrostatics-lab' }`: `ready`; `size { width, height }` (the `data-bench-card` element, at the start and whenever
+it changes); `state { state, setup }` (after `ready`, then at most five a second and only when something changed; `setup`
+is the bench now, as a setup code, for the page to save); `event { name: 'absorbed', data: { id, into, grounded } }` when a
+charge goes into a conductor. From the parent (`event.source === window.parent`, `{ source: 'task', v: 1 }`): `get` (a
+state now), `reset` (back to the task's set-up; a state follows even when nothing changed), `load { setup }` (a saved bench:
+replaces this one, undo starts afresh, Reset still goes back to the task's set-up and `changed` is still counted from it;
+a setup that breaks a lock or adds a part `allow=` forbids is refused and the bench stays as it is). `run` and `pause` are
+ignored: nothing runs on this bench, so `run` is always `{ running: false, t: 0, ended: false }`.
+
+**State summary** (`Summary.state`, SI, 6 significant figures, ids stable; about 1 kB for a typical task, about 14 kB for
+a full bench):
+
+    { lab: 'electrostatics-lab', v: 1,
+      parts: [ { kind, id, label, x, y, z, q | q0 | Q | sigma | L | R …, shape, cavity, grounded } ],
+      derived: { P: { E: {x,y,z,mag,angle}, V, F: {…}, inMetal, parts: [ { id, E } ] },
+                 forces: { q1: { net: {x,y,z,mag,angle}, parts: [ { from, F } ] } },
                  energy: { pairs, withSpreadCharge, note }, voltmeter: { VA, VB, dV, W },
                  conductors: { cond1: { V, Q, Qouter, Qcavity } }, gauss: { id, flux, Qenc, QencOverEps0 } },
-      run: { running: false, t: 0, ended: false }, changed: { ids, count }, unit, values }
+      view: { mode }, run: { running: false, t: 0, ended: false },
+      changed: { ids, keys, count }, unit, values }
 
-**Worked goal test** ("place a third charge so that the field at P is zero"; in `test/t-protocol.js`):
+`changed` compares the bench with the task's set-up: `keys` are `"q3.added"`, `"q2.removed"`, `"q1.x"`, `"unit"`; a value
+changed and put back is not a change. Angles are in degrees from +x in the page. A field at P smaller than 0.3% of its
+largest part reads exactly 0 (the conductor solve's noise), so a goal "E = 0 at P" should test `mag` against a tolerance.
+
+**Worked goal test** ("place a third charge so that the field at P is zero"; in `test/t-protocol.js` and `test/t-task.js`):
 set-up q₁ = q₂ = +4 nC at (∓4, 0) cm, P at (0, 3) cm; `task=1&allow=charge&lock=q1,q2,P&setup=…`. Checks, most
 important first:
 
@@ -110,7 +142,9 @@ insulator, Gauss), `t-lines` (counts, mirror and rotation symmetry, density, no 
 cavity, right angles at metal, plates, uniform field, cap), `t-presets` (every preset and what its note promises; no
 derived value exactly 1), `t-bench` (building by hand, drags and handles, absorption into metal, panel and renderer in
 every state, Values off hides every number, no label over another at five canvas sizes, drag frame time),
-`t-protocol` (parameters, the goal test, summary, messages, links).
+`t-protocol` (parameters, the goal test, summary, messages, links), `t-task` (the "second bench joining" checklist:
+every lock path and the catch-all, three tasks' summaries by hand, the messages with `size`, `setup` and `load`, nothing
+sent without `task=1` or outside a frame, the open bench unchanged, no label over another in the tasks' set-ups).
 
 ## The 3D view (`56-renderer3d.js`, `Cam` in `50-view-history.js`)
 

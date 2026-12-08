@@ -23,7 +23,7 @@ class Component extends DCLogic {
     else if (link.setup) { const s = Scene.decode(link.setup); if (s) { b.replace(s); b.base = s.text(); } else b.loadPreset('coulomb'); }
     else if (link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else b.loadPreset('coulomb');
     if (!link.values) b.showValues(false);
-    b.history.clear(); b.onChange = () => this.bridge && this.bridge.state(false);
+    b.history.clear(); b.onChange = () => this.bridge && this.bridge.state(false); b.onEvent = (name, data) => this.bridge && this.bridge.event(name, data);
     this.bridge = new Bridge(this, 'electrostatics-lab'); this.bridge.start(); this.refresh(); }
   componentWillUnmount() { clearInterval(this.timer); this.started = false; if (this.bridge) this.bridge.stop(); for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
@@ -66,10 +66,10 @@ class Component extends DCLogic {
     if (key === 'Escape') { if (!this.tool.cancel()) { if (this.state.menuOpen || this.state.addOpen || this.state.presetsOpen) this.setState({ menuOpen: false, addOpen: false, presetsOpen: false }); else b.select(null); } return done(); }
     const p = b.selected; if (!p || this.tool.busy || b.locked(p)) return; const st = e.shiftKey ? 0.001 : 0.005;
     if (key === 'Delete' || key === 'Backspace') { b.remove(); done(); }
-    else if (key.startsWith('Arrow')) { const dx = key === 'ArrowLeft' ? -st : key === 'ArrowRight' ? st : 0, dy = key === 'ArrowUp' ? st : key === 'ArrowDown' ? -st : 0; b.edit(() => p.move(dx, dy), 'nudge:' + p.id); b.absorb(p); done(); } };
+    else if (key.startsWith('Arrow')) { const dx = key === 'ArrowLeft' ? -st : key === 'ArrowRight' ? st : 0, dy = key === 'ArrowUp' ? st : key === 'ArrowDown' ? -st : 0; b.nudge(dx, dy); done(); } };
 
   typeField(field, text) { const p = this.bench.selected; if (!p) return; this.bench.type(field, text); this.setState({ draft: { id: p.id, field, text } }); }
-  endField() { this.setState({ draft: null }); }
+  endField() { this.bench.endTyping(); this.setState({ draft: null }); this.refresh(); }
 
   copyShare() { const url = ShareLink.url(this.bench.scene, this.state.shareValues !== false), done = () => this.setState({ shareCopied: true });
     try { const r = navigator.clipboard && navigator.clipboard.writeText(url); if (r && r.then) r.then(done, done); else done(); } catch (e) { done(); } }

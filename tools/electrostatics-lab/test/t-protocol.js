@@ -48,12 +48,12 @@ const check = (s) => { for (const c of goal) if (!c.test(s)) return c.say; retur
 { const b = new Workbench(); b.applyTask(Task.read('?hide=E&setup=' + SETUP)); ok(b.values && !b.shows('E') && b.shows('V'), 'hide=E hides just the field’s numbers'); }
 
 // ---- the messages ----
-{ const sent = [], listeners = {}; global.window = { parent: { postMessage: (m) => sent.push(m) }, addEventListener: (t, f) => { listeners[t] = f; }, removeEventListener() {} };
+{ const sent = [], listeners = {}, parent = { postMessage: (m) => sent.push(m) }; global.window = { parent, addEventListener: (t, f) => { listeners[t] = f; }, removeEventListener() {} };
   const b = new Workbench(); b.view.resize(560, 400); b.applyTask(Task.read('?task=1&setup=' + SETUP)); const app = { bench: b, refresh() {} }, br = new Bridge(app, 'electrostatics-lab'); br.start();
   ok(sent[0] && sent[0].type === 'ready' && sent[0].source === 'bench' && sent[0].v === 1 && sent[0].lab === 'electrostatics-lab', 'ready, once, with source, v and lab'); ok(sent[1] && sent[1].type === 'state' && sent[1].state.parts.length === 3, 'then the state');
-  listeners.message({ data: { source: 'task', v: 1, type: 'get' } }); ok(sent.length === 3 && sent[2].type === 'state', 'get: the state, now');
-  b.add(ADD_MENU[0]); listeners.message({ data: { source: 'task', v: 1, type: 'reset' } }); ok(b.scene.charges.length === 2 && sent[sent.length - 1].type === 'state', 'reset: back to the set-up, and the state');
-  listeners.message({ data: { source: 'other', type: 'get' } }); listeners.message({ data: { source: 'task', v: 2, type: 'get' } }); const n = sent.length; ok(sent.length === n, 'messages from anyone else are ignored');
+  listeners.message({ source: parent, data: { source: 'task', v: 1, type: 'get' } }); ok(sent.length === 3 && sent[2].type === 'state', 'get: the state, now');
+  b.add(ADD_MENU[0]); listeners.message({ source: parent, data: { source: 'task', v: 1, type: 'reset' } }); ok(b.scene.charges.length === 2 && sent[sent.length - 1].type === 'state', 'reset: back to the set-up, and the state');
+  listeners.message({ source: parent, data: { source: 'other', type: 'get' } }); listeners.message({ source: parent, data: { source: 'task', v: 2, type: 'get' } }); listeners.message({ source: {}, data: { source: 'task', v: 1, type: 'get' } }); const n = sent.length; ok(sent.length === n, 'messages from anyone else are ignored');
   br.stop(); delete global.window; }
 // ---- share links and ?setup= are one format ----
 { const b = new Workbench(); b.loadPreset('dipole'); const url = ShareLink.url(b.scene, false), q = url.slice(url.indexOf('?')); const link = ShareLink.read(q); ok(!link.values, 'a link can open with the values hidden');

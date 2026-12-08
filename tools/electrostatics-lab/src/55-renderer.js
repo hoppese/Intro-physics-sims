@@ -21,12 +21,13 @@ class Renderer {
     if (sub) out.push({ t: sub, f: (/^[a-z]+$/.test(sub) && sub.length > 1 ? '' : 'italic ') + '600 ' + Math.round(px * 0.7) + 'px ' + Renderer.SERIF, dy: px * 0.3 }); return out; }
   // an equipotential's value with no more decimals than its spacing needs: 15 V, 2.5 V, −1200 V, 2.00×10⁴ V
   static level(v, step) { if (Math.abs(v) < step * 1e-6) return '0 V'; if (Math.abs(v) >= 1e4) return Fmt.sci(v) + ' V'; const d = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)); return Fmt.fix(v, d) + ' V'; }
+  static TOP_LEFT = 170;     // Snap: on + 2D + 3D, in CSS pixels
   static val(text) { return { t: text, f: '600 12px ' + Renderer.MONO }; }
 
   draw(g, bench, tool) { const v = bench.view, sc = bench.scene, f = bench.field, C = Renderer.C; this.g = g; this.b = bench; this.v = v; this.sc = sc; this.f = f; this.w = v.w; this.h = v.h; this.s = v.scale; this.tool = tool;
     const opts = sc.opts, sel = bench.selected; this.labels = []; this.lines = []; this.seen = new Set();
-    // the corners the HTML controls sit in (Snap top-left, zoom top-right) are kept free of labels
-    this.boxes = [{ x0: 0, y0: 0, x1: 96, y1: 34 }, { x0: this.w - 132, y0: 0, x1: this.w, y1: 36 }]; this.reserved = 2; this.objs = [];
+    // the corners the HTML controls sit in (Snap and the 2D / 3D pills top-left, zoom top-right) are kept free of labels
+    this.boxes = [{ x0: 0, y0: 0, x1: Renderer.TOP_LEFT, y1: 34 }, { x0: this.w - 132, y0: 0, x1: this.w, y1: 36 }]; this.reserved = 2; this.objs = [];
     const bg = g.createRadialGradient(this.w / 2, this.h * 0.45, 0, this.w / 2, this.h * 0.45, Math.max(this.w, this.h) * 0.75); bg.addColorStop(0, '#141f2c'); bg.addColorStop(1, '#0a1119');
     g.save(); g.fillStyle = bg; g.fillRect(0, 0, this.w, this.h); g.lineCap = 'round'; g.lineJoin = 'round';
     const heavy = this.heavy(bench);
@@ -83,10 +84,13 @@ class Renderer {
   placeLabels() { // (scene labels first; the values on equipotentials give way to them, and are left out where there is no room)
     const order = this.labels.filter((L) => L.anchor).concat(this.labels.filter((L) => !L.anchor));
     for (const L of order) { if (!L.anchor) { this.put(L.runs, L.o.prefer, { ...L.o, optional: true }); continue; } const a = L.anchor, r = L.o.r || 12, c = [{ x: a.x + r + 2, y: a.y - r, align: 'left' }, { x: a.x + r + 2, y: a.y + r, align: 'left' }, { x: a.x - r - 2, y: a.y - r, align: 'right' }, { x: a.x - r - 2, y: a.y + r, align: 'right' }, { x: a.x, y: a.y - r - 10 }, { x: a.x, y: a.y + r + 10 }];
-      if (L.o.prefer) c.unshift(...L.o.prefer); this.put(L.runs, c, { ...L.o, anchor: a }); } }
+      // (a thing off the canvas keeps its label only where there is free room near the edge: panned far away, the labels of
+      // everything would otherwise pile up along the edge, one over another)
+      const off = a.x < -4 || a.y < -4 || a.x > this.w + 4 || a.y > this.h + 4;
+      if (L.o.prefer) c.unshift(...L.o.prefer); this.put(L.runs, c, { ...L.o, anchor: a, optional: L.o.optional || off }); } }
   put(str, cands, o) { const g = this.g, rich = Array.isArray(str); g.font = o.font || Renderer.LABEL; const tw = rich ? this.runsWidth(str) : g.measureText(str).width, th = rich ? 20 : 16, anchor = o.anchor, prev = o.key ? this.memory.get(o.key) : undefined;
     const all = cands.slice();
-    if (anchor) for (const r of [26, 40, 56, 76, 100]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, cx = Math.cos(a), cy = Math.sin(a); all.push({ x: anchor.x + cx * (r + tw / 2 * Math.abs(cx)), y: anchor.y + cy * (r + th / 2 * Math.abs(cy)), far: 30 + r, lead: true }); }
+    if (anchor) for (const r of [26, 40, 56, 76, 100, 130]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, cx = Math.cos(a), cy = Math.sin(a); all.push({ x: anchor.x + cx * (r + tw / 2 * Math.abs(cx)), y: anchor.y + cy * (r + th / 2 * Math.abs(cy)), far: 30 + r, lead: true }); }
     let best = null, least = Infinity;
     for (let i = 0; i < all.length; i++) { const c = all[i]; let x0 = c.align === 'left' ? c.x : c.align === 'right' ? c.x - tw : c.x - tw / 2;
       const slid = Math.max(4, Math.min(this.w - tw - 4, x0)), slip = Math.abs(slid - x0); x0 = slid; const box = { x0: x0 - 3, y0: c.y - th / 2, x1: x0 + tw + 3, y1: c.y + th / 2, tx: x0 };

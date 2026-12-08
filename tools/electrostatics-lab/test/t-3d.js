@@ -59,4 +59,9 @@ for (const [W, H] of [[560, 400], [900, 520], [360, 257]]) for (const key of ['o
     const look = (what) => { r.draw(fake(), b, t); const B = r.boxes; for (let i = 0; i < B.length; i++) for (let j = Math.max(i + 1, r.reserved); j < B.length; j++) { const a = B[i], c = B[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); if (ox > 0.5 && oy > 0.5 && !worst) worst = what; } };
     look('as loaded'); for (const part of b.scene.parts) { b.select(part.id); look(part.kind + ' selected'); }
     ok(!worst, key + ' in 3D (' + cp + ') at ' + W + ' x ' + H + ': no label over another ' + worst); }
+// ---- a drag above the horizon does not throw the charge behind the eye (bug 2026-12-07: at a low camera, zoomed out, the top of the
+// canvas mapped to a point behind the camera, which then showed up below the canvas) ----
+{ const L2 = require('./load.js'), v = new L2.View(); v.resize(560, 400); const c = new L2.Cam({ az: -62, el: 10, zoom: 0.3 }, v);
+  let worst = 0; for (let sy = 400; sy >= -3000; sy -= 25) { const w = c.onPlane(280, sy, 0); if (w) worst = Math.max(worst, Math.abs(c.project(w).y - sy)); }
+  ok(worst < 1, 'every point onPlane gives lies under the pointer (worst ' + worst.toFixed(1) + ' px)'); ok(c.onPlane(280, 0, 0) === null, 'above the horizon: no point'); }
 done('t-3d');

@@ -58,6 +58,17 @@ for (const p of PRESETS) { const b = new Workbench(); b.view.resize(560, 400); b
       for (const part of b.scene.parts) { b.select(part.id); look(part.kind + ' selected'); } b.select(null); }
     ok(!worst, p.key + ' at ' + W + ' x ' + H + (Z ? ', zoom ' + Z : '') + ': no label over another ' + worst); } }
 
+// ---- panned far from everything: the labels of things off the canvas do not pile up along its edge (bug 2026-12-07) ----
+{ for (const key of ['energy', 'gauss', 'sphere', 'offpage']) for (const [dx, dy] of [[-900, 0], [900, 300], [0, -700], [600, 600]]) { const b = new Workbench(); b.view.resize(588, 420); b.loadPreset(key); Object.assign(b.scene.opts, { forces: true, field: true, vectors: true, tip: true }); b.scene.opts.mode = '2d';
+    for (const p of b.scene.parts) b.select(p.id); b.view.panBy(dx, dy); b.touch(); const r = new Renderer(); r.draw(fake(), b, new PointerTool(b)); const B = r.boxes; let worst = '';
+    for (let i = 0; i < B.length; i++) for (let j = Math.max(i + 1, r.reserved); j < B.length; j++) { const a = B[i], c = B[j]; if (Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0) > 0.5 && Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0) > 0.5 && !worst) worst = i + ', ' + j; }
+    ok(!worst, key + ' panned by ' + dx + ', ' + dy + ': no label over another ' + worst); } }
+
+// ---- no label on the Snap / 2D / 3D pills (bug 2026-12-07: an equipotential's value sat on the 2D pill) ----
+{ for (const key of ['dipole', 'like', 'plates', 'sphere']) for (const step of [0, 2, 5]) { const b = new Workbench(); b.view.resize(588, 420); b.loadPreset(key); b.scene.opts.equip = true; b.scene.opts.eqStep = step; b.touch(); const r = new Renderer(); r.draw(fake(), b, new PointerTool(b));
+    const pills = { x0: 0, y0: 0, x1: 165, y1: 32 }, hit = r.boxes.slice(r.reserved).find((c) => Math.min(c.x1, pills.x1) - Math.max(c.x0, pills.x0) > 0.5 && Math.min(c.y1, pills.y1) - Math.max(c.y0, pills.y0) > 0.5);
+    ok(!hit, key + ', ΔV ' + (step || 'auto') + ': no label on the Snap / 2D / 3D pills ' + (hit ? JSON.stringify(hit) : '')); } }
+
 // ---- the heavy layers keep up while dragging (coarse) ----
 { for (const key of ['cage', 'condins', 'sphere']) { const b = new Workbench(); b.view.resize(560, 400); b.loadPreset(key); const t = new PointerTool(b), r = new Renderer(); b.scene.opts.lines = b.scene.opts.equip = true; b.touch();
     const q = b.scene.charges[0] || b.scene.ofKind('conductor')[0]; b.select(q.id); t.down(at(b, q.pos)); r.draw(fake(), b, t); const t0 = Date.now(); for (let i = 1; i <= 5; i++) { t.move(at(b, V.add(q.pos, { x: 0.002 * i, y: 0 }))); r.draw(fake(), b, t); } const ms = (Date.now() - t0) / 5; t.up(at(b, q.pos));

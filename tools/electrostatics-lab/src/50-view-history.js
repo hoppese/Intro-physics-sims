@@ -65,7 +65,8 @@ class Cam {
     this.r = { x: -Math.sin(a), y: Math.cos(a), z: 0 }; this.u = V.cross(this.e, this.r); this.s0 = view.w / View.SPAN * (o.zoom || 1) * 1.25; this.D = Cam.DIST; }
   project(p) { const d = { x: p.x - this.c.x, y: p.y - this.c.y, z: (p.z || 0) - this.c.z }, dz = V.dot(d, this.e), f = this.D / Math.max(0.05, this.D - dz), s = this.s0 * f;
     return { x: this.w / 2 + V.dot(d, this.r) * s, y: this.h / 2 - V.dot(d, this.u) * s, d: dz, s }; }
-  // the point on the plane z = z0 under a screen point (null when the plane is seen edge-on)
+  // the point on the plane z = z0 under a screen point (null when the plane is seen edge-on, or the pointer is above its horizon)
   onPlane(sx, sy, z0) { const a = (sx - this.w / 2) / this.s0, b = -(sy - this.h / 2) / this.s0, D = this.D, den = this.e.z - this.u.z * b / D; if (Math.abs(den) < 0.05) return null;
-    const dz = (z0 - this.c.z - this.u.z * b) / den, k = (D - dz) / D; return { x: this.c.x + this.r.x * a * k + this.u.x * b * k + this.e.x * dz, y: this.c.y + this.r.y * a * k + this.u.y * b * k + this.e.y * dz, z: z0 }; }
+    const dz = (z0 - this.c.z - this.u.z * b) / den, k = (D - dz) / D; if (k < 0.1) return null;     // (above the horizon the plane is behind the eye: no point under the pointer)
+    return { x: this.c.x + this.r.x * a * k + this.u.x * b * k + this.e.x * dz, y: this.c.y + this.r.y * a * k + this.u.y * b * k + this.e.y * dz, z: z0 }; }
 }

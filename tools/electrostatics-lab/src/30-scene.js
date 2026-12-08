@@ -14,10 +14,11 @@ class Scene {
   get charges() { return this.ofKind('charge'); }
   get probe() { return this.ofKind('probe')[0] || null; }
   get volt() { return this.ofKind('volt')[0] || null; }
-  // a new id that has never been used on this bench (numbers are not reused after a delete)
+  // a new id that has never been used on this bench (numbers are not reused after a delete; nor, in a task, are the ids of
+  // the task's set-up -- `avoid` -- so a part the student adds never takes over a locked part's id)
   newId(kind) { const pre = { charge: 'q', probe: 'P', volt: 'V', rod: 'rod', ring: 'ring', plates: 'plates', uniform: 'E0', conductor: 'cond', insulator: 'ins', gauss: 'gauss' }[kind] || kind;
     if (kind === 'probe' || kind === 'uniform' || kind === 'volt') return pre;
-    let n = this.next[pre] || 1; const used = new Set(this.parts.map((p) => p.id)); while (used.has(pre + n)) n++; this.next[pre] = n + 1; return pre + n; }
+    let n = this.next[pre] || 1; const used = new Set([...this.parts.map((p) => p.id), ...(this.avoid || [])]); while (used.has(pre + n)) n++; this.next[pre] = n + 1; return pre + n; }
   static ONE = { probe: 1, volt: 1, uniform: 1 };                 // kinds the bench holds at most one of
   static MAX = { charge: 8, rod: 3, ring: 2, plates: 2, conductor: 3, insulator: 3, gauss: 1 };
   canAdd(kind) { const n = this.ofKind(kind).length; return n < (Scene.ONE[kind] || Scene.MAX[kind] || 4); }
