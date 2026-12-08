@@ -62,8 +62,10 @@ class Workbench {
   remove(id) { id = id || this.selId; const p = this.scene.get(id); if (!p || !this.task.canRemove(p, this.baseIds())) { if (p) this.say(Task.NO); return; } this.edit(() => { this.scene.remove(id); if (this.selId === id) this.selId = null; }, null, [id]); }
   select(id) { if (this.selId !== id) { this.selId = id; this.dirty = true; } }
   // ---- typed values (in the card's units; stored in SI) ----
-  type(key, text) { const p = this.selected; if (!p) return; if (this.locked(p, key)) { this.say(Task.NO); return; } const spec = p.fieldSpecs(true).find((s) => s.key === key); const v = parseFloat(text); if (!spec || !isFinite(v)) return;
-    const val = clamp(v, spec.min, spec.max) / (spec.scale || 1); this.edit(() => { p[key] = val; p.tidy(); }, 'type:' + p.id + key); }
+  // (while the box has focus -- live -- only a number inside the box's range is followed, so "1" on the way to "10" in a
+  // box that starts at 4 leaves the bench as it was; the commit, on Enter or leaving the box, clamps to the range)
+  type(key, text, live) { const p = this.selected; if (!p) return; if (this.locked(p, key)) { this.say(Task.NO); return; } const spec = p.fieldSpecs(true).find((s) => s.key === key); const v = Number(String(text).trim()); if (!spec || String(text).trim() === '' || !isFinite(v)) return;
+    if (live && (v < spec.min || v > spec.max)) return; const val = clamp(v, spec.min, spec.max) / (spec.scale || 1); this.edit(() => { p[key] = val; p.tidy(); }, 'type:' + p.id + key); }
   pick(set) { const p = this.selected; if (!p) return; if (Object.keys(set).some((k) => this.locked(p, k))) { this.say(Task.NO); return; } this.edit(() => { Object.assign(p, set); p.tidy(); }); }
   // ---- layers, view, Values ----
   layerLocked(k) { return this.task.lock.has('layers') || this.task.hide.has(k); }
@@ -80,10 +82,10 @@ class Workbench {
   snapM(x) { return this.snap ? Math.round(x * 200) / 200 : Math.round(x * 2e4) / 2e4; }
   moved(p) { this.rev++; this.dirty = true; this.changedIds.add(p.id); if (this.motion) { this.motion = null; this.running = false; } }
   // move part p so that its anchor (or end A / B of a segment) sits at w; z stays
-  dragTo(p, w, key) { if (this.locked(p, 'x') || this.locked(p, 'ax')) return; const x = this.snapM(w.x), y = this.snapM(w.y);
+  dragTo(p, w, key) { if (this.locked(p, 'x') || this.locked(p, 'ax')) { if (!this.notice || Date.now() - this.notice.t > 1500) this.say(Task.NO); return; } const x = this.snapM(w.x), y = this.snapM(w.y);
     if (p.kind === 'seg') { if (key === 'A') { p.ax = x; p.ay = y; } else if (key === 'B') { p.bx = x; p.by = y; } else { const c = p.pos; p.move(x - c.x, y - c.y); } }
     else { p.x = x; p.y = y; } p.tidy(); this.moved(p); }
-  dragZ(p, z) { if (this.locked(p, 'z') || this.locked(p, 'az')) return; z = clamp(this.snapM(z), -1, 1); if (p.kind === 'seg') { const d = z - p.pos.z; p.az += d; p.bz += d; } else if ('z' in p) p.z = z; p.tidy(); this.moved(p); }
+  dragZ(p, z) { if (this.locked(p, 'z') || this.locked(p, 'az')) { if (!this.notice || Date.now() - this.notice.t > 1500) this.say(Task.NO); return; } z = clamp(this.snapM(z), -1, 1); if (p.kind === 'seg') { const d = z - p.pos.z; p.az += d; p.bz += d; } else if ('z' in p) p.z = z; p.tidy(); this.moved(p); }
   // a selected part's gold handles: size, length, direction
   dragHandle(p, h, w) { const c = p.pos, d = V.sub({ ...w, z: c.z }, c), r = Math.hypot(d.x, d.y), a = Math.atan2(d.y, d.x) * 180 / Math.PI, snapA = (x) => (this.snap ? Math.round(x / 15) * 15 : Math.round(x)), snapL = (x) => (this.snap ? Math.round(x * 200) / 200 : x);
     const set = (k, v) => { if (this.locked(p, k)) return; p[k] = v; };
@@ -105,7 +107,10 @@ class Workbench {
   loadPreset(key) { const p = PRESET(key); if (!p) return false; this.replace(presetScene(p), true, p.box); if (p.box && !(p.cam && p.cam.zoom)) this.scene.opts.cam.zoom = this.view.zoom; this.presetKey = key; this.changedIds.clear(); this.base = this.scene.text(); return true; }
   resetTask() { if (this.base) { this.replace(Scene.from(JSON.parse(this.base))); this.changedIds.clear(); this.applyTaskLayers(); } }
   // a student's saved bench, put back (Reset still returns to the task's own set-up)
-  loadSaved(code) { const s = Scene.decode(code); if (!s) return false; const keep = this.base; this.replace(s); this.base = keep; this.changedIds = new Set(Summary.changes(keep ? JSON.parse(keep) : { parts: [] }, this.scene).ids); return true; }
+  // (in a task, a saved bench that breaks the task's locks, or holds a part allow= forbids, is refused: the bench stays as it is)
+  loadSaved(code) { const s = Scene.decode(code); if (!s) return false; const keep = this.base, base = keep ? JSON.parse(keep) : null;
+    if (this.task.on && base && !this.task.lawful(base, s, base)) return false;
+    this.replace(s); this.base = keep; this.history.clear(); this.changedIds = new Set(Summary.changes(base || { parts: [] }, this.scene).ids); return true; }
   fit(box) { this.view.fit(box || this.bounds()); this.dirty = true; }
   bounds() { let b = null; const grow = (x, y, r) => { r = r || 0; if (!b) b = { x0: x - r, y0: y - r, x1: x + r, y1: y + r }; else { b.x0 = Math.min(b.x0, x - r); b.y0 = Math.min(b.y0, y - r); b.x1 = Math.max(b.x1, x + r); b.y1 = Math.max(b.y1, y + r); } };
     for (const p of this.scene.parts) { if (p.kind === 'uniform' || p.kind === 'efield') { if (p.region) { grow(p.x - p.w / 2, p.y - p.h / 2); grow(p.x + p.w / 2, p.y + p.h / 2); } continue; }

@@ -15,7 +15,13 @@ class Motion {
     this.rate = rate * (scene.opts.rate || 1); }
   get(id) { return this.ps.find((p) => p.id === id) || null; }
   // advance by dt of real time (s); returns true while something still moves
-  step(dt) { const T = this.rate * dt; if (!(T > 0) || this.ended) return false; let alive = false;
+  // (a step never needs more than MAXSUB pieces for any particle: when the field is so strong that it would -- an electron
+  // circling a few µm across in 1 T -- the step is shortened, so the clock always shows the time the particles have really moved)
+  static MAXSUB = 2000;
+  h(p) { const b = V.len(this.f.B(p.r)), sp = V.len(p.v), wc = Math.abs(p.q) * b / p.m, ea = V.len(this.f.E(p.r)) * Math.abs(p.q) / p.m; let h = Infinity;
+    if (wc > 0) h = Math.min(h, 2 * Math.PI / wc / 200); if (sp > 0) h = Math.min(h, 0.0015 / sp); if (ea > 0) h = Math.min(h, Math.sqrt(0.003 / ea)); return h; }
+  step(dt) { let T = this.rate * dt; if (!(T > 0) || this.ended) return false; let alive = false;
+    for (const p of this.ps) if (!p.gone) T = Math.min(T, Motion.MAXSUB * this.h(p));
     for (const p of this.ps) { if (p.gone) continue; alive = true; let left = T, guard = 0;
       while (left > 0 && guard++ < 6000) { const B = this.f.B(p.r), E = this.f.E(p.r), b = V.len(B), sp = V.len(p.v), wc = Math.abs(p.q) * b / p.m;
         let h = left; if (wc > 0) h = Math.min(h, 2 * Math.PI / wc / 200); if (sp > 0) h = Math.min(h, 0.0015 / sp); const ea = V.len(E) * Math.abs(p.q) / p.m; if (ea > 0) h = Math.min(h, Math.sqrt(0.003 / ea));

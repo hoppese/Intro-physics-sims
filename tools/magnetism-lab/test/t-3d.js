@@ -48,4 +48,12 @@ for (const [W, H] of [[560, 400], [900, 520], [360, 257]]) for (const p of PRESE
   const look = (what) => { r.draw(fake(), b, t); const B = r.boxes, n0 = r.reserved; for (let i = 0; i < B.length; i++) for (let j = Math.max(i + 1, n0); j < B.length; j++) { const a = B[i], c = B[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); if (ox > 0.5 && oy > 0.5 && !worst) worst = what + ' (boxes ' + i + ', ' + j + ')'; } };
   for (const [az, el] of [[-62, 28], [20, 50]]) { Object.assign(b.scene.opts.cam, { az, el }); for (const ls of [{}, { field: true, tip: true, forces: true, rhr: true }]) { Object.assign(b.scene.opts, ls); b.touch(); look('cam ' + az + ',' + el + ' ' + Object.keys(ls).join('+')); for (const part of b.scene.parts) { b.select(part.id); look(part.kind); } b.select(null); } }
   ok(!worst, p.key + ' in 3D at ' + W + ' x ' + H + ': no label over another ' + worst); }
+
+// a part flung far off in 3D (towards the horizon) was lost from the 3D view (found 2026-12-07): it now stays over the floor
+{ const b = new Workbench(); b.view.resize(588, 420); b.loadPreset('loop3d'); const t = new PointerTool(b), cam = b.cam, p0 = cam.project(b.scene.get('P').pos), v = b.view.visible;
+  t.down({ sx: p0.x, sy: p0.y }); t.move({ sx: p0.x + 40, sy: p0.y - 10 }); t.move({ sx: p0.x + 2000, sy: p0.y - 900 }); t.up({ sx: p0.x + 2000, sy: p0.y - 900 }); const P = b.scene.get('P');
+  ok(P.x !== 0.02 && P.x >= v.x0 - 1e-9 && P.x <= v.x1 + 1e-9 && P.y >= v.y0 - 1e-9 && P.y <= v.y1 + 1e-9, '3D: P flung off the canvas stays over the drawn floor (' + P.x + ', ' + P.y + ')');
+  const q = b.cam.project(P.pos); ok(q.x > -40 && q.x < 628 && q.y > -40 && q.y < 460, 'and is still (about) on the canvas');
+  const p1 = b.cam.project(P.pos); t.down({ sx: p1.x, sy: p1.y, shift: true }); t.move({ sx: p1.x, sy: p1.y - 5 }); t.move({ sx: p1.x, sy: p1.y - 5000 }); t.up({ sx: p1.x, sy: p1.y - 5000 });
+  ok(b.scene.get('P').z > 0 && b.scene.get('P').z <= Math.max(v.x1 - v.x0, v.y1 - v.y0) / 2 + 1e-9, 'Shift + drag far up: z is held to the size of the floor (' + b.scene.get('P').z + ')'); }
 done('t-3d');

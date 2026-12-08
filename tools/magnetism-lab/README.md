@@ -124,7 +124,11 @@ that moment and stop, e.g. `t=4.4e-7`), `&info=1|example` (open the Info panel o
 - Messages as in the doc: to the parent `ready`, `size {width,height}` (the `[data-bench-card]` card, on every resize),
   `state {state, setup}` (at most 5 a second, only when changed, at once when a run starts, pauses or ends), `event`
   (`run-start`, `pause`, `run-end {t, why}`, `left-the-bench {id, t}`); from `window.parent` only: `get`, `reset`,
-  `run`, `pause`, `load {setup}` (Reset still returns to the task's own set-up; `changed` counts from it).
+  `run`, `pause`, `load {setup}` (Reset still returns to the task's own set-up; `changed` counts from it; a saved bench
+  that breaks a lock or holds a part `allow=` forbids is refused and the bench stays as it is). Events go before the
+  state that shows them; `get`, `reset` and `load` are always answered with one state. In a task the menu has no
+  All sims (it offers the full bench, ungraded, in a new tab), the worked example has no "Set it up on the bench", and
+  locked values show as plain text.
 
 **State summary** (`Summary.state`, SI, 6 significant figures, ids stable, well under 50 kB):
 

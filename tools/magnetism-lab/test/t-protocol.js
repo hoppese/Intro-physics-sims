@@ -45,7 +45,7 @@ for (const p of PRESETS) { const b = new Workbench(); b.loadPreset(p.key); if (b
   const size = sent.find((m) => m.type === 'size'); ok(size && size.width === 918 && size.height === 643, 'size: the card in CSS pixels, rounded up'); const st = sent.find((m) => m.type === 'state'); ok(st && st.state.parts.length === 2 && typeof st.setup === 'string' && Scene.decode(st.setup).parts.length === 2, 'state, with the set-up as a share code');
   const msg = (type, extra, src) => handlers.message({ source: src || parent, data: { source: 'task', v: 1, type, ...extra } }); let n = sent.length;
   msg('get', {}, {}); ok(sent.length === n, 'a message from anything but window.parent is ignored'); msg('get'); ok(sent.length === n + 1 && sent[n].type === 'state', 'get: a state now');
-  msg('run'); ok(b.running, 'run'); for (let i = 0; i < 5; i++) b.tick(1 / 60); n = sent.length; br.pump(); ok(sent.slice(n).some((m) => m.type === 'event' && m.name === 'run-start') && sent.slice(n).some((m) => m.type === 'state' && m.state.run.running), 'pump: the run-start event, and a state at once');
+  n = sent.length; msg('run'); ok(b.running, 'run'); ok(sent.slice(n).some((m) => m.type === 'event' && m.name === 'run-start') && sent.slice(n).some((m) => m.type === 'state' && m.state.run.running), 'run: the run-start event, and a state at once'); for (let i = 0; i < 5; i++) b.tick(1 / 60);
   msg('pause'); ok(!b.running, 'pause'); const saved = sent.filter((m) => m.type === 'state').pop().setup; msg('reset'); ok(!b.motion, 'reset: back to the task’s start');
   const other = enc({ v: 1, parts: [{ k: 'uniform', B: 0.05, tilt: -90 }, { k: 'particle', id: 'p1', sp: 'p', y: -0.08, v: 6e5 }] }); msg('load', { setup: other }); ok(b.scene.get('p1').v === 6e5 && Summary.state(b).changed.keys.includes('p1.v'), 'load: a saved bench goes back on, and changed counts from the task’s set-up');
   msg('reset'); ok(b.scene.get('p1').v === 4e5, 'and Reset still returns to the task’s own set-up'); void saved; br.stop(); delete global.window; delete global.document; }
@@ -66,4 +66,43 @@ for (const p of PRESETS) { const b = new Workbench(); b.loadPreset(p.key); if (b
   ok(/faster or slower/.test(first(Summary.state(b))), 'goal 2: at the start (3.00×10⁵ m/s, r = 1.57 cm) it fails'); b.select('p1'); b.type('y', '0'); near(b.scene.get('p1').y, -0.025, 1e-12, 'its position is locked');
   b.type('v', '479'); ok(first(Summary.state(b)) === 'met', 'goal 2: 4.79×10⁵ m/s gives r = 2.50 cm'); rel(Summary.state(b).derived.particles.p1.radius, 0.025, 1e-3, '(r from the summary)');
   b.type('tilt', '30'); ok(/helix/.test(first(Summary.state(b))) || /faster/.test(first(Summary.state(b))), 'goal 2: tilted out of the page, it fails again'); }
+
+// ---- found in browser testing 2026-12-07 ----
+// load refuses a saved bench that breaks a lock or holds a part allow= forbids (it used to take anything)
+{ const setup = enc({ v: 1, parts: [{ k: 'wire', id: 'w1', x: -0.02, y: 0, tilt: 90, I: 6 }, { k: 'probe', x: 0.01, y: 0 }] }), b = bench('?task=1&allow=wire&lock=w1,P&setup=' + setup), before = b.scene.text();
+  ok(!b.loadSaved(enc({ v: 1, parts: [{ k: 'wire', id: 'w1', x: 0.03, y: 0, tilt: 90, I: 1 }, { k: 'probe', x: 0.01, y: 0 }] })) && b.scene.text() === before, 'load: a saved bench that moves a locked wire is refused, the bench stays as it is');
+  ok(!b.loadSaved(enc({ v: 1, parts: [{ k: 'wire', id: 'w1', x: -0.02, y: 0, tilt: 90, I: 6 }, { k: 'probe', x: 0.01, y: 0 }, { k: 'loop', id: 'L1', R: 0.02, I: 1 }] })) && !b.scene.ofKind('loop').length, 'load: one holding a part allow= forbids is refused');
+  ok(!b.loadSaved(enc({ v: 1, parts: [{ k: 'wire', id: 'w1', x: -0.02, y: 0, tilt: 90, I: 6 }] })) && !!b.scene.probe, 'load: one without the locked P is refused');
+  ok(!b.loadSaved('garbage!!') && b.scene.text() === before, 'load: garbage is refused');
+  ok(b.loadSaved(enc({ v: 1, parts: [{ k: 'wire', id: 'w1', x: -0.02, y: 0, tilt: 90, I: 6 }, { k: 'probe', x: 0.01, y: 0 }, { k: 'wire', id: 'w2', x: 0.04, y: 0, tilt: 90, I: 6 }] })) && b.scene.ofKind('wire').length === 2 && !b.history.canUndo, 'load: a lawful one goes on (and undo cannot go back past it)');
+  const t2 = bench('?task=1&lock=add&setup=' + setup); ok(!t2.loadSaved(enc({ v: 1, parts: [{ k: 'wire', id: 'w1', x: -0.02, y: 0, tilt: 90, I: 6 }, { k: 'probe', x: 0.01, y: 0 }, { k: 'wire', id: 'w9', x: 0.04, tilt: 90, I: 2 }] })), 'load: lock=add refuses a saved bench with an extra part'); }
+// task mode keeps the student in the task: no "All sims"; the full bench opens ungraded in a new tab
+{ const all = new Panel(app(bench('?task=1'))).all(), open = (() => { const b = new Workbench(); b.loadPreset('wire'); return new Panel(app(b)).all(); })();
+  ok(!all.menuItems.some((m) => m.label === 'All sims') && all.menuItems.some((m) => /full bench/.test(m.label)), 'task menu: no All sims, an "Open the full bench (ungraded)" item');
+  ok(open.menuItems.some((m) => m.label === 'All sims') && !open.menuItems.some((m) => /full bench/.test(m.label)), 'open bench menu as before'); }
+// locked values show as plain text, not as boxes
+{ const b = bench('?task=1&lock=w1,w2.I&setup=' + enc({ v: 1, parts: [{ k: 'wire', id: 'w1', tilt: 90, I: 6 }, { k: 'wire', id: 'w2', x: 0.03, tilt: 90, I: 2 }] })), pn = new Panel(app(b));
+  b.select('w1'); ok(pn.all().selFields.every((f) => f.disabled && !f.open), 'a locked part: every value is plain text');
+  b.select('w2'); const fs = pn.all().selFields; ok(fs.find((f) => f.label === 'current I').disabled && fs.filter((f) => f.label !== 'current I').every((f) => f.open), 'one locked setting: only that value is plain text'); }
+// dragging a locked part says why nothing happens
+{ const b = bench('?task=1&lock=w1&setup=' + enc({ v: 1, parts: [{ k: 'wire', id: 'w1', tilt: 90, I: 6 }] })), t = new PointerTool(b), c = (p) => { const q = b.view.toCanvas(p); return { sx: q.x, sy: q.y }; };
+  t.down(c({ x: 0, y: 0 })); t.move(c({ x: 0.02, y: 0.01 })); t.up(c({ x: 0.02, y: 0.01 })); ok(b.scene.get('w1').x === 0 && b.notice && /fixed/.test(b.notice.text), 'dragging a locked part: it stays, and the bench says it is fixed'); }
+
+// messages in order: run-start / pause before the state that shows them, no state twice, one state for each reset or get
+{ const sent = [], handlers = {}, parent = { postMessage: (m) => sent.push(m) };
+  global.window = { parent, addEventListener: (k, f) => { handlers[k] = f; }, removeEventListener() {}, scrollX: 0, scrollY: 0 }; global.document = { querySelector: () => ({ getBoundingClientRect: () => ({ right: 918, bottom: 600 }) }), body: {} };
+  const b = bench('?task=1&setup=' + enc({ v: 1, parts: [{ k: 'uniform', B: 0.05, tilt: -90 }, { k: 'particle', id: 'p1', sp: 'p', y: -0.08, v: 4e5 }] })), br = new Bridge({ bench: b, refresh() {} }, 'magnetism-lab'); br.start();
+  const msg = (type, extra) => handlers.message({ source: parent, data: { source: 'task', v: 1, type, ...extra } }), tag = (m) => (m.type === 'event' ? 'E:' + m.name : m.type === 'state' ? 'S:' + m.state.run.running : m.type);
+  let n = sent.length; msg('run'); let got = sent.slice(n).map(tag); ok(got.join() === 'E:run-start,S:true', 'run: the run-start event, then one state (' + got + ')');
+  for (let i = 0; i < 3; i++) b.tick(1 / 60); n = sent.length; msg('pause'); got = sent.slice(n).map(tag); ok(got.join() === 'E:pause,S:false', 'pause: the pause event, then one state (' + got + ')');
+  n = sent.length; br.pump(); ok(sent.length === n, 'nothing more after that (no state sent twice)');
+  b.onChange = () => br.state(false); br.at = 0; n = sent.length; msg('reset'); br.at = 0; msg('reset'); got = sent.slice(n).map(tag); ok(got.join() === 'S:false,S:false' && sent[sent.length - 1].state.run.t === 0, 'reset (even with nothing changed): one state each, the clock at zero');
+  n = sent.length; msg('get'); msg('get'); ok(sent.length === n + 2, 'get: always answered');
+  n = sent.length; msg('load', { setup: enc({ v: 1, parts: [{ k: 'uniform', B: 0.05, tilt: -90 }, { k: 'particle', id: 'p1', sp: 'p', y: -0.06, v: 4e5 }] }) }); ok(sent.length === n + 1 && sent[n].type === 'state' && sent[n].state.parts[1].r0.y === -0.06, 'load: the bench it holds, and its state once');
+  br.stop(); delete global.window; delete global.document; }
+
+// the worked example's "Set it up on the bench" would load a preset over the task (found 2026-12-07): not offered in a task
+{ const b = bench('?task=1&lock=w1&setup=' + enc({ v: 1, parts: [{ k: 'wire', id: 'w1', tilt: 90, I: 6 }] })), pn = new Panel(app(b)), all = pn.all(); all.onTryExample();
+  ok(!all.canTryExample && b.scene.parts.length === 1 && b.scene.get('w1').I === 6, 'task: no "Set it up on the bench", and calling it changes nothing');
+  const o = new Workbench(); o.loadPreset('wire'); ok(new Panel(app(o)).all().canTryExample, 'open bench: offered as before'); }
 done('t-protocol');

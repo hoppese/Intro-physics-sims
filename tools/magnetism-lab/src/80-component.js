@@ -44,7 +44,10 @@ class Component extends DCLogic {
     if (b.running) b.tick(dt); if (this.obResize()) b.dirty = true; if (b.dirty || this.live) this.draw();
     if (this.bridge) this.bridge.pump();
     if (this.stamp !== this.shown && (!this.tool.busy || (this.ticks = (this.ticks || 0) + 1) % 4 === 0)) this.refresh(); }
-  draw() { const g = this.ctx, b = this.bench; if (!g) return; if (b.view.resize(this._cw, this._ch) && b.view.auto) b.fit(this.presetBox()); b.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  // (the HTML buttons over the canvas's top-left corner, in canvas pixels: labels keep clear of them; on a phone they wrap)
+  overlayBox() { try { const o = this.canvas.parentElement.querySelector('[data-overlay]'), c = this.canvas.getBoundingClientRect(); let x1 = 0, y1 = 0;
+    for (const el of o.querySelectorAll('button')) { const r = el.getBoundingClientRect(); if (!r.width) continue; x1 = Math.max(x1, r.right - c.left + 4); y1 = Math.max(y1, r.bottom - c.top + 4); } return x1 ? { x1, y1 } : null; } catch (e) { return null; } }
+  draw() { const g = this.ctx, b = this.bench; if (!g) return; b.overlay = this.overlayBox(); if (b.view.resize(this._cw, this._ch) && b.view.auto) b.fit(this.presetBox()); b.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     try { this.live = this.renderer.draw(g, b, this.tool); } catch (e) { console.warn('magnetism-lab draw', e); }
     const cur = this.tool.cursor; if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur; }
   presetBox() { const p = this.bench.presetKey && PRESET(this.bench.presetKey); return p && p.box ? p.box : null; }
@@ -75,8 +78,9 @@ class Component extends DCLogic {
     if (key === 'Delete' || key === 'Backspace') { b.remove(); done(); }
     else if (key.startsWith('Arrow') && 'x' in p || key.startsWith('Arrow') && p.kind === 'seg') { const dx = key === 'ArrowLeft' ? -st : key === 'ArrowRight' ? st : 0, dy = key === 'ArrowUp' ? st : key === 'ArrowDown' ? -st : 0; b.edit(() => p.move(dx, dy), 'nudge:' + p.id); done(); } };
 
-  typeField(field, text) { const p = this.bench.selected; if (!p) return; this.bench.type(field, text); this.setState({ draft: { id: p.id, field, text } }); }
-  endField() { this.setState({ draft: null }); }
+  // the box keeps exactly what is typed while it has focus; Enter, Escape or leaving it commits (clamped) and tidies the box
+  typeField(field, text) { const p = this.bench.selected; if (!p) return; this.bench.type(field, text, true); this.setState({ draft: { id: p.id, field, text } }); }
+  endField() { const d = this.state.draft, p = this.bench.selected; if (d && p && p.id === d.id) this.bench.type(d.field, d.text); this.setState({ draft: null }); this.refresh(); }
 
   copyShare() { const url = ShareLink.url(this.bench.scene, this.state.shareValues !== false), done = () => this.setState({ shareCopied: true });
     try { const r = navigator.clipboard && navigator.clipboard.writeText(url); if (r && r.then) r.then(done, done); else done(); } catch (e) { done(); } }

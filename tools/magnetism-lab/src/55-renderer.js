@@ -24,7 +24,7 @@ class Renderer {
   static word(text) { return { t: text, f: '600 12px ' + Renderer.SANS }; }
 
   draw(g, bench, tool) { const v = bench.view, sc = bench.scene, opts = sc.opts; this.g = g; this.b = bench; this.v = v; this.sc = sc; this.f = bench.field; this.w = v.w; this.h = v.h; this.s = v.scale; this.tool = tool; this.z0 = opts.sliceZ || 0; this.is3 = false;
-    this.capBox = null; this.labels = []; this.lines = []; this.seen = new Set(); this.objs = []; this.boxes = [{ x0: 0, y0: 0, x1: 210, y1: 34 }, { x0: this.w - 132, y0: 0, x1: this.w, y1: 36 }]; this.reserved = 2;
+    this.capBox = null; this.labels = []; this.lines = []; this.seen = new Set(); this.objs = []; this.boxes = [{ x0: 0, y0: 0, x1: Math.max(210, bench.overlay ? bench.overlay.x1 : 0), y1: Math.max(34, bench.overlay ? bench.overlay.y1 : 0) }, { x0: this.w - 132, y0: 0, x1: this.w, y1: 36 }]; this.reserved = 2;
     this.bg(); const sel = bench.selected, F = bench.forces();
     for (const p of sc.parts) if (p.kind === 'uniform' || p.kind === 'efield') this.region(p, sel === p);
     if (opts.axes) this.grid();

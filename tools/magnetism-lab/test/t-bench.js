@@ -60,4 +60,15 @@ for (const p of PRESETS) { const b = new Workbench(); b.view.resize(560, 400); b
 for (const key of ['solenoid', 'magnet', 'ampsol', 'twowires']) { const b = new Workbench(); b.view.resize(560, 400); b.loadPreset(key); const t = new PointerTool(b), r = new Renderer(); const q = b.scene.parts.find((p) => p.kind === 'probe' || p.kind === 'amp') || b.scene.parts[0];
   b.select(q.id); t.down(at(b, q.pos)); r.draw(fake(), b, t); const t0 = Date.now(); for (let i = 1; i <= 5; i++) { t.move(at(b, V.add(q.pos, { x: 0.003 * i, y: 0 }))); r.draw(fake(), b, t); } const ms = (Date.now() - t0) / 5; t.up(at(b, q.pos));
   ok(ms < 150, key + ': a frame while dragging takes ' + ms.toFixed(0) + ' ms (node)'); }
+
+// ---- typed boxes are never clamped while typing (CONVENTIONS, 2026-12-07; found 2026-12-07) ----
+{ const b = new Workbench(); b.view.resize(560, 400); const s = b.add(ADD_MENU.find((m) => m.key === 'sol')), L0 = s.L;
+  b.type('L', '0', true); near(b.scene.get(s.id).L, L0, 1e-12, 'live: "0" on the way to "0.5" in a 1-60 cm box leaves L as it was');
+  b.type('L', '1', true); near(b.scene.get(s.id).L, 0.01, 1e-12, 'live: a number inside the range is followed');
+  b.type('L', '12', true); near(b.scene.get(s.id).L, 0.12, 1e-12, 'live: "12"');
+  b.type('L', '120', true); near(b.scene.get(s.id).L, 0.12, 1e-12, 'live: "120" is too long: the bench keeps 12 cm');
+  b.type('L', '120'); near(b.scene.get(s.id).L, 0.6, 1e-12, 'commit (Enter / leaving the box): clamped to the 60 cm top');
+  b.type('L', '', true); b.type('L', 'abc', true); b.type('L', '-', true); near(b.scene.get(s.id).L, 0.6, 1e-12, 'empty, letters, a lone minus: nothing changes');
+  b.type('L', ''); b.type('L', 'abc'); near(b.scene.get(s.id).L, 0.6, 1e-12, '(and committing them changes nothing either)');
+  b.type('N', '-5', true); ok(b.scene.get(s.id).N > 0, 'live: a negative number of turns is not followed'); }
 done('t-bench');

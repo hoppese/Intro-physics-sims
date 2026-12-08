@@ -21,7 +21,7 @@
 
   <div style="display:flex;gap:0;align-items:stretch;flex-wrap:wrap;">
 
-    <div style="padding:11px 14px 12px;flex:1 1 470px;min-width:min(330px,100%);align-self:flex-start;">
+    <div style="padding:11px 14px 12px;flex:1000 1 470px;min-width:min(330px,100%);align-self:flex-start;">
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px;">
         <sc-if value="{{ canAdd }}" hint-placeholder-val="{{ true }}"><div style="position:relative;">
           <button sc-camel-on-click="{{ onToggleAdd }}" style="{{ addBtnStyle }}">+ Add <span style="font-size:9px;">▾</span></button>
@@ -55,7 +55,7 @@
 
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
         <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;max-width:100%;min-width:0;height:auto;aspect-ratio:560/400;border-radius:10px;cursor:default;touch-action:none;"></canvas>
-        <div style="position:absolute;top:8px;left:8px;right:146px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;">
+        <div data-overlay="tl" style="position:absolute;top:8px;left:8px;right:146px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;">
           <div style="display:flex;gap:4px;pointer-events:auto;"><button sc-camel-on-click="{{ onToggleSnap }}" title="{{ snapTitle }}" style="{{ snapStyle }}">{{ snapLabel }}</button><span style="width:4px;"></span><sc-for list="{{ modeBtns }}" as="mb" hint-placeholder-count="2"><button sc-camel-on-click="{{ mb.onClick }}" title="{{ mb.title }}" style="{{ mb.style }}">{{ mb.label }}</button></sc-for></div>
           <sc-if value="{{ is3d }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:4px;flex-wrap:wrap;max-width:300px;pointer-events:auto;"><sc-for list="{{ camBtns }}" as="cb" hint-placeholder-count="4"><button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button></sc-for></div></sc-if>
         </div>
@@ -75,7 +75,7 @@
       </div>
     </div>
 
-    <div style="flex:0 1 300px;border-left:1px solid #e8ebee;padding:11px 13px;display:flex;flex-direction:column;min-width:280px;">
+    <div style="flex:1 1 300px;border-left:1px solid #e8ebee;padding:11px 13px;display:flex;flex-direction:column;min-width:280px;">
       <sc-if value="{{ hasNotice }}" hint-placeholder-val="{{ false }}">
         <div style="background:#eef6f6;border:1px solid #cfe5e6;border-radius:10px;padding:8px 10px;margin-bottom:9px;font-size:12px;line-height:1.45;color:#2b4d50;"><b style="font-weight:700;">Notice:</b> {{ noticeText }}</div>
       </sc-if>
@@ -90,7 +90,8 @@
               <label style="display:block;min-width:0;">
                 <span style="display:block;font-size:10px;font-weight:600;color:#6b737c;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ f.label }}</span>
                 <span style="display:flex;align-items:center;gap:3px;">
-                  <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-on-blur="{{ f.onBlur }}" style="flex:1;min-width:0;width:100%;height:23px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#1f5f64;background:#fff;outline:none;">
+                  <sc-if value="{{ f.open }}" hint-placeholder-val="{{ true }}"><input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-on-blur="{{ f.onBlur }}" style="flex:1;min-width:0;width:100%;height:23px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#1f5f64;background:#fff;outline:none;"></sc-if>
+                  <sc-if value="{{ f.disabled }}" hint-placeholder-val="{{ false }}"><span title="Fixed for this task" style="flex:1;min-width:0;height:23px;line-height:23px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#6b737c;">{{ f.value }}</span></sc-if>
                   <span style="font-size:10.5px;color:#6f9a9d;font-family:'JetBrains Mono',monospace;flex:none;">{{ f.unit }}</span>
                 </span>
               </label>
@@ -107,10 +108,10 @@
           <sc-if value="{{ hasRead }}" hint-placeholder-val="{{ false }}">
             <div style="border-top:1px solid #e4e8ec;margin-top:6px;padding-top:4px;display:flex;flex-direction:column;gap:1px;">
               <sc-for list="{{ readRows }}" as="rr" hint-placeholder-count="4">
-                <div title="{{ rr.title }}" style="display:flex;align-items:baseline;gap:5px;white-space:nowrap;line-height:1.35;min-width:0;">
+                <div title="{{ rr.title }}" style="display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px;row-gap:0;white-space:nowrap;line-height:1.35;min-width:0;">
                   <x-formula data-tex="{{ rr.tex }}" style="{{ rr.col }}"></x-formula>
                   <span style="color:#aab2b9;">=</span>
-                  <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#2a3038;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;">{{ rr.val }}</span>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#2a3038;flex:1 1 auto;">{{ rr.val }}</span>
                 </div>
               </sc-for>
             </div>
@@ -247,7 +248,7 @@
             <div style="margin-bottom:6px;"><b>(b) Where B = 0.</b> Between the wires the two fields point opposite ways, so they cancel where they are the same size: <x-formula>\dfrac{\mu_0 I_1}{2\pi x} = \dfrac{\mu_0 I_2}{2\pi (d - x)}</x-formula>, so <x-formula>x = \dfrac{I_1 d}{I_1 + I_2} = \dfrac{(4.0)(5.0\ \text{cm})}{10.0} = 2.0\ \text{cm}</x-formula> from wire 1: at <x-formula>x = -0.5\ \text{cm}</x-formula>, nearer the smaller current.</div>
             <div style="margin-bottom:6px;"><b>(c) The force.</b> Wire 2 sits in wire 1’s field, <x-formula>B_1 = \dfrac{\mu_0 I_1}{2\pi d}</x-formula>, pointing up the page there. <x-formula>\dfrac{F}{L} = I_2 B_1 = \dfrac{\mu_0 I_1 I_2}{2\pi d} = \dfrac{(4\pi\times10^{-7})(4.0)(6.0)}{2\pi\,(0.050)} = 9.60\times10^{-5}\ \text{N/m}</x-formula>. Direction: <x-formula>\vec{F} = I_2\vec{L}\times\vec{B}_1</x-formula> with <x-formula>\vec{L}</x-formula> out of the page and <x-formula>\vec{B}_1</x-formula> up: fingers out of the page, curled toward up, thumb points left, toward wire 1. Same-way currents attract.</div>
             <div style="margin-bottom:10px;"><b>Notice:</b> the zero is not half-way, and the field half-way points the way the bigger current’s field does. Wire 1 is pulled toward wire 2 just as hard (Newton’s third law).</div>
-            <button sc-camel-on-click="{{ onTryExample }}" style="font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(170,150,235,0.5);background:rgba(107,85,184,0.35);color:#fff;">Set it up on the bench</button>
+            <sc-if value="{{ canTryExample }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onTryExample }}" style="font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(170,150,235,0.5);background:rgba(107,85,184,0.35);color:#fff;">Set it up on the bench</button></sc-if>
           </div>
         </sc-if>
       </div>

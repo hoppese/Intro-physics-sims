@@ -18,7 +18,7 @@ class Renderer3D extends Renderer {
   P(p) { return this.cam.project({ x: p.x, y: p.y, z: p.z || 0 }); }
   draw(g, bench, tool) { const sc = bench.scene, opts = sc.opts; this.g = g; this.b = bench; this.v = bench.view; this.sc = sc; this.f = bench.field; this.w = bench.view.w; this.h = bench.view.h; this.tool = tool; this.is3 = true; this.z0 = opts.sliceZ || 0;
     const cam = (this.cam = bench.cam); this.s = cam.s0; this.capBox = null; this.labels = []; this.lines = []; this.seen = new Set(); this.objs = [];
-    this.boxes = [{ x0: 0, y0: 0, x1: 300, y1: 66 }, { x0: this.w - 132, y0: 0, x1: this.w, y1: 36 }]; this.reserved = 2;
+    const ov = bench.overlay; this.boxes = [{ x0: 0, y0: 0, x1: Math.max(300, ov ? ov.x1 : 0), y1: Math.max(66, ov ? ov.y1 : 0) }, { x0: this.w - 132, y0: 0, x1: this.w, y1: 36 }]; this.reserved = 2;
     this.bg(); const vis = bench.view.visible, F = bench.forces(), sel = bench.selected; this.R = Math.max(vis.x1 - vis.x0, vis.y1 - vis.y0) / 2; this.centre = { x: (vis.x0 + vis.x1) / 2, y: (vis.y0 + vis.y1) / 2, z: this.z0 };
     this.floor(vis, opts, this.heavy(bench));
     if (opts.axes) this.axes3();

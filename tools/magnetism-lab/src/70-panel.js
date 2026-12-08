@@ -40,8 +40,10 @@ class Panel {
   header() { const app = this.app, st = this.ui, b = this.b, set = (p) => () => app.setState(p), task = b.task.on;
     const row = (a) => "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;color:#dbe6ef;background:" + (a ? 'rgba(107,85,184,0.4)' : 'transparent') + ';border:none;border-radius:7px;padding:8px 9px;cursor:pointer;text-align:left;';
     const mk = (icon, label, onClick, active) => ({ icon, label, onClick, rowStyle: row(active) });
-    const menuItems = [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), mk('ⓘ', 'Info', () => app.setState((s) => ({ showInfo: !s.showInfo, menuOpen: false, showExample: false })), !!st.showInfo),
+    // (a task keeps the student in the task: no other sims, no share link; the open bench opens in a new tab, ungraded)
+    const menuItems = [...(task ? [] : [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} })]), mk('ⓘ', 'Info', () => app.setState((s) => ({ showInfo: !s.showInfo, menuOpen: false, showExample: false })), !!st.showInfo),
       mk('✎', 'Worked example', () => app.setState({ showInfo: true, showExample: true, menuOpen: false }))];
+    if (task) menuItems.push(mk('⤢', 'Open the full bench (ungraded)', () => { try { window.open(location.pathname, '_blank', 'noopener'); } catch (e) {} app.setState({ menuOpen: false }); }));
     if (!task) menuItems.push(mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false, shareValues: b.values })));
     menuItems.push(mk(task ? '↺' : '⌫', task ? 'Start the task again' : 'Clear bench', () => { b.clear(); app.setState({ menuOpen: false }); }), mk('🐞', 'Submit bug', set({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false })));
     const vlock = b.task.lock.has('values') || b.task.hide.has('values');
@@ -104,7 +106,7 @@ class Panel {
     const d = st.draft, specs = p.fieldSpecs(b.is3d), base = b.baseIds();
     const text = (s) => (d && d.id === p.id && d.field === s.key ? d.text : String(Number(((p[s.key] || 0) * (s.scale || 1)).toFixed(s.key === 'ang' || s.key === 'tilt' ? 0 : s.key === 'mu' ? 6 : 3))));
     const sv = (k) => b.values || Task.POS.includes(k) || Task.SIZE.includes(k) || Task.DIR.includes(k) || k === 'N';
-    const selFields = specs.map((s) => ({ label: s.label, unit: s.unit || '', value: sv(s.key) ? text(s) : '', min: s.min, max: s.max, step: s.step, disabled: b.task.locked(p, s.key, base), onChange: (e) => app.typeField(s.key, e.target.value), onBlur: () => app.endField(false) }));
+    const selFields = specs.map((s) => ({ label: s.label, unit: s.unit || '', value: sv(s.key) ? text(s) : '', min: s.min, max: s.max, step: s.step, disabled: b.task.locked(p, s.key, base), open: !b.task.locked(p, s.key, base), onChange: (e) => app.typeField(s.key, e.target.value), onBlur: () => app.endField(false) }));
     const selChips = []; for (const g of p.choices()) { selChips.push({ isHead: true, isChip: false, label: g.label, style: UI.chipHead }); for (const it of g.items) { const lk = Object.keys(it.set).some((k) => b.task.locked(p, k, base)); selChips.push({ isHead: false, isChip: true, label: it.label, title: '', style: UI.chip(!!it.on, lk), onClick: lk ? () => {} : app.run(() => b.pick(it.set)) }); } }
     const rows = this.reads(p), lock = !b.task.canRemove(p, base);
     return { ...none, hasSel: true, noSel: false, hasNotice: false, selKind: Panel.KIND[p.kind] || p.kind, selLabel: ['charge', 'particle', 'wire', 'probe'].includes(p.kind) ? b.label(p) : '', selFields, selChips, hasChips: selChips.length > 0, selNote: Panel.NOTES[p.kind] || '', readRows: rows, hasRead: rows.length > 0, canDelete: !lock, onDelete: app.run(() => b.remove()) }; void H; }
@@ -161,7 +163,8 @@ class Panel {
 
   info() { const app = this.app, st = this.ui;
     return { showInfo: !!st.showInfo, showExample: !!st.showExample, notExample: !st.showExample, onCloseInfo: () => app.setState({ showInfo: false, showExample: false }), onShowExample: () => app.setState({ showExample: true }), onShowAbout: () => app.setState({ showExample: false }),
-      onTryExample: () => { this.b.loadPreset('twowires'); app.setState({ showInfo: false, showExample: false }); app.refresh(); },
+      // (not in a task: it would replace the task's set-up and leave the task)
+      canTryExample: !this.b.task.on, onTryExample: () => { if (this.b.task.on) return; this.b.loadPreset('twowires'); app.setState({ showInfo: false, showExample: false }); app.refresh(); },
       infoTabA: UI.chip(!st.showExample), infoTabB: UI.chip(!!st.showExample),
       infoFormulas: [
         { expr: 'B = \\dfrac{\\mu_0 I}{2\\pi r}', desc: 'a long straight wire, a distance r away; B circles the wire (right hand: thumb along I, fingers along B)' },

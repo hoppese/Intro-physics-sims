@@ -98,15 +98,17 @@ class Bridge {
   send(msg) { if (!this.framed) return; try { window.parent.postMessage({ source: 'bench', v: 1, lab: this.lab, ...msg }, '*'); } catch (e) {} }
   start() { if (typeof window === 'undefined' || !this.framed) return; this.on = true;
     this.onMsg = (e) => { const d = e.data; if (e.source !== window.parent || !d || typeof d !== 'object' || d.source !== 'task' || d.v !== 1) return; const b = this.app.bench;
-      if (d.type === 'get') { this.state(true); return; } if (d.type === 'reset') b.resetTask(); else if (d.type === 'run') b.play(); else if (d.type === 'pause') b.pause(); else if (d.type === 'load' && typeof d.setup === 'string') { b.loadSaved(d.setup); b.select(null); } else return;
-      this.app.refresh(); this.state(true); };
-    window.addEventListener('message', this.onMsg); this.send({ type: 'ready' }); this.size(); this.state(true);
+      if (d.type === 'get') { this.state(true, true); return; } const n0 = this.sent; if (d.type === 'reset') b.resetTask(); else if (d.type === 'run') b.play(); else if (d.type === 'pause') b.pause(); else if (d.type === 'load' && typeof d.setup === 'string') { if (b.loadSaved(d.setup)) b.select(null); } else return;
+      // (events first -- run-start, pause -- then the state; after reset or load always one state, even when nothing changed)
+      this.app.refresh(); this.pump(); this.state(true, (d.type === 'reset' || d.type === 'load') && this.sent === n0); };
+    window.addEventListener('message', this.onMsg); this.send({ type: 'ready' }); this.size(); this.state(true, true);
     const watch = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(watch, 200); return; } try { this.obs = new ResizeObserver(() => this.size()); this.obs.observe(card); this.obs.observe(document.body); } catch (e) {} this.size(); };
     watch(); this.onResize = () => this.size(); window.addEventListener('resize', this.onResize); }
   stop() { if (this.onMsg) window.removeEventListener('message', this.onMsg); if (this.onResize) window.removeEventListener('resize', this.onResize); if (this.obs) this.obs.disconnect(); clearTimeout(this.timer); }
   size() { if (!this.on) return; const card = document.querySelector('[data-bench-card]'); if (!card) return; const c = card.getBoundingClientRect(), w = Math.ceil(c.right + window.scrollX), h = Math.ceil(c.bottom + window.scrollY); if (w + 'x' + h === this.wh) return; this.wh = w + 'x' + h; this.send({ type: 'size', width: w, height: h }); }
   // events at once; the state at most five times a second, only when it changed (now: straight away)
   pump() { if (!this.on) { this.app.bench.outbox.length = 0; return; } const out = this.app.bench.outbox.splice(0); let force = false; for (const m of out) { this.send(m); if (['run-start', 'run-end', 'pause'].includes(m.name)) force = true; } if (force) this.state(true); else this.state(false); }
-  state(now) { if (!this.on) return; const ms = Date.now() - this.at; if (!now && ms < Bridge.GAP) { if (!this.timer) this.timer = setTimeout(() => { this.timer = null; this.state(false); }, Bridge.GAP - ms); return; }
-    let s; try { s = Summary.state(this.app.bench); } catch (e) { return; } const txt = JSON.stringify(s); if (!now && txt === this.last) return; this.last = txt; this.at = Date.now(); this.send({ type: 'state', state: s, setup: this.app.bench.scene.encode() }); }
+  // now: do not wait for the five-a-second limit; always: send even when nothing has changed (an answer to get, reset, load)
+  state(now, always) { if (!this.on) return; const ms = Date.now() - this.at; if (!now && ms < Bridge.GAP) { if (!this.timer) this.timer = setTimeout(() => { this.timer = null; this.state(false); }, Bridge.GAP - ms); return; }
+    let s; try { s = Summary.state(this.app.bench); } catch (e) { return; } const txt = JSON.stringify(s); if (!always && txt === this.last) return; this.last = txt; this.at = Date.now(); this.sent = (this.sent || 0) + 1; this.send({ type: 'state', state: s, setup: this.app.bench.scene.encode() }); }
 }

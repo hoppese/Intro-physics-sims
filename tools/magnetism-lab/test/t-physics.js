@@ -119,4 +119,13 @@ const vrel = (a, b, tol, msg) => { const e = V.len(V.sub(a, b)) / Math.max(1e-30
   rel(f.flux(a), 0.06 * Math.PI * 0.0025 * Math.cos(35 * Math.PI / 180), 1e-12, 'Φ = BA cos θ through a tilted circle in a uniform field'); rel(f.flux(c), 0.06 * 0.0064 * Math.cos(20 * Math.PI / 180) * Math.cos(30 * Math.PI / 180), 1e-12, 'and through a tilted square');
   const g = field([{ k: 'loop', id: 'A', x: 0, R: 0.04, I: 3 }, { k: 'loop', id: 'C', x: 0.06, R: 0.01, I: 0 }]), Bx = g.B({ x: 0.06, y: 0, z: 0 }, 'C').x; const R1 = 0.04, R2 = 0.01, d = 0.06, k2 = 4 * R1 * R2 / ((R1 + R2) ** 2 + d * d), k = Math.sqrt(k2), [K, E] = ellipKE(k2), M = MU0 * Math.sqrt(R1 * R2) * ((2 / k - k) * K - 2 / k * E);
   rel(g.flux(g.scene.get('C')), M * 3, 1e-8, 'a coil on another loop’s axis: Φ = M I, with Maxwell’s exact mutual inductance of two coaxial rings'); void Bx; }
+
+// ---- found 2026-12-07: in a very strong field (an electron a few µm across in 1 T) a frame needed more than the 6000
+// pieces allowed, so the particle fell behind the clock; the step is now shortened instead ----
+{ const sc = Scene.from({ v: 1, parts: [{ k: 'uniform', B: 1, tilt: -90 }, { k: 'particle', id: 'p1', sp: 'e', v: 1e6, ang: 0 }] }), f = new Field(sc), m = new Motion(sc, f);
+  for (let i = 0; i < 3; i++) m.step(0.05); const p = m.get('p1'), q = sc.get('p1').q, M = sc.get('p1').m, r = M * 1e6 / (Math.abs(q) * 1), om = Math.abs(q) * 1 / M, th = om * m.t;
+  // electron (q < 0), B into the page, starting at the origin moving +x: F = q v × B points -y, so it circles clockwise below
+  const ex = { x: r * Math.sin(th), y: -r * (1 - Math.cos(th)), z: 0 };
+  ok(m.t > 0 && V.dist(p.r, ex) < 0.02 * r, 'electron in 1 T: where it is matches the exact circle at the clock’s time (off by ' + (V.dist(p.r, ex) / r).toExponential(1) + ' of r)');
+  near(V.len(p.v), 1e6, 1e-6, 'and its speed is kept'); }
 done('t-physics');

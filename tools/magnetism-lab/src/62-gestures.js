@@ -62,8 +62,10 @@ class PointerTool {
   move(e) { const b = this.b, d = this.drag; if (!d) { const h = this.hit(e.sx, e.sy, e.coarse); const id = h ? h.part.id : null; if (id !== b.hoverId) { b.hoverId = id; b.dirty = true; } this.hover = !!h; return; }
     if (Math.hypot(e.sx - this.start.sx, e.sy - this.start.sy) > (e.coarse ? 9 : 3)) this.moved = true; if (!this.moved) return;
     if (d.kind === 'orbit') { const c = b.scene.opts.cam; c.az -= (e.sx - d.x) * 0.4; c.el = clamp(c.el + (e.sy - d.y) * 0.4, -89, 90); d.x = e.sx; d.y = e.sy; b.dirty = true; this.deselect = false; return; }
-    if (d.kind === 'part3') { const w = this.cam.onPlane(e.sx, e.sy, d.z0); if (w) b.dragTo(d.part, V.add(w, d.off), d.key); return; }
-    if (d.kind === 'z') { const k = this.cam.s0 * (Math.abs(this.cam.u.z) < 0.25 ? 0.25 * Math.sign(this.cam.u.z || 1) : this.cam.u.z); b.dragZ(d.part, d.z0 - (e.sy - d.sy0) / k); return; }
+    // (in 3D a part stays under the canvas and over the floor that is drawn: near the horizon the pointer's point on the plane runs off to
+    // metres away, and a part flung there was lost from the 3D view; found 2026-12-07)
+    if (d.kind === 'part3') { const cm = this.cam, w = cm.onPlane(clamp(e.sx, 6, cm.w - 6), clamp(e.sy, 6, cm.h - 6), d.z0), v = b.view.visible; if (w) { const t = V.add(w, d.off); b.dragTo(d.part, { x: clamp(t.x, v.x0, v.x1), y: clamp(t.y, v.y0, v.y1), z: t.z }, d.key); } return; }
+    if (d.kind === 'z') { const k = this.cam.s0 * (Math.abs(this.cam.u.z) < 0.25 ? 0.25 * Math.sign(this.cam.u.z || 1) : this.cam.u.z), v = b.view.visible, H = Math.max(v.x1 - v.x0, v.y1 - v.y0) / 2; b.dragZ(d.part, clamp(d.z0 - (e.sy - d.sy0) / k, -H, H)); return; }
     const w = b.view.toWorld(e.sx, e.sy);
     if (d.kind === 'pan') { b.view.panBy(e.sx - d.x, e.sy - d.y); d.x = e.sx; d.y = e.sy; b.dirty = true; this.deselect = false; }
     else if (d.kind === 'part') b.dragTo(d.part, V.add(w, d.off), d.key);
