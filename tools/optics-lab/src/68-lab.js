@@ -150,7 +150,12 @@ class Lab {
     if (s.mode === 'rays' && s.rays) { const sc = Scene.from(s.rays); if (this.bench.ruled) this.bench.force(sc); else { this.bench.replace(sc); this.bench.history.clear(); } }
     if (s.mode === 'waves' && !(s.waves.view.ref > 0)) this.autoExposure(); if (s.preset) this.presetKey[s.mode] = s.preset;
     this.history.clear(); this.cursorsHome(); this.sel = null; this.clock.t = 0; this.bump(); }
-  loadSaved(code) { const o = typeof code === 'string' ? Setup.decode(code) : code; if (!o) return false; const s = Setup.normalize(o); if (this.task && s.mode !== this.task.setup.mode) return false; this.applySetup(s, true); return true; }
+  // (in a task, a saved setup that breaks the task's locks, or holds a part allow= forbids, is refused: the bench stays as it is)
+  loadSaved(code) { const o = typeof code === 'string' ? Setup.decode(code) : code; if (!o) return false; const s = Setup.normalize(o);
+    if (this.task) { if (s.mode !== this.task.setup.mode) return false; const t = Setup.normalize(this.task.setup);
+      if (s.mode === 'rays') { if (this.bench.ruled && RayRules.check(Scene.from(t.rays || {}), Scene.from(s.rays || {}), this.bench.locks, this.bench.allow)) return false; }
+      else if (this.why(t, s)) return false; }
+    this.applySetup(s, true); return true; }
   // the lab as a setup (the share code of the mode in use)
   setupNow() { const s = { v: 1, mode: this.mode, waves: this.setup.waves, pol: this.setup.pol }; if (this.mode === 'rays') s.rays = this.bench.scene.toJSON(); return s; }
   code() { return Setup.encode(this.setupNow()); }

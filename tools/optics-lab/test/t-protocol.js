@@ -99,6 +99,39 @@ const goal = (checks, s) => { for (const c of checks) if (!c.test(s)) return c.s
   const n1 = sent.length; for (const bad of [null, 7, {}, { source: 'task', v: 2, type: 'get' }, { source: 'bench', v: 1, type: 'get' }, { source: 'task', v: 1, type: 'explode' }]) ok(!br.receive(bad), 'ignored: ' + JSON.stringify(bad)); ok(sent.length === n1, 'and nothing sent');
   ok(!new Lab().open(TaskLink.read(q({ task: 1, setup: code({ mode: 'waves', waves: {} }) }))).loadSaved(code({ mode: 'pol', pol: {} })), 'a saved setup of another mode is refused'); }
 
+// ---- load: a saved setup that breaks a lock, or adds what allow= forbids, is refused and the bench stays as it is ----
+{ const setup = { mode: 'rays', rays: { els: [{ t: 'object', id: 1, x: -45, y: 0, angle: 0, nm: 0, height: 8 }, { t: 'lens', id: 2, x: 0, y: 0, f: 20, height: 40 }] } };
+  const lab = open({ task: 1, lock: '1,2.f', allow: 'screen', setup: code(setup) }), b = lab.bench, br = new Bridge(lab, () => {}, null), start = b.scene.snapshot();
+  const els = (lensX, f, extra) => code({ mode: 'rays', rays: { els: [setup.rays.els[0], { ...setup.rays.els[1], x: lensX, f }, ...(extra || [])] } });
+  br.receive({ source: 'task', v: 1, type: 'load', setup: els(0, 30) }); ok(b.scene.snapshot() === start, 'rays load: a saved bench with a locked f changed is refused');
+  br.receive({ source: 'task', v: 1, type: 'load', setup: code({ mode: 'rays', rays: { els: [{ ...setup.rays.els[0], x: -40 }, setup.rays.els[1]] } }) }); ok(b.scene.get(1).x === -45, 'rays load: a locked element moved is refused');
+  br.receive({ source: 'task', v: 1, type: 'load', setup: els(0, 20, [{ t: 'lens', id: 3, x: 40, y: 0, f: -15 }]) }); ok(b.scene.els.length === 2, 'rays load: a part allow= forbids is refused');
+  br.receive({ source: 'task', v: 1, type: 'load', setup: els(-15, 20, [{ t: 'screen', id: 3, x: 60, y: 0 }]) }); ok(b.scene.get(2).x === -15 && b.scene.els.length === 3, 'rays load: a lawful saved bench (lens moved, a screen added) loads');
+  b.select(b.scene.get(2)); b.type('f', 25); b.endTyping(); ok(b.scene.get(2).f === 20, 'and the locks still hold after it');
+  lab.restart(); ok(b.scene.snapshot() === start, 'Reset still returns to the task’s setup'); }
+{ const lab = open({ task: 1, lock: 'p1', allow: 'quarter', setup: code({ mode: 'pol', pol: MODE_PRESET('three').pol }) }), br = new Bridge(lab, () => {}, null), els = () => lab.setup.pol.els, base = MODE_PRESET('three').pol.els;
+  br.receive({ source: 'task', v: 1, type: 'load', setup: code({ mode: 'pol', pol: { ...MODE_PRESET('three').pol, els: [{ ...base[0], angle: 30 }, base[1], base[2]] } }) }); ok(els()[0].angle === 0, 'pol load: a locked polarizer turned is refused');
+  br.receive({ source: 'task', v: 1, type: 'load', setup: code({ mode: 'pol', pol: { ...MODE_PRESET('three').pol, els: [...base, { id: 'p4', kind: 'polarizer', angle: 10 }] } }) }); ok(els().length === 3, 'pol load: a polarizer allow=quarter forbids is refused');
+  br.receive({ source: 'task', v: 1, type: 'load', setup: code({ mode: 'pol', pol: { ...MODE_PRESET('three').pol, els: [base[0], { ...base[1], angle: 70 }, base[2], { id: 'w1', kind: 'quarter', angle: 10 }] } }) }); ok(els().length === 4 && els()[1].angle === 70, 'pol load: a lawful one loads'); }
+{ const lab = open({ task: 1, lock: 'wavelength', setup: code({ mode: 'waves', waves: { ap: { kind: 'double', d: 2e-4, a: 4e-5 } } }) }), br = new Bridge(lab, () => {}, null);
+  br.receive({ source: 'task', v: 1, type: 'load', setup: code({ mode: 'waves', waves: { src: { kind: 'laser', nm: 532 }, ap: { kind: 'double', d: 2e-4, a: 4e-5 } } }) }); ok(lab.setup.waves.src.nm === 632.8, 'waves load: a locked wavelength changed is refused');
+  const saved = lab.setupNow(); saved.waves = { ...saved.waves, ap: { ...saved.waves.ap, d: 3e-4 } }; ok(lab.loadSaved(Setup.encode(saved)) && Math.abs(lab.setup.waves.ap.d - 3e-4) < 1e-12, 'waves load: a lawful one loads'); }
+// ---- the pointer's handles in a task: the turning dot, the stretch squares, F dragged through the lens ----
+{ const setup = { mode: 'rays', rays: { els: [{ t: 'object', id: 1, x: -45, y: 0, angle: 0, nm: 0, height: 8 }, { t: 'lens', id: 2, x: 0, y: 0, f: 20, height: 40 }, { t: 'mirror', id: 3, x: 60, y: 0, angle: 180, f: 15, height: 30 }] } };
+  const lab = open({ task: 1, lock: 'turn,2.height,2.f,3', setup: code(setup) }), b = lab.bench, tool = new PointerTool(b), at = (p) => { const c = b.view.toCanvas(p); return { sx: c.x, sy: c.y, ...b.view.toWorld(c.x, c.y), coarse: false, shift: false }; };
+  const drag = (from, to) => { tool.down(at(from)); for (let i = 1; i <= 6; i++) tool.move(at({ x: from.x + (to.x - from.x) * i / 6, y: from.y + (to.y - from.y) * i / 6 })); tool.up(at(to)); };
+  const lens = () => b.scene.get(2), obj = () => b.scene.get(1), mir = () => b.scene.get(3);
+  b.select(lens()); drag(tool.handle(lens()), { x: 30, y: 30 }); ok(lens().angle === 0, 'lock=turn: the turning dot cannot turn the lens');
+  b.select(lens()); drag(lens().ends[0], { x: 0, y: 40 }); ok(lens().height === 40, 'lock=2.height: the lens’s stretch square cannot stretch it');
+  b.select(obj()); drag(obj().tip, { x: -45, y: 20 }); ok(obj().height === 20, 'an unlocked object’s tip still stretches it');
+  b.select(lens()); drag({ x: 20, y: 0 }, { x: -12, y: 0 }); ok(lens().f === 20, 'lock=2.f: F dragged through the lens leaves it converging');
+  b.select(mir()); drag(tool.handle(mir()), { x: 60, y: 60 }); drag(mir().ends[0], { x: 60, y: 50 }); drag({ x: 60 - 15, y: 0 }, { x: 80, y: 0 }); drag({ x: 60, y: 0 }, { x: 70, y: 10 });
+  ok(mir().angle === 180 && mir().height === 30 && mir().f === 15 && mir().x === 60, 'a locked mirror: no turn, stretch, F or move');
+  ok(RayRules.check(Scene.from(Setup.normalize(lab.task.setup).rays), b.scene, b.locks, b.allow) === '', 'the bench is lawful after every drag'); }
+{ const lab = open({ task: 1, lock: 'move', setup: code({ mode: 'rays', rays: { els: [{ t: 'lens', id: 2, x: 0, y: 0, f: 20, height: 40 }] } }) }), b = lab.bench, tool = new PointerTool(b), at = (p) => { const c = b.view.toCanvas(p); return { sx: c.x, sy: c.y, ...b.view.toWorld(c.x, c.y), coarse: false, shift: false }; };
+  b.select(b.scene.get(2)); tool.down(at({ x: 20, y: 0 })); for (const x of [10, 0, -5, -12]) tool.move(at({ x, y: 0 })); tool.up(at({ x: -12, y: 0 })); ok(b.scene.get(2).f === -12, 'lock=move: F can still be dragged through the lens (f = 20 becomes −12)');
+  tool.down(at(b.scene.get(2).ends[1])); tool.move(at({ x: 0, y: -10 })); tool.move(at({ x: 0, y: -30 })); tool.up(at({ x: 0, y: -30 })); ok(b.scene.get(2).height === 60 && b.scene.get(2).x === 0, 'and the lens stretches about its middle without moving'); }
+
 // ---- the summaries ----
 for (const key of ['lens', 'object', 'prism', 'twoslit', 'grating', 'eye', 'hair', 'three', 'circular', 'brewster']) { const lab = open({ preset: key }), s = lab.summary(), txt = JSON.stringify(s);
   ok(s.v === 1 && s.lab === 'optics-lab' && s.mode === lab.mode && Array.isArray(s.parts) && s.derived && s.run && s.changed, key + ': summary has its parts');

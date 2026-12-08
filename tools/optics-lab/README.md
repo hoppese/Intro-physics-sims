@@ -86,7 +86,8 @@ Nothing in files 10–50 touches the canvas or the DOM, which is what lets
 - **Glass** (`Prism`, `Block`, `HalfDisc`): Snell's law at every face, total
   internal reflection past the critical angle. The index is
   n(λ) = n + B (1/λ² − 1/0.589²) with λ in micrometres; `n` is the "Index n"
-  setting (its value at 589 nm) and `B` the "Dispersion" setting. B = 0 gives
+  setting (its value at 589 nm), and the "Dispersion" setting is n(400 nm) − n(700 nm),
+  so B = Dispersion / (1/0.4² − 1/0.7²) (`Glass.K`). Dispersion = 0 gives
   a glass with no dispersion (used by the `snell` and `tir` presets so a hand
   calculation matches whatever the colour).
 - **White light** is traced as a handful of wavelengths; the angles shown are
@@ -184,7 +185,8 @@ which does the same. Locked numbers show as plain text, locked buttons are not o
 and only when the summary changed; `setup` is `Setup.encode` of the lab now); `event` `run-start` / `pause` (the
 polarization field's clock). From `window.parent` only, with `{ source: 'task', v: 1 }`: `get`, `reset`, `run`,
 `pause`, `load { setup }` (a saved setup of the task's mode; Reset still returns to the task's own, `changed` still
-counts from it). Without a task, the page posts its old `sim-state` message as before.
+counts from it; a setup of another mode, one that breaks a lock compared with the task's own setup, or one holding a
+part `allow=` forbids is refused and the bench stays as it is). Without a task, the page posts its old `sim-state` message as before.
 
 ## The state summary
 
@@ -247,7 +249,7 @@ angle: 20 }, { id: 'p3', kind: 'polarizer', angle: 90 }] } }`, URL `task=1&lock=
 | `t-baseline.js` | **Rays is unchanged**: every preset and 42 old share links (`baseline-rays.json`, captured from the code before the Waves and Polarization work began) give the same scene, share code, traced light (every segment), images, simState, view and side panel (every selection, hidden or not); the lab opens each old link in Rays exactly as before, with no task limits. |
 | `t-waves.js` | J₁ and its first zero; the slit factor's integrals and pixel / band averages against plain numerical integration; double-slit maxima and minima, Δy = λL/d; single-slit minima and the central width; energy (∫ I dy = a I_in, N a, πD²/4; narrowing a slit dims and widens); Airy's first zero and first ring; Rayleigh's 73.5% dip and the verdicts; missing orders; five slits (N − 1 minima between bright ones); grating maxima for two wavelengths and their separation; resolving power; pixels never lose a narrow line and conserve light; white light is a smooth spectrum; the hair; the Fresnel-number flag; colours; every preset's numbers (none exactly 1). |
 | `t-pol.js` | Malus at many angles; unpolarized → ½; two, three (I₀/8 at 45°), many polarizers; circular and elliptical light (turning sense, a polarizer passes ½ / a²/(a²+b²)); wave plates (λ/4 makes circular, two make λ/2, λ/2 mirrors); Fresnel at normal incidence, at Brewster (R_p = 0, beams 90° apart), energy, R_s > R_p; the reflection scene and sunglasses; every preset. |
-| `t-protocol.js` | Parameter parsing (allow=, allow=none, aliases, broken and plain-JSON setups, the ray share code as a setup, mode=, preset=, hide=1, values=0, view=); no task, no limits; task mode has no way out; every ray lock path (nudge, turn, remove, type, drag of the body and of F, Real, add, copy, undo/redo) and allow; Waves and Polarization locks, allow, hide words and peeking; the catch-all; messages (ready, size, state with a restoring setup, at most five a second, get, run, pause, reset, load, wrong messages ignored); summaries in SI, six figures, small, stable ids; the three worked goal tests above. |
+| `t-protocol.js` | Parameter parsing (allow=, allow=none, aliases, broken and plain-JSON setups, the ray share code as a setup, mode=, preset=, hide=1, values=0, view=); no task, no limits; task mode has no way out; every ray lock path (nudge, turn, remove, type, drag of the body, of F (also through the lens), of the turning dot and of the stretch squares, Real, add, copy, undo/redo) and allow; `load` refused when it breaks a lock or allow= (Rays, Waves, Polarization); Waves and Polarization locks, allow, hide words and peeking; the catch-all; messages (ready, size, state with a restoring setup, at most five a second, get, run, pause, reset, load, wrong messages ignored); summaries in SI, six figures, small, stable ids; the three worked goal tests above. |
 | `t-render.js` | No canvas label on another, on the button box, or off the canvas, for every Waves and Polarization preset at 560 × 400, 900 × 520, 700 × 450 and 366 × 290, with layers, values off, 2D and 3D, an element picked; no text under 10.5 px; values off leaves no computed number on the canvas; the canvas names missing orders, Δy, the verdict, a close screen, θ, the meters; the 3D view's depth and camera; the 2D ↔ 3D round trip (undo, share link, lock=view); the panel reads cleanly. |
 
 Add a check to the matching suite before fixing a bug found by hand.
