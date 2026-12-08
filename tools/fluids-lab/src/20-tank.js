@@ -25,6 +25,9 @@ class Tank {
   static SHAPES = [['straight', 'Straight'], ['funnel', 'Funnel'], ['bottle', 'Bottle'], ['slant', 'Slanted'], ['utube', 'U-tube']];
   static LIMITS = { x: [-3, 6], w: [0.03, 0.6], H: [0.1, 20], fill: [0.01, 20], gas: [-30000, 30000], oil: [0, 3] };
 
+  // the short name a layer's depth goes by: h_oil, h_water, ...
+  static layerName(key) { return { oil: 'oil', water: 'water', salt: 'salt', alcohol: 'alcohol', glycerin: 'glycerin', mercury: 'mercury' }[key] || 'liquid'; }
+
   constructor(set, env) { this.set = set; this.env = env; }
   get vessels() { return this.set.vessels; }
   get probes() { return this.set.probes; }
@@ -75,17 +78,21 @@ class Tank {
   // the joining pipe(s): one bore along the floor between neighbouring open vessels
   pipes() { if (!this.joined) return []; const vs = this.open.slice().sort((a, b) => a.x - b.x), out = [];
     for (let i = 1; i < vs.length; i++) out.push({ x0: Tank.edges(vs[i - 1], 0)[1], x1: Tank.edges(vs[i], 0)[0], y0: 0, y1: Tank.PIPE }); return out.filter((q) => q.x1 > q.x0); }
-  // { p, gauge, where: liquid | oil | gas | air | vacuum, vessel, surface: y of the free surface above, h: depth below it, rho }
-  at(p) { const env = this.env, g = env.g, p0 = env.p0, rho = this.rho, air = { p: p0, gauge: 0, where: p0 > 0 ? 'air' : 'vacuum', vessel: null, surface: null, h: 0, rho: 0 };
+  // { p, gauge, where: liquid | oil | gas | air | vacuum, vessel, surface: y of the top of the liquid the point is in, h: depth below it, rho,
+  //   ps: the pressure at that top, layers: [{ key, rho, h }] the liquids above the point from the top down (two under a U-tube's oil),
+  //   top: y of the free surface over them all }
+  at(p) { const env = this.env, g = env.g, p0 = env.p0, rho = this.rho, air = { p: p0, gauge: 0, where: p0 > 0 ? 'air' : 'vacuum', vessel: null, surface: null, h: 0, rho: 0, layers: [], top: null };
     for (const v of this.vessels) { if (!this.inside(v, p)) continue;
       if (v.shape === 'utube') { const u = this.utube(v), a = Tank.arms(v), left = Math.abs(p.x - a.L) <= a.h && p.y > v.w, right = Math.abs(p.x - a.R) <= a.h && p.y > v.w;
         if (left && p.y > u.yL) return { ...air, p: u.pL, gauge: u.pL - p0, where: u.closed ? 'gas' : air.where, vessel: v.id };
-        if (right && p.y > u.yR) { if (p.y <= u.yR + u.oil) { const pp = p0 + Tank.OIL * g * (u.yR + u.oil - p.y); return { p: pp, gauge: pp - p0, where: 'oil', vessel: v.id, surface: u.yR + u.oil, h: u.yR + u.oil - p.y, rho: Tank.OIL, ps: p0 }; } return { ...air, vessel: v.id }; }
+        if (right && p.y > u.yR) { if (p.y <= u.yR + u.oil) { const pp = p0 + Tank.OIL * g * (u.yR + u.oil - p.y); return { p: pp, gauge: pp - p0, where: 'oil', vessel: v.id, surface: u.yR + u.oil, h: u.yR + u.oil - p.y, rho: Tank.OIL, ps: p0, layers: [{ key: 'oil', rho: Tank.OIL, h: u.yR + u.oil - p.y }], top: u.yR + u.oil }; } return { ...air, vessel: v.id }; }
         const pp = u.pL + rho * g * (u.yL - p.y), inLeft = Math.abs(p.x - a.L) <= a.h, s = inLeft ? u.yL : u.yR;
-        return { p: pp, gauge: pp - p0, where: 'liquid', vessel: v.id, surface: s, h: s - p.y, rho, ps: pp - rho * g * (s - p.y) }; }
+        // under the oil: two layers above the point, so p = p₀ + ρ_oil g h_oil + ρ g h_liquid (h alone, measured from the boundary, is not the whole story)
+        const layers = !inLeft && u.oil > 0 ? [{ key: 'oil', rho: Tank.OIL, h: u.oil }, { key: env.liquid || 'liquid', rho, h: s - p.y }] : [{ key: env.liquid || 'liquid', rho, h: s - p.y }];
+        return { p: pp, gauge: pp - p0, where: 'liquid', vessel: v.id, surface: s, h: s - p.y, rho, ps: pp - rho * g * (s - p.y), layers, top: s + (layers.length > 1 ? u.oil : 0) }; }
       const L = this.level(v); if (p.y > L) return { ...air, vessel: v.id };
-      const pp = p0 + rho * g * (L - p.y); return { p: pp, gauge: pp - p0, where: 'liquid', vessel: v.id, surface: L, h: L - p.y, rho, ps: p0 }; }
-    for (const q of this.pipes()) if (p.x >= q.x0 && p.x <= q.x1 && p.y >= q.y0 && p.y <= q.y1) { const L = this.open[0].fill, pp = p0 + rho * g * (L - p.y); return { p: pp, gauge: pp - p0, where: 'liquid', vessel: 'pipe', surface: L, h: L - p.y, rho, ps: p0 }; }
+      const pp = p0 + rho * g * (L - p.y); return { p: pp, gauge: pp - p0, where: 'liquid', vessel: v.id, surface: L, h: L - p.y, rho, ps: p0, layers: [{ key: env.liquid || 'liquid', rho, h: L - p.y }], top: L }; }
+    for (const q of this.pipes()) if (p.x >= q.x0 && p.x <= q.x1 && p.y >= q.y0 && p.y <= q.y1) { const L = this.open[0].fill, pp = p0 + rho * g * (L - p.y); return { p: pp, gauge: pp - p0, where: 'liquid', vessel: 'pipe', surface: L, h: L - p.y, rho, ps: p0, layers: [{ key: env.liquid || 'liquid', rho, h: L - p.y }], top: L }; }
     return air; }
 
   // ---- what a vessel's bottom feels, beside what its liquid weighs ("only h matters") ----
@@ -100,7 +107,8 @@ class Tank {
   derived() { const vs = this.vessels.map((v) => { const I = this.info(v);
       return I.utube ? { id: v.id, shape: 'utube', levelLeft: r6(I.yL), levelRight: r6(I.yR), oil: r6(I.oil), levelDifference: r6(I.dh), gasPressure: r6(I.pL), gasGauge: r6(I.pL - this.env.p0) }
         : { id: v.id, shape: v.shape, level: r6(I.level), bottomArea: r6(I.A), volume: r6(I.V), liquidMass: r6(I.m), liquidWeight: r6(I.FG), bottomPressure: r6(I.pBottom), bottomGauge: r6(I.gBottom), bottomForce: r6(I.Fbottom) }; });
-    const probes = this.probes.map((q) => { const a = this.at(q); return { id: q.id, p: r6(a.p), gauge: r6(a.gauge), atm: r6(a.p / ATM), where: a.where, vessel: a.vessel, depth: r6(a.h) }; });
+    const probes = this.probes.map((q) => { const a = this.at(q); return { id: q.id, p: r6(a.p), gauge: r6(a.gauge), atm: r6(a.p / ATM), where: a.where, vessel: a.vessel, depth: r6(a.h),
+      depthBelowSurface: a.layers.length ? r6(a.layers.reduce((t, l) => t + l.h, 0)) : null, layers: a.layers.map((l) => ({ liquid: l.key, rho: r6(l.rho), depth: r6(l.h) })) }; });
     return { vessels: vs, probes, connected: this.joined }; }
 
   // ---- what to show: the box the view fits ----

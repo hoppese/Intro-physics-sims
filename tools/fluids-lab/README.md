@@ -37,7 +37,7 @@ small thermal corner. Four scenes share one look and one set of controls:
 ## The model
 
 - **Pressure.** `p = p₀ + ρ g h`, h the depth below the free surface of the liquid the point is in; the vessel's
-  shape never enters. Every vessel is 10 cm deep into the page (bottom area = width × 10 cm, so the "only h
+  shape never enters. Under a U-tube's oil each layer adds its own: `p = p₀ + ρ_oil g h_oil + ρ g h_water`, shown that way. Every vessel is 10 cm deep into the page (bottom area = width × 10 cm, so the "only h
   matters" read-outs can compare the push on the bottom, (p − p₀)A, with the liquid's F_G). Joined vessels share
   the first one's level. A U-tube keeps its liquid's volume (y_left + y_right = 2 × fill) and balances pressure at
   equal depth: Δy = (ρ_oil g h_oil − p_gas,gauge)/(ρ g). Its sliders are limited so both levels stay in the straight
@@ -118,7 +118,7 @@ or breaks a lock (`Task.lawful`); Start over and `changed` still go from the tas
 
 | scene | `parts` | `derived` |
 | --- | --- | --- |
-| tank | `vessel` {id, shape, x, width, height, fill, gas?, oil?}; `probe` {id, x, y} | `vessels`: {id, level, bottomArea, volume, liquidMass, liquidWeight, bottomPressure, bottomGauge, bottomForce} or for a U-tube {levelLeft, levelRight, oil, levelDifference, gasPressure, gasGauge}; `probes`: {id, p, gauge, atm, where (liquid, oil, gas, air, vacuum), vessel, depth}; `connected` |
+| tank | `vessel` {id, shape, x, width, height, fill, gas?, oil?}; `probe` {id, x, y} | `vessels`: {id, level, bottomArea, volume, liquidMass, liquidWeight, bottomPressure, bottomGauge, bottomForce} or for a U-tube {levelLeft, levelRight, oil, levelDifference, gasPressure, gasGauge}; `probes`: {id, p, gauge, atm, where (liquid, oil, gas, air, vacuum), vessel, depth, depthBelowSurface, layers}; `connected` (see the probe's depth, below) |
 | float | `block` {id, material, density, width, height, depth, volume, mass, x, y, hanging} | `blocks`: {id, state (floating, floating (under), on the bottom, hanging, moving, not in balance, held), y, vy, submergedVolume, submergedFraction, aboveFraction, FG, FB, FT, FN, scaleReading, Fnet, floatsInThisLiquid, forces: [{kind: gravity/buoyant/normal/tension/drag, F: [x, y]}]}; `level`, `levelNoBlocks`, `levelRise`, `tankArea` |
 | flow, pipe | `pipe` {flowRate, inletPressure, sectionLength}; `section` {id, diameter, area, height}; `gauge` {id, x} | `sections` (at their middles) and `gauges`: {id, v, p, gauge, (height, diameter, bernoulli), Av}; `bernoulli`, `lowestPressure`, `lowestAt`, `boils`, `impossible` |
 | flow, leak | `tank` {width, depth, height, stand, startLevel, keptFull}; `hole` {id, y, diameter} | `level`; `holes`: {id, depth, v, heightAboveGround, range, flow} |
@@ -127,6 +127,16 @@ or breaks a lock (`Task.lawful`); Start over and `changed` still go from the tas
 
 SI throughout (Pa absolute unless the name says gauge, m, m³, kg, N, m/s, K, J). Numbers to six significant
 figures. Ids stay the same from one message to the next.
+
+**A probe's depth.** `depth` is the depth below the top of the liquid the probe is in (unchanged from before).
+`layers` lists the liquids above the probe from the top down, each {liquid (key: water, oil, …), rho, depth}, and
+`depthBelowSurface` is their sum (the depth below the free surface; null, with `layers` empty, in air, gas or a
+vacuum). With one liquid there is one layer and all three depths agree. Under a U-tube's oil there are two:
+`[{ liquid: 'oil', rho: 920, depth: h_oil }, { liquid: 'water', rho: 1000, depth: h_water }]`, h_oil being the whole oil
+column and h_water (= `depth`) how far the probe is below the oil–water boundary. Then
+p = p0 + g Σ rho × depth over the layers, while p0 + rho_water g × `depth` alone falls short by the oil's ρ g h: a goal
+test about the pressure under the oil should use `layers`. The canvas and the panel show the same two depths as
+h_oil and h_water (a bracket for each layer), with the rows ρ_oil g h_oil, ρ_water g h_water and their sum with p₀.
 
 ### Worked goal test: "make a block that floats with 40% of its volume above the water"
 
@@ -167,7 +177,7 @@ const goal40 = (s) => { const blocks = s.derived.blocks || [];
 
 | Suite | Covers |
 | --- | --- |
-| `t-physics.js` | p = p₀ + ρgh (water, salt water, the Moon); the same h in four shapes; the push on the bottom vs the liquid's F_G; the funnel's volume by hand; joined vessels; U-tube manometer, oil on water, barometer; floating fractions for six material/liquid pairs; level rise = V_sub/A; sinking F_N; scale readings in air, half and all under (8.53 N); slack string; three blocks' volume balance; RK4 settling, the undamped period 2π√(m/k), amplitude kept, dropping in, landing; continuity, Bernoulli along a pipe to 1e-8 Pa, the 6.84 kPa narrowing by hand, a raised section; tracer dots; Torricelli v and R; draining against the exact √h(t); the roof; the gas's ⟨½mv²⟩, momentum, v_rms, wall pressure over 2 ns within 5%, heating, the piston, helium vs nitrogen. |
+| `t-physics.js` | p = p₀ + ρgh (water, salt water, the Moon); under a U-tube's oil, p = p₀ + ρ_oil g h_oil + ρ_water g h_water layer by layer (two oil columns, in the oil, just under it, deep); the same h in four shapes; the push on the bottom vs the liquid's F_G; the funnel's volume by hand; joined vessels; U-tube manometer, oil on water, barometer; floating fractions for six material/liquid pairs; level rise = V_sub/A; sinking F_N; scale readings in air, half and all under (8.53 N); slack string; three blocks' volume balance; RK4 settling, the undamped period 2π√(m/k), amplitude kept, dropping in, landing; continuity, Bernoulli along a pipe to 1e-8 Pa, the 6.84 kPa narrowing by hand, a raised section; tracer dots; Torricelli v and R; draining against the exact √h(t); the roof; the gas's ⟨½mv²⟩, momentum, v_rms, wall pressure over 2 ns within 5%, heating, the piston, helium vs nitrogen. |
 | `t-presets.js` | Every preset loads as written, is small, survives a share link, has a note with no quantity of exactly 1, runs; every number each note quotes, as the note writes it; share links and clamping. |
-| `t-bench.js` | Building each scene by hand (add, drag, edit, clamp, remove, start over) through the PointerTool and Bench; the panel, the canvas and every graph in every preset, selection and values state; **no canvas label over another, or off the canvas, in every preset at 560 × 400, 900 × 520, 700 × 450 and 366 × 290 (phone)**, set up, with each part selected, values on and off, and running; Values off leaves no number on the canvas or in the panel. |
-| `t-protocol.js` | The worked goal test; task mode (no way out, locks, allow, hide); unknown words ignored; ready/state/event; five states a second at most; run-start, run-end, settled; get, reset, run, pause; ids stable, six figures. |
+| `t-bench.js` | Building each scene by hand (add, drag, edit, clamp, remove, start over) through the PointerTool and Bench; the panel, the canvas and every graph in every preset, selection and values state; **no canvas label over another, or off the canvas, in every preset at 560 × 400, 900 × 520, 700 × 450 and 366 × 290 (phone)**, set up, with each part selected, values on and off, and running; Values off leaves no number on the canvas or in the panel; oil on water: the panel's h_oil, h_water and ρ g h rows reproduce the probe's p by hand, the canvas names both layers, no label overlap (two oil columns, three probe places, four sizes); two probes under the oil share one h_oil. |
+| `t-protocol.js` | The worked goal test; a probe's `layers` and `depthBelowSurface` (oil on water, one liquid, air); task mode (no way out, locks, allow, hide); unknown words ignored; ready/state/event; five states a second at most; run-start, run-end, settled; get, reset, run, pause; ids stable, six figures. |

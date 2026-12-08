@@ -114,9 +114,18 @@ class Panel {
         R('V', 'volume', Fmt.L(I.V), 'volume of liquid in this vessel'); R('F_{\\text{G, liquid}}', 'values', Fmt.N(I.FG), 'the force of gravity on that liquid, ρ V g', FC.gravity.col);
         const r = I.Fbottom / Math.max(1e-9, I.FG); note = Math.abs(r - 1) < 0.005 ? 'push on bottom = liquid’s F_G' : r > 1 ? 'push on bottom > liquid’s F_G' : 'push on bottom < liquid’s F_G'; full = 'Only h and the bottom’s area set the push on the bottom; the shape decides how much liquid there is. The walls take up (or add) the difference.'; }
       else { const q = f && f.kind === 'probe' ? f.el : probes[0]; if (q) { const a = m.at(q); head = 'Probe ' + (probes.indexOf(q) + 1);
-          R('p', 'pressure', Fmt.p(a.p), 'absolute pressure: everything pushing, air included'); R('p - p_0', 'pressure', Fmt.p(a.gauge), 'gauge pressure: how much more than the air at the surface'); R('p', 'pressure', Fmt.atm(a.p), 'the same pressure in atmospheres (1 atm = 101.3 kPa)');
-          R('h', 'depth', a.surface == null ? '—' : Fmt.len(a.h), 'depth below the free surface above the probe'); R('\\rho g h', 'pressure', a.surface == null ? '—' : Fmt.p(a.rho * e.g * a.h), 'the pressure the liquid above adds');
-          note = { liquid: 'in the ' + e.liquidName.toLowerCase(), oil: 'in the oil', gas: 'in the gas', air: 'in the air', vacuum: 'in a vacuum' }[a.where]; } } }
+          note = { liquid: 'in the ' + e.liquidName.toLowerCase(), oil: 'in the oil', gas: 'in the gas', air: 'in the air', vacuum: 'in a vacuum' }[a.where];
+          if (a.layers && a.layers.length === 2) { // under a U-tube's oil: each layer adds its own ρ g h
+            const [o, w] = a.layers, n = Tank.layerName(w.key), t = (x) => '_{\\text{' + x + '}}', liq = e.liquidName.toLowerCase();
+            R('p', 'pressure', Fmt.p(a.p), 'absolute pressure: everything pushing, air included');
+            R('h' + t('oil'), 'depth', Fmt.len(o.h), 'how much oil is above the probe');
+            R('h' + t(n), 'depth', Fmt.len(w.h), 'how far the probe is below the boundary between the oil and the ' + liq);
+            R('\\rho' + t('oil') + ' g h' + t('oil'), 'pressure', Fmt.p(o.rho * e.g * o.h), 'the pressure the oil adds (ρ_oil = ' + Tank.OIL + ' kg/m³)');
+            R('\\rho' + t(n) + ' g h' + t(n), 'pressure', Fmt.p(w.rho * e.g * w.h), 'the pressure the ' + liq + ' above the probe adds (ρ = ' + Fmt.sig(w.rho, 4) + ' kg/m³)');
+            R('p_0 + \\rho' + t('oil') + ' g h' + t('oil') + ' + \\rho' + t(n) + ' g h' + t(n), 'pressure', Fmt.p(e.p0 + o.rho * e.g * o.h + w.rho * e.g * w.h), 'what the probe reads: the air, plus what each layer adds');
+            note += ', under oil'; full = 'Two liquids are above the probe, so each adds its own ρ g h: p = p₀ + ρ_oil g h_oil + ρ_' + n + ' g h_' + n + '. h_' + n + ' alone, from the boundary, leaves out the oil.'; }
+          else { R('p', 'pressure', Fmt.p(a.p), 'absolute pressure: everything pushing, air included'); R('p - p_0', 'pressure', Fmt.p(a.gauge), 'gauge pressure: how much more than the air at the surface'); R('p', 'pressure', Fmt.atm(a.p), 'the same pressure in atmospheres (1 atm = 101.3 kPa)');
+            R('h', 'depth', a.surface == null ? '—' : Fmt.len(a.h), a.where === 'oil' ? 'depth below the oil’s surface' : 'depth below the free surface above the probe'); R(a.where === 'oil' ? '\\rho_{\\text{oil}} g h' : '\\rho g h', 'pressure', a.surface == null ? '—' : Fmt.p(a.rho * e.g * a.h), 'the pressure the liquid above adds'); } } } }
     if (b.scene === 'float') { if (f && f.kind === 'block') { const bd = m.body(f.el.id), s = m.state(bd); head = 'Block ' + (m.bodies.indexOf(bd) + 1);
         R('m', 'values', Fmt.kg(s.m), 'mass, ρ V'); R('V', 'volume', Fmt.L(Float.V(f.el)), 'volume, w × h × d = ' + Fmt.m3(Float.V(f.el))); R('F_G', 'values', Fmt.N(s.FG), 'the force of gravity, m g', FC.gravity.col);
         R('V_{\\text{sub}}', 'volume', Fmt.L(s.Vsub), 'volume under the surface: the liquid pushed aside'); R('F_B', 'buoyant', Fmt.N(s.FB), 'buoyant force, ρ_liquid V_sub g: the weight of the liquid pushed aside', FC.buoyant.col);
@@ -164,6 +173,7 @@ class Panel {
   static FORMULAS = [
     { expr: 'p = \\dfrac{F}{A}', desc: 'pressure: force per area, in pascals (1 Pa = 1 N/m²; 1 atm = 101.3 kPa)' },
     { expr: 'p = p_0 + \\rho g h', desc: 'pressure at a depth h below a free surface where the pressure is p₀; the shape of the vessel does not enter' },
+    { expr: '\\begin{aligned} p &= p_0 + \\rho_{\\text{oil}}\\, g\\, h_{\\text{oil}} \\\\ &\\quad + \\rho_{\\text{water}}\\, g\\, h_{\\text{water}} \\end{aligned}', desc: 'oil floating on water: each layer adds its own ρ g h; h_oil is the oil above the point, h_water how far the point is below the oil–water boundary' },
     { expr: 'p - p_0 = \\rho g h', desc: 'gauge pressure: how much more than the air; a U-tube reads it as a difference in levels, Δh = (p − p₀)/(ρ g)' },
     { expr: 'F_B = \\rho_{\\text{liquid}}\\, V_{\\text{sub}}\\, g', desc: 'Archimedes: the buoyant force is the weight of the liquid the object pushes aside' },
     { expr: '\\dfrac{V_{\\text{sub}}}{V} = \\dfrac{\\rho_{\\text{object}}}{\\rho_{\\text{liquid}}}', desc: 'a floating object: F_B = F_G, so the fraction under is the density ratio' },

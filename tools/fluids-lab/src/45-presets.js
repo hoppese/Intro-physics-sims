@@ -16,7 +16,7 @@ const PRESETS = [
       probes: [{ id: 'p1', x: 0.5, y: 0.12 }] } }),
   P_('manometer', 'U-tube manometer', 'Gas at 2.94 kPa above the air pushes the left level down: the levels differ by Δh = p_gauge / (ρ g) = 30.0 cm.',
     { scene: 'tank', tank: { connected: false, vessels: [{ id: 'v1', shape: 'utube', x: 0.3, w: 0.05, H: 0.9, fill: 0.45, gas: 2940, oil: 0 }], probes: [{ id: 'p1', x: 0.3 - 0.0625, y: 0.2 }] } }),
-  P_('oilwater', 'Oil on water', 'A 12 cm column of oil balances 11.0 cm of water: ρ_oil h_oil = ρ_water h_water, so the oil stands 0.96 cm higher.',
+  P_('oilwater', 'Oil on water', '12 cm of oil balances 11.0 cm of water in the left arm, so the oil stands 0.96 cm higher.',
     { scene: 'tank', tank: { connected: false, vessels: [{ id: 'v1', shape: 'utube', x: 0.3, w: 0.05, H: 0.6, fill: 0.3, gas: null, oil: 0.12 }], probes: [{ id: 'p1', x: 0.3 + 0.0625, y: 0.12 }] } }),
   P_('barometer', 'Mercury barometer', 'Nothing (a vacuum) above the left arm: the air holds the mercury 76.0 cm higher there, p₀ = ρ g h.',
     { scene: 'tank', liquid: 'mercury', tank: { connected: false, vessels: [{ id: 'v1', shape: 'utube', x: 0.3, w: 0.04, H: 1.0, fill: 0.5, gas: -ATM, oil: 0 }], probes: [{ id: 'p1', x: 0.3 + 0.05, y: 0.1 }] } }),

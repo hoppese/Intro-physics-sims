@@ -95,4 +95,26 @@ const ready = (b, W, H) => { b.view.resize(W || 560, H || 400); b.fit(); };
   ok(q.x <= bb.x1 + 0.12 * (bb.x1 - bb.x0) + 1e-9 && q.y >= 0, 'dragged far right and down, the probe stops beside the vessels (x = ' + q.x + ')');
   b.edit('p1', 'x', 8); ready(b); const c = b.view.toCanvas({ x: 8, y: q.y }); ok(c.x > 0 && c.x < 560, 'typed x = 8 m: the view takes it in (canvas x ' + Math.round(c.x) + ')'); }
 
+// ---- oil on water: the probe's depth is shown layer by layer, and the numbers shown add up to the probe's p (2026-12-07) ----
+{ const num = (t) => parseFloat(String(t).replace('−', '-')), kPa = (t) => /kPa/.test(t) ? num(t) : num(t) / 1000, cm = (t) => /cm/.test(t) ? num(t) : num(t) * 100;
+  for (const oil of [0.12, 0.05]) for (const where of ['oil', 'below', 'deep']) for (const [W, H] of [[560, 400], [900, 520], [700, 450], [366, 290]]) {
+    const b = new Bench(); b.loadPreset('oilwater'); b.edit('v1', 'oil', oil * 100); ready(b, W, H); const U = b.model.utube(b.sub.vessels[0]), q = b.sub.probes[0];
+    q.y = where === 'oil' ? U.yR + oil / 2 : where === 'below' ? U.yR - 0.03 : 0.08; b.select('p1'); ready(b, W, H); const tag = 'oil ' + oil + ' m, probe ' + where + ', ' + W + ' × ' + H;
+    const rows = new Panel(fakeApp(b)).all().readRows, row = (tex) => rows.find((r) => r.tex === tex), g = fakeCanvas(), r = new Renderer(); r.draw(g, b, new PointerTool(b)); const T = g.__texts;
+    if (where === 'oil') { ok(row('h') && row('\\rho_{\\text{oil}} g h') && !rows.some((x) => /water/.test(x.tex)), tag + ': in the oil, h and rho_oil g h only');
+      ok(Math.abs(num(row('p').val) - (101.3 + kPa(row('\\rho_{\\text{oil}} g h').val))) <= 0.11, tag + ': p0 + rho_oil g h gives p'); }
+    else { const ho = row('h_{\\text{oil}}'), hw = row('h_{\\text{water}}'), po = row('\\rho_{\\text{oil}} g h_{\\text{oil}}'), pw = row('\\rho_{\\text{water}} g h_{\\text{water}}');
+      ok(ho && hw && po && pw && !row('h'), tag + ': h_oil, h_water and what each adds, no bare h');
+      ok(Math.abs(cm(ho.val) - oil * 100) < 0.051 && Math.abs(cm(hw.val) - 100 * (U.yR - q.y)) < 0.051, tag + ': h_oil is the oil column, h_water the depth below the boundary (' + ho.val + ', ' + hw.val + ')');
+      const byHand = 101.325 + 920 * 9.8 * cm(ho.val) / 1e5 + 1000 * 9.8 * cm(hw.val) / 1e5; ok(Math.abs(byHand - num(row('p').val)) <= 0.11, tag + ': p0 + rho_oil g h_oil + rho_water g h_water from the shown h gives the shown p (' + byHand.toFixed(2) + ' vs ' + row('p').val + ')');
+      ok(Math.abs(101.3 + kPa(po.val) + kPa(pw.val) - num(row('p').val)) <= 0.11, tag + ': and so do the shown rho g h terms');
+      ok(T.includes('water') && (T.includes('oil') || oil * b.view.s <= 14), tag + ': the canvas names h_water and h_oil (where a bracket has room)'); }
+    const B = r.boxes; let bad = ''; for (let i = 1; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], c = B[j]; if (Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0) > 0.5 && Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0) > 0.5) bad = 'boxes ' + i + ', ' + j; }
+    for (const x of B.slice(1)) if (x.x0 < -1 || x.x1 > W + 1 || x.y0 < -1 || x.y1 > H + 1) bad = 'a label off the canvas'; ok(!bad, tag + ': no label over another ' + bad); }
+  // two probes under the oil: one oil bracket, each probe its own h_water
+  const b = new Bench(); b.loadPreset('oilwater'); ready(b); b.add('probe'); const U = b.model.utube(b.sub.vessels[0]); b.sub.probes[1].x = b.sub.probes[0].x; b.sub.probes[1].y = 0.2; ready(b);
+  const g = fakeCanvas(); new Renderer().draw(g, b, new PointerTool(b)); ok(g.__texts.filter((x) => x === 'oil').length === 1 && g.__texts.includes('water,1') && g.__texts.includes('water,2'), 'two probes under the oil: h_oil once, h_water,1 and h_water,2 (' + g.__texts.filter((x) => /oil|water/.test(x)).join(' ') + ')'); void U;
+  // with a single liquid nothing changes: h is the depth below the surface
+  const d = new Bench(); d.loadPreset('depth'); ready(d); d.select(d.sub.probes[0].id); const rows = new Panel(fakeApp(d)).all().readRows; ok(rows.map((x) => x.tex).join('|') === 'p|p - p_0|p|h|\\rho g h' && rows[3].val === '45.0 cm', 'one liquid: the same rows as before, h = 45.0 cm'); }
+
 done('bench');

@@ -74,4 +74,12 @@ const goal40 = (s) => { const water = s.liquid.key === 'water', blocks = s.deriv
     const long = (JSON.stringify(c).match(/-?\d+\.\d+(e-?\d+)?/g) || []).find((x) => x.split('e')[0].replace(/[-.]/g, '').replace(/^0+/, '').length > 6); ok(!long, p.key + ': numbers to about six figures ' + (long || ''));
     ok(c.lab === 'fluids-lab' && typeof c.g === 'number' && typeof c.p0 === 'number' && c.liquid.rho > 0, p.key + ': lab, g, p0, the liquid'); } }
 
+// ---- the summary gives a probe's depth layer by layer: under the oil, p = p0 + sum of rho g depth (2026-12-07) ----
+{ const b = new Bench(); b.loadPreset('oilwater'); const q = b.summary().derived.probes[0], [o, w] = q.layers;
+  ok(q.layers.length === 2 && o.liquid === 'oil' && o.rho === 920 && w.liquid === 'water' && w.rho === 1000, 'oilwater: the probe has an oil layer, then water');
+  near(o.depth, 0.12, 1e-6, 'the oil layer is the 12 cm column'); near(w.depth, q.depth, 1e-12, 'depth keeps its meaning: below the top of the water the probe is in');
+  near(q.depthBelowSurface, o.depth + w.depth, 1e-6, 'depthBelowSurface = the two layers'); near(q.p, b.summary().p0 + 9.8 * (o.rho * o.depth + w.rho * w.depth), 0.5, 'and p = p0 + rho_oil g h_oil + rho_water g h_water');
+  const d = new Bench(); d.loadPreset('depth'); const s = d.summary().derived.probes[0]; ok(s.layers.length === 1 && s.layers[0].liquid === 'water' && s.layers[0].depth === s.depth && s.depthBelowSurface === s.depth, 'one liquid: one layer, the same depth');
+  d.sub.probes[0].y = 5; const air = d.summary().derived.probes[0]; ok(air.where === 'air' && air.layers.length === 0 && air.depthBelowSurface === null, 'in the air: no layers'); }
+
 done('protocol');

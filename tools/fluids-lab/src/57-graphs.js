@@ -36,12 +36,16 @@ class Graphs {
 
   depth(b, m) { const e = b.env, depths = [0.01]; for (const v of m.vessels) { const I = m.info(v); depths.push(I.utube ? Math.max(I.yL, I.yR + I.oil) : I.level); } const hmax = Math.max(...depths) * 1.05, g = this.g;
     const probes = m.probes.map((q, i) => ({ i, a: m.at(q) })).filter((x) => x.a.where === 'liquid' || x.a.where === 'oil');
-    // a line for each surface the probes hang from: p = p_surface + ρ g h (p_surface is p₀, or a U-tube's gas)
-    const lines = []; for (const x of probes) { const ps = x.a.ps; if (!lines.some((l) => Math.abs(l.ps - ps) < 1 && l.rho === x.a.rho)) lines.push({ ps, rho: x.a.rho }); } if (!lines.length) lines.push({ ps: e.p0, rho: e.rho });
-    const ps = lines.flatMap((l) => [l.ps, l.ps + l.rho * e.g * hmax]).map((p) => p / 1000), yr = Graphs.nice(Math.min(...ps), Math.max(...ps), false), A = this.axes([0, hmax], yr, 'depth h (m)', 'p (kPa)', { broken: yr[0] > 0 });
-    const cols = [Graphs.C.p, '#f2d27a', '#c99af0']; lines.forEach((l, k) => this.line([[0, l.ps / 1000], [hmax, (l.ps + l.rho * e.g * hmax) / 1000]], A.X, A.Y, cols[k % 3]));
-    this.key(lines.map((l, k) => [(Math.abs(l.ps - e.p0) < 1 ? 'p = p₀ + ρ g h' : l.ps < 1 ? 'p = 0 + ρ g h (vacuum above)' : 'p = p_surface + ρ g h') + (l.rho !== e.rho ? ' (oil)' : ''), cols[k % 3]]));
-    for (const x of probes) { const px = A.X(x.a.h), py = A.Y(x.a.p / 1000); g.fillStyle = '#ffd66b'; g.beginPath(); g.arc(px, py, 4.5, 0, 7); g.fill(); g.font = '600 11px ' + Renderer.MONO; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText(m.probes.length > 1 ? 'p' + (x.i + 1) : 'probe', px + 6, py - 3); } }
+    // a line for each surface the probes hang from: p = p_surface + ρ g h (p_surface is p₀, or a U-tube's gas); a probe under a U-tube's oil
+    // sits on a bent line, oil first (p₀ + ρ_oil g h_oil), then the liquid, against its depth below the top of the oil
+    const lines = []; for (const x of probes) { const two = x.a.layers && x.a.layers.length === 2, ps = two ? e.p0 : x.a.ps, oil = two ? x.a.layers[0].h : 0;
+      if (!lines.some((l) => Math.abs(l.ps - ps) < 1 && l.rho === x.a.rho && Math.abs(l.oil - oil) < 1e-12)) lines.push({ ps, rho: x.a.rho, oil }); } if (!lines.length) lines.push({ ps: e.p0, rho: e.rho, oil: 0 });
+    const at = (l, h) => h <= l.oil ? l.ps + Tank.OIL * e.g * h : l.ps + Tank.OIL * e.g * l.oil + l.rho * e.g * (h - l.oil), oilBoth = lines.some((l) => l.oil > 0);
+    const ps = lines.flatMap((l) => [l.ps, at(l, hmax)]).map((p) => p / 1000), yr = Graphs.nice(Math.min(...ps), Math.max(...ps), false), A = this.axes([0, hmax], yr, oilBoth ? 'depth below the top (m)' : 'depth h (m)', 'p (kPa)', { broken: yr[0] > 0 });
+    const cols = [Graphs.C.p, '#f2d27a', '#c99af0']; lines.forEach((l, k) => this.line(l.oil > 0 ? [[0, l.ps / 1000], [l.oil, at(l, l.oil) / 1000], [hmax, at(l, hmax) / 1000]] : [[0, l.ps / 1000], [hmax, at(l, hmax) / 1000]], A.X, A.Y, cols[k % 3]));
+    const wn = Tank.layerName(e.liquid);
+    this.key(lines.map((l, k) => [l.oil > 0 ? 'p = p₀ + ρ_oil g h_oil + ρ_' + wn + ' g h_' + wn : (Math.abs(l.ps - e.p0) < 1 ? 'p = p₀ + ρ g h' : l.ps < 1 ? 'p = 0 + ρ g h (vacuum above)' : 'p = p_surface + ρ g h') + (l.rho !== e.rho ? ' (oil)' : ''), cols[k % 3]]));
+    for (const x of probes) { const px = A.X(x.a.layers && x.a.layers.length === 2 ? x.a.layers[0].h + x.a.layers[1].h : x.a.h), py = A.Y(x.a.p / 1000); g.fillStyle = '#ffd66b'; g.beginPath(); g.arc(px, py, 4.5, 0, 7); g.fill(); g.font = '600 11px ' + Renderer.MONO; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText(m.probes.length > 1 ? 'p' + (x.i + 1) : 'probe', px + 6, py - 3); } }
   depthF(b, m) { const i = Math.max(0, m.bodies.findIndex((x) => x.id === b.selId)), bd = m.bodies[i]; if (!bd) { this.note('Add a block.'); return; } const el = bd.el, ys = m.bodies.map((x) => x.y), g = b.env.g, FG = Float.mass(el) * g, pts = [], F = Renderer.FORCE;
     // the block's bottom lowered from just above the surface to the floor, everything else held where it is
     const top = Math.max(m.level(ys) + 0.03, bd.y + 0.01), n = 160; for (let k = 0; k <= n; k++) { const y = top - top * k / n, q = ys.slice(); q[i] = y; const h = m.level(q), FB = m.rho * g * Float.a(el) * clamp(h - y, 0, el.h); pts.push([h - y, FB]); }

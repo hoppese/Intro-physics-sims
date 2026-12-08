@@ -96,7 +96,11 @@ class Renderer {
     const top = Math.max(U.yL, U.yR + U.oil), bot = U.yL > U.yR + U.oil ? U.yR + U.oil : U.yL, bx = this.P({ x: A.R + A.h, y: 0 }).x + 14;
     if (Math.abs(U.yL - (U.yR + U.oil)) * this.s > 10) { const a = this.P({ x: 0, y: top }), c = this.P({ x: 0, y: bot }); this.dashed(this.P({ x: A.L - A.h, y: top }), { x: bx, y: a.y }, 'rgba(240,200,96,0.45)'); this.dashed(this.P({ x: A.L - A.h, y: bot }), { x: bx, y: c.y }, 'rgba(240,200,96,0.45)');
       this.bracket({ x: bx, y: c.y }, { x: bx, y: a.y }, this.eq('Δh', '', Fmt.len(top - bot), 'depth'), 'dh' + v.id, '#f6d98a', 1); }
-    if (U.oil > 0) { const a = this.P({ x: A.R + A.h, y: U.yR }), c = this.P({ x: A.R + A.h, y: U.yR + U.oil }); this.L(this.eq('h', 'oil', Fmt.len(U.oil), 'depth'), [{ x: a.x + 8, y: (a.y + c.y) / 2, align: 'left' }], { color: '#f2d27a', anchor: { x: a.x, y: (a.y + c.y) / 2 }, key: 'oil' + v.id }); } }
+    // the oil column's own label, unless a probe is showing the oil's depth (h_oil from under it, or its own h inside it), so no two h's compete
+    const inOil = M.probes.some((q) => { const a = M.at(q); return a.vessel === v.id && a.where === 'oil' && a.h * this.s > 14; });
+    if (U.oil > 0 && !(this.oilBy(v.id) && U.oil * this.s > 14) && !inOil) { const a = this.P({ x: A.R + A.h, y: U.yR }), c = this.P({ x: A.R + A.h, y: U.yR + U.oil }); this.L(this.eq('h', 'oil', Fmt.len(U.oil), 'depth'), [{ x: a.x + 8, y: (a.y + c.y) / 2, align: 'left' }], { color: '#f2d27a', anchor: { x: a.x, y: (a.y + c.y) / 2 }, key: 'oil' + v.id }); } }
+  // the probe that marks a U-tube's oil layer (the first one down in the liquid under it), if any
+  oilBy(vid) { return this.m.probes.find((q) => { const a = this.m.at(q); return a.vessel === vid && a.layers && a.layers.length === 2; }) || null; }
   probe(q) { const M = this.m, a = M.at(q), c = this.P(q), g = this.g, sel = this.b.selId === q.id, maxG = Math.max(1, ...M.probes.map((x) => M.at(x).gauge), ...M.vessels.map((v) => (M.info(v).gBottom || 0)));
     // pressure pushes on the probe from every side, equally
     if (a.gauge > 0 && a.where !== 'gas') { const L = 8 + 20 * Math.min(1, a.gauge / maxG); for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) this.arrow({ x: c.x + dx * (L + 9), y: c.y + dy * (L + 9) }, { x: c.x + dx * 9, y: c.y + dy * 9 }, 'rgba(255,214,107,0.9)', 2); }
@@ -104,8 +108,12 @@ class Renderer {
     this.solids.push({ x0: c.x - 8, y0: c.y - 8, x1: c.x + 8, y1: c.y + 8 });
     const idx = M.probes.indexOf(q), name = M.probes.length > 1 ? String(idx + 1) : '';
     this.L(this.eq('p', name, Fmt.p(a.p), 'pressure'), [{ x: c.x + 16, y: c.y - 14, align: 'left' }, { x: c.x - 16, y: c.y - 14, align: 'right' }, { x: c.x + 16, y: c.y + 14, align: 'left' }, { x: c.x - 16, y: c.y + 14, align: 'right' }], { color: '#ffe3a0', anchor: c, key: 'pr' + q.id });
-    // its depth below the surface above it
-    if (a.surface != null && a.h * this.s > 14) { const s = this.P({ x: q.x, y: a.surface }); this.bracket({ x: c.x - 22, y: c.y }, { x: c.x - 22, y: s.y }, null, null, 'rgba(255,214,107,0.75)'); this.L(this.eq('h', name, Fmt.len(a.h), 'depth'), [{ x: c.x - 30, y: (c.y + s.y) / 2, align: 'right' }, { x: c.x - 14, y: (c.y + s.y) / 2, align: 'left' }], { color: '#ffd66b', anchor: { x: c.x - 22, y: (c.y + s.y) / 2 }, key: 'ph' + q.id }); } }
+    // its depth: under a U-tube's oil, a bracket for each layer (h_water from the boundary down to the probe, h_oil above it), else
+    // one bracket from the surface of the liquid it is in
+    if (a.layers && a.layers.length === 2) { const bnd = this.P({ x: q.x, y: a.surface }), top = this.P({ x: q.x, y: a.top }), bx = c.x - 22, sub = Tank.layerName(a.layers[1].key) + (name ? ',' + name : '');
+      if (c.y - bnd.y > 3) { const my = (c.y + bnd.y) / 2; this.bracket({ x: bx, y: c.y }, { x: bx, y: bnd.y }, null, null, 'rgba(255,214,107,0.75)'); this.L(this.eq('h', sub, Fmt.len(a.h), 'depth'), [{ x: bx - 8, y: my, align: 'right' }, { x: bx + 8, y: my, align: 'left' }], { color: '#ffd66b', anchor: { x: bx, y: my }, key: 'ph' + q.id }); }
+      if (this.oilBy(a.vessel) === q && bnd.y - top.y > 14) { const my = (bnd.y + top.y) / 2; this.bracket({ x: bx, y: bnd.y }, { x: bx, y: top.y }, null, null, 'rgba(242,210,122,0.8)'); this.L(this.eq('h', 'oil', Fmt.len(a.layers[0].h), 'depth'), [{ x: bx - 8, y: my, align: 'right' }, { x: bx + 8, y: my, align: 'left' }], { color: '#f2d27a', anchor: { x: bx, y: my }, key: 'po' + q.id }); } }
+    else if (a.surface != null && a.h * this.s > 14) { const s = this.P({ x: q.x, y: a.surface }); this.bracket({ x: c.x - 22, y: c.y }, { x: c.x - 22, y: s.y }, null, null, 'rgba(255,214,107,0.75)'); this.L(this.eq('h', name, Fmt.len(a.h), 'depth'), [{ x: c.x - 30, y: (c.y + s.y) / 2, align: 'right' }, { x: c.x - 14, y: (c.y + s.y) / 2, align: 'left' }], { color: '#ffd66b', anchor: { x: c.x - 22, y: (c.y + s.y) / 2 }, key: 'ph' + q.id }); } }
 
   // ==================================================================
   // Buoyancy: the tank, the blocks, their forces, the scale

@@ -35,6 +35,17 @@ const g = 9.8;
   near(bb.yL - bb.yR, ATM / (13600 * g), 1e-12, 'barometer: p0 = rho g h, 0.760 m of mercury'); near(B.at({ x: Tank.arms(B.vessels[0]).L, y: 0.95 }).p, 0, 1e-9, 'a vacuum above it');
   const r = T.utubeRange(T.vessels[0], 'gas'); ok(r[0] < 0 && r[1] > 2940, 'the gas range allows the preset'); const v2 = { ...T.vessels[0], gas: r[1] }; const u2 = T.utube(v2); ok(u2.yL >= 0.05 && u2.yR <= 0.9 + 1e-9, 'at its top end the levels stay in the arms'); }
 
+// ---- under a U-tube's oil, each layer adds its own rho g h: the depth from the boundary alone is not enough (2026-12-07) ----
+{ for (const oil of [0.12, 0.05]) { const O = new Tank({ connected: false, vessels: [{ id: 'u', shape: 'utube', x: 0, w: 0.05, H: 0.6, fill: 0.3, gas: null, oil }], probes: [] }, { ...env(), liquid: 'water' }), o = O.utube(O.vessels[0]), R = Tank.arms(O.vessels[0]).R;
+    for (const y of [o.yR + oil / 2, o.yR - 0.005, 0.1]) { const a = O.at({ x: R, y }), sum = a.layers.reduce((t, l) => t + l.rho * g * l.h, 0);
+      near(a.p, ATM + sum, 1e-9, 'oil ' + oil + ', y ' + y.toFixed(3) + ': p = p0 + sum of rho g h over the layers');
+      near(a.layers.reduce((t, l) => t + l.h, 0), o.yR + oil - y, 1e-12, 'and the layers add up to the depth below the top of the oil');
+      if (y > o.yR) ok(a.where === 'oil' && a.layers.length === 1 && a.layers[0].key === 'oil', 'in the oil: one layer, plain p = p0 + rho_oil g h');
+      else { ok(a.where === 'liquid' && a.layers.length === 2 && a.layers[0].key === 'oil' && a.layers[1].key === 'water', 'under the oil: oil, then water');
+        near(a.layers[0].h, oil, 1e-12, 'h_oil is the whole oil column'); near(a.layers[1].h, o.yR - y, 1e-12, 'h_water is the depth below the boundary');
+        ok(Math.abs(a.p - (ATM + 1000 * g * a.h)) > 100, 'and p0 + rho_water g h_water alone falls short by the oil'); } }
+    const left = O.at({ x: Tank.arms(O.vessels[0]).L, y: 0.1 }); ok(left.layers.length === 1, 'the open left arm: one liquid'); near(left.p, ATM + 1000 * g * left.h, 1e-9, 'and plain p = p0 + rho g h there'); } }
+
 // ---- floating, sinking, hanging ----
 { const make = (blocks, rho, fill) => new Float({ W: 0.9, H: 0.5, D: 0.2, fill: fill || 0.3, blocks }, env(rho));
   for (const [mat, rhoB, rhoL] of [['pine', 500, 1000], ['ice', 917, 1000], ['ice', 917, 1025], ['oak', 750, 789], ['steel', 7850, 13600], ['cork', 240, 920]]) {
