@@ -37,7 +37,7 @@ class Renderer {
     const bg = g.createRadialGradient(W * 0.42, H * 0.25, 0, W * 0.42, H * 0.25, Math.max(W, H) * 0.9); bg.addColorStop(0, C.bg0); bg.addColorStop(1, C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     this.grid(); this.ground(); this.zeroLine(sim); this.posts(sim.track);
     if (sim.show.eline && !sim.hidden) this.energyLine(sim, n);
-    this.rail(sim.track); if (sim.time === 0 && !sim.playing) { if (sim.can('shape')) this.handles(sim); this.start(sim); }
+    this.rail(sim.track); if (sim.ramp) this.rampMarks(sim); if (sim.time === 0 && !sim.playing) { if (sim.can('shape')) this.handles(sim); this.start(sim); }
     if (sim.show.trail) this.trail(sim);
     this.rider(sim, n); if (sim.show.height) this.height(sim, n); this.vectors(sim, n);
     const note = this.status(sim, true); if (note) this.boxes.push(note); this.placeLabels(); this.status(sim); this.notice(sim); }
@@ -108,6 +108,22 @@ class Renderer {
     g.restore(); this.lines.push([0, y, this.W, y]);
     this.labels.push({ runs: [{ t: 'energy line', f: '600 10.5px ' + Renderer.SANS, col: C.eline }], at: { x: this.X(1.2), y }, dir: { x: 0.2, y: -1 }, small: true });
     const A = sim.ahead(); if (A && A.turn) { const p = this.P(A.turn); this.labels.push({ runs: [{ t: 'turns back here', f: '600 10.5px ' + Renderer.SANS, col: C.eline }], at: p, dir: { x: 0, y: -1 } }); } }
+  // the Ramp: the marker at the end of the straight (a post with a chequered band, "end of ramp"), and the angle θ at the foot of the straight
+  rampMarks(sim) { const g = this.g, R = sim.ramp, M = this.P(R.marker), foot = this.P({ x: R.marker.x, y: 0 }), topY = this.Y(R.marker.y + 2.1), C = Renderer.C, w = Math.max(3, 0.13 * this.s); g.save();
+    // the angle: a dashed level line back under the ramp, and an arc from it up to the ramp
+    const th = R.rad, rr = Math.max(26, 2.4 * this.s), back = this.P({ x: R.marker.x - 3.4, y: R.marker.y }); g.setLineDash([4, 4]); g.strokeStyle = 'rgba(223,231,239,0.55)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(M.x, M.y); g.lineTo(back.x, back.y); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(240,200,96,0.9)'; g.lineWidth = 1.4; g.beginPath(); g.arc(M.x, M.y, rr, Math.PI, Math.PI + th, false); g.stroke();
+    // the post: from the ground up past the track, with a chequered band at the top (a finish post)
+    const gr = g.createLinearGradient(M.x - w / 2, 0, M.x + w / 2, 0); gr.addColorStop(0, '#f4f6f8'); gr.addColorStop(1, '#9aa6b2'); g.fillStyle = gr; g.fillRect(M.x - w / 2, topY, w, foot.y - topY);
+    const bw = Math.max(16, 1.1 * this.s), bh = Math.max(9, 0.55 * this.s), cells = 4; for (let i = 0; i < cells; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#15212e' : '#f4f6f8'; g.fillRect(M.x + w / 2 + i * bw / cells, topY + j * bh / 2, bw / cells, bh / 2); }
+    g.strokeStyle = 'rgba(5,9,14,0.7)'; g.lineWidth = 1; g.strokeRect(M.x + w / 2, topY, bw, bh); g.strokeRect(M.x - w / 2, topY, w, foot.y - topY);
+    // a bright tick across the rail exactly at the end of the straight
+    const N = { x: Math.sin(th), y: Math.cos(th) }, a = this.P({ x: R.marker.x - N.x * 0.35, y: R.marker.y - N.y * 0.35 }), b = this.B(this.P({ x: R.marker.x + N.x * 0.2, y: R.marker.y + N.y * 0.2 }), 1);
+    g.strokeStyle = '#f0c860'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore();
+    this.boxes.push({ x0: M.x - w / 2 - 1, y0: topY - 1, x1: M.x + w / 2 + bw + 1, y1: topY + bh + 1 }); this.lines.push([M.x, topY, M.x, foot.y], [M.x, M.y, back.x, back.y]);
+    this.labels.push({ runs: [{ t: 'end of ramp', f: '700 11px ' + Renderer.SANS, col: '#f4f6f8' }], at: { x: M.x + w / 2 + bw, y: topY + bh / 2 }, dir: { x: 1, y: -0.2 } });
+    const mid = { x: M.x - Math.cos(th / 2) * rr, y: M.y - Math.sin(th / 2) * rr };
+    this.labels.push({ runs: [{ t: 'θ', f: 'italic 600 13px ' + Renderer.SERIF, col: '#f0c860' }, ...(sim.show.nums ? [{ t: ' = ' + Fmt.num(R.angle, 0) + '°', f: '600 11px ' + Renderer.MONO, col: '#f0c860' }] : [])], at: mid, dir: { x: -Math.cos(th / 2), y: -Math.sin(th / 2) * 0.3 }, small: true }); }
   // control points: clean round handles on the front rail
   handles(sim) { const g = this.g; g.save(); sim.track.pts.forEach((p, i) => { const q = this.P(p), on = sim.sel === i || sim.hover === i, r = on ? 7 : 5.5;
       g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(q.x, q.y, r + 1.5, 0, 2 * Math.PI); g.fillStyle = 'rgba(10,16,24,0.85)'; g.fill(); g.shadowColor = 'transparent';
@@ -122,7 +138,7 @@ class Renderer {
 
   // ---- the ball (riding between the rails), or a coaster car spanning them, its wheels on the front rail ----
   rider(sim, n) { const g = this.g, s = this.s;
-    if (sim.rider === 'ice') { this.ice(n); return; }
+    if (sim.rider === 'ice') { this.ice(n); return; } if (sim.rider === 'crate') { this.crate(n); return; }
     if (sim.rider !== 'car') { const c = this.B(this.P(this.centre(n)), 0.5), r = Math.max(5, Renderer.BALL * s); this.cs = c; this.ball(c, r, n.ang, sim.rider === 'hollow'); this.boxes.push({ x0: c.x - r - 2, y0: c.y - r - 2, x1: c.x + r + 2, y1: c.y + r + 2 }); this.hit = { x: c.x, y: c.y, r: Math.max(10, r + 4) }; return; }
     const N = n.nrm || { x: 0, y: 1 }, Tn = { x: N.y, y: -N.x }, c = this.P(this.centre(n)), at = (a, b) => ({ x: c.x + (Tn.x * a + N.x * b) * s, y: c.y - (Tn.y * a + N.y * b) * s });
     const body = [at(-0.85, -0.2), at(0.85, -0.2), at(0.85, 0.3), at(0.5, 0.58), at(-0.85, 0.58)], seat = [at(-0.72, 0.3), at(0.42, 0.3), at(0.42, 0.5), at(-0.72, 0.5)];
@@ -148,6 +164,14 @@ class Renderer {
     g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 7; g.shadowOffsetY = 2; poly(sq, gr, null); g.shadowColor = 'transparent'; poly(sq, null, 'rgba(240,250,255,0.95)');
     const a = at(-h * 0.62, h * 0.55), b = at(h * 0.1, h * 0.55), d = at(-h * 0.62, -h * 0.1); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(a.x, a.y); g.lineTo(d.x, d.y); g.stroke(); g.restore();
     this.cs = c; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of sq.concat(back)) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    this.boxes.push({ x0: x0 - 2, y0: y0 - 2, x1: x1 + 2, y1: y1 + 2 }); this.hit = { x: c.x, y: c.y, r: Math.max(10, h * s + 4) }; }
+  // a wooden crate: a solid box square to the track, with planks and a cross brace; it slides without turning
+  crate(n) { const g = this.g, s = this.s, N = n.nrm || { x: 0, y: 1 }, Tn = { x: N.y, y: -N.x }, c = this.P(this.centre(n)), h = Renderer.BALL * 0.95, at = (a, b) => ({ x: c.x + (Tn.x * a + N.x * b) * s, y: c.y - (Tn.y * a + N.y * b) * s });
+    const sq = [at(-h, -h), at(h, -h), at(h, h), at(-h, h)]; this.solid(sq, [176, 122, 66], { shadow: true, dv: { x: this.dv.x * 0.7, y: this.dv.y * 0.7 } });
+    g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(70,40,14,0.75)'; g.lineWidth = Math.max(1, 0.05 * s);
+    for (const k of [-h / 3, h / 3]) { const a = at(-h, k), b = at(h, k); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+    const i = h * 0.78, pts = [at(-i, -i), at(i, -i), at(i, i), at(-i, i)]; g.strokeStyle = 'rgba(92,54,20,0.9)'; g.lineWidth = Math.max(1.4, 0.09 * s); g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); g.moveTo(pts[0].x, pts[0].y); g.lineTo(pts[2].x, pts[2].y); g.stroke(); g.restore();
+    this.cs = c; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of sq) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + Math.max(0, this.dv.x)); y0 = Math.min(y0, p.y + Math.min(0, this.dv.y)); y1 = Math.max(y1, p.y); }
     this.boxes.push({ x0: x0 - 2, y0: y0 - 2, x1: x1 + 2, y1: y1 + 2 }); this.hit = { x: c.x, y: c.y, r: Math.max(10, h * s + 4) }; }
   // the height above the zero of U_g, as a dimension line
   height(sim, n) { const g = this.g, x = this.X(n.p.x) - 14, y1 = this.Y(n.p.y), y0 = this.Y(sim.vals.y0); if (Math.abs(y1 - y0) < 4) return; g.save(); g.strokeStyle = 'rgba(95,208,196,0.85)'; g.lineWidth = 1.2; g.setLineDash([2, 3]);

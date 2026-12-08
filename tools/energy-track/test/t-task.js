@@ -121,4 +121,39 @@ for (const [name, [setup, extra]] of Object.entries(TASKS)) { const s = open(set
   look(); s.play(); for (let i = 0; i < 60 * 8 && s.playing; i++) { s.tick(1 / 60); if (i % 40 === 0) look(); } look();
   ok(fine, name + ': draws in every state'); ok(!worst, name + ': no label covers another' + (worst ? ' (' + worst + ')' : '')); }
 
+// ---- the Ramp in task mode: the summary a friction goal test needs, the angle as a setting and a lock ----
+{ const RAMP = { track: 'ramp', angle: 27, rider: 'crate', mass: 35, along: 4.5, speed: 0, zero: 0, friction: 0.05, graph: 'normal', values: false };
+  const s = open(RAMP, '&allow=&lock=track,rider,mass,start,speed,zero,landing&hide=energies,values,speed,eline,results,events'), r = 27 * Math.PI / 180, d = 14 - 4.5;
+  let S = sum(s), T = part(S, 1), R = part(S, 2);
+  ok(s.key === 'ramp' && s.vals.th === 27 && s.rider === 'crate' && s.vals.m === 35 && s.friction && s.vals.mu === 0.05, 'the Ramp task opens on its set-up: angle, crate, mass, μk');
+  ok(T.shape === 'ramp' && T.points === null && T.ramp && T.ramp.angle === 27 && T.ramp.length === 14 && T.ramp.marker.x === 15 && T.ramp.marker.y === 1.2 && T.loop === null, 'the summary: shape "ramp", its angle, length and the marker');
+  near(T.ramp.slide, d, 1e-6, 'from the start to the marker: the distance along the slope'); near(T.ramp.drop, d * Math.sin(r), 1e-5, 'the drop h'); near(T.ramp.run, d * Math.cos(r), 1e-5, 'the run Δx');
+  ok(T.friction && T.muK === 0.05 && T.ramp.holds === false && R.rider === 'crate' && !R.rolls && R.name === 'Crate', 'μk, not held, the crate slides');
+  ok(S.run.marker === null && S.run.loop === null, 'before a run: no marker reading');
+  ok(s.set('mu', 0.31) && sum(s).changed.keys.join() === '1.friction', 'μk may change: "1.friction"');
+  s.play(); for (let i = 0; i < 60 * 20 && s.playing; i++) s.tick(1 / 60); S = sum(s); const h = d * Math.sin(r), dx = d * Math.cos(r), v = Math.sqrt(2 * G * (h - 0.31 * dx));
+  ok(S.run.marker && Math.abs(S.run.marker.v - v) < 1e-5 * v && Math.abs(S.run.marker.Eth - 0.31 * 35 * G * dx) < 1e-5 * S.run.marker.Eth && S.run.marker.t > 0, 'after a run: v and E_th at the marker = the hand formula (' + (S.run.marker && S.run.marker.v) + ' m/s)');
+  ok(S.run.events.some((e) => e.kind === 'end-of-ramp') && S.run.ended && /rest/.test(S.run.why), 'its events name the end of the ramp; it ends at rest');
+  // every lock holds, the angle among them (lock=track covers it)
+  const before = JSON.stringify(Link.fields(s, false, true)); s.notice = null;
+  for (const [what, f] of [['set th', () => s.set('th', 33)], ['set m', () => s.set('m', 99)], ['setHeight', () => s.setHeight(3)], ['setRelease', () => s.setRelease(1)], ['set v0', () => s.set('v0', 2)], ['set y0', () => s.set('y0', 1)], ['setRider', () => s.setRider('ice')], ['choose', () => s.choose('loop')], ['setSoftLanding', () => s.setSoftLanding(true)]])
+    ok(f() === false && JSON.stringify(Link.fields(s, false, true)) === before, 'Ramp task: ' + what + ' is refused');
+  const P = new Panel(app(s)).all(), byLabel = (l) => P.fields.find((f) => f.label === l);
+  ok(byLabel('Friction').isInput && ['Mass', 'Ramp angle', 'Start height', 'Start speed', 'Zero of'].every((l) => byLabel(l).isFixed), 'the panel: only μk is a box');
+  ok(P.resultRows.length === 0 && P.aheadLines.length === 0 && !P.showEvents && P.nowCells.every((c) => !/m\/s|\d J/.test(c.val)), 'no speed, energy or prediction in the panel');
+  ok(P.riderChips.length === 1 && P.riderChips[0].label === 'Crate' && /has a box in the panel/.test(P.editHint), 'one rider shown; the hint points to the free box');
+  // a free angle: "1.angle", and the start keeps its distance from the marker
+  const a = open(RAMP, '&lock=start'); ok(a.set('th', 33) !== false && a.vals.th === 33 && sum(a).changed.keys.join() === '1.angle', 'a free angle may change: "1.angle"'); near(part(sum(a), 1).ramp.slide, d, 1e-6, 'the locked start stays the same distance up the slope');
+  const b = open(RAMP, '&lock=angle'); ok(b.set('th', 33) === false && b.vals.th === 27 && b.set('mu', 0.2) !== false, 'lock=angle fixes the angle alone');
+  ok(new TaskRules(TaskParams.read('?task=1&lock=1')).can('angle') === false && new TaskRules(TaskParams.read('?task=1&lock=2')).can('angle'), 'the angle is part 1, the track');
+  // held by friction: the summary says so
+  const c = open({ ...RAMP, angle: 20, friction: 0.4 }); ok(part(sum(c), 1).ramp.holds === true && /holds it where it starts/.test(sum(c).run.why || ''), 'tan θ ≤ μk: holds = true, and run.why says so');
+  // saved work round-trips, the angle with it
+  const saved = TaskSetup.encode(Link.fields(a, false, true)), e = open(RAMP); ok(e.loadTask(saved) && e.vals.th === 33 && Math.abs(e.s0 - 4.5) < 1e-6, 'a saved set-up brings back the angle and the start');
+  // the other tracks' summaries have no ramp, and their share links no angle
+  ok(part(sum(open(...TASKS.loop)), 1).ramp === null && !/angle/.test(Link.url(open(...TASKS.loop))), 'other tracks: ramp null, no angle in the link');
+  // labels: the marker, θ and the start never cover each other, in the task's look and the open look
+  for (const look of [s, open(RAMP)]) { const rr = new Renderer(); let worst = ''; const chk = () => { for (const [W, H] of [[600, 440], [360, 264]]) { rr.draw(g, look, W, H); const B = rr.boxes.slice(-rr.labels.length); for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const p = B[i], q = B[j]; if (Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) > 0.5 && Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) > 0.5) worst = 'labels ' + i + ' and ' + j; } } };
+    look.resetTask(); chk(); look.play(); for (let i = 0; i < 60 * 12 && look.playing; i++) { look.tick(1 / 60); if (i % 30 === 0) chk(); } chk(); ok(!worst, 'Ramp task: no label covers another' + (worst ? ' (' + worst + ')' : '')); } }
+
 done('task');

@@ -32,7 +32,7 @@ class Ride {
   static GRACE = 0.04;             // s: just after leaving the track, it cannot land on it again
   static RDRAW = 0.45;              // m: the ball's radius as drawn (its turn is the distance rolled over this)
   constructor(track, o) { this.track = track; this.m = o.m; this.beta = o.beta || 0; this.mu = this.beta > 0 ? 0 : o.mu || 0; this.locked = !!o.locked; this.soft = !!o.soft; this.v0 = o.v0 || 0; this.s0 = o.s0 || 0; this.reset(); }
-  reset() { const u = this.track.uAt(this.s0), g = this.track.geo(u); this.seen = {}; this.st = { mode: 'track', u, ud: this.v0 / g.sp, th: 0, tair: 0, ang: 0 }; this.t = 0; this.done = null; this.event = null; this.rec = []; this.nextRec = 0; this.events = []; this.pending = []; this.stash = null; this.trend = 0;
+  reset() { const u = this.track.uAt(this.s0), g = this.track.geo(u); this.seen = {}; this.u0 = u; this.st = { mode: 'track', u, ud: this.v0 / g.sp, th: 0, tair: 0, ang: 0 }; this.t = 0; this.done = null; this.event = null; this.rec = []; this.nextRec = 0; this.events = []; this.pending = []; this.stash = null; this.trend = 0;
     if (this.v0 === 0 && this.mu > 0) this.stuck(); this.record(); this.events.push({ t: 0, kind: 'start', d: { v: Math.abs(this.v0), y: g.p.y }, r: this.rec[0] }); }
   // an event in this step: written down (with its own recording) once the clock has moved on to the step's end
   note(kind, d) { this.pending.push({ kind, d }); }
@@ -41,10 +41,11 @@ class Ride {
   // the other kind is a ripple and is dropped. Any other event lets it through first.
   static wiggle(v) { return Math.max(0.15, 0.02 * v); }
   flush() { const R = this.rec, E = this.events; if (!R.length || Math.abs(R[R.length - 1].t - this.t) > 1e-12) this.record(); const r = R[R.length - 1];
-    for (const e of this.pending) { const ev = { t: this.t, kind: e.kind, d: e.d, r }, c = this.stash;
+    for (const e of this.pending) { const ev = { t: this.t, kind: e.kind, d: e.d, r }; let c = this.stash;
       if (ev.kind === 'confirm') { if (c) E.push(c); this.stash = null; continue; }
       if (ev.kind === 'fast' || ev.kind === 'slow') { if (!c || (c.kind === ev.kind && (ev.kind === 'fast') === (ev.d.v > c.d.v))) this.stash = ev; continue; }
-      if (c) { E.push(c); this.stash = null; } const L = E[E.length - 1]; if (ev.kind === 'done' && L && L.kind === 'turn' && L.t === ev.t) E.pop(); E.push(ev); }      // (stopped by friction: the stop, not a turning point)
+      if (c && ev.kind === 'marker' && c.kind === 'fast' && Math.abs(c.t - ev.t) < 1e-9) c = null;      // (the end of the ramp is its fastest point: one event, not two)
+      if (c) { E.push(c); } this.stash = null; const L = E[E.length - 1]; if (ev.kind === 'done' && L && L.kind === 'turn' && L.t === ev.t) E.pop(); E.push(ev); }      // (stopped by friction: the stop, not a turning point)
     this.pending = []; }
   // is the speed rising (1) or falling (-1) here on the track (0: neither, or not on the track)
   trendAt(u, ud) { const a = this.forces(u, ud).at * ud; return a > 1e-6 ? 1 : a < -1e-6 ? -1 : 0; }
@@ -52,7 +53,9 @@ class Ride {
   // ---- on the track ----
   // the normal force (signed: negative means the track would have to pull) and the tangential acceleration, at (u, ud)
   forces(u, ud) { const q = this.track.geo(u), v = q.sp * ud, n = this.m * (q.k * v * v + G * q.N.y), gt = -G * q.T.y; let f = 0;
-    if (this.mu > 0 && n !== 0) { const dir = ud > 1e-12 ? 1 : ud < -1e-12 ? -1 : 0; f = this.mu * Math.abs(n) / this.m * dir; }
+    // (at an instant of rest, kinetic friction acts against the way gravity starts it sliding, never more than gravity's pull:
+    // so the first step from rest is as exact as the rest; that matters on the Ramp, whose straight must match the hand formula)
+    if (this.mu > 0 && n !== 0) { const dir = ud > 1e-12 ? 1 : ud < -1e-12 ? -1 : 0, fk = this.mu * Math.abs(n) / this.m; f = dir ? fk * dir : Math.sign(gt) * Math.min(fk, Math.abs(gt)); }
     return { q, v, n, gt, at: (gt - f) / (1 + this.beta) }; }
   deriv(u, ud) { const F = this.forces(u, ud), q = F.q, dsp = (q.q.dx * q.q.ddx + q.q.dy * q.q.ddy) / q.sp; return [ud, (F.at - dsp * ud * ud) / q.sp, this.mu > 0 ? this.mu * Math.abs(F.n) * Math.abs(F.v) : 0]; }
   rk4(s, h) { const f = (u, ud) => this.deriv(u, ud), k1 = f(s.u, s.ud), k2 = f(s.u + k1[0] * h / 2, s.ud + k1[1] * h / 2), k3 = f(s.u + k2[0] * h / 2, s.ud + k2[1] * h / 2), k4 = f(s.u + k3[0] * h, s.ud + k3[1] * h);
@@ -73,8 +76,16 @@ class Ride {
     if (tr) this.trend = tr;
     if (this.stash && !turn && (this.stash.kind === 'fast' ? vn < this.stash.d.v - Ride.wiggle(this.stash.d.v) : vn > this.stash.d.v + Ride.wiggle(this.stash.d.v))) this.note('confirm');
     // passing a marked place (the loop's bottom and top): note n and v there, the first time
-    if (this.track.marks) for (const k of this.track.marks) if (!this.seen[k.key] && (s.u - k.u) * (nx.u - k.u) < 0) { const f = (k.u - s.u) / (nx.u - s.u), ud = s.ud + f * (nx.ud - s.ud);
-      this.seen[k.key] = { n: this.forces(k.u, ud).n, v: Math.abs(this.track.geo(k.u).sp * ud) }; }
+    if (this.track.marks) for (const k of this.track.marks) { if (this.seen[k.key]) continue;
+      // a mark at the end of a straight (the Ramp's marker), passed going forward: exact, since on the straight the acceleration is constant
+      if (k.line) { if (s.u < k.u && nx.u >= k.u && s.ud >= 0) { const F = this.forces(s.u, s.ud), du = k.u - s.u, v0 = Math.abs(F.v), v2 = Math.max(0, v0 * v0 + 2 * F.at * du), v = Math.sqrt(v2),
+          dt = Math.abs(F.at) > 1e-12 ? (v - v0) / F.at : du / Math.max(1e-12, v0), th = s.th + (this.mu > 0 ? this.mu * Math.abs(F.n) * du : 0);
+          const cut = Math.max(1e-12, Math.min(h, dt)); this.seen[k.key] = { n: F.n, v, th, t: this.t + cut, K: this.m * v * v / 2 }; this.note('marker', { v, th, n: F.n, y: this.track.geo(k.u).p.y });
+          // the step ends exactly at the marker (a shorter step: advance counts `cut`), so its event's recording is the moment of passing it
+          // (a nanometre before the end of the straight: the moment shown is still on it, F_N = m g cos θ, not the bend's)
+          nx = { mode: 'track', u: k.u - 1e-9, ud: v / this.track.geo(k.u - 1e-9).sp, th, tair: 0, ang: s.ang || 0 }; this.cut = cut; } continue; }
+      if ((s.u - k.u) * (nx.u - k.u) < 0) { const f = (k.u - s.u) / (nx.u - s.u), ud = s.ud + f * (nx.ud - s.ud);
+        this.seen[k.key] = { n: this.forces(k.u, ud).n, v: Math.abs(this.track.geo(k.u).sp * ud) }; } }
     // friction brings it to a stop: does it stay there?
     if (this.mu > 0 && s.ud * nx.ud < 0) { nx.ud = 0; this.st = nx; this.stuck(); return; }
     // Nearly at rest where friction can hold it, friction stops it within the step. (Without this, near v = 0 the RK4 sub-steps
@@ -84,7 +95,10 @@ class Ride {
       if (v < 2 * this.mu * Math.abs(F.n) / this.m * h && (gn > 0 || this.locked) && Math.abs(F.gt) <= this.mu * Math.abs(gn)) { nx.th += this.m * v * v / 2; nx.ud = 0; this.st = nx; this.stuck(); return; } }
     this.st = nx; }
   // at rest on the track with friction on: friction holds it if the slope is gentle enough (mu_s taken equal to mu_k)
-  stuck() { const s = this.st; if (s.mode !== 'track' || s.ud !== 0) return; const q = this.track.geo(s.u), gt = -G * q.T.y, gn = G * q.N.y; if ((gn > 0 || this.locked) && Math.abs(gt) <= this.mu * Math.abs(gn) + 1e-12) this.done = 'Friction has brought the cart to rest: all the energy it lost is now thermal energy.'; }
+  // (never having moved from its start, it was not brought to rest: static friction holds it there from the start)
+  stuck() { const s = this.st; if (s.mode !== 'track' || s.ud !== 0) return; const q = this.track.geo(s.u), gt = -G * q.T.y, gn = G * q.N.y; if (!((gn > 0 || this.locked) && Math.abs(gt) <= this.mu * Math.abs(gn) + 1e-12)) return;
+    this.done = Math.abs(s.u - this.u0) < 1e-9 && !(s.th > 1e-9) ? 'Friction holds it where it starts: the slope here is too gentle for it to slide. Along the slope gravity pulls with m g sin θ, and friction can hold up to μ m g cos θ (μs taken equal to μk): it stays put while tan θ ≤ μ.'
+      : 'Friction has brought the cart to rest: all the energy it lost is now thermal energy.'; }
 
   // ---- in the air ----
   stepAir(h) { const s = this.st, p0 = s.p, v0 = s.v, p1 = { x: p0.x + v0.x * h, y: p0.y + v0.y * h - G * h * h / 2 }, v1 = { x: v0.x, y: v0.y - G * h }, W = Track.WORLD; s.tair += h;
@@ -126,7 +140,7 @@ class Ride {
       return { v: dir * Math.sqrt(2 * K / ((1 + b) * this.m)), jolt: 0, roll: 0 }; }
     const R = this.reroll(vt, W); return { v: R.v, jolt: this.m * vn * vn / 2, roll: R.loss }; }
   advance(dt) { if (this.done) return; const n = Math.max(1, Math.ceil(dt / Ride.H - 1e-9)), h = dt / n;
-    for (let i = 0; i < n && !this.done; i++) { this.step(h); this.t += h; if (this.t >= this.nextRec - 1e-9) this.record(); if (this.pending.length) this.flush(); }
+    for (let i = 0; i < n && !this.done; i++) { this.cut = null; this.step(h); this.t += this.cut != null ? this.cut : h; if (this.t >= this.nextRec - 1e-9) this.record(); if (this.pending.length) this.flush(); }
     if (this.done) { const E = this.events; if (!E.length || E[E.length - 1].kind !== 'done') { this.note('done', { text: this.done, y: this.now().p.y }); this.flush(); } else this.record(); } }
 
   // ---- what the moment looks like ----

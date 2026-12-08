@@ -5,9 +5,9 @@
 //
 //   ?task=1                 task mode (without it nothing in this file is used)
 //   &setup=<code>           the starting set-up: base64url of JSON, the share link's fields as a plain object
-//                           { track, rider, loop, radius, mass, along | height, speed, zero, friction, landing, points,
+//                           { track, rider, loop, radius, angle, mass, along | height, speed, zero, friction, landing, points,
 //                           graph, values, hide } (see README "Task mode"); also the share link's own ?track=… text, base64url
-//   &lock=a,b               words (track, shape, loop, radius, rider, mass, start, speed, zero, friction, landing, all),
+//   &lock=a,b               words (track, shape, loop, radius, angle, rider, mass, start, speed, zero, friction, landing, all),
 //                           part ids (1: the track, 2: the rider) or one setting of a part (2.mass, 1.radius)
 //   &show=a,b / &hide=a,b   energies, values, forces, velocity, eline, height, trail, graphs, results, events, speed,
 //                           normal, clock, info
@@ -41,13 +41,14 @@ class TaskRules {
   // what each lock word fixes. The settings: track (which ready-made track), shape (its points; the loop's kind), loop
   // (perfect circle or spline), radius (the circle loop's r), rider, mass, start (where it starts), speed (v0), zero
   // (the zero of U_g), friction (on or off, and μk), landing (lose or keep energy)
-  static KEYS = ['track', 'shape', 'loop', 'radius', 'rider', 'mass', 'start', 'speed', 'zero', 'friction', 'landing'];
-  static WORDS = { track: ['track', 'shape', 'loop', 'radius'], shape: ['shape', 'loop'], start: ['start'], height: ['start'], speed: ['speed'], v0: ['speed'], mu: ['friction'] };
+  // (angle: the Ramp's slope)
+  static KEYS = ['track', 'shape', 'loop', 'radius', 'angle', 'rider', 'mass', 'start', 'speed', 'zero', 'friction', 'landing'];
+  static WORDS = { track: ['track', 'shape', 'loop', 'radius', 'angle'], shape: ['shape', 'loop'], start: ['start'], height: ['start'], speed: ['speed'], v0: ['speed'], mu: ['friction'] };
   // the parts: 1 the track (with its friction), 2 the rider
-  static PARTS = { 1: ['track', 'shape', 'loop', 'radius', 'friction', 'landing'], 2: ['rider', 'mass', 'start', 'speed'] };
+  static PARTS = { 1: ['track', 'shape', 'loop', 'radius', 'angle', 'friction', 'landing'], 2: ['rider', 'mass', 'start', 'speed'] };
   // the share link's fields and the setting each belongs to (and its part, for `changed`)
-  static FIELDS = { track: 'track', points: 'shape', loop: 'loop', radius: 'radius', rider: 'rider', mass: 'mass', along: 'start', speed: 'speed', zero: 'zero', friction: 'friction', landing: 'landing' };
-  static PART_OF = { track: 1, shape: 1, loop: 1, radius: 1, friction: 1, landing: 1, rider: 2, mass: 2, start: 2, speed: 2 };
+  static FIELDS = { track: 'track', points: 'shape', loop: 'loop', radius: 'radius', angle: 'angle', rider: 'rider', mass: 'mass', along: 'start', speed: 'speed', zero: 'zero', friction: 'friction', landing: 'landing' };
+  static PART_OF = { track: 1, shape: 1, loop: 1, radius: 1, angle: 1, friction: 1, landing: 1, rider: 2, mass: 2, start: 2, speed: 2 };
   static LOOKS = ['energies', 'values', 'forces', 'velocity', 'eline', 'height', 'trail', 'graphs', 'results', 'events', 'speed', 'normal', 'clock', 'info'];
   static NO = 'That is fixed for this task.';
   constructor(p) { p = p || {}; this.locked = new Set(); const add = (keys) => { for (const k of keys) this.locked.add(k); };
@@ -64,7 +65,7 @@ class TaskRules {
   // (The start moves along with a reshaped track or a new loop radius: then only its own lock counts if the track kept its shape.)
   lawful(a, b) { const same = (k) => JSON.stringify(a[k]) === JSON.stringify(b[k]);
     for (const [f, key] of Object.entries(TaskRules.FIELDS)) { if (same(f) || this.can(key)) continue;
-      if (f === 'along' && !['track', 'points', 'loop', 'radius'].every(same)) continue; return false; }
+      if (f === 'along' && !['track', 'points', 'loop', 'radius', 'angle'].every(same)) continue; return false; }
     return true; }
   // what has changed since the set-up: "2.start", "1.shape", "zero"
   static changes(a, b) { const keys = [], ids = new Set();
@@ -74,7 +75,7 @@ class TaskRules {
   // and after any change the fields are compared with those before it and the whole change is taken back if it broke a lock.
   static METHODS = { choose: () => 'track', movePoint: () => 'shape', insertAt: () => 'shape', removePoint: () => 'shape', setPoints: () => 'shape', setLoopMode: () => 'loop',
     setRelease: () => 'start', setHeight: () => 'start', setRider: () => 'rider', setSoftLanding: () => 'landing', setFriction: () => 'friction',
-    set: (k) => ({ m: 'mass', v0: 'speed', r: 'radius', mu: 'friction', y0: 'zero' })[k] };
+    set: (k) => ({ m: 'mass', v0: 'speed', r: 'radius', th: 'angle', mu: 'friction', y0: 'zero' })[k] };
   guard(sim) { const R = this;
     for (const [name, keyOf] of Object.entries(TaskRules.METHODS)) { const f = sim[name].bind(sim);
       sim[name] = (...args) => { if (sim.trusted || sim.guarding) return f(...args); const key = keyOf(...args); if (key && !R.can(key)) { sim.say(TaskRules.NO); return false; }
@@ -89,7 +90,7 @@ const BenchSummary = {
   v(p) { return { x: BenchSummary.n(p.x), y: BenchSummary.n(p.y) }; },
   SYM: { weight: 'F_G', normal: 'F_N', kinetic: 'f_k', static: 'f_s' },
   KIND: { weight: 'gravity', normal: 'normal', kinetic: 'kinetic', static: 'static' },
-  EVENT: { leave: 'left-the-track', end: 'off-the-end', land: 'landed', ground: 'hit-the-ground', turn: 'turning-point', apex: 'top-of-flight', done: 'stopped' },
+  EVENT: { leave: 'left-the-track', end: 'off-the-end', land: 'landed', ground: 'hit-the-ground', turn: 'turning-point', apex: 'top-of-flight', done: 'stopped', marker: 'end-of-ramp' },
   // the track's crests (right side up) and dips, from its sampling
   extremes(tr) { const S = tr.S, hills = [], dips = [];
     for (let j = 1; j + 1 < S.length; j++) { const a = S[j - 1], q = S[j], b = S[j + 1]; const up = tr.geo(q.u).N.y > 0.5; if (!up) continue;
@@ -98,10 +99,16 @@ const BenchSummary = {
     return { hills, dips }; },
   track(s) { const n = BenchSummary.n, v = BenchSummary.v, tr = s.track, S = tr.S, P = s.preset; let lo = S[0], hi = S[0]; for (const q of S) { if (q.y < lo.y) lo = q; if (q.y > hi.y) hi = q; }
     const ends = [0, tr.T].map((u) => { const g = tr.geo(u); return { x: n(g.p.x), y: n(g.p.y) }; }), ex = BenchSummary.extremes(tr), L = tr.loop;
-    return { id: 1, kind: 'track', preset: s.key, name: P.name, custom: !!s.custom, shape: s.loopMode === 'circle' ? 'circle-loop' : 'spline', points: s.loopMode === 'circle' ? null : tr.pts.map(v),
+    return { id: 1, kind: 'track', preset: s.key, name: P.name, custom: !!s.custom, shape: s.loopMode === 'circle' ? 'circle-loop' : s.ramp ? 'ramp' : 'spline', points: s.loopMode === 'circle' || s.ramp ? null : tr.pts.map(v),
       length: n(tr.len), lowest: { x: n(lo.x), y: n(lo.y) }, highest: { x: n(hi.x), y: n(hi.y) }, ends, hills: ex.hills.map(v), dips: ex.dips.map(v),
-      loop: L ? { x: n(L.x), top: n(L.y), bottom: n(L.bottom), r: n(L.r), exact: !!L.exact } : null,
+      loop: L ? { x: n(L.x), top: n(L.y), bottom: n(L.bottom), r: n(L.r), exact: !!L.exact } : null, ramp: BenchSummary.ramp(s),
       friction: !!(s.friction && !s.rolling), muK: s.friction && !s.rolling ? n(s.vals.mu) : 0, landing: s.softLanding ? 'keep' : 'lose' }; },
+  // the straight ramp: its angle, its ends, the marker at the end of the straight, and from the rider's start to the marker
+  // the distance along the slope, the drop h and the horizontal run dx (null if the start is past the marker); holds:
+  // friction keeps the rider where it starts (tan θ ≤ μk, static friction taken equal to kinetic)
+  ramp(s) { const R = s.ramp, n = BenchSummary.n; if (!R) return null; const F = R.fromStart(s.s0), mu = s.friction && !s.rolling ? s.vals.mu : 0;
+    return { angle: n(R.angle), length: n(Ramp.L), top: BenchSummary.v(R.top), marker: BenchSummary.v(R.marker), bend: n(Ramp.BEND), flatY: n(R.flatY),
+      slide: F ? n(F.d) : null, drop: F ? n(F.h) : null, run: F ? n(F.dx) : null, holds: s.vals.v0 === 0 && mu > 0 && Math.tan(R.rad) <= mu + 1e-12 && !!F && F.d > 0 }; },
   rider(s) { const n = BenchSummary.n, g = s.track.geo(s.track.uAt(s.s0)), R = Sim.riderOf(s.rider);
     return { id: 2, kind: 'rider', rider: s.rider, name: R ? R[2] : s.rider, rolls: s.rolling, beta: n(s.beta), clamped: s.rider === 'car', mass: n(s.vals.m),
       start: { along: n(s.s0), x: n(g.p.x), y: n(g.p.y), h: n(g.p.y - s.vals.y0) }, v0: n(s.vals.v0) }; },
@@ -115,7 +122,8 @@ const BenchSummary = {
         forces: now.forces.map((f) => ({ kind: BenchSummary.KIND[f.kind] || f.kind, sym: BenchSummary.SYM[f.kind] || '?', F: v(f.F), mag: n(Math.hypot(f.F.x, f.F.y)) })),
         energy: { K: n(e.K), Krot: n(e.Kr), Ug: n(e.U), Eth: n(e.th), E: n(e.E), E0: n(s.E0), mech: n(e.K + e.Kr + e.U) }, eline: n(s.eline) },
       run: { running: !!s.playing, t: n(t), ended: !!r.done, why: r.done || null, left: first('leave'), turned: first('turn'), offEnd: first('end'),
-        loop: s.loopMode === 'circle' || r.track.marks ? { bottom: mark('bottom'), top: mark('top') } : null,
+        loop: s.loopMode === 'circle' ? { bottom: mark('bottom'), top: mark('top') } : null,
+        marker: seen.marker ? { t: n(seen.marker.t), v: n(seen.marker.v), K: n(seen.marker.K), Eth: n(seen.marker.th), FN: n(seen.marker.n) } : null,   // the Ramp: as it passed the end of the straight
         vmax: n(vmax), ymax: n(isFinite(ymax) ? ymax : now.p.y), ymin: n(isFinite(ymin) ? ymin : now.p.y),
         events: evs.slice(-20).map((x) => ({ t: n(x.t), kind: BenchSummary.EVENT[x.kind] || x.kind, x: n(x.r.x), y: n(x.r.y) })) },
       changed: TaskRules.changes(base || Link.fields(s, false, true), Link.fields(s, false, true)) }; },

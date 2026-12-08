@@ -74,4 +74,21 @@ for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); const 
 { const s = new Sim(); s.set('y0', -1); const f = new Panel(app(s)).settings().fields.find((x) => x.label === 'Zero of'); ok(f.text === '-1.0' && Number(f.text) === -1, 'the zero of U_g at −1 m reads "-1.0" in its box (' + f.text + ')');
   const r = new Renderer(); r.draw(g, s, 600, 440); ok(r.zeroTag.y1 <= 440 && r.zeroTag.y0 >= 0, 'and its tag stays whole on the canvas'); }
 
+// the Ramp: its marker, θ and the start flag, at every angle and start, Values on or off, never covering each other or the picture's edge
+{ let worst = '', n = 0; for (const th of [15, 24, 33, 40]) for (const at of [0, 6, 12.5]) for (const nums of [true, false]) { const sim = new Sim(); sim.choose('ramp'); sim.set('th', th); sim.setRelease(at); if (!nums) sim.toggleShow('nums');
+    for (const [W, H] of [[600, 440], [360, 264], [900, 520]]) { r.draw(g, sim, W, H); n++; const L = r.labels.length, B = r.boxes.slice(-L);
+      for (let i = 0; i < B.length; i++) { const a = B[i]; if (a.x0 < 0 || a.y0 < 0 || a.x1 > W || a.y1 > H) worst = th + '° ' + W + 'x' + H + ' label off the picture';
+        for (let j = i + 1; j < B.length; j++) { const b = B[j]; if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.5) worst = th + '° at ' + at + ' ' + W + 'x' + H; } }
+      const txt = r.labels.map((x) => x.runs.map((q) => q.t).join('')); if (!txt.includes('end of ramp') || !txt.some((t) => /^θ/.test(t))) worst = 'missing marker or θ label'; if (!nums && txt.some((t) => /\d/.test(t))) worst = 'Values off still shows ' + txt.join('|'); } }
+  ok(!worst, 'Ramp: the marker, θ and start labels are clear in ' + n + ' pictures' + (worst ? ' (' + worst + ')' : '')); }
+{ const sim = new Sim(); sim.choose('ramp'); const p = new Panel(app(sim)); let e = p.energy(), val = (t) => (e.nowCells.find((c) => c.tex === t) || {}).val;
+  ok(/J$/.test(val('K')) && /J$/.test(val('U_g')) && /J$/.test(val('E_{\\text{th}}')) && /J$/.test(val('E')), 'Ramp panel: K, U_g, E_th and E');
+  ok(p.settings().fields.map((f) => f.label).join() === 'Mass,Ramp angle,Start height,Start speed,Zero of,Friction', 'Ramp panel: the angle box after the mass, μk last');
+  sim.play(); for (let i = 0; i < 60 * 20 && sim.playing; i++) sim.tick(1 / 60); e = p.energy(); ok(/conserved/.test(e.energyNote), 'Ramp: K + U_g + E_th stays the same (' + e.energyNote + ')');
+  const rows = p.results().resultRows; ok(rows.length === 2 && rows.every((x) => x.mark === '✓ = the ride'), 'Ramp panel: v at the end of the ramp and E_th = μk m g Δx, both ✓ against the ride');
+  const u = Link.url(sim), b = new Sim(); Link.apply(b, u.slice(u.indexOf('?'))); ok(/angle=30/.test(u) && b.key === 'ramp' && b.vals.th === 30 && b.friction && b.vals.mu === 0.3 && Math.abs(b.s0 - sim.s0) < 0.01, 'share link: the Ramp, its angle and μk come back (' + u.slice(u.indexOf('?')) + ')');
+  const c = new Sim(); Link.apply(c, '?track=ramp&angle=37&friction=0'); ok(c.vals.th === 37 && !c.friction, 'share link: friction=0 turns the Ramp’s friction off');
+  const hid = new Sim(); hid.choose('ramp'); hid.hide(true); ok(new Panel(app(hid)).results().resultRows.length === 0, 'hidden energies: no Ramp prediction');
+  const ice = new Sim(); ice.choose('hill'); ok(!new Panel(app(ice)).all().riderChips.some((c) => c.label === 'Crate'), 'the crate is offered only on the Ramp'); }
+
 done('scene');

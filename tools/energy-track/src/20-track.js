@@ -82,6 +82,25 @@ class Track {
 }
 
 // =====================================================================
+// PieceTrack -- a track built from exact pieces (straight lines and circular
+// arcs) instead of a spline, with the arc length as its parameter u. Exact
+// pieces give exact physics: on a straight piece the curvature is zero, so
+// F_N = m g cos(theta) exactly; on an arc of radius R it is exactly 1/R. It has
+// no control points: it is not reshaped by dragging.
+// Each piece: { type: 'line', p, d (unit), L } or { type: 'arc', c, R, a0, sweep } (anticlockwise from angle a0).
+// =====================================================================
+class PieceTrack extends Track {
+  // lay the pieces end to end: their u0 and length, the whole length T, the sampling
+  lay(P) { let u = 0; for (const q of P) { q.u0 = u; q.len = q.type === 'line' ? q.L : q.R * q.sweep; u += q.len; } this.pieces = P; this.T = u; this.t = [0, u]; }
+  piece(u) { const P = this.pieces; for (let i = P.length - 1; i >= 0; i--) if (u >= P[i].u0 - 1e-12) return P[i]; return P[0]; }
+  at(u) { u = Math.max(0, Math.min(this.T, u)); const q = this.piece(u), s = u - q.u0;
+    if (q.type === 'line') return { x: q.p.x + q.d.x * s, y: q.p.y + q.d.y * s, dx: q.d.x, dy: q.d.y, ddx: 0, ddy: 0 };
+    const a = q.a0 + s / q.R, c = Math.cos(a), sn = Math.sin(a); return { x: q.c.x + q.R * c, y: q.c.y + q.R * sn, dx: -sn, dy: c, ddx: -c / q.R, ddy: -sn / q.R }; }
+  get valid() { return this.S.every((q) => isFinite(q.x) && isFinite(q.y)) && this.len > 0; }
+  move() { return false; } insert() { return -1; } remove() { return false; }
+}
+
+// =====================================================================
 // CircleLoop -- the loop-the-loop built from exact pieces, not a spline: a
 // straight ramp, a circular bend (radius BEND) into a short level run, a loop
 // that is an exact circle of radius r, and a level run out. On the loop the
@@ -92,7 +111,7 @@ class Track {
 // is real for a loop made like this. The parameter u is the arc length.
 // The loop is not reshaped by control points (it has none); r is a setting.
 // =====================================================================
-class CircleLoop extends Track {
+class CircleLoop extends PieceTrack {
   static TOP = 18;            // m: the top of the ramp
   static X0 = 1.5;            // m: where the ramp starts
   static ANGLE = 50;          // degrees: the ramp's slope
@@ -112,21 +131,50 @@ class CircleLoop extends Track {
     P.push({ type: 'line', p: { x: bendEndX, y: b }, d: { x: 1, y: 0 }, L: C.CX - bendEndX });
     P.push({ type: 'arc', c: { x: C.CX, y: b + r }, R: r, a0: -Math.PI / 2, sweep: 2 * Math.PI, loop: true });
     P.push({ type: 'line', p: { x: C.CX, y: b }, d: { x: 1, y: 0 }, L: C.END - C.CX });
-    let u = 0; for (const q of P) { q.u0 = u; q.len = q.type === 'line' ? q.L : q.R * q.sweep; u += q.len; } this.pieces = P; this.T = u; this.t = [0, u];
+    this.lay(P);
     this.uLoop0 = P[3].u0; this.uLoop1 = P[3].u0 + P[3].len; this.uTop = P[3].u0 + Math.PI * r;
     // where the ride notes the normal force as it passes: just inside the circle at the bottom, and the top
     this.marks = [{ key: 'bottom', u: this.uLoop0 + 1e-7 }, { key: 'top', u: this.uTop }]; this.sample(); }
-  piece(u) { const P = this.pieces; for (let i = P.length - 1; i >= 0; i--) if (u >= P[i].u0 - 1e-12) return P[i]; return P[0]; }
-  at(u) { u = Math.max(0, Math.min(this.T, u)); const q = this.piece(u), s = u - q.u0;
-    if (q.type === 'line') return { x: q.p.x + q.d.x * s, y: q.p.y + q.d.y * s, dx: q.d.x, dy: q.d.y, ddx: 0, ddy: 0 };
-    const a = q.a0 + s / q.R, c = Math.cos(a), sn = Math.sin(a); return { x: q.c.x + q.R * c, y: q.c.y + q.R * sn, dx: -sn, dy: c, ddx: -c / q.R, ddy: -sn / q.R }; }
   // exact, from the geometry
   // from rest at the top v^2 = g r: 2 r up, plus (1 + beta) r/2 for the speed there -- 2.5 r sliding, 2.7 r for a solid ball
   get hmin() { return this.hminFor(0); }
   hminFor(beta) { const f = 2 + (1 + beta) / 2; return { h: CircleLoop.BASE + f * this.r, f, u: this.uTop, y: CircleLoop.BASE + 2 * this.r, r: this.r, exact: true }; }
   get loop() { return { y: CircleLoop.BASE + 2 * this.r, x: CircleLoop.CX, u: this.uTop, r: this.r, bottom: CircleLoop.BASE, exact: true }; }
-  get valid() { return this.S.every((q) => isFinite(q.x) && isFinite(q.y)) && this.len > 0; }
-  move() { return false; } insert() { return -1; } remove() { return false; }
+}
+
+// =====================================================================
+// Ramp -- a perfectly straight incline at angle theta (a setting), then a
+// circular bend (radius BEND) onto a level run-out. The end of the straight
+// is the marker (MX, MY), the same place whatever the angle: "the bottom of
+// the ramp". On the straight F_N = m g cos(theta) exactly, so kinetic friction
+// is f_k = mu_k m g cos(theta) and turns mu_k m g cos(theta) x (distance along
+// the slope) = mu_k m g x (horizontal distance) into thermal energy: from rest,
+// v^2 = 2 g (h - mu_k dx) at the marker, h the drop and dx the run. The bend
+// pushes harder (F_N = m (g cos + v^2/R)), so past the marker the hand
+// formula no longer holds: that is why the marker is before the bend.
+// The parameter u is the arc length from the top of the ramp.
+// =====================================================================
+class Ramp extends PieceTrack {
+  static MX = 15;              // m: x of the marker, the end of the straight
+  static MY = 1.2;             // m: its height above the ground
+  static L = 14;               // m: the straight's length along the slope
+  static BEND = 3;             // m: the radius of the bend at its foot
+  static END = 31;             // m: where the run-out ends
+  static AMIN = 15; static AMAX = 40;
+  constructor(angle) { super([]); this.angle = Math.max(Ramp.AMIN, Math.min(Ramp.AMAX, angle)); this.build(); }
+  clone() { return new Ramp(this.angle); }
+  build() { if (this.angle == null) return; const C = Ramp, th = this.angle * Math.PI / 180, R = C.BEND, c = Math.cos(th), s = Math.sin(th);
+    this.top = { x: C.MX - C.L * c, y: C.MY + C.L * s }; this.marker = { x: C.MX, y: C.MY }; this.flatY = C.MY - R * (1 - c);
+    const P = [{ type: 'line', p: this.top, d: { x: c, y: -s }, L: C.L },
+      // the bend: centre on the riding side of the marker, turning anticlockwise from the ramp's direction to level
+      { type: 'arc', c: { x: C.MX + R * s, y: C.MY + R * c }, R, a0: -Math.PI / 2 - th, sweep: th },
+      { type: 'line', p: { x: C.MX + R * s, y: this.flatY }, d: { x: 1, y: 0 }, L: C.END - C.MX - R * s }];
+    this.lay(P); this.uMarker = C.L;
+    // the ride notes v, E_th and the time as it passes the marker (exactly: the straight has a constant acceleration)
+    this.marks = [{ key: 'marker', u: C.L, line: true }]; this.sample(); }
+  get rad() { return this.angle * Math.PI / 180; }
+  // from a start s0 along the track (m from the top) to the marker: the distance along the slope, the drop and the run (null past the marker)
+  fromStart(s0) { const d = Ramp.L - s0; if (!(d >= -1e-9)) return null; const D = Math.max(0, d); return { d: D, h: D * Math.sin(this.rad), dx: D * Math.cos(this.rad) }; }
 }
 
 // ---- the ready-made tracks; `start` is the release height (m), found on the first way down ----
@@ -144,4 +192,5 @@ const PRESETS = {
     pts: [{ x: 1, y: 13 }, { x: 4, y: 9.5 }, { x: 8, y: 3.2 }, { x: 11, y: 1.5 }, { x: 13.5, y: 1.6 }, { x: 15, y: 2.6 }] },
   halfPipe: { rider: 'ball', name: 'Half-pipe', icon: '◡', start: 6.4, note: 'Released on one wall, the ball rolls across and rises to the same height on the other: its spin gives back what it took. Give it a starting speed and it can fly out over the rim, straight up, and drop back in.',
     pts: [{ x: 8.85, y: 9.6 }, { x: 8.6, y: 6.5 }, { x: 9.8, y: 3.3 }, { x: 12.5, y: 1.3 }, { x: 16, y: 0.8 }, { x: 19.5, y: 1.3 }, { x: 22.2, y: 3.3 }, { x: 23.4, y: 6.5 }, { x: 23.15, y: 9.6 }] },
+  ramp: { rider: 'crate', name: 'Ramp', icon: '◺', ramp: true, start: 7.6, mu: 0.3, note: 'A crate slides down a perfectly straight ramp with kinetic friction. On the straight F_N = m g cos θ, so friction turns μk m g cos θ × (distance along the slope) = μk m g Δx into thermal energy: at the end of the ramp, ½ m v² = m g h − μk m g Δx. The bend at the foot pushes harder, so the marker is before it. Then friction stops the crate on the level.' },
 };

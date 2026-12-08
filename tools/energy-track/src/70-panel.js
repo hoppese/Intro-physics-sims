@@ -55,17 +55,18 @@ class Panel {
     const fixed = (st) => st.replace('cursor:pointer', 'cursor:default');
     const trackItems = R ? [] : Object.entries(PRESETS).map(([k, Q]) => ({ label: Q.name, icon: Q.icon, style: UI.pick(k === s.key && !s.custom), onClick: () => { s.choose(k); app.setState({ tracksOpen: false }); app.refresh(); } }));
     // (a setting the task fixes shows only as it is, and does nothing when clicked)
-    const riderChips = Sim.RIDERS.filter(([k]) => s.can('rider') || s.rider === k).map(([k, chip, name, title]) => (s.can('rider') ? { label: chip, title: name + ': ' + title, style: UI.chip(s.rider === k), onClick: app.run(() => s.setRider(k)) }
+    // (the crate is offered on the Ramp, where it belongs; elsewhere only if it is already the rider)
+    const riderChips = Sim.RIDERS.filter(([k]) => (s.can('rider') && (k !== 'crate' || s.ramp)) || s.rider === k).map(([k, chip, name, title]) => (s.can('rider') ? { label: chip, title: name + ': ' + title, style: UI.chip(s.rider === k), onClick: app.run(() => s.setRider(k)) }
       : { label: chip, title: name + ' (fixed for this task): ' + title, style: fixed(UI.chip(true)), onClick: () => {} }));
     const loopChips = s.loopMode && s.can('loop') ? Sim.LOOPS.map(([k, label, title]) => ({ label: k === 'circle' ? 'Perfect circle' : 'Spline loop', title: label + ': ' + title, style: UI.chip(s.loopMode === k), onClick: app.run(() => s.setLoopMode(k)) })) : [];
     // (in a task the page around the bench says what to do: the preset's note, which may hold the answer, is not shown)
     const full = R ? 'A task: the page around this bench checks your work.' : (s.custom ? 'Your own track, reshaped from ' + P.name + '. ' : '') + P.note;
-    const hints = [s.loopMode === 'circle' ? (s.can('radius') ? 'Perfect circle: set r' + (s.can('loop') ? ', or choose Spline loop to reshape it' : '') : '') : s.can('shape') ? 'Drag the white points to reshape · double-click the track to add a point, a point to remove it' : '',
+    const hints = [s.loopMode === 'circle' ? (s.can('radius') ? 'Perfect circle: set r' + (s.can('loop') ? ', or choose Spline loop to reshape it' : '') : '') : s.ramp ? (s.can('angle') ? 'A straight ramp: set its angle θ' : '') : s.can('shape') ? 'Drag the white points to reshape · double-click the track to add a point, a point to remove it' : '',
       s.can('start') ? 'drag the ' + s.who + ' to set the start' : '', s.can('zero') ? 'drag the Ug = 0 tag to move the zero' : ''].filter(Boolean);
     return { trackItems, tracksOpen: open, trackIcon: P.icon, trackName: P.name + (s.custom ? ' (reshaped)' : ''), trackPick: !R, onToggleTracks: () => { if (!R) app.setState((x) => ({ tracksOpen: !x.tracksOpen, menuOpen: false })); }, onCloseTracks: () => app.setState({ tracksOpen: false }),
       trackBtnStyle: "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 11px;border-radius:9px;cursor:" + (R ? 'default' : 'pointer') + ';text-align:left;border:1px solid ' + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
       riderChips, hasLoopChips: loopChips.length > 0, loopChips, trackNote: R ? full : Panel.first(P.note), trackNoteFull: full, isCustom: s.custom && !R, onRestore: app.run(() => s.choose(s.key)),
-      editHint: hints.length ? hints.join(' · ').replace(/^./, (c) => c.toUpperCase()) : ['mass', 'speed', 'radius', 'friction'].some((k) => s.can(k)) ? 'Change what has a box in the panel; the rest is fixed for this task' : 'Run it and watch: the set-up is fixed for this task' }; }
+      editHint: hints.length ? hints.join(' · ').replace(/^./, (c) => c.toUpperCase()) : ['mass', 'speed', 'radius', 'angle', 'friction'].some((k) => s.can(k)) ? 'Change what has a box in the panel; the rest is fixed for this task' : 'Run it and watch: the set-up is fixed for this task' }; }
 
   // a value to the slider's step, unless it is finer than that (a set-up's 2.5 kg is not shown as 3 kg)
   static show(v, dec) { return Math.abs(Math.round(v * Math.pow(10, dec)) / Math.pow(10, dec) - v) < 1e-9 ? Fmt.fix(v, dec) : Fmt.fix(v, Math.min(3, dec + 2)).replace(/0+$/, ''); }
@@ -78,6 +79,7 @@ class Panel {
     const fields = [field(Sim.P.m, s.vals.m, (v) => s.set('m', v), s.can('mass') && undefined), field(hp, Math.round(s.h0 * 100) / 100, (v) => s.setHeight(v), s.can('start') && undefined),
       field(Sim.P.v0, s.vals.v0, (v) => s.set('v0', v), s.can('speed') && undefined), field(Sim.P.y0, s.vals.y0, (v) => s.set('y0', v), s.can('zero') && undefined)];
     if (s.loopMode === 'circle') fields.splice(1, 0, field(Sim.P.r, s.vals.r, (v) => s.set('r', v), s.can('radius') && undefined));
+    if (s.ramp) fields.splice(1, 0, field(Sim.P.th, s.vals.th, (v) => s.set('th', v), s.can('angle') && undefined));
     if (s.friction && !s.rolling) fields.push(field(Sim.P.mu, s.vals.mu, (v) => s.set('mu', v), s.can('friction') && undefined));
     // a ball rolling without slipping: friction grips but does no work (the contact point does not slide), so there is nothing to switch
     if (s.rolling) return { fields, frictionLabel: 'Rolls without slipping', frictionStyle: UI.chip(false).replace('cursor:pointer', 'cursor:default').replace('#d7dbe0', '#e4e7ea') + 'color:#8a929b;', frictionNote: 'static friction does no work: no energy lost',
@@ -126,7 +128,15 @@ class Panel {
       if (vt2 < 0) out.push({ tex: 'F_{\\text{N, top}}', val: 'never gets there', what: 'it has too little energy to reach the top', mark: '' });
       else out.push({ tex: 'F_{\\text{N, top}} = m(v_{\\text{t}}^2/r - g)', val: Fmt.N(nt), what: 'at the top of the circle, with v_t from energy (no friction)' + (nt < 0 && s.rider !== 'car' ? ': negative, so the ' + s.who + ' leaves the track before the top' : nt < 0 ? ': negative, so the rail pulls the car up' : ''),
         mark: nt < 0 && s.rider !== 'car' ? 'F_N < 0: leaves first' : check('top', nt) }); }
-    const lines = [], A = s.ahead(), who = s.who;
+    // the Ramp: the hand formula at the end of the straight, beside what the ride gave as it passed; friction holding it at the start
+    const RP = s.ramp, F = RP && RP.fromStart(s.s0), lines = [];
+    if (RP && F && F.d > 0 && !s.hidden && !roll) { const mu = s.friction ? s.vals.mu : 0, v0 = s.vals.v0, m = s.vals.m, seen = (s.ride.seen || {}).marker, v2 = v0 * v0 + 2 * G * (F.h - mu * F.dx), hold = v0 === 0 && mu > 0 && Math.tan(RP.rad) <= mu;
+      const same = (a, b) => Math.abs(a - b) <= 1e-3 * Math.max(1, Math.abs(b));
+      if (hold) lines.push({ t: 'Friction holds the ' + s.who + ': tan θ = ' + Fmt.num(Math.tan(RP.rad), 3) + ' is not more than μk = ' + Fmt.num(mu, 2) + ', so it never starts to slide.', full: 'Along the slope gravity pulls with m g sin θ; friction can hold up to μ m g cos θ (here static friction is taken equal to kinetic). It slides only if m g sin θ > μ m g cos θ, that is tan θ > μ.' });
+      else { out.push({ tex: mu > 0 ? 'v_{\\text{end}} = \\sqrt{' + (v0 > 0 ? 'v_0^2 + ' : '') + '2 g\\,(h - \\mu_{\\text{k}}\\,\\Delta x)}' : 'v_{\\text{end}} = \\sqrt{' + (v0 > 0 ? 'v_0^2 + ' : '') + '2 g\\,h}', val: v2 > 0 ? Fmt.vel(Math.sqrt(v2)) : 'never gets there',
+          what: 'the speed at the end of the ramp from energy: h = ' + Fmt.m(F.h) + ' (the drop) and Δx = ' + Fmt.m(F.dx) + ' (the run) from the start to the marker; ✓ once the ride has passed and agrees', mark: seen && v2 > 0 ? (same(seen.v, Math.sqrt(v2)) ? '✓ = the ride' : '≠ the ride (' + Fmt.vel(seen.v) + ')') : '' });
+        if (mu > 0 && v2 > 0) out.push({ tex: 'E_{\\text{th}} = \\mu_{\\text{k}}\\, m g\\,\\Delta x', val: Fmt.J(mu * m * G * F.dx), what: 'the thermal energy friction makes on the straight: f_k = μk m g cos θ, times ' + Fmt.m(F.d) + ' along the slope (= μk m g Δx)', mark: seen ? (same(seen.th, mu * m * G * F.dx) ? '✓ = the ride' : '≠ the ride') : '' }); } }
+    const A = s.ahead(), who = s.who;
     if (A && !s.hidden) { if (A.turn) lines.push({ t: 'Energy line ' + Fmt.m(A.yE) + ': the ' + who + ' turns back where the track reaches it' + (A.top ? ' (after the ' + Fmt.m(A.top.y) + ' hilltop)' : '') + '.', full: 'The energy line is at ' + Fmt.m(A.yE) + ': the track ahead rises to meet it, so K reaches zero there and the ' + who + ' turns back.' });
       else lines.push({ t: 'Energy line ' + Fmt.m(A.yE) + ': above everything ahead, so it gets over.', full: 'The energy line is at ' + Fmt.m(A.yE) + ', above everything ahead' + (A.top ? ' (the highest hilltop is ' + Fmt.m(A.top.y) + ')' : '') + ': it has the energy to get over.' }); }
     const hm = s.track.hminFor(b), L = s.track.loop, free = s.rider !== 'car', fx = hm && hm.exact ? Fmt.num(hm.f, roll && s.rider === 'hollow' ? 2 : 1) : '';
@@ -184,22 +194,22 @@ class Panel {
 // (full names, so a cache-buster like ?v=3 is never read; every value clamped to its slider). Also read, never written: height=<start height, m>.
 // The same fields as a plain object (Link.fields) are the set-up format of task mode (66-task.js, README "Task mode"). ----
 const Link = {
-  // the bench as it is, as plain values: { track, rider, loop?, radius?, mass, along, speed, zero, friction (μk, 0: off), landing?, points?, graph?, values?, hide? }
+  // the bench as it is, as plain values: { track, rider, loop?, radius?, angle? (the Ramp's), mass, along, speed, zero, friction (μk, 0: off), landing?, points?, graph?, values?, hide? }
   // (`fine`: the start to a micrometre, not 1 cm, for a saved set-up that must put a graded start back where it was)
   fields(sim, hide, fine) { const r = (x, k) => Math.round(x * k) / k, o = { track: sim.key, rider: sim.rider };
-    if (sim.loopMode) o.loop = sim.loopMode; if (sim.loopMode === 'circle') o.radius = sim.vals.r; o.mass = sim.vals.m; o.along = r(sim.s0, fine ? 1e6 : 100); o.speed = sim.vals.v0;
+    if (sim.loopMode) o.loop = sim.loopMode; if (sim.loopMode === 'circle') o.radius = sim.vals.r; if (sim.ramp) o.angle = sim.vals.th; o.mass = sim.vals.m; o.along = r(sim.s0, fine ? 1e6 : 100); o.speed = sim.vals.v0;
     o.zero = sim.vals.y0; o.friction = sim.friction ? sim.vals.mu : 0; if (sim.softLanding) o.landing = 'keep'; if (sim.custom) o.points = sim.track.pts.map((p) => ({ x: r(p.x, 100), y: r(p.y, 100) }));
     if (sim.graph !== 'time') o.graph = sim.graph; if (hide) o.hide = true; if (!sim.show.nums) o.values = false; return o; },
   // those fields as an address (?track=…), and back
   query(o) { const q = new URLSearchParams(), put = (k, v) => { if (v !== undefined && v !== null) q.set(k, String(v)); };
-    put('track', o.track); put('rider', o.rider); put('loop', o.loop); put('radius', o.radius); put('mass', o.mass); put('along', o.along); put('height', o.height); put('speed', o.speed); put('zero', o.zero); put('friction', o.friction);
+    put('track', o.track); put('rider', o.rider); put('loop', o.loop); put('radius', o.radius); put('angle', o.angle); put('mass', o.mass); put('along', o.along); put('height', o.height); put('speed', o.speed); put('zero', o.zero); put('friction', o.friction);
     if (o.landing === 'keep') q.set('landing', 'keep'); if (o.points != null) put('points', Array.isArray(o.points) ? o.points.map((p) => (p && p.x) + ':' + (p && p.y)).join(',') : o.points);
     put('graph', o.graph); if (o.hide === true || o.hide === 1 || o.hide === '1') q.set('hide', '1'); if (o.values === false || o.values === 0 || o.values === '0') q.set('values', '0'); return q; },
   url(sim, hide) { let base = ''; try { base = location.origin + location.pathname; } catch (e) {} return base + '?' + Link.query(Link.fields(sim, hide)).toString(); },
   apply(sim, search) { let q; try { q = search instanceof URLSearchParams ? search : new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } const has = (k) => q.get(k) != null && q.get(k) !== '';
     let any = false; if (has('track') && Object.prototype.hasOwnProperty.call(PRESETS, q.get('track'))) { sim.choose(q.get('track')); any = true; }
     if (has('points')) { const pts = q.get('points').split(',').map((s) => { const [x, y] = s.split(':').map(Number); return Track.clampPt({ x, y }); }); if (pts.every((p) => isFinite(p.x) && isFinite(p.y)) && sim.setPoints(pts)) any = true; }
-    if (has('loop') && !has('points')) sim.setLoopMode(q.get('loop')); if (has('radius')) sim.set('r', q.get('radius'));
+    if (has('loop') && !has('points')) sim.setLoopMode(q.get('loop')); if (has('radius')) sim.set('r', q.get('radius')); if (has('angle') && sim.ramp) sim.set('th', q.get('angle'));
     if (has('rider')) sim.setRider(q.get('rider')); if (has('mass')) sim.set('m', q.get('mass')); if (has('speed')) sim.set('v0', q.get('speed')); if (has('zero')) sim.set('y0', q.get('zero'));
     if (has('friction')) { const f = Number(q.get('friction')); if (f > 0) { sim.set('mu', f); sim.setFriction(true); } else sim.setFriction(false); }
     if (q.get('landing') === 'keep') sim.setSoftLanding(true);

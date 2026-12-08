@@ -1,16 +1,16 @@
 // The physics: the spline, energy conservation on every track, friction's energy going to E_th, leaving the
 // track exactly where n reaches zero, the loop's threshold, turning points, landings, and editing.
-const L = require('./load.js'), { Track, CircleLoop, PRESETS, Ride, Sim, Panel, Link, G, ok, near, done } = L;
+const L = require('./load.js'), { Track, CircleLoop, Ramp, PRESETS, Ride, Sim, Panel, Link, BenchSummary, G, ok, near, done } = L;
 const runFor = (sim, secs) => { sim.play(); for (let i = 0; i < secs * 60 && sim.playing; i++) sim.tick(1 / 60); };
 
 // ---- the spline goes through its points, smoothly ----
-for (const [k, P] of Object.entries(PRESETS)) { const t = new Track(P.pts); ok(t.valid, k + ': the ready-made track is valid');
+for (const [k, P] of Object.entries(PRESETS)) { if (!P.pts) continue; const t = new Track(P.pts); ok(t.valid, k + ': the ready-made track is valid');   // (the Ramp is exact pieces, not a spline: tested below)
   let worst = 0; P.pts.forEach((p, i) => { const q = t.at(t.t[i]); worst = Math.max(worst, Math.hypot(q.x - p.x, q.y - p.y)); }); ok(worst < 1e-9, k + ': the curve passes through every point');
   let jump = 0; for (let i = 1; i < t.n - 1; i++) { const a = t.geo(t.t[i] - 1e-7), b = t.geo(t.t[i] + 1e-7); jump = Math.max(jump, Math.abs(a.k - b.k), Math.hypot(a.T.x - b.T.x, a.T.y - b.T.y)); } ok(jump < 1e-4, k + ': slope and curvature are continuous at the points');
   ok(t.bounds.y0 > 0, k + ': the curve stays above the ground'); }
 
 // ---- friction off: K + U_g + E_th is the same all the way (E_th only from landing jolts) ----
-for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); const E0 = s.E0; let worst = 0, modes = new Set(); s.play();
+for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); s.setFriction(false); const E0 = s.E0; let worst = 0, modes = new Set(); s.play();   // (the Ramp opens with friction on)
   for (let i = 0; i < 60 * 30 && s.playing; i++) { s.tick(1 / 60); worst = Math.max(worst, Math.abs(s.energy().E - E0)); modes.add(s.ride.st.mode); }
   ok(worst < 2e-5 * E0, k + ': energy is conserved without friction (worst ' + worst.toExponential(1) + ' J of ' + Math.round(E0) + ')');
   if (!modes.has('air')) ok(s.ride.now().th === 0, k + ': no thermal energy without friction'); }
@@ -195,5 +195,38 @@ for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); const 
     if (!s.ride.done) never++; if (Math.abs(s.energy().E - E0) > 1e-3 * Math.abs(E0) + 0.5) leak++;
     const st = s.ride.st; if (/Friction has brought/.test(s.ride.done || '') && st.mode === 'track') { const g = s.track.geo(st.u); if (Math.abs(g.T.y) > mu * Math.abs(g.N.y) + 1e-9) slip++; } }
   ok(never === 0, 'friction: every run ends (' + never + ' of ' + n + ' creep on)'); ok(leak === 0, 'friction: K + U_g + E_th stays the same to 0.1% (' + leak + ' do not)'); ok(slip === 0, 'friction: it comes to rest only where the slope is gentle enough to hold it'); }
+
+// ---- the Ramp: an exactly straight incline, a bend, a level run-out ----
+{ for (const th of [15, 22, 30, 37, 40]) { const t = new Ramp(th), r = th * Math.PI / 180; ok(t.valid, 'ramp ' + th + '°: valid');
+    let worst = 0; for (let u = 0; u < Ramp.L - 1e-9; u += 0.25) { const q = t.geo(u); worst = Math.max(worst, Math.abs(q.k), Math.abs(q.T.x - Math.cos(r)), Math.abs(q.T.y + Math.sin(r))); } ok(worst < 1e-12, 'ramp ' + th + '°: the straight is exactly straight at θ (curvature 0)');
+    near(t.geo(Ramp.L).p.x, Ramp.MX, 1e-12, 'ramp ' + th + '°: the straight ends at the marker'); near(t.geo(Ramp.L).p.y, Ramp.MY, 1e-12, 'and at its height');
+    near(t.geo(Ramp.L + 0.5).k, 1 / Ramp.BEND, 1e-12, 'ramp ' + th + '°: then a bend of radius ' + Ramp.BEND + ' m'); near(t.geo(t.T).T.y, 0, 1e-12, 'ramp ' + th + '°: onto the level');
+    ok(t.bounds.y0 >= Track.YMIN - 1e-9 && t.top.x > Track.WORLD.x0 && t.top.y < Track.WORLD.y1, 'ramp ' + th + '°: inside the picture, above the ground'); } }
+// on the straight: F_N = m g cos θ, f_k = μk F_N, and at the marker v² = 2 g (h − μk Δx), E_th = μk m g Δx (exact, to better than 1e-6)
+{ const runFor2 = (s, sec) => { s.play(); for (let i = 0; i < sec * 60 && s.playing; i++) s.tick(1 / 60); };
+  for (const [th, mu, h0, m, v0] of [[30, 0.3, 7.6, 40, 0], [20, 0.2, 5, 12, 0], [35, 0.4, 9, 75, 0], [25, 0.12, 6, 3, 0], [40, 0.45, 9.5, 150, 0], [15, 0.1, 4, 40, 0], [28, 0.27, 6.4, 33, 2.5]]) {
+    const s = new Sim(); s.choose('ramp'); s.set('th', th); s.set('mu', mu); s.set('m', m); s.set('v0', v0); s.setHeight(h0); const F = s.ramp.fromStart(s.s0), r = th * Math.PI / 180, tag = 'ramp ' + th + '° μk ' + mu + (v0 ? ' v0 ' + v0 : '') + ': ';
+    near(F.h, h0 - Ramp.MY, 1e-6, tag + 'the drop is the start height above the marker'); near(F.dx, F.h / Math.tan(r), 1e-9, tag + 'Δx = h / tan θ');
+    s.play(); for (let i = 0; i < 20; i++) s.tick(1 / 60); const n = s.ride.now(), fk = n.forces.find((f) => f.kind === 'kinetic');
+    near(n.n, m * G * Math.cos(r), 1e-9 * m * G, tag + 'F_N = m g cos θ on the straight'); near(Math.hypot(fk.F.x, fk.F.y), mu * m * G * Math.cos(r), 1e-9 * m * G, tag + 'f_k = μk F_N');
+    near(n.th, mu * m * G * Math.cos(r) * (s.ride.st.u - s.ride.u0), 1e-7 * m * G, tag + 'E_th so far = f_k × distance along the slope');
+    runFor2(s, 30); const M = s.ride.seen.marker, v = Math.sqrt(v0 * v0 + 2 * G * (F.h - mu * F.dx));
+    ok(!!M, tag + 'passes the marker'); near(M.v, v, 1e-9 * v, tag + 'v at the marker = √(v0² + 2 g (h − μk Δx)) (' + v.toFixed(4) + ' m/s)'); near(M.th, mu * m * G * F.dx, 1e-9 * M.th, tag + 'E_th at the marker = μk m g Δx');
+    const S = BenchSummary.of(s); near(S.run.marker.v, v, 1e-5 * v, tag + 'the summary reports it'); near(S.run.marker.Eth, mu * m * G * F.dx, 1e-5 * M.th, tag + 'and E_th');
+    ok(s.events.filter((e) => e.kind === 'marker').length === 1 && !s.events.some((e) => e.kind === 'fast' && Math.abs(e.t - M.t) < 1e-9), tag + 'one "End of the ramp" event (not also a "Fastest" there)');
+    const ev = s.events.find((e) => e.kind === 'marker'); near(ev.r.x, Ramp.MX, 1e-9, tag + 'its recording is exactly at the marker'); near(ev.r.th, M.th, 1e-9 * M.th, tag + 'with E_th then'); near(ev.r.n, m * G * Math.cos(r), 1e-6 * m * G, tag + 'and F_N = m g cos θ there (the straight’s, not the bend’s)');
+    const E0 = s.E0, e = s.energy(); near(e.E, E0, 2e-4 * E0, tag + 'K + U_g + E_th stays the same to the end'); } }
+// the ready-made Ramp: friction on, the crate, stops on the level
+{ const s = new Sim(); s.choose('ramp'); ok(s.friction && s.vals.mu === 0.3 && s.rider === 'crate' && s.vals.th === 30 && !s.rolling, 'Ramp: opens with the crate, θ = 30°, friction on at μk = 0.3');
+  runFor(s, 30); ok(/rest/.test(s.ride.done) && s.ride.now().p.x > Ramp.MX + 3 && s.ride.now().p.x < 31, 'Ramp: friction stops it on the level (x = ' + s.ride.now().p.x.toFixed(2) + ')'); }
+// static friction (taken equal to kinetic) holds it if tan θ ≤ μ: it says so, and Run cannot start it
+{ const s = new Sim(); s.choose('ramp'); s.set('th', 20); s.set('mu', 0.37); ok(/holds it where it starts/.test(s.ride.done || ''), 'Ramp 20°, μ 0.37 ≥ tan 20° = 0.364: friction holds it, and says so');
+  s.play(); for (let i = 0; i < 60; i++) s.tick(1 / 60); ok(/holds it where it starts/.test(s.ride.done || '') && s.ride.now().speed === 0 && s.ride.now().th === 0, 'Run: it stays put, the same message, no E_th');
+  s.set('mu', 0.36); ok(!s.ride.done, 'μ 0.36 < tan 20°: it slides'); runFor(s, 30); ok(!!s.ride.seen.marker, 'and reaches the marker');
+  const v = new Sim(); v.choose('valley'); v.setFriction(true); v.set('mu', 0.12); runFor(v, 120); ok(/brought the cart to rest/.test(v.ride.done), 'brought to rest after moving: the old words (' + v.ride.done + ')'); }
+// a new angle tilts the same ramp: the start keeps its distance from the marker
+{ const s = new Sim(); s.choose('ramp'); const d = s.ramp.fromStart(s.s0).d; s.set('th', 22); near(s.ramp.fromStart(s.s0).d, d, 1e-9, 'Ramp: changing θ keeps the start’s distance up the slope'); near(s.h0, Ramp.MY + d * Math.sin(22 * Math.PI / 180), 1e-6, 'so its height follows the angle'); }
+// from rest, friction's first step is as exact as the rest (kinetic friction acts at the instant it starts to slide)
+{ const s = new Sim(); s.choose('ramp'); s.ride.advance(Ride.H); const r = Math.PI / 6, a = G * (Math.sin(r) - 0.3 * Math.cos(r)); near(s.ride.st.ud, a * Ride.H, 1e-12, 'Ramp: one step from rest gives v = a t with a = g (sin θ − μk cos θ)'); }
 
 done('physics');

@@ -14,6 +14,7 @@ class Sim {
     ['nums', 'Values', 'The numbers on the arrows, the height and the energy bars (off: just the symbols, F_G, F_N, v, K …)']];
   static P = { m: { key: 'm', label: 'Mass', sym: 'm', unit: 'kg', min: 1, max: 200, step: 1, init: 40 }, v0: { key: 'v0', label: 'Start speed', sym: 'v_0', unit: 'm/s', min: 0, max: 15, step: 0.1, init: 0 },
     r: { key: 'r', label: 'Loop radius', sym: 'r', unit: 'm', min: CircleLoop.RMIN, max: CircleLoop.RMAX, step: 0.1, init: 4 },
+    th: { key: 'th', label: 'Ramp angle', sym: '\\theta', unit: '°', min: Ramp.AMIN, max: Ramp.AMAX, step: 1, init: 30 },
     mu: { key: 'mu', label: 'Friction', sym: '\\mu_{\\text{k}}', unit: '', min: 0.02, max: 0.5, step: 0.01, init: 0.12 }, y0: { key: 'y0', label: 'Zero of', sym: 'U_g', unit: 'm', min: -1, max: 20, step: 0.1, init: 0 } };
   static TRAIL = 3;
   static GRAPHS = [['time', 'Energy vs time'], ['x', 'Energy vs position'], ['normal', 'Normal force'], ['off', 'Off']];
@@ -23,9 +24,13 @@ class Sim {
   bump() { this.rev++; this.dirty = true; }
 
   // ---- the track ----
+  // (a track that comes with friction, the Ramp, turns it on at its own μk)
   choose(k) { const P = PRESETS[k]; if (!P) return false; this.key = k; this.custom = false; this.vals.v0 = 0; this.rider = P.rider; this.loopMode = k === 'loop' ? 'circle' : null;
-    this.track = this.loopMode === 'circle' ? new CircleLoop(this.vals.r) : new Track(P.pts); const s = this.track.atHeight(this.loopMode === 'circle' ? CircleLoop.START : P.start, 0); this.s0 = s == null ? 0 : s; this.rebuild(); return true; }
+    if (P.mu) { this.friction = true; this.vals.mu = P.mu; }
+    this.track = this.loopMode === 'circle' ? new CircleLoop(this.vals.r) : P.ramp ? new Ramp(this.vals.th) : new Track(P.pts); const s = this.track.atHeight(this.loopMode === 'circle' ? CircleLoop.START : P.start, 0); this.s0 = s == null ? 0 : s; this.rebuild(); return true; }
   get preset() { return PRESETS[this.key]; }
+  // the straight ramp, if that is the track (null for every other track, and for a ramp reshaped into a spline)
+  get ramp() { return this.track instanceof Ramp ? this.track : null; }
   rebuild() { this.ride = new Ride(this.track, { soft: this.softLanding, locked: this.rider === 'car', beta: this.beta, m: this.vals.m, mu: this.friction && !this.rolling ? this.vals.mu : 0, v0: this.vals.v0, s0: this.s0 }); this.playing = false; this.trail = []; this.bump(); }
   // reshaping: the start stays at the same place along the curve
   edit(fn) { const f = this.track.T > 0 ? this.track.uAt(this.s0) / this.track.T : 0, out = fn(this.track); if (out === false || out === -1) return out; this.custom = true; this.s0 = this.track.sAt(f * this.track.T); this.rebuild(); return out; }
@@ -44,7 +49,10 @@ class Sim {
     let s = this.track.atHeight(h, this.s0); if (s == null) s = this.track.closestTo(h, this.s0); if (s == null) return false; this.s0 = s; this.rebuild(); return true; }
   set(key, v) { const p = Sim.P[key]; v = Number(v); if (!p || !isFinite(v)) return false; v = Math.round(Math.max(p.min, Math.min(p.max, v)) * 1e6) / 1e6;
     if (key === 'y0') { this.vals.y0 = v; this.bump(); return true; } this.vals[key] = v;
-    if (key === 'r' && this.loopMode === 'circle') { const h = this.h0; this.track = new CircleLoop(v); const s = this.track.atHeight(h, 0); this.s0 = s == null ? 0 : s; } this.rebuild(); return true; }
+    if (key === 'r' && this.loopMode === 'circle') { const h = this.h0; this.track = new CircleLoop(v); const s = this.track.atHeight(h, 0); this.s0 = s == null ? 0 : s; }
+    // (a new ramp angle tilts the same ramp: the start keeps its distance along the track, so its distance up the slope from the marker)
+    if (key === 'th' && this.ramp) { this.track = new Ramp(v); this.s0 = Math.min(this.s0, this.track.len); }
+    this.rebuild(); return true; }
   // the loop: an exact circle (the default), or the spline through points that can be dragged
   static LOOPS = [['circle', 'Perfect circle', 'An exact circle of radius r: the textbook results hold exactly'], ['spline', 'Editable (spline)', 'A smooth curve through points you can drag: reshape the loop']];
   setLoopMode(k) { if (this.key !== 'loop' || !Sim.LOOPS.some((x) => x[0] === k) || k === this.loopMode) return false; const h = this.h0; this.loopMode = k; this.custom = false;
@@ -53,11 +61,12 @@ class Sim {
   static RIDERS = [['ice', 'Ice cube', 'Ice cube', 'It slides without turning: all its kinetic energy is ½ m v². It rests on the track and can fly off where the track would have to pull it in', 0],
     ['ball', 'Ball', 'Solid ball', 'It rolls without slipping, so some of its kinetic energy goes into spinning (I = 2/5 m r²): it goes slower than the ice cube from the same drop', 0.4],
     ['hollow', 'Hollow ball', 'Hollow ball', 'A thin-walled ball rolling without slipping (I = 2/3 m r²): even more of its energy goes into spinning, so it is slower still', 2 / 3],
-    ['car', 'Coaster car', 'Coaster car', 'Its wheels clamp round the rail, so the rail can pull as well as push: it never leaves the track. (Its wheels’ spin is left out: it moves like a sliding cart)', 0]];
+    ['car', 'Coaster car', 'Coaster car', 'Its wheels clamp round the rail, so the rail can pull as well as push: it never leaves the track. (Its wheels’ spin is left out: it moves like a sliding cart)', 0],
+    ['crate', 'Crate', 'Crate', 'A wooden crate: it slides without turning, so all its kinetic energy is ½ m v², and kinetic friction drags on it while it slides', 0]];
   static riderOf(k) { return Sim.RIDERS.find((r) => r[0] === k) || null; }
   get beta() { const r = Sim.riderOf(this.rider); return r ? r[4] : 0; }
   get rolling() { return this.beta > 0; }
-  get who() { return { ice: 'ice cube', ball: 'ball', hollow: 'ball', car: 'car' }[this.rider] || 'cart'; }
+  get who() { return { ice: 'ice cube', ball: 'ball', hollow: 'ball', car: 'car', crate: 'crate' }[this.rider] || 'cart'; }
   setRider(k) { if (!Sim.riderOf(k) || k === this.rider) return false; this.rider = k; this.rebuild(); return true; }
   // landings: lose energy (a real, perfectly inelastic jolt: the default), or keep it all (unphysical, to compare)
   setSoftLanding(on) { on = !!on; if (on === this.softLanding) return; this.softLanding = on; this.rebuild(); }
@@ -87,7 +96,7 @@ class Sim {
     if (R.done) return false; this.playing = false; R.truncate(); const n0 = R.events.length, stop = R.t + 60;
     while (!R.done && R.events.length === n0 && R.t < stop) R.advance(1 / 60);
     if (R.events.length > n0) { this.seek(R.events[n0].t); return true; } this.trailFrom(); this.bump(); return false; }
-  static EVENTS = { start: 'Start', turn: 'Turning point', fast: 'Fastest', slow: 'Slowest', leave: 'Leaves the track', apex: 'Top of the flight', land: 'Lands', ground: 'Hits the ground', end: 'Off the end', done: 'End of the run' };
+  static EVENTS = { start: 'Start', turn: 'Turning point', fast: 'Fastest', slow: 'Slowest', leave: 'Leaves the track', apex: 'Top of the flight', land: 'Lands', ground: 'Hits the ground', end: 'Off the end', done: 'End of the run', marker: 'End of the ramp' };
   // what happened at an event and why, in words: { title, short, why, tally }. Energies are left out while they are hidden.
   describe(i) { const E = this.ride.events, ev = E[i]; if (!ev) return null; const d = ev.d, r = ev.r, m = this.vals.m, mg = m * G, who = this.who, The = 'The ' + who, hid = this.hidden, roll = this.rolling, bt = this.rider === 'ball' ? '2/5' : '2/3';
     const J = (x) => (hid ? '•••' : Fmt.J(x)), U = mg * (r.y - this.vals.y0), K = r.K + (r.Kr || 0), h = Fmt.m(r.y - this.vals.y0), v = Fmt.vel, fr = this.friction && !roll;
@@ -119,6 +128,11 @@ class Sim {
       if (d.roll > 0.5) why += ' Its spin did not match its new speed, so friction at the contact slides it back into rolling: another ' + J(d.roll) + '.';
       if (loss > 0.5) why += ' The total K + U_g + E_th is unchanged, but K + U_g is ' + J(loss) + ' less: from here it cannot get as high as before.';
       if (d.again) why += ' The track curves away so fast here that it leaves again at once.'; }
+    else if (ev.kind === 'marker') { const F = this.ramp && this.ramp.fromStart(this.s0), mu = this.ride.mu, deg = this.ramp ? Fmt.num(this.ramp.angle, 0) + '°' : 'θ';
+      title = 'End of the ramp: v = ' + (this.hidden ? '•••' : v(d.v));
+      why = F ? 'Down the straight it dropped h = ' + Fmt.m(F.h) + ' and moved Δx = ' + Fmt.m(F.dx) + ' sideways (' + Fmt.m(F.d) + ' along the slope, at θ = ' + deg + ').'
+        + (mu > 0 ? ' On the straight F_N = m g cos θ, so friction f_k = μk m g cos θ took f_k × ' + Fmt.m(F.d) + ' = μk m g Δx = ' + J(d.th) + ' into thermal energy. What is left is K: ½ m v² = m g h − μk m g Δx' + (this.vals.v0 > 0 ? ' + ½ m v₀²' : '') + '.'
+          : ' With no friction all of m g h became K: ½ m v² = m g h' + (this.vals.v0 > 0 ? ' + ½ m v₀²' : '') + '.') + ' Past this marker the bend pushes harder (F_N > m g cos θ), so friction takes more there.' : 'It passes the end of the straight ramp.'; }
     else if (ev.kind === 'end') why = 'It runs off the end at ' + v(d.v) + ', along the track’s last direction. From here it is a projectile, with only gravity acting, and nothing is lost.';
     else if (ev.kind === 'done') why = d.text;
     // what changed since the event before
