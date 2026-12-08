@@ -9,6 +9,9 @@ const CRATE = { els: [{ t: 'surface', id: 1, x: -4.5, y: 0, angle: 0, length: 9,
   { t: 'push', id: 3, on: 2, F: 24, angle: 0 }], graph: 'motion', axis: 'x' };
 const CART = { els: [{ t: 'surface', id: 1, x: -4.5, y: 0, angle: 0, length: 9, muS: 0, muK: 0 }, { t: 'block', id: 2, x: -2.8, y: 0.2, mass: 8, w: 1.6, h: 0.4, muS: 0.45, muK: 0.3 },
   { t: 'block', id: 3, x: -2.8, y: 0.55, mass: 2.5, w: 0.5, h: 0.3 }, { t: 'push', id: 4, on: 2, F: 60, angle: 0 }], graph: 'motion', axis: 'x' };
+// task 5, "Speeding up against friction" (pushAgainstFriction): a crate at rest on a rough floor, pushed from behind
+const DRAG = (m) => ({ els: [{ t: 'surface', id: 1, x: -5, y: 0, angle: 0, length: 10, muS: 0.45, muK: 0.3 }, { t: 'block', id: 2, x: -4.2, y: 0.25, mass: m, w: 0.6, h: 0.5 },
+  { t: 'push', id: 3, on: 2, F: Math.round(0.8 * 0.45 * m * 9.8), angle: 0 }], graph: null });
 const LOCK_A = 'mass,friction,gravity,velocity,layout,size,remove,3.angle,3.rate', LOCK_B = 'mass,friction,gravity,velocity,layout,size,remove,4.angle,4.rate';
 const open = (setup, extra) => { const b = new Workbench(); b.view.resize(560, 400); b.loadPreset('incline'); b.startTask(TaskParams.read('?task=1&setup=' + TaskSetup.encode(setup) + (extra || ''))); return b; };
 const body = (s, id) => s.derived.bodies.find((x) => x.id === id);
@@ -153,13 +156,16 @@ const body = (s, id) => s.derived.bodies.find((x) => x.id === id);
 // ---- the canvas and the panel in task mode: drawn without error, and no label over another ----
 { let font = 13; const gw = new Proxy({}, { get: (t, k) => k === 'measureText' ? (str) => ({ width: str.length * font * 0.6 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]),
     set: (t, k, v) => { if (k === 'font') font = parseFloat(String(v).match(/(\d+(\.\d+)?)px/)[1]); t[k] = v; return true; } });
-  for (const [name, setup, lock, F] of [['crate', CRATE, LOCK_A, [24, 13.23]], ['cart', CART, LOCK_B, [60, 37.8]]]) for (const [W, H] of [[560, 400], [900, 520]]) for (const f of F) {
+  for (const [name, setup, lock, F] of [['crate', CRATE, LOCK_A, [24, 13.23]], ['cart', CART, LOCK_B, [60, 37.8]], ['drag (task 5)', DRAG(3), LOCK_A, [10, 15.3, 35]], ['drag (task 5)', DRAG(7), LOCK_A, [25, 30.9, 60]]])
+    for (const [W, H] of [[560, 400], [900, 520], [700, 450]]) for (const f of F) {
     const b = new Workbench(); b.view.resize(W, H); b.startTask(TaskParams.read('?task=1&allow=&lock=' + lock + '&setup=' + TaskSetup.encode(setup))); b.scene.get(setup.els[setup.els.length - 1].id).set('F', f); b.touch();
     const t = new PointerTool(b), r = new Renderer(), panel = new Panel(fakeApp(b)); let worst = '', fine = true;
     const look = (what) => { try { panel.all(); r.draw(gw, b, t); } catch (e) { fine = false; console.log(name, what, e.stack.split('\n').slice(0, 3).join(' | ')); return; } const Bx = r.boxes;
-      for (let i = 0; i < Bx.length; i++) for (let j = Math.max(i + 1, 3); j < Bx.length; j++) { const a = Bx[i], c = Bx[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); if (ox > 0.5 && oy > 0.5 && !worst) worst = what + ' (boxes ' + i + ', ' + j + ')'; } };
+      for (let i = 0; i < Bx.length; i++) for (let j = Math.max(i + 1, 3); j < Bx.length; j++) { const a = Bx[i], c = Bx[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); if (ox > 0.5 && oy > 0.5 && !worst) worst = what + ' (boxes ' + i + ', ' + j + ')'; }
+      // (nor over any force's arrow but its own: the f_k label once sat on the push arrow behind the crate)
+      for (const box of Bx) if (box.label && !worst) for (const a of r.bands) if (a.key !== box.label && Renderer.within(a.l, box.x0 - a.hw + 0.5, box.y0 - a.hw + 0.5, box.x1 + a.hw - 0.5, box.y1 + a.hw - 0.5) > 0) { worst = what + ': label ' + box.label + ' on the arrow of ' + a.key; break; } };
     look('set up'); for (const el of b.scene.els) { b.select(el); look('selected ' + el.type); } b.select(null); b.play(); for (let i = 0; i < 8; i++) { b.tick(0.05); look('running'); }
-    ok(fine && !worst, name + ' task at ' + W + ' x ' + H + ', F = ' + f + ' N: drawn, no label over another ' + worst); } }
+    ok(fine && !worst, name + ' task at ' + W + ' x ' + H + ', F = ' + f + ' N: drawn, no label over another or over another force’s arrow ' + worst); } }
 
 // ---- the bench's own presets are untouched by all this (a share link still opens the open bench) ----
 { const link = ShareLink.read('?preset=push'); ok(!TaskParams.read('?preset=push').on && link.preset === 'push', 'a share link has no task in it');

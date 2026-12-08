@@ -28,8 +28,8 @@ class Renderer {
 
   draw(g, bench, tool) { const v = bench.view, sc = bench.scene, w = bench.world, C = Renderer.C; this.g = g; this.bench = bench; this.v = v; this.sc = sc; this.w = v.w; this.h = v.h; this.s = v.scale; this.world = w;
     const opts = sc.opts, sel = bench.selected, hov = bench.hoverId && bench.hoverId !== bench.selId ? sc.get(bench.hoverId) : null, hidden = bench.hidden;
-    this.boxes = [{ x0: this.w - 262, y0: this.h - 52, x1: this.w, y1: this.h }, { x0: 0, y0: this.h - 52, x1: 250, y1: this.h }, { x0: 0, y0: 0, x1: 150, y1: 24 }]; this.lines = []; this.seen = new Set(); this.massOut = new Set();
-    // (labels keep off the blocks themselves)
+    this.boxes = [{ x0: this.w - (v.inset ? 280 : 262), y0: this.h - 52 - (v.inset ? 46 : 0), x1: this.w, y1: this.h }, { x0: 0, y0: this.h - 52, x1: 250, y1: this.h }, { x0: 0, y0: 0, x1: 150, y1: 24 }]; this.lines = []; this.bands = []; this.seen = new Set(); this.massOut = new Set();
+    // (labels keep off the blocks themselves, and off the controls in the corners: on a phone the tools sit above the clock)
     // (the bench is drawn with a little depth: every solid is extruded back along this one direction, lit from the upper left)
     const dp = Math.max(6, Math.min(18, 0.2 * this.s)); this.dv = { x: dp * 0.62, y: -dp * 0.5 };
     this.bodies = w.bodies.filter((b) => !b.gone).map((b) => { const pts = b.el.corners(b.p, b.ang).map((q) => this.P(q)); return { x0: Math.min(...pts.map((q) => q.x)), y0: Math.min(...pts.map((q) => q.y)) + Math.min(0, this.dv.y), x1: Math.max(...pts.map((q) => q.x)) + Math.max(0, this.dv.x), y1: Math.max(...pts.map((q) => q.y)) }; });
@@ -118,10 +118,13 @@ class Renderer {
       if (cost >= least) continue;
       for (const b of this.bodies) { const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) cost += 60 + 4 * ox * oy; }
       if (cost >= least) continue;
+      // (and off every force's arrow but its own, as firmly as off another label: an arrow's shaft and head are as wide as drawn)
+      for (const a of this.bands) { if (a.key && a.key === o.key) continue; const k = Renderer.within(a.l, box.x0 - a.hw, box.y0 - a.hw, box.x1 + a.hw, box.y1 + a.hw); if (k > 0) { cost += 400 + 6 * k; if (cost >= least) break; } }
+      if (cost >= least) continue;
       for (const l of this.lines) { cost += 6 * Renderer.within(l, box.x0, box.y0 + 2, box.x1, box.y1 - 2); if (cost >= least) break; }
       if (cost < least) { least = cost; best = { c, box, i }; } }
     if (o.key) { this.memory.set(o.key, best.i); this.seen.add(o.key); }
-    const box = best.box; this.boxes.push(box);
+    const box = best.box; box.label = o.key || true; this.boxes.push(box);
     if (best.c.lead) { const g = this.g, nx = Math.max(box.x0, Math.min(box.x1, anchor.x)), ny = Math.max(box.y0, Math.min(box.y1, anchor.y));
       g.save(); g.strokeStyle = o.color || Renderer.C.text; g.globalAlpha = 0.55; g.lineWidth = 1; g.setLineDash([2, 3]); this.line(anchor, { x: nx, y: ny }); g.restore(); }
     if (rich) this.runs(str, box.tx, best.c.y, o); else this.text(str, box.tx, best.c.y, { ...o, align: 'left' }); }
@@ -245,7 +248,8 @@ class Renderer {
     g.save(); g.setLineDash([]); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
     const gr = g.createLinearGradient(a.x + nx * hh, a.y + ny * hh, a.x - nx * hh, a.y - ny * hh); gr.addColorStop(0, '#ffc98a'); gr.addColorStop(0.5, '#ff9f43'); gr.addColorStop(1, '#c86a14');
     g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 6; g.shadowOffsetX = 1.5; g.shadowOffsetY = 2.5; g.fillStyle = gr; g.fill(); g.shadowColor = 'transparent';
-    g.strokeStyle = 'rgba(60,25,0,0.75)'; g.lineWidth = 1; g.lineJoin = 'round'; g.stroke(); g.restore(); this.lines.push([a.x, a.y, c.x, c.y]); }
+    g.strokeStyle = 'rgba(60,25,0,0.75)'; g.lineWidth = 1; g.lineJoin = 'round'; g.stroke(); g.restore(); this.lines.push([a.x, a.y, c.x, c.y]);
+    this.bands.push({ l: [a.x, a.y, c.x, c.y], hw: hh + 1, key: 'f' + b.id + 'applied|' + p.id }); }
   // how far from a block's centre its edge is, along d
   edge(b, d) { const u = V.polar(b.ang), v = V.left(u); return Math.min(Math.abs(b.w / 2 / (V.dot(d, u) || 1e-9)), Math.abs(b.h / 2 / (V.dot(d, v) || 1e-9))); }
   arrow(a, c, head) { const g = this.g, l = Math.hypot(c.x - a.x, c.y - a.y); if (l < 1) return; const u = { x: (c.x - a.x) / l, y: (c.y - a.y) / l }, hb = { x: c.x - u.x * head, y: c.y - u.y * head };
@@ -271,12 +275,16 @@ class Renderer {
   fbd(b, arrows, components) { const g = this.g, k = this.forceScale(this.world), c = this.P(b.p);
     for (const f of arrows) { const spec = Renderer.FORCE[f.kind] || { l: '?', s: '', col: '#fff' }, d = f.d, tip = f.tip;
       g.setLineDash([]); g.strokeStyle = 'rgba(6,10,16,0.75)'; g.fillStyle = 'rgba(6,10,16,0.75)'; g.lineWidth = 5; this.arrow(c, tip, 10.5);
-      g.strokeStyle = spec.col; g.fillStyle = spec.col; g.lineWidth = 2.6; this.arrow(c, tip, 9); this.lines.push([c.x, c.y, tip.x, tip.y]);
-      if (components) { const u = V.polar(b.ang), v = V.left(u); g.lineWidth = 1.2; g.setLineDash([3, 3]); for (const ax of [u, v]) { const comp = V.dot(f.F, ax); if (Math.abs(comp) < 1e-6) continue; const e = this.D(V.mul(ax, comp * k)), end = { x: c.x + e.x, y: c.y + e.y }; this.arrow(c, end, 6); this.lines.push([c.x, c.y, end.x, end.y]); } g.setLineDash([]); }
-      const str = this.bench.values ? Renderer.magnitude(spec.l, spec.s, Fmt.N(f.m)) : Renderer.sym(spec.l, spec.s), side = { x: -d.y, y: d.x }, out = [14, 26].map((r) => ({ x: tip.x + d.x * r, y: tip.y + d.y * r }));
-      for (const s of [1, -1]) out.push({ x: tip.x + side.x * s * 16 - d.x * 6, y: tip.y + side.y * s * 16 - d.y * 6, align: side.x * s > 0.3 ? 'left' : side.x * s < -0.3 ? 'right' : undefined });
-      out.push({ x: tip.x + d.x * 40, y: tip.y + d.y * 40 });
-      this.fbdLabels.push({ str, at: out, col: spec.col, tip, key: 'f' + b.id + f.k }); }
+      g.strokeStyle = spec.col; g.fillStyle = spec.col; g.lineWidth = 2.6; this.arrow(c, tip, 9); this.lines.push([c.x, c.y, tip.x, tip.y]); this.bands.push({ l: [c.x, c.y, tip.x, tip.y], hw: 5.5, key: 'f' + b.id + f.k });
+      if (components) { const u = V.polar(b.ang), v = V.left(u); g.lineWidth = 1.2; g.setLineDash([3, 3]); for (const ax of [u, v]) { const comp = V.dot(f.F, ax); if (Math.abs(comp) < 1e-6) continue; const e = this.D(V.mul(ax, comp * k)), end = { x: c.x + e.x, y: c.y + e.y }; this.arrow(c, end, 6); this.lines.push([c.x, c.y, end.x, end.y]); this.bands.push({ l: [c.x, c.y, end.x, end.y], hw: 3.5, key: 'f' + b.id + f.k }); } g.setLineDash([]); }
+      // (an arrow that runs off the canvas is labelled where it leaves it)
+      let t = 1; for (const [p, lo, hi] of [[tip.x - c.x, 12 - c.x, this.w - 12 - c.x], [tip.y - c.y, 12 - c.y, this.h - 12 - c.y]]) { if (p > 1e-9) t = Math.min(t, hi / p); else if (p < -1e-9) t = Math.min(t, lo / p); }
+      const at = t < 1 ? { x: c.x + (tip.x - c.x) * Math.max(0, t), y: c.y + (tip.y - c.y) * Math.max(0, t) } : tip;
+      const str = this.bench.values ? Renderer.magnitude(spec.l, spec.s, Fmt.N(f.m)) : Renderer.sym(spec.l, spec.s), side = { x: -d.y, y: d.x }, out = t < 1 ? [] : [14, 26].map((r) => ({ x: tip.x + d.x * r, y: tip.y + d.y * r }));
+      for (const s of [1, -1]) out.push({ x: at.x + side.x * s * 16 - d.x * 6, y: at.y + side.y * s * 16 - d.y * 6, align: side.x * s > 0.3 ? 'left' : side.x * s < -0.3 ? 'right' : undefined });
+      if (t < 1) for (const s of [1, -1]) for (const back of [30, 60]) out.push({ x: at.x + side.x * s * 16 - d.x * back, y: at.y + side.y * s * 16 - d.y * back, align: side.x * s > 0.3 ? 'left' : side.x * s < -0.3 ? 'right' : undefined });
+      else out.push({ x: tip.x + d.x * 40, y: tip.y + d.y * 40 });
+      this.fbdLabels.push({ str, at: out, col: spec.col, tip: at, key: 'f' + b.id + f.k }); }
     this.dot(c, 2.5, '#fff'); }
   // the distance between two segments (canvas px), and whether a segment comes within `pad` of a polygon
   static segDist(a, b, c, d) { const cross = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);

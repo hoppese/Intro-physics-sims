@@ -197,7 +197,7 @@ class Spring extends Link {
 
 class Push extends Link {
   static info = { type: 'push', name: 'Applied force', angle: 0 };
-  static OWN = [{ key: 'on', min: 0, max: 1e6, step: 1, int: true, init: 0, ref: true }, { key: 'F', label: 'Magnitude F', unit: 'N', min: 0, max: 2000, step: 0.5, init: 10 },
+  static OWN = [{ key: 'on', min: 0, max: 1e6, step: 1, int: true, init: 0, ref: true }, { key: 'F', label: 'Magnitude F', unit: 'N', min: 0, max: 2000, step: 0.1, init: 10 },
     { key: 'angle', label: 'Direction', unit: '°', min: 0, max: 359.9, step: 1, init: 0, wrap: true }, { key: 'rate', label: 'Grows by', unit: 'N/s', min: 0, max: 200, step: 0.5, init: 0 }];
   fields() { return [this.spec('F'), this.spec('angle'), this.spec('rate')]; }
   // its size at time t (it grows at `rate` from F)

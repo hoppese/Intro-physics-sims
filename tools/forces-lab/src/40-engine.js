@@ -27,6 +27,7 @@ class World {
     this.bodies = scene.blocks.map((b, i) => ({ el: b, id: b.id, i, m: b.mass, w: b.w, h: b.h, ang: b.angle, p: b.pos, v: { x: b.vx, y: b.vy }, gone: false }));
     this.byId = new Map(this.bodies.map((b) => [b.id, b]));
     this.surfaces = scene.ofType(Surface).map((s) => ({ el: s, id: s.id, a: s.a, b: s.b, t: s.dir, n: s.normal, len: s.length, muS: s.muS, muK: s.muK }));
+    this.solids = this.surfaces.map((s) => World.solidOf(s)); World.bury(this.solids);
     this.fixed = new Map(); for (const e of scene.els) if (e instanceof Anchor || e instanceof Pulley) this.fixed.set(e.id, e);
     this.ropes = []; for (const r of scene.ofType(Rope)) { const g0 = this.route(r); if (g0) this.ropes.push({ el: r, id: r.id, from: r.from, to: r.to, via: r.via.map((id) => this.fixed.get(id)), wraps: g0.wraps, L0: g0.length + r.slack, taut: r.slack <= 0 }); }
     for (const r of this.ropes) { const g = this.route(r); r.geo = g; }
@@ -51,12 +52,22 @@ class World {
 
   // ---- contacts: where blocks touch surfaces and each other ----
   // { key, i, j (another body, or null for a fixed surface), n (from j into i), t, gap, muS, muK, sup (the tilt it would give) }
+  // Every solid is solid all through, the whole time: a ramp is its whole wedge, any other surface its slab (the face and
+  // a 0.1 m back: ends and underside too), a block its whole box, tilted or not. A block meets a solid on one of the
+  // solid's faces (while its centre is over that face: so a block coming off one support onto the next, down a ramp
+  // onto the floor, changes over where its centre crosses), or on one of the solid's corners (on the block's own face: a
+  // block sliding off a table's edge rides on the corner until it is clear of it). What it meets is always the way in
+  // that the block has gone least far: the contact is real only when that face or corner is where the two shapes are
+  // nearest (otherwise the overlap is a block changing over between two supports, and is left alone, as it always was).
   contacts() { const out = [], B = this.bodies.filter((b) => !b.gone);
-    for (const b of B) { const u = V.polar(b.ang), v = V.left(u);
-      for (const s of this.surfaces) { const rel = V.sub(b.p, s.a), along = V.dot(rel, s.t), up = V.dot(rel, s.n); if (up < 0 || along < -1e-9 || along > s.len + 1e-9) continue;
-        const ext = Math.abs(V.dot(s.n, u)) * b.w / 2 + Math.abs(V.dot(s.n, v)) * b.h / 2, gap = up - ext; if (gap > World.TOL) continue;
-        out.push({ key: 's' + s.id + ':' + b.id, i: b, j: null, n: s.n, t: s.t, gap, muS: World.muS(s), muK: s.muK, sup: s.n.y > 0.5 ? World.tilt(s.t) : null, by: s.el }); }
-      for (const o of B) { if (o === b || Math.abs(Angle.diff(o.ang, b.ang)) > 0.5) continue;
+    for (const b of B) { const u = V.polar(b.ang), v = V.left(u), box = { u, v, ext: (n) => Math.abs(V.dot(n, u)) * b.w / 2 + Math.abs(V.dot(n, v)) * b.h / 2 }, mine = [];
+      for (const S of this.solids) { const c = this.meet(b, box, S); if (c) mine.push(c); }
+      // (two solids that make one flat surface where the block touches, a table's top and the top of the leg under its
+      // edge, hold it up once: by the surface whose own face it is, else by a face rather than a corner)
+      const rank = (c) => (c.work ? 0 : c.corner ? 2 : 1);
+      for (const c of mine) if (!mine.some((d) => d !== c && V.dot(d.n, c.n) > 0.9999 && Math.abs(d.gap - c.gap) < 1e-6 && (rank(d) < rank(c) || (rank(d) === rank(c) && d.by.id < c.by.id)))) out.push(c);
+      for (const o of B) { if (o === b) continue;
+        if (Math.abs(Angle.diff(o.ang, b.ang)) > 0.5) { const c = this.meetBlock(b, box, o); if (c) out.push(c); continue; }
         const ou = V.polar(o.ang), ov = V.left(ou), r = V.sub(b.p, o.p), ru = V.dot(r, ou), rv = V.dot(r, ov);
         const gu = Math.abs(ru) - (b.w + o.w) / 2, gv = Math.abs(rv) - (b.h + o.h) / 2;
         if (gu > World.TOL || gv > World.TOL) continue;
@@ -67,6 +78,54 @@ class World {
         out.push({ key: 'b' + o.id + ':' + b.id, i: b, j: o, n, t: V.mul(V.left(n), -1), gap: top ? gv : gu, muS: World.muS(base.el), muK: base.el.muK, sup: n.y > 0.5 ? o.ang : null, by: o.el }); } }
     // (a pair is one contact, from the lower id's side)
     const seen = new Set(); return out.filter((c) => { if (!c.j) return true; const k = Math.min(c.i.id, c.j.id) + '-' + Math.max(c.i.id, c.j.id); if (seen.has(k)) return false; seen.add(k); return true; }); }
+
+  // A surface's solid as the engine meets it: a convex polygon, each face { a, t, n (out), len }, with t such that
+  // n = left(t) (the surface's own working face exactly as the surface has it), and the corners that stick out.
+  static solidOf(s) { let pts = s.el.solid(); let area = 0; for (let i = 0; i < pts.length; i++) area += V.cross(pts[i], pts[(i + 1) % pts.length]); if (area < 0) pts = pts.slice().reverse();
+    const faces = pts.map((p, i) => { const j = (i + 1) % pts.length, a = pts[j], b = p, len = V.dist(a, b), t = V.mul(V.sub(b, a), 1 / len);
+      if (V.dist(a, s.a) < 1e-9 && V.dist(b, s.b) < 1e-9) return { a: s.a, t: s.t, n: s.n, len: s.len, work: true, ia: j, ib: i };
+      if (V.dist(a, s.b) < 1e-9 && V.dist(b, s.a) < 1e-9) return { a: s.a, t: s.t, n: s.n, len: s.len, work: true, ia: i, ib: j };
+      return { a, t, n: V.left(t), len, ia: j, ib: i }; });
+    return { s, id: s.id, pts, faces, corners: pts.map((p) => ({ p, live: true })) }; }
+  // A corner where one of its faces runs on into another solid (a ramp's foot on the floor, a floor's end under a ramp,
+  // a wall standing on a floor) is not a corner anything meets: there the two solids make one surface, bent inwards.
+  static bury(solids) { for (const S of solids) S.corners.forEach((c, i) => { const n = S.pts.length;
+      c.live = ![S.faces[(i + n - 1) % n], S.faces[i]].some((f) => { const other = V.dist(S.pts[f.ia], c.p) < 1e-9 ? S.pts[f.ib] : S.pts[f.ia], q = V.add(V.at(c.p, V.unit(V.sub(c.p, other)), 1e-3), V.mul(f.n, 1e-6));
+        return solids.some((T) => T !== S && World.inside(q, T)); }); }); }
+  // Block b against solid S: the contact, or null.
+  meet(b, box, S) { const c = b.p, ext = box.ext, axes = [box.u, V.mul(box.u, -1), box.v, V.mul(box.v, -1)];
+    // how far apart they are: the largest separation along any face's normal or the block's own axes (negative: overlap)
+    let apart = -Infinity; const most = (m) => { let hi = -Infinity; for (const p of S.pts) hi = Math.max(hi, V.dot(p, m)); return hi; };
+    for (const f of S.faces) apart = Math.max(apart, V.dot(V.sub(c, f.a), f.n) - ext(f.n));
+    for (const m of axes) apart = Math.max(apart, V.dot(c, m) - most(m) - ext(m));
+    if (apart > World.TOL) return null;
+    let best = null;
+    // (a face meets the block while the block's centre is over it; past an end where it runs on into another solid, also
+    // while the block's lowest corner is still over it: a block coming down a ramp meets the floor with its front corner)
+    for (const f of S.faces) { const along = V.dot(V.sub(c, f.a), f.t), end = along < -1e-9 ? f.ia : along > f.len + 1e-9 ? f.ib : -1;
+      if (end >= 0) { if (S.corners[end].live) continue; let lo = null; for (const p of b.el.corners(c, b.ang)) if (!lo || V.dot(p, f.n) < V.dot(lo, f.n)) lo = p; const at = V.dot(V.sub(lo, f.a), f.t); if (at < -1e-9 || at > f.len + 1e-9) continue; }
+      const gap = V.dot(V.sub(c, f.a), f.n) - ext(f.n); if (!best || gap > best.rank + 1e-12) best = { gap, rank: gap, n: f.n, t: f.t, face: f }; }
+    for (const m of axes) { const hi = most(m), across = Math.abs(V.dot(m, box.u)) > 0.5, half = across ? b.h / 2 : b.w / 2, side = across ? box.v : box.u, deep = across ? b.w / 2 : b.h / 2;
+      const k = S.corners.find((q) => q.live && V.dot(q.p, m) >= hi - 1e-9 && Math.abs(V.dot(V.sub(q.p, c), side)) <= half + 1e-9); if (!k) continue;
+      const rank = V.dot(c, m) - hi - ext(m); let gap = rank, n = m, pivot = false;
+      // Over the edge: a block whose centre has gone past the corner it rests on (no solid is under its centre) tips
+      // over that corner. It turns about the corner, which stays at the middle of its bottom face: its
+      // centre keeps its distance from the corner (n points from the corner to the centre) and its tilt turns with n.
+      // Slow, it tips over and falls; fast, it flies off (the corner cannot pull it round). A tipping block turns about
+      // the corner without slipping on it, so there is no friction there. (Not on a block's sides.)
+      if (m.y > 0.5 && V.dot(V.sub(c, k.p), m) > 0 && !this.solids.some((T) => World.inside(V.at(c, m, -(deep + 0.01)), T))) { const d = V.sub(c, k.p), r = V.len(d); if (r > 1e-9) { n = V.mul(d, 1 / r); gap = r - deep; pivot = { m, r }; } }
+      if (!best || rank > best.rank + 1e-9) best = { gap, rank, n, t: V.mul(V.left(n), -1), corner: k.p, pivot }; }
+    // (the nearest way in, by the shapes as they are; a tipping block's own gap is measured round the corner)
+    if (!best || best.gap > World.TOL || best.rank < apart - 1e-7) return null;
+    const s = S.s, up = best.n.y > 0.5, pv = best.pivot, vt = pv ? V.dot(b.v, best.t) : 0;
+    return { key: 's' + s.id + ':' + b.id, i: b, j: null, n: best.n, t: best.t, gap: best.gap, muS: pv ? 0 : World.muS(s), muK: pv ? 0 : s.muK, by: s.el, corner: best.corner || null, work: !!(best.face && best.face.work),
+      sup: up ? (pv ? Angle.diff(0, b.ang + Angle.diff(Angle.of(pv.m), Angle.of(best.n))) : best.corner ? b.ang : World.tilt(best.t)) : null, pivot: !!pv, curv: pv ? vt * vt / pv.r : 0 }; }
+  static inside(q, S) { return S.faces.every((f) => V.dot(V.sub(q, f.a), f.n) < -1e-9); }
+  // Two blocks tilted differently: they meet where their boxes are nearest (the axis of least overlap of the two boxes).
+  meetBlock(b, box, o) { const ou = V.polar(o.ang), ov = V.left(ou), oext = (n) => Math.abs(V.dot(n, ou)) * o.w / 2 + Math.abs(V.dot(n, ov)) * o.h / 2, r = V.sub(b.p, o.p);
+    let best = null; for (const m of [ou, ov, box.u, box.v]) for (const sg of [1, -1]) { const n = V.mul(m, sg), gap = V.dot(r, n) - oext(n) - box.ext(n); if (!best || gap > best.gap) best = { gap, n, own: m === box.u || m === box.v }; }
+    if (best.gap > World.TOL) return null; const n = best.n, base = n.y > 0.5 ? o : n.y < -0.5 ? b : (o.id < b.id ? o : b);
+    return { key: 'b' + o.id + ':' + b.id, i: b, j: o, n, t: V.mul(V.left(n), -1), gap: best.gap, muS: World.muS(base.el), muK: base.el.muK, sup: n.y > 0.5 ? (best.own ? b.ang : o.ang) : null, by: o.el }; }
   // Static friction is never weaker than kinetic: a μk typed bigger than μs counts as μs too. (The other way, a block that
   // broke free at μs and then felt more friction sliding would stop, stick, break free again... and chatter for ever.)
   static muS(o) { return Math.max(o.muS, o.muK); }
@@ -116,7 +175,7 @@ class World {
           else { const at = V.dot(this.rel(c, (b) => sol.a[b.i]), c.t), vt = V.dot(vrel(c), c.t);
             // starting to slide from rest: the friction must not drive it backwards
             if (Math.abs(vt) <= World.VEPS && at * c.s < -1e-9) bad(-at * c.s, () => { c.mode = 'stick'; }); } }
-        else if (c.gap <= World.TOL) { const an = V.dot(this.rel(c, (b) => sol.a[b.i]), c.n), vn = V.dot(vrel(c), c.n); if (vn <= World.VEPS && an < -1e-9) bad(-an, () => { c.on = true; }); } }
+        else if (c.gap <= World.TOL) { const an = V.dot(this.rel(c, (b) => sol.a[b.i]), c.n), vn = V.dot(vrel(c), c.n); if (vn <= World.VEPS && an + (c.curv || 0) < -1e-9) bad(-an - (c.curv || 0), () => { c.on = true; }); } }
       for (const x of rs) { const T = x.on ? sol.lam[sol.k.get(x)] : 0;
         if (x.on && T < -1e-9) bad(-T, () => { x.on = false; });
         else if (!x.on && x.s.L >= x.r.L0 - World.TOL && x.s.Ldot >= -World.VEPS) { const Ldd = (x.s.A ? V.dot(x.s.gA, sol.a[x.s.A.i]) : 0) + (x.s.B ? V.dot(x.s.gB, sol.a[x.s.B.i]) : 0) + x.s.curv; if (Ldd > 1e-9) bad(Ldd, () => { x.on = true; }); } }
@@ -150,7 +209,7 @@ class World {
   system(N, F, cs, rs) { const cons = [];
     for (const c of cs) { if (!c.on) continue;
       const ncol = c.mode === 'slide' ? V.sub(c.n, V.mul(c.t, c.muK * c.s)) : c.n, vn = V.dot(this.rel(c, (b) => b.v), c.n);
-      cons.push({ owner: c, part: 'n', row: [[c.i, c.n], c.j && [c.j, V.mul(c.n, -1)]], col: [[c.i, ncol], c.j && [c.j, V.mul(ncol, -1)]], rhs: -20 * vn });
+      cons.push({ owner: c, part: 'n', row: [[c.i, c.n], c.j && [c.j, V.mul(c.n, -1)]], col: [[c.i, ncol], c.j && [c.j, V.mul(ncol, -1)]], rhs: -(c.curv || 0) - 20 * vn });
       if (c.mode === 'stick') cons.push({ owner: c, part: 't', row: [[c.i, c.t], c.j && [c.j, V.mul(c.t, -1)]], col: [[c.i, c.t], c.j && [c.j, V.mul(c.t, -1)]], rhs: -20 * V.dot(this.rel(c, (b) => b.v), c.t) }); }
     for (const x of rs) { if (!x.on) continue; const s = x.s, terms = [s.A && [s.A, s.gA], s.B && [s.B, s.gB]];
       // (the rope's length is held at L0: a drift past it is pulled back gently. A rope a whisker short is not pushed
@@ -179,7 +238,13 @@ class World {
     const z = new Float64Array(n); for (let i = 0; i < n; i++) z[i] = M[i][n] / M[i][i]; return z; }
 
   // ---- moving on in time ----
-  advance(dt) { if (this.stopped) return false; const last = this.rec[this.rec.length - 1]; if (last && last.t > this.t + 1e-9) this.rec = this.rec.filter((r) => r.t <= this.t + 1e-9); const n = Math.max(1, Math.round(dt / World.H)); for (let k = 0; k < n && !this.stopped; k++) this.step(World.H); return true; }
+  advance(dt) { if (this.stopped) return false; const last = this.rec[this.rec.length - 1]; if (last && last.t > this.t + 1e-9) this.rec = this.rec.filter((r) => r.t <= this.t + 1e-9); const n = Math.max(1, Math.round(dt / World.H)); for (let k = 0; k < n && !this.stopped; k++) this.steps(World.H); return true; }
+  // One tick of the clock, cut into as many smaller steps as it takes for no block to move more than REACH in one: a fast
+  // block meets a solid on its way instead of stepping past or through it (a slab and the thinnest block are 0.2 m
+  // through together, so every overlap is caught on the side it came in by).
+  static REACH = 0.03;
+  steps(h) { let d = 0; for (const b of this.bodies) { if (b.gone) continue; const a = this.sol.a[b.i] || { x: 0, y: 0 }; d = Math.max(d, V.len(b.v) * h + V.len(a) * h * h / 2); }
+    const k = Math.min(64, Math.max(1, Math.ceil(d / World.REACH - 1e-9))); for (let i = 0; i < k && !this.stopped; i++) this.step(h / k); }
   // Velocity Verlet: move with the acceleration at the start of the step, then take the velocity on with the
   // average of the accelerations at the start and the end. Exact when the forces are steady (most of a course in
   // forces), and it does not let a spring gain energy.
@@ -253,10 +318,37 @@ class World {
       if (worst < 1e-12) break; }
     for (const x of rs) if ((R.get(x.r) || 0) > 0) x.r.taut = true;
     for (const r of jerked) if ((R.get(r) || 0) > 0) { const s = this.ropeState(r); this.notes.push({ t: this.t, what: 'jerk', id: r.id, ends: s ? [s.A, s.B].filter(Boolean).map((b) => b.id) : [] }); } }
+  // The tilt a block takes from what it rests on, unless at that tilt it would be inside another solid: a block coming
+  // down a ramp onto the floor, its front corner on the floor and its back still on the ramp, turns only as far as it can
+  // (it rocks over from the ramp's tilt to the floor's as it goes, instead of being level while half inside the ramp).
+  lean(b, best) { const want = best.sup, cur = b.ang, d = Angle.diff(cur, want); if (Math.abs(d) < 1e-9) return want;
+    // (turned, it stays down on what it rests on: it turns about where it touches, not about its centre)
+    const n = best.n, ext = (a) => { const u = V.polar(a), v = V.left(u); return Math.abs(V.dot(n, u)) * b.w / 2 + Math.abs(V.dot(n, v)) * b.h / 2; }, c0 = b.p;
+    const seat = (a) => (best.corner || best.j ? c0 : V.at(c0, n, ext(a) - ext(cur) - best.gap));
+    const others = this.solids.filter((S) => S.s.el !== best.by), deep = (a) => { b.p = seat(a); const m = others.reduce((x, S) => Math.max(x, World.depth(b, a, S.pts)), 0); b.p = c0; return m; };
+    // (and never deeper in than it is now)
+    const ok = Math.max(1e-4, deep(cur)); let f = 1;
+    if (deep(want) > ok) { let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (deep(cur + d * mid) <= ok) lo = mid; else hi = mid; } f = lo; }
+    if (f < 1) { b.p = seat(cur + d * f); return Angle.diff(0, cur + d * f); }
+    return want; }
+  // how far block b at tilt `ang` is inside the convex polygon pts (0 if it is clear of it)
+  static depth(b, ang, pts) { const R = b.el.corners(b.p, ang); let o = Infinity;
+    for (const P of [R, pts]) for (let i = 0; i < P.length; i++) { const e = V.sub(P[(i + 1) % P.length], P[i]), l = V.len(e); if (l < 1e-12) continue; const n = { x: -e.y / l, y: e.x / l };
+      let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity; for (const p of R) { const x = V.dot(p, n); a0 = Math.min(a0, x); a1 = Math.max(a1, x); } for (const p of pts) { const x = V.dot(p, n); b0 = Math.min(b0, x); b1 = Math.max(b1, x); }
+      o = Math.min(o, a1 - b0, b1 - a0); if (o <= 0) return 0; } return o; }
+  // A block in the air that has just come off a corner (flown off a table's edge, or tipped over it and let go) keeps its
+  // bottom face clear of that corner: if the corner would be inside it, it turns, the least it can, so that the corner is on
+  // its bottom face (it goes over nose down). Nothing but its tilt changes.
+  clear(b) { const u = V.polar(b.ang), v = V.left(u);
+    for (const S of this.solids) for (const k of S.corners) { if (!k.live) continue; const d = V.sub(k.p, b.p), du = V.dot(d, u), dv = V.dot(d, v);
+      if (dv >= -1e-9 || Math.abs(du) >= b.w / 2 - 1e-9 || dv <= -b.h / 2 + 1e-9) continue;
+      // the tilts at which the line of the bottom face goes through the corner: sin(gamma - phi) = -h / (2 |d|)
+      const r = V.len(d), q = b.h / (2 * r); if (q > 1) continue; const gam = Angle.of(d), a1 = gam + Angle.deg(Math.asin(q)), a2 = gam + 180 - Angle.deg(Math.asin(q));
+      const best = [a1, a2].map((a) => Angle.diff(b.ang, a)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; if (Math.abs(best) < 75) b.ang = Angle.diff(0, b.ang + best); } }
   static JERK = 0.05;   // m/s: a rope that jerks taut faster than this is worth telling the student about
   // positions back onto the rules (nothing sunk into anything or hovering just off it, no rope longer than itself), and tilts onto supports
   settle() { for (let it = 0; it < 6; it++) {
-      for (const b of this.bodies) { if (b.gone) continue; let best = null; for (const c of this.contacts()) if (c.i === b && c.sup !== null && c.gap <= World.TOL && (!best || c.n.y > best.n.y)) best = c; if (best) b.ang = best.sup; }
+      for (const b of this.bodies) { if (b.gone) continue; let best = null; for (const c of this.contacts()) if (c.i === b && c.sup !== null && c.gap <= World.TOL && (!best || c.n.y > best.n.y)) best = c; if (best) b.ang = this.lean(b, best); else this.clear(b); }
       // (a block resting within TOL of a face is set down onto it: left hanging at the edge of TOL it would flicker
       // between touching and not, and a rope tied to it between taut and slack)
       for (const c of this.contacts()) { const vn = V.dot(this.rel(c, (b) => b.v), c.n); if (c.gap === 0 || (c.gap > 0 && Math.abs(vn) > World.VEPS)) continue; const d = -c.gap, wi = 1 / c.i.m, wj = c.j ? 1 / c.j.m : 0;

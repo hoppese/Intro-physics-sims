@@ -11,6 +11,7 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 
 | File | Classes | Job |
 | --- | --- | --- |
+| `05-step-hold.js` | `StepHold` | Holding a stepper keeps it going (copy of `tools/step-hold.js`): the zoom ± buttons, ⏭ and the ↺ ↻ turn buttons carry `data-hold="free"`. The number boxes' own arrows are hidden by the shared page CSS; their arrow keys repeat as the keyboard does (the applied force steps by 0.1 N). |
 | `10-math.js` | `V`, `Angle`, `Fmt` | Vectors, degrees, number formatting (N, m/s², true minus). |
 | `20-elements.js` | `Element` → `Block`, `Surface`, `Pulley`, `Anchor`; `Link` → `Rope`, `Spring`, `Push` | What can be put on the bench, as set up; rope routing over pulleys (`Rope.route`). |
 | `30-scene.js` | `Scene` | The set-up; names ("Ramp 1"); links dropped with what they join; snapshot / share link. |
@@ -26,8 +27,12 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 
 ## The model (`40-engine.js`)
 
-- **Blocks** are particles with a size: forces act at the centre; no tipping or spinning. A block takes the
-  tilt of whatever it rests on. **Surfaces** are one-sided straight faces (the side to the left of their
+- **Blocks** are particles with a size: forces act at the centre; they do not spin freely. A block takes the
+  tilt of whatever it rests on, and its tilt follows two kinds of edge (set by geometry, not by torque): it **tips over** a
+  table's edge or a ramp's top (once its centre is past the corner it turns about it, the corner at the middle of its
+  bottom face, with no friction there; slow it tips and falls, fast it flies off nose down, and in the air it keeps its
+  bottom face clear of that corner), and it **rocks over** from a ramp to the floor at the ramp's foot (`World.lean`:
+  turned only as far as it can be without going into the ramp). **Surfaces** are one-sided straight faces (the side to the left of their
   direction pushes). **Pulleys** are ideal and fixed; **ropes** massless and unstretchable; **springs** obey
   Hooke's law both ways; an **applied force** is steady.
 - At each instant `World.solve()` solves m a = ΣF for every block together, with the active constraints
@@ -51,24 +56,32 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
   arrow key, a surface moved or turned into it, a share link, a task's `setup=` or a `load` would leave inside one is
   pushed out (a dragged or typed block by the side it came from, so it slides along the face; otherwise the shortest
   way), and onto the face, tilted with it, if that face holds things up. So a run never starts with something to pop
-  out. If that would move a part the task fixes, the change is refused. (Pulleys and anchors are not solid. During a
-  run the engine still knows only the working face of a surface: a block sliding into the back of a wedge passes
-  through it.)
+  out. If that would move a part the task fixes, the change is refused. (Pulleys and anchors are not solid.)
+- **Nothing passes through a solid while the clock runs** (2026-12-07). The engine meets every solid whole
+  (`World.solidOf`, `meet`, `meetBlock`): every face of a ramp's wedge (slope, back, bottom), every face of a slab (top,
+  ends, underside), every block's whole box, tilted or not. A block meets a face while its centre is over that face (past
+  an end where the face runs on into another solid, also while its lowest corner is over it), or a corner on its own
+  face; the contact is real only when that is where the two shapes overlap least. Corners where one solid runs into
+  another (a ramp's foot on a floor, a wall standing on one) are not corners (`World.bury`), and two solids flush where
+  the block touches hold it once. Each contact is an ordinary one: a jolt on arrival (inelastic, impact friction), then a
+  normal force and static or kinetic friction on that face, shown as F_N, f_s, f_k by that surface. A tick in which any
+  block would move more than 3 cm is cut into smaller steps (`World.steps`), so nothing steps past a solid.
 - Static friction is never weaker than kinetic: a μk typed bigger than μs is also used as μs (otherwise a block would
   break free, feel more friction sliding, stop, and chatter for ever). What sticks together stops together: a slide that
   ends stops every block stuck to it by static friction (a stack on a rough floor stops as one).
 - On the bench as set up, what rests on a surface or a block goes with it when that is moved, turned (handle, r, the
   turn buttons, a typed angle), stretched or resized (`Workbench.carry`); a block the task fixes in place stays.
-- Not modelled: rolling, tipping, massive pulleys or ropes, speed-dependent friction, air resistance.
+- Not modelled: rolling, spinning by torque (tipping over an edge is geometry only), massive pulleys or ropes, speed-dependent friction, air resistance.
 
 ## Tests
 
 | Suite | Covers |
 | --- | --- |
-| `t-engine.js` | Inclines (with and without friction), stopping, Atwood, table + hanging, incline + pulley, pushed pair (third law), stacked blocks sticking and slipping, block on a wall, springs (period, energy), hanging spring, projectile, landing, pendulum, slack rope, a rope jerking taut (at the start and after going slack, against hand calculations), impact friction (fixed surface and block on block), random benches. |
+| `t-engine.js` | Nothing through a solid while running (the back of a wedge, with and without a push; a wall from both sides at 20 m/s; 2000 N on 50 g; landing on a slope; under a table, thrown and pushed; off a table's edge at three speeds; down a ramp onto the floor; a block down a ramp into another; two tilts colliding; every preset for 6 s), each against a hand calculation. Inclines (with and without friction), stopping, Atwood, table + hanging, incline + pulley, pushed pair (third law), stacked blocks sticking and slipping, block on a wall, springs (period, energy), hanging spring, projectile, landing, pendulum, slack rope, a rope jerking taut (at the start and after going slack, against hand calculations), impact friction (fixed surface and block on block), random benches. |
 | `t-presets.js` | Every preset loads exactly, runs, shares, and gives the numbers its note promises. |
-| `t-task.js` | Task mode: reading the address and set-up codes, locks (words, ids, `id.setting`) on every path (typing, chips, keys, drags, handles, the catch-all), locks binding only the task's own parts (added parts free, ids never reused), allow, show / hide, Reset, a saved set-up put back, a set-up or saved set-up with a block inside a ramp put right, the state summary of both after-class tasks (forces, kinds, agents, net force, contacts, changed), labels clear of each other in both tasks, and that without `task=1` nothing changes. |
-| `t-bench.js` | Building by hand (snap, rope by clicks, springs, applied force, delete/undo), the surface handle, nothing put inside a solid on every path, and the panel and renderer in every state of every preset. |
+| `t-task.js` | Task mode: reading the address and set-up codes, locks (words, ids, `id.setting`) on every path (typing, chips, keys, drags, handles, the catch-all), locks binding only the task's own parts (added parts free, ids never reused), allow, show / hide, Reset, a saved set-up put back, a set-up or saved set-up with a block inside a ramp put right, the state summary of both after-class tasks (forces, kinds, agents, net force, contacts, changed), labels clear of each other and of every other force's arrow in both tasks and in task 5's set-up (the f_k label once sat on the push arrow), and that without `task=1` nothing changes. |
+| `t-bench.js` | Building by hand (snap, rope by clicks, springs, applied force, delete/undo), the surface handle, nothing put inside a solid on every path, the panel and renderer in every state of every preset, and no label over another label or over any force's arrow but its own (free-body arrows and the fat applied-force arrows). |
+| `t-hold.js` | Holding a stepper (a fake page and a fake clock): one click one step, a 1.5 s hold about ten, stops on release, leaving, blur, the end of the range. (Same file as the other benches'.) |
 
 ## Task mode (bench task protocol, version 1)
 

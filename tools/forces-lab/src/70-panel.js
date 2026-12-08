@@ -117,18 +117,18 @@ class Panel {
       onNew: app.run(() => b.clear()), undoStyle: UI.step(b.history.canUndo), redoStyle: UI.step(b.history.canRedo), onUndo: app.run(() => b.undo()), onRedo: app.run(() => b.redo()) }; }
 
   // ---- the canvas: the clock (bottom left), measuring tools and zoom (bottom right) ----
-  canvas() { const app = this.app, b = this.bench, zoom = (label, title, fn) => ({ label, title, style: UI.zoom, onClick: app.run(fn) });
+  canvas() { const app = this.app, b = this.bench, zoom = (label, title, fn, hold) => ({ label, title, style: UI.zoom, onClick: app.run(fn), hold: hold || '' });
     const box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
     const sp = b.speed, speedLabel = sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×';
     const R = b.task && b.task.rules, noTools = !!(R && R.hides('tools')), noZoom = !!(R && R.viewLocked), noClock = !!(R && R.hides('clock'));
     return { setCanvas: app.setCanvas, zoomBoxStyle: box('right') + (app.stackBoxes ? 'bottom:50px;' : '') + (noTools && noZoom ? 'display:none;' : ''), clockBoxStyle: box('left') + (noClock ? 'display:none;' : ''), toolSepStyle: 'width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;' + (noTools || noZoom ? 'display:none;' : ''),
       toolBtns: noTools ? [] : [{ label: '📏 Tape', title: b.measure.tape ? 'Put the tape measure away' : 'A tape measure: drag either end to pull it out, drag the tape to move it', style: UI.tool(!!b.measure.tape), onClick: app.run(() => b.toggleTape()) },
         { label: '∠ Angle', title: b.measure.angleOn ? 'Stop measuring angles' : 'Measure an angle: click two lines (surfaces, ropes, springs or the tape)', style: UI.tool(b.measure.angleOn), onClick: app.run(() => b.toggleAngle()) }],
-      zoomBtns: noZoom ? [] : [zoom('−', 'Zoom out', () => { b.view.zoomBy(1 / 1.25); b.dirty = true; }), zoom('⤡', 'Fit everything in view', () => b.fit()), zoom('+', 'Zoom in', () => { b.view.zoomBy(1.25); b.dirty = true; })],
+      zoomBtns: noZoom ? [] : [zoom('−', 'Zoom out (hold to keep zooming)', () => { b.view.zoomBy(1 / 1.25); b.dirty = true; }, 'free'), zoom('⤡', 'Fit everything in view', () => b.fit()), zoom('+', 'Zoom in (hold to keep zooming)', () => { b.view.zoomBy(1.25); b.dirty = true; }, 'free')],
       zoomPct: noZoom ? '' : b.view.percent,
       clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(b.playing), onClick: app.run(() => b.toggle()) },
         { label: '↺', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => b.reset()) },
-        { label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => b.stepOnce()) },
+        { label: '⏭', title: 'Step on 1/30 s (hold to keep stepping)', style: UI.zoom, onClick: app.run(() => b.stepOnce()), hold: 'free' },
         { label: speedLabel, title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Workbench.SPEEDS.indexOf(sp); b.speed = Workbench.SPEEDS[(k + 2) % 3]; b.rev++; }) }],
       timeStr: 't = ' + Fmt.time(b.time), ...this.graphBar() }; }
 

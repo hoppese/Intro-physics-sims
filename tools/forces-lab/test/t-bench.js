@@ -61,15 +61,18 @@ for (const p of PRESETS) { const b = new Workbench(); b.view.resize(560, 400); b
   b.hide(true); ok(panel.inspector().forceRows.length === 0 && /hidden/.test(panel.inspector().netText) && b.snapshot().blocks.length === 0, p.key + ': hidden, no forces named or valued anywhere'); b.hide(false);
   const snap = b.snapshot(); ok(snap.blocks.length === b.scene.blocks.length && snap.blocks.every((x) => x.forces.length >= 1), p.key + ': the page reports every block'); }
 
-// ---- no label is written over another (or over the corner controls), in any preset, state or canvas size ----
+// ---- no label is written over another (or over the corner controls), nor over any force's arrow but its own (the
+// free-body arrows and the fat applied-force arrows, as wide as they are drawn), in any preset, state or canvas size ----
+const onArrow = (r) => { for (const box of r.boxes) { if (!box.label) continue; for (const a of r.bands) if (a.key !== box.label && Renderer.within(a.l, box.x0 - a.hw + 0.5, box.y0 - a.hw + 0.5, box.x1 + a.hw - 0.5, box.y1 + a.hw - 0.5) > 0) return 'label ' + box.label + ' on the arrow of ' + a.key; } return ''; };
 { let font = 13; const gw = new Proxy({}, { get: (t, k) => k === 'measureText' ? (str) => ({ width: str.length * font * 0.6 }) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]),
     set: (t, k, v) => { if (k === 'font') font = parseFloat(String(v).match(/(\d+(\.\d+)?)px/)[1]); t[k] = v; return true; } });
   for (const [W, H, Z] of [[560, 400, 0], [900, 520, 0], [700, 450, 0.5], [700, 450, 2.5]]) for (const p of PRESETS) { const b = new Workbench(); b.view.resize(W, H); b.loadPreset(p.key); if (Z) { b.view.zoom = Z; b.view.auto = false; } const t = new PointerTool(b), r = new Renderer(); let worst = '';
     const look = (what) => { r.draw(gw, b, t); const L = r.boxes;
-      for (let i = 0; i < L.length; i++) for (let j = Math.max(i + 1, 3); j < L.length; j++) { const a = L[i], c = L[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); if (ox > 0.5 && oy > 0.5 && !worst) worst = what + ' (boxes ' + i + ', ' + j + ')'; } };
+      for (let i = 0; i < L.length; i++) for (let j = Math.max(i + 1, 3); j < L.length; j++) { const a = L[i], c = L[j], ox = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), oy = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); if (ox > 0.5 && oy > 0.5 && !worst) worst = what + ' (boxes ' + i + ', ' + j + ')'; }
+      const on = onArrow(r); if (on && !worst) worst = what + ': ' + on; };
     for (const fbd of [true, false]) { b.scene.opts.fbd = fbd; look(fbd ? 'diagrams' : 'no diagrams'); for (const el of b.scene.blocks) { b.select(el); look('block selected'); b.scene.opts.components = true; look('components'); b.scene.opts.components = false; } b.select(null); }
     b.scene.opts.fbd = true; b.play(); for (let i = 0; i < 6; i++) { b.tick(0.05); look('running'); }
-    ok(!worst, p.key + ' at ' + W + ' x ' + H + (Z ? ', zoom ' + Z : '') + ': no label over another, ' + worst); } }
+    ok(!worst, p.key + ' at ' + W + ' x ' + H + (Z ? ', zoom ' + Z : '') + ': no label over another or over another force’s arrow, ' + worst); } }
 
 // ---- every preset, left running, comes to a quiet end: nothing drops off the bottom, and once things are still
 // the numbers on the page stay still (no flicker between touching and not, taut and slack) ----

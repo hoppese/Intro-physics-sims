@@ -8,6 +8,7 @@ const on = (s, along, b) => { const t = V.polar(s.angle), n = V.left(t), h = b.h
 const kinds = (w, id) => w.forcesOn(id).map((f) => f.kind).sort().join(',');
 const mag = (w, id, kind) => w.forcesOn(id).filter((f) => f.kind === kind).reduce((s, f) => s + V.len(f.F), 0);
 const run = (w, t) => { w.advance(t); return w; };
+const PRESET_WORLD = (key) => { const P = require('./load.js').PRESETS.find((p) => p.key === key); return new World(Scene.from({ els: P.els, opts: P.opts })); };
 
 // ---- a block on an incline ----
 for (const th of [15, 30, 50]) { const s = { t: 'surface', id: 1, x: 0, y: 0, angle: th, length: 4, muS: 0, muK: 0 };
@@ -50,7 +51,8 @@ for (const [m1, m2, muS, muK] of [[4, 1, 0, 0], [4, 2.5, 0.3, 0.2], [4, 1, 0.3, 
   const w = world([s, b1, { t: 'pulley', id: 3, x: pc.x, y: pc.y, r }, { t: 'block', id: 4, x: pc.x + 0.5, y: pc.y - 1.2, mass: 2.4 }, { t: 'rope', id: 5, from: 2, to: 4, via: [3] }]);
   // (the hanging block hangs straight down from the pulley's far side)
   const hang = w.body(4); hang.p = { x: w.ropes[0].geo.pts[w.ropes[0].geo.pts.length - 2].x, y: hang.p.y };
-  const w2 = world([s, b1, { t: 'pulley', id: 3, x: pc.x, y: pc.y, r }, { t: 'block', id: 4, x: hang.p.x, y: pc.y - 1.2, mass: 2.4 }, { t: 'rope', id: 5, from: 2, to: 4, via: [3] }]);
+  // (0.2 m wide, so that it hangs clear of the back of the ramp's wedge: the default 0.4 m block would rub on it)
+  const w2 = world([s, b1, { t: 'pulley', id: 3, x: pc.x, y: pc.y, r }, { t: 'block', id: 4, x: hang.p.x, y: pc.y - 1.2, mass: 2.4, w: 0.2 }, { t: 'rope', id: 5, from: 2, to: 4, via: [3] }]);
   const a = (2.4 - 2 * Math.sin(rad(th)) - 0.1 * 2 * Math.cos(rad(th))) * g / 4.4;
   near(V.dot(w2.accel(2), V.polar(th)), a, 2e-3, 'incline + hanging mass: a = (m2 - m1 sin - mu_k m1 cos) g / (m1 + m2)'); }
 
@@ -190,5 +192,56 @@ for (const [F, muS] of [[40, 0.6], [20, 0.6]]) { const m = 2, wall = { t: 'surfa
     for (let i = 0; i < 3; i++) els.push({ t: 'block', id: 10 + i, x: -4 + rnd() * 8, y: 0.2 + rnd() * 3, mass: 0.5 + rnd() * 4, vx: rnd() * 4 - 2 });
     els.push({ t: 'pulley', id: 20, x: rnd() * 2, y: 4, r: 0.1 }, { t: 'rope', id: 21, from: 10, to: 11, via: [20] }, { t: 'spring', id: 22, from: 11, to: 12, k: 20 + rnd() * 100, rest: 0.5 + rnd() });
     const w = world(els); run(w, 2); ok(w.bodies.every((b) => [b.p.x, b.p.y, b.v.x, b.v.y].every(isFinite)), 'finite after 2 s, trial ' + trial); } }
+
+// ---- (2026-12-07, Seth: "nothing may pass through a solid") every solid is solid all through while the clock runs:
+// a ramp's whole wedge, a surface's whole slab (ends and underside), every block's whole box, tilted or not ----
+{ // how deep anything is inside anything (World.depth: separating axes), 0 if clear
+  const deepest = (w) => { let m = 0; for (const b of w.bodies) if (!b.gone) { for (const S of w.solids) m = Math.max(m, World.depth(b, b.ang, S.pts)); for (const o of w.bodies) if (o !== b && !o.gone) m = Math.max(m, World.depth(b, b.ang, o.el.corners(o.p, o.ang))); } return m; };
+  const watch = (w, T) => { let m = 0; for (let i = 0; i < Math.round(T * 600) && !w.stopped; i++) { w.steps(1 / 600); m = Math.max(m, deepest(w)); } return m; };
+  const by = (w, id, kind, from) => w.forcesOn(id).filter((f) => f.kind === kind && (!from || (f.by && f.by.id === from))).reduce((s, f) => V.add(s, f.F), { x: 0, y: 0 });
+  const heat = (w) => w.E0 + w.W - w.energy().E;
+  // the back of a ramp's wedge: a 2 kg block slides at 3 m/s along a rough floor (mu_k 0.3) into it. It loses
+  // mu_k m g d = 7.068 J to friction over the d = 1.202 m to the wedge, arrives at sqrt(9 - 2 (2.94)(1.202)) = 1.390 m/s, and
+  // stops dead there (the last 1.932 J to heat): it does not go into the wedge.
+  const ramp = { t: 'surface', id: 1, x: -2, y: 0, angle: 30, length: 3, muS: 0, muK: 0 }, hi = V.at({ x: -2, y: 0 }, V.polar(30), 3), fl = { t: 'surface', id: 2, x: hi.x, y: 0, angle: 0, length: 4, muS: 0.4, muK: 0.3 };
+  { const w = world([ramp, fl, { t: 'block', id: 3, x: 2, y: 0.15, mass: 2, w: 0.4, h: 0.3, vx: -3 }]); const d = watch(w, 2), b = w.body(3);
+    near(b.p.x, hi.x + 0.2, 1e-9, 'back of a wedge: the block stops against it'); near(V.len(b.v), 0, 1e-9, 'and stays stopped'); ok(d < 1e-6, 'never inside the wedge (deepest ' + d + ')');
+    near(heat(w), 9, 1e-6, 'all 9 J of its kinetic energy is heat: friction 7.068 J, the stop 1.932 J'); }
+  // pushed against it with 10 N: the wedge's back pushes back with F_N = 10 N, and the floor needs no friction
+  { const w = world([ramp, fl, { t: 'block', id: 3, x: hi.x + 0.2, y: 0.15, mass: 2, w: 0.4, h: 0.3 }, { t: 'push', id: 4, on: 3, F: 10, angle: 180 }]); watch(w, 1);
+    near(by(w, 3, 'normal', 1).x, 10, 1e-9, 'pushed into the back of the wedge: F_N = the push, 10 N'); near(by(w, 3, 'normal', 1).y, 0, 1e-9, 'horizontal');
+    near(V.len(by(w, 3, 'static')), 0, 1e-9, 'no friction needed'); near(by(w, 3, 'normal', 2).y, 2 * g, 1e-9, 'the floor holds up m g'); near(w.body(3).p.x, hi.x + 0.2, 1e-9, 'it stays where it is'); }
+  // a wall, from the front and from behind, at 20 m/s: stopped at the face (and the back of the 0.1 m slab)
+  for (const [x0, vx, stop] of [[0, 20, 1.8], [4, -20, 2.3]]) { const w = world([{ t: 'surface', id: 1, x: 2, y: 0, angle: 90, length: 4 }, { t: 'block', id: 2, x: x0, y: 2, mass: 1, w: 0.4, h: 0.3, vx }]);
+    const d = watch(w, 0.4); near(w.body(2).p.x, stop, 1e-9, 'a block thrown at a wall at ' + vx + ' m/s stops at it'); ok(d < 1e-6, 'and never goes into it (' + d + ')'); ok(heat(w) >= 200 - 1e-6, 'its 200 J of sideways kinetic energy is heat'); }
+  // 2000 N on 50 g (40 000 m/s²): still stopped by the wall (the clock takes smaller steps while anything moves fast)
+  { const w = world([{ t: 'surface', id: 1, x: 2, y: -1, angle: 90, length: 7 }, { t: 'block', id: 2, x: 0, y: 2, mass: 0.05, w: 0.1, h: 0.1 }, { t: 'push', id: 3, on: 2, F: 2000, angle: 0 }]);
+    const d = watch(w, 0.3); near(w.body(2).p.x, 1.95, 1e-9, '2000 N on 50 g: held against the wall, not through it'); ok(d < 1e-6, 'never inside (' + d + ')'); near(by(w, 2, 'normal', 1).x, -2000, 1e-6, 'F_N = 2000 N'); }
+  // falling onto a ramp's slope: lands, takes its tilt, and slides at g (sin - mu_k cos), as before
+  { const r = { t: 'surface', id: 1, x: -2, y: 0, angle: 30, length: 4, muS: 0.3, muK: 0.2 }, w = world([r, { t: 'block', id: 2, x: 0, y: 2.5, mass: 2 }]); const d = watch(w, 0.9);
+    near(w.body(2).ang, 30, 1e-9, 'a block dropped on a ramp lands with its tilt'); near(V.dot(w.accel(2), V.polar(210)), g * (0.5 - 0.2 * Math.cos(rad(30))), 1e-9, 'and slides at g (sin - mu_k cos) = 3.2026 m/s²'); ok(d < 1e-6, 'never inside the ramp'); }
+  // up under a table: thrown up at 5 m/s from 0.75 m below it, it stops at the underside (centre 1.25 m), losing the
+  // 0.5 (2)(25 - 2 (9.8)(0.75)) = 10.3 J it still had; pushed up with 30 N it is held there with F_N = 30 - 19.6 = 10.4 N, down
+  const tbl = { t: 'surface', id: 1, x: -1, y: 1.5, angle: 0, length: 2 };
+  { const w = world([tbl, { t: 'block', id: 2, x: 0, y: 0.5, mass: 2, vy: 5 }]); let top = -9; for (let i = 0; i < 300; i++) { w.steps(1 / 600); top = Math.max(top, w.body(2).p.y); }
+    near(top, 1.25, 1e-9, 'thrown up under a table: stops at its underside'); near(heat(w), 10.3, 1e-6, 'the 10.3 J it hits with is heat'); }
+  { const w = world([tbl, { t: 'block', id: 2, x: 0, y: 0.5, mass: 2 }, { t: 'push', id: 3, on: 2, F: 30, angle: 90 }]); const d = watch(w, 2);
+    near(w.body(2).p.y, 1.25, 1e-9, 'pushed up: held against the underside'); near(by(w, 2, 'normal', 1).y, -10.4, 1e-9, 'F_N = F - m g = 10.4 N, down'); ok(d < 1e-6, 'never inside the table'); }
+  // off a table's edge: slow, it tips over the corner and falls; fast, it flies off nose down. Never into the table.
+  for (const v of [0.3, 1, 2.2]) { const w = world([{ t: 'surface', id: 1, x: -3, y: 1.5, angle: 0, length: 2.2, muS: 0, muK: 0 }, { t: 'surface', id: 2, x: -3, y: 0, angle: 0, length: 6 }, { t: 'block', id: 3, x: -1.2, y: 1.65, mass: 1, w: 0.4, h: 0.3, vx: v }]);
+    let d = 0, least = 0; for (let i = 0; i < 3000 && !w.stopped; i++) { w.steps(1 / 600); d = Math.max(d, deepest(w)); least = Math.min(least, w.body(3).ang); }
+    ok(d < 1e-6, 'off a table at ' + v + ' m/s: never inside the table (' + d + ')'); ok(least < -5, 'it goes over nose down (' + least.toFixed(1) + '°)'); near(w.body(3).p.y, 0.15, 1e-9, 'and ends on the floor'); near(w.body(3).ang, 0, 1e-9, 'level'); }
+  // down a ramp onto the floor: it rocks over from the ramp's tilt to the floor's, and is never inside either
+  { const b = PRESET_WORLD('incline'); let d = 0, mid = false; for (let i = 0; i < 3600; i++) { b.steps(1 / 600); d = Math.max(d, deepest(b)); const a = b.body(3).ang; if (a > 1 && a < 29) mid = true; }
+    ok(d < 1e-6, 'Block on a ramp: never inside the ramp or the floor (' + d + ')'); ok(mid, 'it rocks over from 30° to level at the foot of the ramp'); }
+  // a block sliding down a ramp into a block on the floor at its foot (two tilts): they meet, nothing goes in
+  { const w = world([{ ...ramp, x: -2 }, { t: 'surface', id: 2, x: -5, y: 0, angle: 0, length: 3, muS: 0.4, muK: 0.3 }, { t: 'block', id: 3, x: -2.6, y: 0.2, mass: 2, w: 0.4, h: 0.4 },
+    { t: 'block', id: 4, x: -2 + 2.5 * Math.cos(rad(30)) - 0.075, y: 1.25 + 0.15 * Math.cos(rad(30)), mass: 1, angle: 30 }]); const d = watch(w, 4);
+    ok(d < 1e-6, 'a block down a ramp into another: nothing inside anything (' + d + ')'); ok(w.body(4).p.x - w.body(3).p.x >= 0.4 - 1e-6, 'it ends beside it'); near(heat(w), 1 * g * (1.25 + 0.15 * Math.cos(rad(30)) - 0.15), 1e-5, 'all of its m g h is heat by the end'); }
+  // two blocks tilted differently meet face to corner in mid-air (no gravity): a perfectly inelastic collision, momentum kept
+  { const w = new World(Scene.from({ els: [{ t: 'block', id: 1, x: 0, y: 3, mass: 1, angle: 25, vx: 6 }, { t: 'block', id: 2, x: 1, y: 3, mass: 1 }], opts: { g: 0 } })); const d = watch(w, 0.5);
+    near(w.body(1).v.x, 3, 1e-9, 'tilted into level: both at 3 m/s'); near(w.body(2).v.x, 3, 1e-9, 'momentum kept'); near(heat(w), 9, 1e-9, 'half the kinetic energy, 9 J, is heat'); ok(d < 1e-6, 'never inside each other'); }
+  // and every preset, run for 6 s: nothing ever inside anything
+  for (const p of require('./load.js').PRESETS) { const w = PRESET_WORLD(p.key), d = watch(w, 6); ok(d < 1e-6, p.key + ': nothing inside a solid while it runs (' + d + ')'); } }
 
 done('engine');
