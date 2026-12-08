@@ -42,10 +42,17 @@ not changes to the set-up.
 { "activity": "program", "program": { "build": "a" | "v", "x0", "v0", "pieces": [ { "id": 1, "a", "d" } … ] } }
                                                                     (velocity pieces: { "id", "v", "d" }; at most 6)
 { "activity": "diagram", "diagram": { "x0", "v0", "a" } }            (or { "case": "turn" })
-{ "activity": "match",   "match":   { "task": "drive" | "sketch", "target": "there-back", "sketch": "x" | "v" } }
+{ "activity": "match",   "match":   { "task": "drive" | "sketch", "target": "there-back" | { own target }, "sketch": "x" | "v" } }
 { "activity": "toss",    "toss":    { "game": "free" | "shelf" | "meet" | "planet", "g", "seed", "y0", "v0", "h", "H" } }
 { "activity": "launch",  "launch":  { "game": "free" | "cliff" | "target" | "race", "g", "seed", "entry", "H", "speed", "angle", "D", "h" } }
 ```
+
+A match `target` is a name from the target menu, or the task's own graph: `{ "kind": "x" | "v", "x0", "pieces": [ { "d", "v",
+"a" } … ] }`, built as the menu's targets are (`v` sets the velocity at a piece's start, optional after the first; `a`
+optional, 0). It is refused (the lab keeps its target) unless it has 1–6 pieces, each at least 0.5 s, 2–20 s in all, |vₓ| ≤
+1 m/s, |aₓ| ≤ 0.6 m/s², and the whole motion stays on the track: the match graphs' axes are fixed (x 0–5 m, vₓ ±1 m/s). The
+summary then says `target: 'custom'`; the plain form gives the graph back. The menu (and a task's fixed label) shows it as "Your
+target"; the share link leaves it out. "Drive the graph" (afterclass `tasks/motion.js`) gives every student their own.
 
 Any of these may also carry `"values": false` (numbers off the track). Sections may be partial: what is missing stays
 as the lab has it. Numbers are clamped to each box's range. Give program pieces ids (1, 2, 3 …): the checks and the

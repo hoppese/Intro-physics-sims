@@ -113,6 +113,33 @@ const DRIVE = { activity: 'match', match: { task: 'drive', target: 'there-back' 
   t.reset(); s.play(); for (let i = 0; i < 9000 && s.playing; i++) { s.throttle(0.5); s.tick(1 / 60); }
   const b = sum(t).derived.match; ok(b.result.pct < 75 && b.pieces[2].rms > b.pieces[0].rms && b.pieces[2].bias > 0, 'out the whole time: furthest off on the way back, and ahead of the target'); }
 
+// ---- task: drive a target given by the set-up (each student their own graph) ----
+{ const OWN = { kind: 'x', x0: 3.4, pieces: [{ d: 3, v: -0.45 }, { d: 2, v: 0 }, { d: 2, v: 0.6 }, { d: 3, v: -0.25 }] }, SET = { activity: 'match', match: { task: 'drive', target: OWN } };
+  const t = open(SET, DRIVE_Q), s = t.sim, p = panel(t), at = (tt) => (tt < 3 ? -0.45 : tt < 5 ? 0 : tt < 7 ? 0.6 : -0.25);
+  ok(s.driving && s.targetKey === 'custom' && s.target.T === 10 && s.target.kind === 'x' && p.taskChips.length === 0, 'opens driving the set-up’s own target');
+  near(s.target.motion.at(5).x, 2.05, 1e-9, 'its x–t graph: 3.4 m, back 1.35 m, wait'); near(s.target.motion.end.x, 2.5, 1e-9, '… out 1.2 m, back 0.75 m');
+  ok(s.driver.x === 3.4, 'the cart starts on the target’s first point');
+  ok(JSON.stringify(BenchSetup.of(s).match.target) === JSON.stringify({ kind: 'x', x0: 3.4, pieces: [{ d: 3, a: 0, v: -0.45 }, { d: 2, a: 0, v: 0 }, { d: 2, a: 0, v: 0.6 }, { d: 3, a: 0, v: -0.25 }] }), 'the plain form carries the target');
+  const back = BenchSetup.read(BenchSetup.encode(BenchSetup.of(s))); ok(back && JSON.stringify(back) === JSON.stringify(BenchSetup.of(s)), 'the set-up code round-trips');
+  s.setTarget('there-back'); t.guard(); ok(s.targetKey === 'custom' && s.target.x0 === 3.4, 'a named target is refused');
+  s.setTarget({ ...OWN, x0: 2 }); t.guard(); ok(s.targetKey === 'custom' && s.target.x0 === 3.4, 'another own target is refused');
+  const sm = sum(t); ok(sm.options.target === 'custom' && sm.options.T === 10 && sm.parts[0].x0 === 3.4 && sm.derived.match.pieces.length === 4, 'the summary: custom target, its four pieces');
+  s.play(); for (let i = 0; i < 9000 && s.playing; i++) { s.throttle(at(s.t)); s.tick(1 / 60); t.guard(); }
+  let m = sum(t).derived.match; ok(m.result && m.result.pct >= 90 && m.pieces.every((q) => q.rms < 0.05 && q.samples > 50), 'a good throttle run scores (' + (m.result && m.result.pct) + ' %)');
+  t.reset(); s.play(); for (let i = 0; i < 9000 && s.playing; i++) { s.throttle(s.t < 5 ? at(s.t) : s.t < 7 ? 0 : -0.25); s.tick(1 / 60); }
+  m = sum(t).derived.match; ok(m.result.pct < 75 && m.pieces[2].rms > 0.3 && m.pieces[0].rms < 0.05 && m.pieces[1].rms < 0.05, 'no third piece: off from there on, right before it (' + m.result.pct + ' %)');
+  ok(sum(t).changed.count === 0, 'driving is not a change');
+  // nonsense is refused: the lab keeps its own target
+  for (const bad of [{ x0: 1, pieces: [] }, { x0: 1, pieces: [{ d: 10, v: 0.6 }] }, { x0: 9, pieces: [{ d: 4, v: 0 }] }, { x0: 1, pieces: [{ d: 4, v: 1.4 }] }, { x0: 1, pieces: [{ d: 0.1, v: 0 }] },
+    { x0: 1, pieces: [{ d: 30, v: 0 }] }, { kind: 'a', x0: 1, pieces: [{ d: 4, v: 0 }] }, { x0: 1, pieces: [{ d: 4, v: 'x' }] }, { x0: 1, pieces: Array(7).fill({ d: 1, v: 0 }) }, [1, 2], 'custom'])
+    { const u = new Sim(); u.choose('match'); ok(!u.setTarget(bad) && u.targetKey === 'stand-walk', 'refused: ' + JSON.stringify(bad)); }
+  // the open lab on such a set-up (no task=1): the target is there, the menu says so, the share link leaves it out
+  const o = new Sim(); ok(BenchSetup.put(o, SET) && o.targetKey === 'custom', 'open lab: ?setup= alone opens on the own target');
+  const op = new Panel(app(o)).all(); ok(op.targetMenu.label === 'Your target' && op.targetMenu.icon === 'x–t' && op.targetMenu.items.length === 9, 'open lab: the menu shows the own target as “Your target”, the nine named ones still there');
+  ok(p.targetMenu.label === 'Your target' && p.targetMenu.icon === 'x–t', 'task: the fixed label says “Your target”');
+  ok(!/target=/.test(Link.url(o)), 'open lab: the share link has no target (it falls back to the first)');
+  op.targetMenu.items[4].onClick(); ok(o.targetKey === 'there-back', 'open lab: a named target can still be picked'); }
+
 // ---- other words: gravity, position and velocity on a toss and a launch; all ----
 { const t = open({ activity: 'toss', toss: { game: 'free', g: 9.8, y0: 1.5, v0: 8 } }, '&lock=gravity,position'), s = t.sim, p = panel(t);
   ok(p.tossGChips.length === 0 && p.tossGameChips.length === 0 && p.tossFields[0].isFixed && p.tossFields[1].isInput, 'toss: g and the start fixed, the launch velocity free');

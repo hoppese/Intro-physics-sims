@@ -84,6 +84,7 @@ class Panel {
   match() { const app = this.app, s = this.sim; if (s.mode !== 'match') return { targetMenu: this.menu('target', [], null), taskChips: [], sketchChips: [], isDriving: false, isSketching: false, matchScore: '', matchVerdict: '', scoreStyle: '', targetHead: '', onCheck: () => {}, onClearSketch: () => {}, checkStyle: '', clearStyle: '', ...this.throttleVals() };
     const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
     const targetMenu = this.menu('target', TARGETS.map((T) => ({ key: T.key, label: T.name, icon: T.kind === 'x' ? 'x–t' : 'v–t', tag: stars(T.stars), title: (T.kind === 'x' ? 'An x–t' : 'A v–t') + ' graph, difficulty ' + T.stars + ' of 3', pick: () => s.setTarget(T.key) })), s.targetKey);
+    if (s.targetKey === 'custom') Object.assign(targetMenu, { icon: s.target.kind === 'x' ? 'x–t' : 'v–t', label: s.target.name, tag: '' });      // (a set-up's own target: no name in the menu)
     const r = s.result, has = r && isFinite(r.pct);
     return { targetMenu, isDriving: s.driving, isSketching: s.sketching, targetHead: s.driving ? 'Graph to match' : 'Motion to watch',
       taskChips: this.bt ? [] : [['drive', 'Drive the cart'], ['sketch', 'Sketch the graph']].map(([k, label]) => ({ label, style: UI.chip(s.task === k), onClick: app.run(() => s.setTask(k)) })),
@@ -287,7 +288,7 @@ class Panel {
 //      A value that is missing, not a number or out of range is chosen at random (from the seed) instead. ----
 const Link = {
   url(sim) { const q = new URLSearchParams(); q.set('activity', sim.mode);
-    if (sim.mode === 'match') { q.set('task', sim.task); q.set('target', sim.targetKey); if (sim.task === 'sketch') q.set('sketch', sim.sketchOf); }
+    if (sim.mode === 'match') { q.set('task', sim.task); if (sim.targetKey !== 'custom') q.set('target', sim.targetKey); if (sim.task === 'sketch') q.set('sketch', sim.sketchOf); }
     if (sim.mode === 'cars') { if (sim.carsKey) q.set('preset', sim.carsKey); else { for (const k of ['A', 'B']) { const c = sim.cars[k]; q.set('start' + k, c.x0); q.set('velocity' + k, c.v0); q.set('accel' + k, c.a); } q.set('time', sim.cars.time); } }
     if (sim.mode === 'program') { const v = sim.byVel; q.set('build', v ? 'velocity' : 'acceleration'); q.set('start', sim.prog.x0); if (!v) q.set('velocity', sim.prog.v0); q.set('pieces', sim.pieces.map((p) => (v ? p.v : p.a) + ':' + p.d).join(',')); }
     if (sim.mode === 'diagram') { if (sim.caseKey) q.set('case', sim.caseKey); else { q.set('start', sim.diag.x0); q.set('velocity', sim.diag.v0); q.set('accel', sim.diag.a); } }

@@ -67,14 +67,16 @@ class Graphs {
     const ends = {}; for (const row of this.rows) ends[row.k] = this.readouts(sim, row, curves[row.k]);
     // (a key on the graph being matched: which line is the goal, which is yours)
     if (sim.mode === 'match') { const row = this.rows.find((r) => r.k === (sim.driving ? sim.target.kind : sim.sketchOf));
-      if (sim.driving) this.legend(row, ends[row.k], [{ col: Sim.COL.target, dash: [6, 4], t: 'target: make your line follow it', s: 'target' }, { col: Sim.COL.one, t: 'your cart', s: 'you' }]);
+      if (sim.driving) this.legend(row, ends[row.k], [{ col: Sim.COL.target, dash: [6, 4], t: 'target: make your line follow it', s: 'target' }, { col: Sim.COL.one, t: 'your cart', s: 'you' }], true);
       else if (sim.checked) this.legend(row, ends[row.k], [{ col: Sim.COL.target, dash: [6, 4], t: 'the real graph', s: 'real' }, { col: Sim.COL.sketch, t: 'your sketch', s: 'yours' }]); } }
   // a key at the top right of a graph: a short sample of each line and what it is
   // (beside the read-outs if there is room, else shortened, else on a line of its own under them)
-  legend(row, after, items) { const g = this.g, gap = 14, f = '600 10.5px ' + Renderer.SANS, x1 = this.area.x1 - 8; g.font = f;
+  // (optional: the read-outs already name the lines, so on a narrow graph with no room beside them the key is left out
+  // rather than dropped onto the curves)
+  legend(row, after, items, optional) { const g = this.g, gap = 14, f = '600 10.5px ' + Renderer.SANS, x1 = this.area.x1 - 8; g.font = f;
     const fit = (short) => { const sw = short ? 14 : 22, ws = items.map((it) => sw + 6 + g.measureText(short ? it.s : it.t).width); return { sw, ws, w: ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1), short }; };
     let L = fit(false), y = row.y0 + 10; const room = (L2) => x1 - L2.w - 6 >= (after || this.area.x0) + 14;
-    if (!room(L)) { const S = fit(true); if (room(S)) L = S; else y = row.y0 + 32; }
+    if (!room(L)) { const S = fit(true); if (room(S)) L = S; else if (optional) return; else y = row.y0 + 32; }
     const { sw, ws, w, short } = L; let x = x1 - w;
     g.beginPath(); if (g.roundRect) g.roundRect(x - 6, y - 9, w + 12, 18, 5); else g.rect(x - 6, y - 9, w + 12, 18); g.fillStyle = 'rgba(10,17,26,0.88)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 1; g.stroke();
     items.forEach((it, i) => { g.save(); g.strokeStyle = it.col; g.lineWidth = 2.4; g.setLineDash(it.dash || []); g.lineCap = it.dash ? 'butt' : 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + sw, y); g.stroke(); g.restore();

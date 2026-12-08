@@ -50,7 +50,7 @@ const BenchSetup = {
     const s = new Sim(); return Link.apply(s, q) ? BenchSetup.of(s) : null; },
   // the lab as it is now, in the plain form (every number, so the set-up comes back exactly)
   of(sim) { const o = { activity: sim.mode, values: !!sim.show.nums };
-    if (sim.mode === 'match') o.match = { task: sim.task, target: sim.targetKey, sketch: sim.sketchOf };
+    if (sim.mode === 'match') o.match = { task: sim.task, target: sim.targetKey === 'custom' ? JSON.parse(JSON.stringify(sim.custom.spec)) : sim.targetKey, sketch: sim.sketchOf };
     else if (sim.mode === 'cars') { const c = sim.cars, car = (k) => ({ x0: c[k].x0, v0: c[k].v0, a: c[k].a }); o.cars = { A: car('A'), B: car('B'), time: c.time }; }
     else if (sim.mode === 'program') { const v = sim.byVel; o.program = { build: sim.prog.build, x0: sim.prog.x0, v0: sim.prog.v0, pieces: sim.pieces.map((p) => (v ? { id: p.id, v: p.v, d: p.d } : { id: p.id, a: p.a, d: p.d })) }; }
     else if (sim.mode === 'diagram') o.diagram = { x0: sim.diag.x0, v0: sim.diag.v0, a: sim.diag.a };

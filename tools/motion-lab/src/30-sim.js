@@ -65,11 +65,12 @@ class Sim {
   static fix(spec, v) { if (v === '' || v == null) return null; v = Number(v); if (!isFinite(v)) return null; return Math.round(clamp(v, spec.min, spec.max) * 1e6) / 1e6 || 0; }
 
   // ---- what is chosen ----
-  get target() { return target(this.targetKey); }
+  get target() { return this.targetKey === 'custom' ? this.custom : target(this.targetKey); }
   choose(k) { if (!Sim.ACTIVITIES.some((a) => a[0] === k)) return false; this.mode = k; this.show.dots = k === 'diagram' || k === 'launch'; if (k === 'toss' && this.toss.game !== 'free' && !this.toss.tgt) this.newTarget(true);
     if (k === 'launch') { this.show.hints = false; if (this.launch.game !== 'free' && !this.launch.tgt) this.lnNew(true); } this.reset(); return true; }
   setTask(k) { if (k !== 'drive' && k !== 'sketch') return false; this.task = k; this.reset(); return true; }
-  setTarget(k) { if (!target(k)) return false; this.targetKey = k; if (this.task === 'drive') this.sketchOf = this.target.kind === 'x' ? 'v' : 'x'; this.reset(); return true; }
+  // k: a target's key, or a set-up's own target (an object: see customTarget)
+  setTarget(k) { const C = k && typeof k === 'object' ? customTarget(k) : null; if (C) this.custom = C; else if (!target(k)) return false; this.targetKey = C ? 'custom' : k; if (this.task === 'drive') this.sketchOf = this.target.kind === 'x' ? 'v' : 'x'; this.reset(); return true; }
   setSketchOf(k) { if (k !== 'x' && k !== 'v') return false; this.sketchOf = k; this.reset(); return true; }
   useCars(P) { this.carsKey = P.key || null; this.cars = { A: { ...P.A }, B: { ...P.B }, time: P.time }; }
   setCars(k) { const P = Sim.CARS.find((c) => c.key === k); if (!P) return false; this.useCars(P); this.reset(); return true; }

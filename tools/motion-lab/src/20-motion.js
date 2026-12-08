@@ -79,6 +79,21 @@ const TARGETS = [
 ];
 TARGETS.forEach((T) => { T.motion = new Motion(T.x0, T.pieces[0].v || 0, T.pieces); T.T = T.motion.T; });
 const target = (key) => TARGETS.find((T) => T.key === key) || null;
+// ---- a target given by a set-up instead of by name (a bench task gives each student their own graph):
+// { kind: 'x' | 'v', x0, pieces: [{ d, v, a }] } as in TARGETS (v optional after the first piece, a optional, 0). null
+// unless it is a graph the lab can draw and a student can drive: 1–6 pieces, 2–20 s in all, every piece at least 0.5 s,
+// |vₓ| ≤ 1 m/s and |aₓ| ≤ 0.6 m/s² (the match graphs' fixed ranges), and the whole motion on the track. ----
+function customTarget(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const num = (x, lo, hi) => (typeof x === 'number' && isFinite(x) && x >= lo - 1e-9 && x <= hi + 1e-9 ? Math.round(x * 1e6) / 1e6 : null);
+  const kind = o.kind == null ? 'x' : o.kind; if (kind !== 'x' && kind !== 'v') return null;
+  const x0 = num(o.x0, TRACK.lo, TRACK.hi); if (x0 == null || !Array.isArray(o.pieces) || !o.pieces.length || o.pieces.length > 6) return null;
+  const pieces = []; for (let i = 0; i < o.pieces.length; i++) { const p = o.pieces[i]; if (!p || typeof p !== 'object') return null;
+    const d = num(p.d, 0.5, 20), a = p.a == null ? 0 : num(p.a, -0.6, 0.6), v = p.v == null ? (i ? null : 0) : num(p.v, -1, 1); if (d == null || a == null || (p.v != null && v == null)) return null;
+    pieces.push(v == null ? { d, a } : { d, a, v }); }
+  const T = { key: 'custom', kind, stars: 0, name: 'Your target', x0, pieces, spec: { kind, x0, pieces: pieces.map((p) => ({ ...p })) } };
+  T.motion = new Motion(x0, pieces[0].v, pieces); T.T = T.motion.T; if (T.T < 2 - 1e-9 || T.T > 20 + 1e-9) return null;
+  for (let i = 0; i <= 400; i++) { const q = T.motion.at(Math.min(T.T * i / 400, T.T - 1e-9)); if (q.x < TRACK.lo - 1e-9 || q.x > TRACK.hi + 1e-9 || Math.abs(q.v) > 1 + 1e-9) return null; }
+  return T; }
 
 // ---- how closely samples follow a target: 100 % for a perfect match, falling to 0 at an rms miss of `tol`.
 // samples: [{ t, val }], only those inside the target's time count; coverage is the share of the time they span. ----
