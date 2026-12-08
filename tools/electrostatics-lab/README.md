@@ -21,7 +21,7 @@ Built like Forces Lab (same frame, label placement, undo, share link); the physi
 | `50-view-history.js` | `View`, `History` | Pan/zoom in metres (30 cm across at 100%); undo. |
 | `55-renderer.js` | `Renderer` | The canvas; labels placed clear of each other and of the corner controls. |
 | `60-workbench.js` | `Workbench` | Every change, the selection, Values, a task's limits, the cached `Field`. |
-| `62-gestures.js` | `Handles`, `PointerTool` | Select, drag (0.5 cm snap), gold handles, pan, pinch. |
+| `62-gestures.js` | `Handles`, `PointerTool` | Select, drag (0.5 cm snap), gold handles, pan, pinch; in 3D orbit and Shift+drag pan (`pan3`, not in the set-up). |
 | `64-share.js` | `ShareLink`, `Task`, `Summary`, `Bridge` | Links, the task protocol v1, the state summary, postMessage. |
 | `70-panel.js` | `UI`, `Panel` | Toolbar, layer switches, the selected part's card and read-outs, overlays. |
 | `80-component.js` | `Component` | Page controller (not covered by the node tests). |

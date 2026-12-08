@@ -230,7 +230,7 @@ class ModePanel {
     return { modeBar: bar, modeBarHead: '', srcChips, namedChips: [], hasNamed: false, mfields: srcFields, layerChips: this.chips([['components', 'Component picture']], () => p.show.components, () => lab.choose('layer', 'components'), 'layers'), hasLayers: true, lensChips: [], hasLens: false,
       readRows: rows, readHead: 'What the formulas give', readNote: 'Malus: I = I₀ cos²θ', ...this.polBlocks(els),
       toolBtns: [{ label: lab.clock.playing ? '❚❚ Pause' : '▶ Run', title: lab.clock.playing ? 'Stop the field moving' : 'Let the wave move along (slowed down about 10¹⁵ times)', style: UI.tool(lab.clock.playing), onClick: app.run(() => lab.play()) }],
-      zoomBtns: p.view === '3d' ? [['−', 'Zoom out', () => { const z = lab.cam.zoom; lab.cam.zoom = Num.clamp(z / 1.2, 0.5, 2.5); lab.bump(); return lab.cam.zoom !== z; }, 'pzoom-'], ['⤡', 'The usual view', () => { lab.cam = { yaw: -50, pitch: 26, zoom: 1 }; lab.bump(); }], ['+', 'Zoom in', () => { const z = lab.cam.zoom; lab.cam.zoom = Num.clamp(z * 1.2, 0.5, 2.5); lab.bump(); return lab.cam.zoom !== z; }, 'pzoom+']].map(([label, title, fn, key]) => (key ? { label, title, style: UI.zoom, ...this.hold(key, fn) } : { label, title, style: UI.zoom, hold: '', onClick: app.run(fn) })) : [], zoomPct: '' }; }
+      zoomBtns: p.view === '3d' ? [['−', 'Zoom out', () => { const z = lab.cam.zoom; lab.cam.zoom = Num.clamp(z / 1.2, 0.5, 2.5); lab.bump(); return lab.cam.zoom !== z; }, 'pzoom-'], ['⤡', 'The usual view', () => { lab.cam = { yaw: -50, pitch: 26, zoom: 1 }; lab.pan3 = { x: 0, y: 0, z: 0 }; lab.bump(); }], ['+', 'Zoom in', () => { const z = lab.cam.zoom; lab.cam.zoom = Num.clamp(z * 1.2, 0.5, 2.5); lab.bump(); return lab.cam.zoom !== z; }, 'pzoom+']].map(([label, title, fn, key]) => (key ? { label, title, style: UI.zoom, ...this.hold(key, fn) } : { label, title, style: UI.zoom, hold: '', onClick: app.run(fn) })) : [], zoomPct: '' }; }
   // the list of elements along the beam, each with its angle, and the buttons that add more
   polBlocks(els) { const lab = this.lab, app = this.app, canAdd = !lab.task || (!lab.locked('add')), allowed = (k) => !lab.allow || lab.allow.includes(k);
     const elRows = els.map((e, i) => { const f = this.field(e.id, FIELDS.pol[0], e.angle, e.id), name = (e.kind === 'polarizer' ? 'P' : e.kind === 'quarter' ? 'Q' : 'H') + els.filter((x, j) => j <= i && x.kind === e.kind).length;
@@ -246,7 +246,8 @@ class ModePanel {
 //   Waves: drag cursor A or B (no snapping: a reading, not a lookup); drag
 //          the screen or the graph to slide along the screen
 //   Polarization: drag an element (or its picture above) round to turn it,
-//          1° steps (Shift: 0.5°); in 3D drag elsewhere to turn the view;
+//          1° steps (Shift: 0.5°); in 3D drag elsewhere to turn the view
+//          (Shift + drag elsewhere slides it across: Lab.slide);
 //          in Reflection drag the light round the point where it lands
 // =====================================================================
 class ModePointer {
@@ -259,13 +260,14 @@ class ModePointer {
     const pol = lab.setup.pol;
     if (pol.scene === 'reflect') { this.drag = { kind: 'incidence' }; this.move(p); return; }
     if (id && id !== 'source') { const eid = id.replace(':dial', ''); lab.select(eid); if (!lab.task || !lab.locked(eid)) this.drag = { kind: 'turn', id: eid, cx: h.x, cy: h.y }; return; }
-    if (lab.is3d) { this.drag = { kind: 'orbit', yaw: lab.cam.yaw, pitch: lab.cam.pitch }; return; } lab.select(null); }
+    if (lab.is3d) { this.drag = { kind: 'orbit', yaw: lab.cam.yaw, pitch: lab.cam.pitch, last: p }; return; } lab.select(null); }
   move(p) { const d = this.drag, lab = this.lab; if (!d) return false; const r = this.rend();
     if (lab.mode === 'film') return this.filmMove(d, p, r);
     if (d.kind === 'cursor') return lab.moveCursor(d.which, r.Y(p.x));
     if (d.kind === 'pan') { const y = r.Y(p.x); if (Math.abs(y - d.y) > 0) lab.panScreen(y - d.y); return true; }
     if (d.kind === 'turn') { const dx = p.x - d.cx, dy = p.y - d.cy; if (Math.hypot(dx, dy) < 4) return false; let a = Math.atan2(-dx, -dy) * 180 / Math.PI; a = ((a % 180) + 180) % 180; const st = p.shift ? 0.5 : 1; a = Math.round(a / st) * st % 180; return lab.setField(d.id, 'angle', a); }
-    if (d.kind === 'orbit') { lab.cam.yaw = d.yaw + (p.x - this.start.x) * 0.45; lab.cam.pitch = Num.clamp(d.pitch + (p.y - this.start.y) * 0.35, -75, 75); lab.bump(); return true; }
+    if (d.kind === 'orbit' && p.shift) { const ok = lab.slide(r.slideBy(d.last.x, d.last.y, p.x, p.y)); d.last = p; d.yaw = lab.cam.yaw - (p.x - this.start.x) * 0.45; d.pitch = lab.cam.pitch - (p.y - this.start.y) * 0.35; return ok; }   // (Shift+drag on empty space pans)
+    if (d.kind === 'orbit') { d.last = p; lab.cam.yaw = d.yaw + (p.x - this.start.x) * 0.45; lab.cam.pitch = Num.clamp(d.pitch + (p.y - this.start.y) * 0.35, -75, 75); lab.bump(); return true; }
     if (d.kind === 'incidence') { const o = r.O || { x: Math.round(r.w * 0.3), y: Math.round(r.h * 0.5) }, ox = o.x, oy = o.y; if (p.y >= oy - 2) return false; let th = Math.atan2(Math.abs(ox - p.x), oy - p.y) * 180 / Math.PI; th = Math.round(th / (p.shift ? 0.1 : 0.5)) * (p.shift ? 0.1 : 0.5); return lab.setField('reflect', 'theta', Num.clamp(th, 0, 89.5)); }
     return false; }
   up() { this.drag = null; }

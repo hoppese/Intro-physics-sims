@@ -2,16 +2,25 @@
 // Ripple3D -- the ripple tank as a tilted surface: the height of the water
 // is the third dimension, so a 2D/3D switch shows the same water as a
 // relief (heights drawn far larger than real; the label says how much).
-// A perspective camera (yaw, pitch, zoom; drag to orbit), the surface as
+// A perspective camera (yaw, pitch, zoom; drag to orbit, Shift+drag to pan), the surface as
 // quads painted far to near, lit from the upper left, nearer quads brighter.
 // Sources and P are G3 spheres on posts; labels go through the 2D placer.
 // =====================================================================
 class Ripple3D {
   static NX = 84; static NY = 62; static ZK = 0.012;   // grid; drawn height per mm of water (m)
   // the camera: world {x, y, z} -> canvas {x, y, d} (d larger = nearer)
-  cam(lab) { const v = lab.view, c = lab.cam, yaw = c.yaw * Math.PI / 180, pit = clamp(c.pitch, 8, 89) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
-    const D = Math.hypot(Setup.W, Setup.H), s = Math.min((v.w - 30) / D, (v.h - 60) / (D * sp + 0.06)) * c.zoom, F = 2.4;
-    return (p) => { const x = p.x - Setup.W / 2, y = p.y, z = p.z || 0, xr = x * cy - y * sy, yr = x * sy + y * cy, d = -yr * cp + z * sp, k = F / (F - d / Setup.W * 0.9), X = v.w / 2 + xr * s * k, Y = v.h / 2 + 6 - (yr * sp + z * cp) * s * k; return { x: X, y: Y, d, s: s * k }; }; }
+  // the camera: world {x, y, z} -> canvas {x, y, d} (d larger = nearer). It turns about the middle of the tank, moved by a
+  // Shift+drag (lab.pan3, not part of the set-up). basis(): right / up / toward the viewer as world directions, and the scales.
+  basis(lab) { const v = lab.view, c = lab.cam, yaw = c.yaw * Math.PI / 180, pit = clamp(c.pitch, 8, 89) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+    const D = Math.hypot(Setup.W, Setup.H), s = Math.min((v.w - 30) / D, (v.h - 60) / (D * sp + 0.06)) * c.zoom, F = 2.4, t = lab.pan3 || { x: 0, y: 0, z: 0 };
+    return { R: { x: cy, y: -sy, z: 0 }, U: { x: sy * sp, y: cy * sp, z: cp }, E: { x: -sy * cp, y: -cy * cp, z: sp }, s, F, G: Setup.W / 0.9, w: v.w, h: v.h, t }; }
+  cam(lab) { const { R, U, E, s, F, G, w, h, t } = this.basis(lab);
+    return (p) => { const x = p.x - Setup.W / 2 - t.x, y = p.y - t.y, z = (p.z || 0) - t.z, xr = x * R.x + y * R.y, u = x * U.x + y * U.y + z * U.z, d = x * E.x + y * E.y + z * E.z, k = F / (F - d / G), X = w / 2 + xr * s * k, Y = h / 2 + 6 - u * s * k; return { x: X, y: Y, d, s: s * k }; }; }
+  // Shift+drag: the pointer moved from (x0, y0) to (x1, y1). How far to move the middle (lab.pan3) across the screen so the
+  // water under the pointer (the level z = 0) stays under it. A sideways move keeps every depth, so the scale there: exact.
+  slideBy(lab, x0, y0, x1, y1) { const { R, U, E, s, F, G, h, t } = this.basis(lab), a = -(y0 - h / 2 - 6) / s, den = E.z - U.z * a / (F * G);
+    let d = Math.abs(den) > 1e-4 ? -(t.z + U.z * a) / den : 0; if (!(d > -3 * F * G && d < 0.75 * F * G)) d = 0; const k = s * F / (F - d / G), dx = (x1 - x0) / k, dy = (y1 - y0) / k;
+    return { x: -R.x * dx + U.x * dy, y: -R.y * dx + U.y * dy, z: -R.z * dx + U.z * dy }; }
   draw(R, lab) { const g = R.g, w = lab.world, P = this.cam(lab), NX = Ripple3D.NX, NY = Ripple3D.NY, key = NX + 'x' + NY;
     if (!w._g3 || w._g3.key !== key) { const A = new Float32Array((NX + 1) * (NY + 1)), B = new Float32Array((NX + 1) * (NY + 1)); for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const x = Setup.W * i / NX, y = -Setup.H / 2 + Setup.H * j / NY; let [p, q] = w.phasor(x, y); if (w.bar && x > w.bar.x) { p *= w.gain; q *= w.gain; } A[j * (NX + 1) + i] = p; B[j * (NX + 1) + i] = q; } w._g3 = { key, A, B }; }
     const G = w._g3, c = Math.cos(w.w * w.t), s = Math.sin(w.w * w.t), n = w.s.plane ? 1 : Math.max(1, w.src.length), zk = Ripple3D.ZK / n, Z = new Float32Array((NX + 1) * (NY + 1)), S = new Array((NX + 1) * (NY + 1));
@@ -35,5 +44,5 @@ class Ripple3D {
     if (!lab.setup.ripple.plane) lab.setup.ripple.sources.forEach((q, i) => { if (!q.on) return; const tp = post(q.x, q.y, '#ffd66b', 6, q.id); R.label('S' + '₁₂₃₄'[i], Renderer.around(tp, 14), { anchor: tp, color: '#ffffff', key: '3S' + q.id }); });
     const Pd = lab.setup.ripple.P, tp = post(Pd.x, Pd.y, '#ff7a9a', 6, 'P'); R.label('P', Renderer.around(tp, 14), { anchor: tp, color: '#ffb3c2', key: '3P' });
     R.label('heights drawn about ' + Math.round(Ripple3D.ZK * 1000 / n) + '× larger', [{ x: R.w - 12, y: R.h - 14, align: 'right' }], { font: '500 11px ' + Renderer.SANS, color: Renderer.C.dim, key: '3h', optional: true });
-    R.hint = 'Drag to turn the tank round · the 2D view is the same water seen from straight above'; R.hit('tank', { rect: [{ x: 0, y: 0 }, { x: R.w, y: R.h }] }); }
+    R.hint = 'Drag to turn the tank round, Shift+drag to slide it · the 2D view is the same water seen from straight above'; R.hit('tank', { rect: [{ x: 0, y: 0 }, { x: R.w, y: R.h }] }); }
 }

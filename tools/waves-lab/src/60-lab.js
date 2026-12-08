@@ -16,7 +16,7 @@ class Lab {
     tube: [['particles', 'Air', 'The air in the tube as dots'], ['nodes', 'Nodes', 'Displacement nodes (N) and antinodes (A)']], beats: [], doppler: [['crests', 'Crests', 'The crests the source has given out']],
   };
   constructor() { this.view = new View(); this.show = { values: true, phasor: true, forces: true, energy: true, parts: false, nodes: true, nodal: false, antinodal: false, paths: true, particles: true, crests: true, far: false };
-    this.is3d = false; this.cam = { yaw: -32, pitch: 34, zoom: 1 }; this.playing = false; this.speed = 1; this.graph = 'motion'; this.sel = null; this.rev = 0; this.dirty = true; this.history = new History();
+    this.is3d = false; this.cam = { yaw: -32, pitch: 34, zoom: 1 }; this.pan3 = { x: 0, y: 0, z: 0 }; this.playing = false; this.speed = 1; this.graph = 'motion'; this.sel = null; this.rev = 0; this.dirty = true; this.history = new History();
     this.task = null; this.locks = new Set(); this.allow = null; this.hideKeys = new Set(); this.hidden = false; this.peek = new Set(); this.outbox = []; this.notice = null;
     this.ruler = null; this.watch = { run: false, t0: 0, acc: 0 }; this.audio = false; this.load('spring'); }
   get scene() { return this.setup.scene; }
@@ -35,7 +35,7 @@ class Lab {
   load(key) { const p = PRESET(key); if (!p) return false; this.use(presetSetup(p), true); this.presetKey = p.key; this.graph = p.graph || Graphs.tabs(this)[0][0]; this.speed = p.speed || Lab.SPEEDS[this.kind][0];
     this.defaults(); if (p.show) for (const k of Object.keys(p.show)) if (!this.hideKeys.has(k)) this.show[k] = p.show[k]; if (p.scene !== 'ripple') this.is3d = false; this.bump(); return true; }
   defaults() { Object.assign(this.show, { phasor: true, forces: true, energy: true, parts: false, nodes: true, nodal: false, antinodal: false, paths: true, particles: true, crests: true, far: false }); for (const k of this.hideKeys) if (k in this.show && k !== 'values') this.show[k] = false; }
-  use(setup, fresh) { this.setup = Setup.normalize(setup); if (fresh) { this.origin = Setup.clone(this.setup); this.history.clear(); this.presetKey = this.setup.preset || null; }
+  use(setup, fresh) { this.setup = Setup.normalize(setup); if (fresh) { this.origin = Setup.clone(this.setup); this.history.clear(); this.presetKey = this.setup.preset || null; this.pan3 = { x: 0, y: 0, z: 0 }; }
     this.sel = this.defaultSel(); this.playing = false; this.build(false); this.fit(); this.ruler = null; this.watch = { run: false, t0: 0, acc: 0 }; }
   defaultSel() { const s = this.setup; return s.scene === 'osc' ? s.osc.parts[0].id : s.scene === 'string' ? 'left' : s.scene === 'ripple' ? 'P' : s.sound.kind; }
   get preset() { return this.presetKey ? PRESET(this.presetKey) : null; }
@@ -152,7 +152,11 @@ class Lab {
   hide(on) { on = !!on; if (on === this.hidden) return; this.hidden = on; this.peek.clear(); this.bump(); }
   toggleShow(k) { if (!(k in this.show) || this.hideKeys.has(k)) return; this.show[k] = !this.show[k]; this.bump(); }
   setGraph(k) { if (k !== 'off' && !Graphs.tabs(this).some(([x]) => x === k)) return false; this.graph = k; this.bump(); return true; }
-  setDim(on) { on = !!on && this.scene === 'ripple'; if (on === this.is3d || this.locked('view')) return false; this.is3d = on; this.bump(); return true; }
+  setDim(on) { on = !!on && this.scene === 'ripple'; if (on === this.is3d || this.locked('view')) return false; this.is3d = on; if (on) this.pan3 = { x: 0, y: 0, z: 0 }; this.bump(); return true; }
+  // Shift+drag in the 3D tank: slide it with the pointer (d from Ripple3D.slideBy). Only pan3 moves: not the set-up, the
+  // summary, the share link or what has changed; going back to 3D or a new preset puts it back. A task's lock=view stops it.
+  slide(d) { if (!this.is3d || this.locked('view')) return false; const q = this.pan3; let p = { x: q.x + d.x, y: q.y + d.y, z: q.z + d.z };
+    const L = Math.hypot(p.x, p.y, p.z), most = 2.5 * Math.hypot(Setup.W, Setup.H) / 2; if (L > most) p = { x: p.x * most / L, y: p.y * most / L, z: p.z * most / L }; this.pan3 = p; this.bump(); return true; }
 
   // ---- the oscillators' layout: cells side by side, horizontal springs stacked in one cell ----
   get lay() { if (this._lay) return this._lay; const s = this.setup, w = this.world, cells = [], at = {}; let x = 0;

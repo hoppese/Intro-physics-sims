@@ -80,7 +80,7 @@ class Component extends DCLogic {
   at(e) { const r = this.canvas.getBoundingClientRect(), c = this.cs || { w: r.width, h: r.height }; return { x: (e.clientX - r.left) * (c.w / (r.width || c.w)), y: (e.clientY - r.top) * (c.h / (r.height || c.h)) }; }
   onDown = (e) => { if (e.button !== 0) return; e.preventDefault(); const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
     this.pointer.down(this.at(e), e.pointerType === 'touch'); this.lab.dirty = true; this.refresh(); };
-  onMove = (e) => { if (!this.canvas || !this.pointer.drag) return; if (this.pointer.move(this.at(e))) { this.lab.dirty = true; if ((this.moves = (this.moves || 0) + 1) % 3 === 0) this.refresh(); } };
+  onMove = (e) => { if (!this.canvas || !this.pointer.drag) return; if (this.pointer.move(this.at(e), e.shiftKey)) { this.lab.dirty = true; if ((this.moves = (this.moves || 0) + 1) % 3 === 0) this.refresh(); } };
   onHover = (e) => { if (this.pointer.drag || e.pointerType === 'touch') return; const c = this.pointer.cursor(this.at(e)); if (this.canvas.style.cursor !== c) this.canvas.style.cursor = c; };
   onUp = () => { if (!this.pointer.drag) return; this.pointer.up(); this.lab.dirty = true; this.refresh(); };
   onWheel = (e) => { const s = this.lab; if (!s.is3d || s.locked('view') || (this.framed && !e.ctrlKey && !e.metaKey)) return; e.preventDefault(); s.cam.zoom = clamp(s.cam.zoom * Math.exp(-clamp(e.deltaY, -60, 60) * 0.004), 0.5, 3); s.bump(); };

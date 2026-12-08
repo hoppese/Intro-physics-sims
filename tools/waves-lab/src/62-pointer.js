@@ -25,7 +25,8 @@ class Pointer {
     if (f && f.handle && this.canDrag(f)) { if (!f.role.startsWith('ruler')) lab.select(f.id); this.drag = { id: f.id, role: f.role, start: p, moved: false }; if (f.role === 'ruler') lab.dragGrab = lab.view.toWorld(p.x, p.y);
       if (f.role === 'hand') { lab.beginDrag(); this.drag.moved = true; lab.dragTo('left', 'hand', lab.view.toWorld(p.x, p.y)); } return; }
     if (f && !f.id.startsWith('ruler')) lab.select(f.id === 'tank' && lab.scene === 'ripple' ? 'tank' : f.id); else if (!f) lab.select(null); this.drag = { none: true, start: p }; }
-  move(p) { const d = this.drag, lab = this.lab; if (!d || d.none) return false; if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 3) return false;
+  move(p, shift) { const d = this.drag, lab = this.lab; if (!d || d.none) return false; if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 3) return false;
+    if (d.orbit && shift) { if (lab.locked('view')) return false; d.moved = true; lab.slide(new Ripple3D().slideBy(lab, d.last.x, d.last.y, p.x, p.y)); d.last = p; return true; }   // (Shift+drag pans)
     if (d.orbit) { if (lab.locked('view')) return false; d.moved = true; lab.cam.yaw += (p.x - d.last.x) * 0.4; lab.cam.pitch = clamp(lab.cam.pitch - (p.y - d.last.y) * 0.3, 8, 89); d.last = p; lab.bump(); return true; }
     if (!d.moved && !d.role.startsWith('ruler')) lab.beginDrag(); d.moved = true; lab.dragTo(d.id, d.role, lab.view.toWorld(p.x, p.y)); return true; }
   up() { const d = this.drag, lab = this.lab; this.drag = null; if (!d || d.none || d.orbit) return !!d;

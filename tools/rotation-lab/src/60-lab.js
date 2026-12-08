@@ -23,7 +23,7 @@ class Lab {
     if (p.view === '3d' && !this.locks.has('dimension')) { this.is3d = true; this.fit3d(); } if (p.cam && this.is3d) this.cam.setView(p.cam); if (p.cross) this.show.cross = true; this.bump(); return true; }
   // a whole set-up (a preset, a share link, a task); `fresh` makes it the one "changed" is measured from
   use(setup, fresh) { const was = this.setup && this.setup.scene; this.setup = Setup.normalize(setup); if (this.setup.preset && !PRESET(this.setup.scene, this.setup.preset)) delete this.setup.preset;
-    if (fresh) { this.origin = Setup.clone(this.setup); this.history.clear(); this.presetKey = this.setup.preset || null; }
+    if (fresh) { this.origin = Setup.clone(this.setup); this.history.clear(); this.presetKey = this.setup.preset || null; this.cam.pan = { x: 0, y: 0, z: 0 }; }   // (a new bench starts unpanned)
     if (was !== this.setup.scene) this.graph = Graphs.TABS[this.setup.scene][0][0];
     this.sel = null; this.playing = false; this.build(); this.scales(); this.fit(); this.fit3d(); }
   get preset() { return this.setup.preset ? PRESET(this.scene, this.setup.preset) : null; }
@@ -65,6 +65,9 @@ class Lab {
     else { const b = this.box(), depth = s.scene === 'ramp' ? Lab.LANE * SCENES.ramp.lanes : 0.3; tgt = this.toCam({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z: -depth / 2 }); size = 0.5 * Math.hypot(b.x1 - b.x0, b.y1 - b.y0, depth) * (s.scene === 'ramp' ? 0.6 : 0.62); }
     if (newKind || !c.view) c.setView(c.view && !newKind ? c.view : 'tilt'); c.frame(tgt, size); this.dirty = true; }
   camView(k) { if (this.locks.has('view')) return false; const ok = this.cam.setView(k); this.bump(); return ok; }
+  // Shift+drag in 3D: slide the scene with the pointer. Only the camera's target moves: not the set-up, the summary
+  // (which gives the camera's angles and zoom), the share link or what has changed. A task's lock=view stops it.
+  slide(x0, y0, x1, y1) { if (this.locks.has('view') || !this.is3d) return false; this.cam.panBy(x0, y0, x1, y1); this.bump(); return true; }
   static LANE = 0.32;
 
   // ---- the rules of a task ----

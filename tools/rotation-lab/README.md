@@ -16,7 +16,7 @@ A **2D / 3D** toggle (top right of the picture) shows the same bench either way;
 Students' coordinates are the same in both: x and y in the plane of the 2D picture, z out of its page (⊙ = +z,
 ⊗ = −z, x̂ × ŷ = ẑ). On the turntable z is the axle, pointing up; on the ramp and beam it points toward whoever looks
 at the 2D picture. The 3D view is a perspective camera drawn through the shared G3 kit (`tools/g3-kit.js`, inlined
-by `sim-script.py apply`): drag to orbit, scroll (or − / +) to zoom, ⟲ to reset, and three set views per scene —
+by `sim-script.py apply`): drag to orbit, Shift+drag to pan (the scene under the pointer stays under it; a set view or ⟲ takes the pan away), scroll (or − / +) to zoom, ⟲ to reset, and three set views per scene —
 turntable: **Tilted**, **Above** (the 2D view), **Edge on**; ramp and beam: **Tilted**, **Front** (the 2D view),
 **Along z**. Depth cues: a fading floor grid, soft shadows, drop lines (a tilted force, the hovering ring), far
 things dimmer and thinner, cone heads that show whether an arrow points at you or away, an x y z triad.
@@ -33,7 +33,7 @@ things dimmer and thinner, cone heads that show whether an arrow points at you o
   sinks in a little and pushes up a small heap of sand (drawing only), and in 2D the sand's push on it is F_sand.
 - **Beam**: a beam on its supports with its forces; with **r × F** on, each force's torque about P as a vector along z,
   side by side, and Στ⃗; a picked load or force gets r⃗ from P and the right-hand curl.
-- In 3D a press on the canvas picks and any drag orbits: parts are moved in 2D or by typing.
+- In 3D a press on the canvas picks and any drag orbits (Shift+drag pans): parts are moved in 2D or by typing.
 - **On a phone** (a canvas narrower than 480 px, 2D and 3D; Seth, 2026-12-07) only the essential labels show: ω and τ_net
   with their values, object and load names, the ramp's θ and the sand; forces, weights, L and α by their symbols alone;
   support names, the beam's name, lever arms, r × F's θ and τ_z not at all. A tap on a part (or on the platform, ramp or beam)
@@ -206,6 +206,7 @@ The page's checks, most important first (the same function is run in `test/t-sce
 | `t-scenes.js` | The set-up format (clamping, ids, bad codes); every preset loads, shares, runs to an end, has a small summary, no derived quantity of exactly 1, and gives the numbers its note promises; task parameters (allow, lock, show, hide, t, sel, scene, graph, share links); the message protocol (ready, get, reset, run, pause, events, at most five states a second, stable ids); the README's goal test; undo, redo, add, remove; μk never above μs (set-ups, links, tasks, `load`, typing μk or lowering μs, with the note; presets unchanged; undo). |
 | `t-3d.js` | The 2D/3D toggle keeps the bench and the clock; share links and tasks carry the view and camera (old links open in 2D); `lock=dimension` and `lock=view`; every preset draws in 3D from every set view, picked, hidden, running, ended; no label over another in 3D for the vector presets and others at four sizes and zooms and three views, r × F on and off; on screen x right, y up, z at the viewer from the 2D direction; the axis vectors drawn the way their signs say and to scale; the pointer picks and orbits without moving anything; hidden values leave no number on the 3D canvas.; labels kept off lines: every preset in 2D, the three set views and two hand-turned views at 560×400 and 900×520, under 3% of labels left on a line or object, none across more than 45 px of lines, each of those on a plate; on a phone (360 × 257 and 440 × 320, every preset in 2D and the three set views) at most 9 labels, at most 3 with a value, none over another, under 4% on a line and each of those plated; a tap opens a part's labels, a second tap or empty bench closes them (only on a phone); the summary does not depend on the canvas size. |
 | `t-bench.js` | The panel, canvas and graphs draw in every state of every preset; no canvas label over another or over the clock and zoom boxes, at 560×400, 900×520, 700×450 at 50% and 250%, picked or not, lever arms on, values off, running; dragging weights, force tips and tails, loads, supports, P and the ramp; locked parts stay put; hidden values leave no number on the canvas or in the read-outs; `hide=balance` turns the beam's balance line into "Will it balance?"; F_pin everywhere for the pin (summary `sym` and `type`, the 2D picture, 3D torques, torque bars, table, cards), F_N for a roller and the floor; the sand pit in the picture at three sizes, every object drawn inside it, the energy line puts all of a rolling disk's energy in the sand. |
+| `t-view.js` | Shift+drag pans the 3D view: the point under the pointer moves exactly with it in every preset and set view; a set view, ⟲ and a new preset take the pan away (framing keeps it); a limit; turning after a pan turns about the panned spot; a plain drag turns; `lock=view` stops it; the summary, share link, set-up and `changed` are untouched, mid-run too. |
 
 ## Holding a stepper
 

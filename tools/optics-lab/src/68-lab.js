@@ -13,7 +13,7 @@ class Lab {
   constructor() { this.mode = 'rays'; this.bench = new TaskBench(); this.setup = Setup.normalize({}); this.history = new History();
     this.presetKey = { rays: null, waves: null, pol: null, film: null }; this.values = true; this.hideKeys = new Set(); this.peeks = new Set();
     this.task = null; this.locks = new Set(); this.allow = null; this.rev = 0; this.dirty = true; this.notice = null; this.outbox = [];
-    this.cursors = { on: true, A: null, B: null }; this.clock = { t: 0, playing: false }; this.cam = { yaw: -50, pitch: 26, zoom: 1 }; this.sel = null;
+    this.cursors = { on: true, A: null, B: null }; this.clock = { t: 0, playing: false }; this.cam = { yaw: -50, pitch: 26, zoom: 1 }; this.pan3 = { x: 0, y: 0, z: 0 }; this.sel = null;
     this._w = null; this._wk = ''; this._p = null; this._pk = '';
     this.loadMode('waves', 'twoslit', true); this.loadMode('pol', 'three', true); this.loadMode('film', 'soap', true); }
 
@@ -36,7 +36,7 @@ class Lab {
   // a preset of the Waves or Polarization mode, without switching to it (quiet: no undo step)
   loadMode(mode, key, quiet) { const p = MODE_PRESET(key); if (!p || p.mode !== mode) return false; const s = Setup.clone(this.setup);
     s[mode] = Setup.normalize({ mode, [mode]: Setup.clone(p[mode]) })[mode]; if (!quiet) this.history.record(JSON.stringify(this.snapState())); this.setup = s; this.presetKey[mode] = key;
-    if (mode === 'waves') this.autoExposure(); if (mode === 'pol') { this.clock.t = 0; this.sel = null; }
+    if (mode === 'waves') this.autoExposure(); if (mode === 'pol') { this.clock.t = 0; this.sel = null; this.pan3 = { x: 0, y: 0, z: 0 }; }
     // (a practice preset opens with its numbers hidden; the next preset shows them again)
     if (mode === 'film' && !quiet && !this.task) { if (p.values === false) { this.values = false; this.peeks.clear(); this.quiz = true; } else if (this.quiz) { this.values = true; this.quiz = false; } }
     this.cursorsHome(); this.bump(); return true; }
@@ -140,6 +140,10 @@ class Lab {
   play(on) { const was = this.clock.playing; this.clock.playing = on == null ? !was : !!on; if (this.clock.playing !== was) this.outbox.push({ name: this.clock.playing ? 'run-start' : 'pause' }); this.bump(); }
   tick(dt) { if (!this.clock.playing || this.mode !== 'pol') return false; this.clock.t += Math.min(dt, 0.1); this.dirty = true; return true; }
   setView(d) { return this.choose('view', d === '3d' ? '3d' : '2d'); }
+  // Shift+drag in the 3D view: slide the beam with the pointer (d from PolRenderer.slideBy). Only pan3 moves: not the set-up,
+  // the summary, the share link or what has changed; ⤡ and a new preset put it back. A task's lock=view stops it.
+  slide(d) { if (!this.is3d || (this.task && this.locked('view'))) return false; const q = this.pan3; let p = { x: q.x + d.x, y: q.y + d.y, z: q.z + d.z };
+    const L = Math.hypot(p.x, p.y, p.z), most = 2.5 * 14; if (L > most) p = { x: p.x * most / L, y: p.y * most / L, z: p.z * most / L }; this.pan3 = p; this.bump(); return true; }
   get is3d() { return this.mode === 'pol' && this.setup.pol.scene === 'chain' && this.setup.pol.view === '3d'; }
 
   // ---- opening the page: what the address asks for (TaskLink.read). Old ray links open exactly as before. ----

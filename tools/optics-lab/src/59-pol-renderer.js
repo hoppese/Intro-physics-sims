@@ -92,10 +92,21 @@ class PolRenderer extends ModeRenderer {
     if (!this.lab.shows('meters')) return; const str = Fmt.num(I * 100, I < 0.1 ? 2 : 1) + '%'; this.label(str, [{ x, y: y - 13 }, { x, y: y + 14 }], { font: ModeRenderer.LABEL, color: C.text }); }
 
   // ---- 3D ----
-  cam() { const c = this.lab.cam, yaw = c.yaw * Math.PI / 180, pit = Num.clamp(c.pitch, -80, 80) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), W = this.w, H = this.h;
-    const span = 26, s0 = Math.min(W / span, H / (span * 0.62)) * c.zoom, F = 34;
-    return (p) => { // turn about the vertical (yaw) then tilt (pitch); +z toward the viewer at yaw 0
-      const x1 = p.x * cy + p.z * sy, z1 = -p.x * sy + p.z * cy, y2 = p.y * cp - z1 * sp, z2 = p.y * sp + z1 * cp, k = F / (F - z2); return { x: W / 2 + x1 * s0 * k, y: H * 0.54 - y2 * s0 * k, d: z2, s: s0 * k }; }; }
+  // the 3D camera: turn about the vertical (yaw) then tilt (pitch), about the point lab.pan3 (the scene's middle, moved by a
+  // Shift+drag); right / up / toward the viewer as world directions, and the screen scale
+  basis() { const c = this.lab.cam, yaw = c.yaw * Math.PI / 180, pit = Num.clamp(c.pitch, -80, 80) * Math.PI / 180, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), W = this.w, H = this.h;
+    const span = 26, s0 = Math.min(W / span, H / (span * 0.62)) * c.zoom, F = 34, t = this.lab.pan3 || { x: 0, y: 0, z: 0 };
+    return { R: { x: cy, y: 0, z: sy }, U: { x: sy * sp, y: cp, z: -cy * sp }, E: { x: -sy * cp, y: sp, z: cy * cp }, s0, F, W, H, t }; }
+  cam() { const { R, U, E, s0, F, W, H, t } = this.basis();
+    return (p) => { // +z toward the viewer at yaw 0
+      const q = { x: p.x - t.x, y: p.y - t.y, z: p.z - t.z }, x1 = q.x * R.x + q.z * R.z, y2 = q.x * U.x + q.y * U.y + q.z * U.z, z2 = q.x * E.x + q.y * E.y + q.z * E.z, k = F / (F - z2);
+      return { x: W / 2 + x1 * s0 * k, y: H * 0.54 - y2 * s0 * k, d: z2, s: s0 * k }; }; }
+  // Shift+drag: the pointer moved from (x0, y0) to (x1, y1). How far to move the middle (lab.pan3) across the screen so that
+  // the level of the beam (y = 0) under the pointer stays under it (or, where that level is not under the pointer, the
+  // middle's own depth). A sideways move keeps every depth, so the scale there: exact.
+  slideBy(x0, y0, x1, y1) { const { R, U, E, s0, F, H, t } = this.basis(), a = -(y0 - H * 0.54) / s0, den = E.y - U.y * a / F;
+    let z2 = Math.abs(den) > 1e-3 ? -(t.y + U.y * a) / den : 0; if (!(z2 > -3 * F && z2 < 0.75 * F)) z2 = 0; const k = s0 * F / (F - z2), dx = (x1 - x0) / k, dy = (y1 - y0) / k;
+    return { x: -R.x * dx + U.x * dy, y: -R.y * dx + U.y * dy, z: -R.z * dx + U.z * dy }; }
   chain3d() { const g = this.g, C = ModeRenderer.C, P = this.cam(), els = this.p.els, n = els.length, m = this.m, R = 3.7, xL = -13, xR = 13, step = (xR - xL) / (n + 1), xAt = (i) => xL + step * (i + 1), lamW = 4.4, kx = 2 * Math.PI / lamW;
     this.P = P; G3.grid(g, P, { ext: 14, step: 2, up: 'y', at: -R - 1.2, alpha: 0.2 });
     // the beam axis and its direction of travel
@@ -127,7 +138,7 @@ class PolRenderer extends ModeRenderer {
     if (this.lab.shows('meters')) for (let i = 1; i <= n; i++) { const xm = i === n ? (xAt(n - 1) + xR) / 2 : (xAt(i - 1) + xAt(i)) / 2, t = P({ x: xm, y: R + 1.2, z: 0 }), I = m.I(i);
       this.label('I = ' + Fmt.num(I * 100, I < 0.1 ? 2 : 1) + '%', [{ x: t.x, y: t.y - 6 }, { x: t.x, y: t.y - 22 }], { font: ModeRenderer.LABEL, color: C.text }); }
     this.label('source: ' + this.srcName(), [{ x: 12, y: this.h - 14, align: 'left' }], { font: ModeRenderer.CAP, color: C.dim, optional: true });
-    this.label('drag to turn the view', [{ x: this.w - 12, y: this.h - 14, align: 'right' }], { font: ModeRenderer.CAP, color: C.dim, optional: true }); }
+    this.label(this.w >= 500 ? 'drag to turn the view · Shift+drag to slide it' : 'drag to turn the view', [{ x: this.w - 12, y: this.h - 14, align: 'right' }], { font: ModeRenderer.CAP, color: C.dim, optional: true }); }
 
   // ---- reflection ----
   reflect() { const g = this.g, C = ModeRenderer.C, w = this.w, h = this.h, r = this.p.reflect, m = this.m, ox = Math.round(w * 0.3), oy = Math.round(h * 0.5), Lr = Math.min(ox - 16, oy - 30, 170), th = r.theta * Math.PI / 180; this.O = { x: ox, y: oy };

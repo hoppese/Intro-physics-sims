@@ -50,7 +50,7 @@ class Renderer3D extends Renderer {
     if (opts.axes) { const st = this.gridStep3(), g2 = g; g2.save(); g2.lineWidth = 1; for (let k = Math.ceil(vis.x0 * 100 / st); k * st <= vis.x1 * 100; k++) { const a = this.P({ x: k * st / 100, y: vis.y0 }), b = this.P({ x: k * st / 100, y: vis.y1 }); g2.strokeStyle = k ? 'rgba(143,180,216,0.10)' : 'rgba(143,180,216,0.22)'; this.line(a, b); }
       for (let k = Math.ceil(vis.y0 * 100 / st); k * st <= vis.y1 * 100; k++) { const a = this.P({ x: vis.x0, y: k * st / 100 }), b = this.P({ x: vis.x1, y: k * st / 100 }); g2.strokeStyle = k ? 'rgba(143,180,216,0.10)' : 'rgba(143,180,216,0.22)'; this.line(a, b); } g2.restore(); }
     if (opts.vmap && H.pot) this.vmap3(H);
-    if (opts.equip && H.pot) { const key = this._hk + '|' + JSON.stringify(this.b.scene.opts.cam) + this.w + 'x' + this.h; if (this._ck !== key) { this._ck = key; this._cont = H.pot.contours(H.step, (p) => this.P(p), 4); }
+    if (opts.equip && H.pot) { const key = this._hk + '|' + JSON.stringify(this.b.scene.opts.cam) + JSON.stringify(this.b.pan3) + this.b.view.cx + ',' + this.b.view.cy + '|' + this.w + 'x' + this.h; if (this._ck !== key) { this._ck = key; this._cont = H.pot.contours(H.step, (p) => this.P(p), 4); }
       g.save(); g.strokeStyle = Renderer.C.equip; g.lineWidth = 1; g.globalAlpha = 0.85; for (const c of this._cont) { g.beginPath(); for (let i = 0; i < c.segs.length; i += 4) { g.moveTo(c.segs[i], c.segs[i + 1]); g.lineTo(c.segs[i + 2], c.segs[i + 3]); } g.stroke(); } g.restore(); }
     if (opts.lines && H.lines) { g.save(); g.globalAlpha = opts.lines3d ? 0.45 : 0.9; this.fieldLines(H.lines); g.restore(); }
     // the slice outlines of the bodies, where the page cuts them

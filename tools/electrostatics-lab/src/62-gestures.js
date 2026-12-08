@@ -54,6 +54,7 @@ class PointerTool {
     b.dirty = true; }
   move(e) { const b = this.b, d = this.drag; if (!d) { const h = this.hit(e.sx, e.sy, e.coarse); const id = h ? h.part.id : null; if (id !== b.hoverId) { b.hoverId = id; b.dirty = true; } this.hover = !!h; return; }
     if (Math.hypot(e.sx - this.start.sx, e.sy - this.start.sy) > (e.coarse ? 9 : 3)) this.moved = true; if (!this.moved) return;
+    if (d.kind === 'orbit' && e.shift) { b.slide(d.x, d.y, e.sx, e.sy); d.x = e.sx; d.y = e.sy; this.deselect = false; return; }   // (Shift+drag on empty space pans)
     if (d.kind === 'orbit') { const c = b.scene.opts.cam; c.az -= (e.sx - d.x) * 0.4; c.el = Math.max(-89, Math.min(90, c.el + (e.sy - d.y) * 0.4)); d.x = e.sx; d.y = e.sy; b.dirty = true; this.deselect = false; return; }
     if (d.kind === 'part3') { const w = this.cam.onPlane(e.sx, e.sy, d.z0); if (w) b.dragTo(d.part, V.add(w, d.off), d.key); return; }
     if (d.kind === 'z') { const k = this.cam.s0 * (Math.abs(this.cam.u.z) < 0.25 ? 0.25 * Math.sign(this.cam.u.z || 1) : this.cam.u.z), z = b.snapM(d.z0 - (e.sy - d.sy0) / k); b.dragZ(d.part, z, d.key); return; }
@@ -68,6 +69,6 @@ class PointerTool {
   // ---- touch ----
   touchDown(id, e) { this.touches.set(id, e); if (this.touches.size === 2) { this.cancel(); const [a, c] = [...this.touches.values()]; this.pinch = { d: Math.hypot(a.sx - c.sx, a.sy - c.sy), mx: (a.sx + c.sx) / 2, my: (a.sy + c.sy) / 2 }; return; } if (this.touches.size === 1) this.down(e); }
   touchMove(id, e) { if (!this.touches.has(id)) return; this.touches.set(id, e); if (this.pinch && this.touches.size >= 2) { if (this.b.task.lock.has('view')) return; const [a, c] = [...this.touches.values()], dd = Math.hypot(a.sx - c.sx, a.sy - c.sy), mx = (a.sx + c.sx) / 2, my = (a.sy + c.sy) / 2;
-      if (this.b.is3d) { const c = this.b.scene.opts.cam; if (this.pinch.d > 10) c.zoom = Math.max(Cam.ZMIN, Math.min(Cam.ZMAX, c.zoom * dd / this.pinch.d)); } else { this.b.view.panBy(mx - this.pinch.mx, my - this.pinch.my); if (this.pinch.d > 10) this.b.view.zoomAbout(mx, my, dd / this.pinch.d); } this.pinch = { d: dd, mx, my }; this.b.dirty = true; return; } this.move(e); }
+      if (this.b.is3d) { this.b.slide(this.pinch.mx, this.pinch.my, mx, my); const c = this.b.scene.opts.cam; if (this.pinch.d > 10) c.zoom = Math.max(Cam.ZMIN, Math.min(Cam.ZMAX, c.zoom * dd / this.pinch.d)); } else { this.b.view.panBy(mx - this.pinch.mx, my - this.pinch.my); if (this.pinch.d > 10) this.b.view.zoomAbout(mx, my, dd / this.pinch.d); } this.pinch = { d: dd, mx, my }; this.b.dirty = true; return; } this.move(e); }
   touchUp(id, e, cancelled) { this.touches.delete(id); if (this.pinch) { if (this.touches.size < 2) this.pinch = null; return; } if (cancelled) this.cancel(); else this.up(e); }
 }

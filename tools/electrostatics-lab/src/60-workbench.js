@@ -5,20 +5,26 @@
 // something is being dragged). Every change goes through here.
 // =====================================================================
 class Workbench {
-  constructor() { this.scene = new Scene(); this.history = new History(); this.view = new View(); this.selId = null; this.hoverId = null; this.values = true; this.snap = true;
+  constructor() { this.scene = new Scene(); this.history = new History(); this.view = new View(); this.pan3 = { x: 0, y: 0, z: 0 }; this.selId = null; this.hoverId = null; this.values = true; this.snap = true;
     this.rev = 1; this.dirty = true; this.dragging = false; this.notice = null; this.target = null; this.task = Task.none(); this.base = null; this.good = null; this.changedIds = new Set(); this.presetKey = null; }
   // ---- the field, cached by revision and quality ----
   get field() { const q = this.dragging ? 'lo' : 'hi', key = this.rev + q; if (this._fk !== key) { this._f = new Field(this.scene, q); this._fk = key; } return this._f; }
   get selected() { return this.selId ? this.scene.get(this.selId) : null; }
   get is3d() { return this.scene.opts.mode === '3d'; }
   // (the camera turns about the middle of what is on the bench, the heights of the things off the page included)
-  get cam() { const zs = [0]; for (const p of this.scene.parts) { if (p.kind === 'charge' || p.kind === 'probe') zs.push(p.z || 0); if (p.kind === 'volt') zs.push(p.az, p.bz); } return new Cam({ ...this.scene.opts.cam, cz: (Math.min(...zs) + Math.max(...zs)) / 2 }, this.view); }
+  get cam() { const zs = [0]; for (const p of this.scene.parts) { if (p.kind === 'charge' || p.kind === 'probe') zs.push(p.z || 0); if (p.kind === 'volt') zs.push(p.az, p.bz); } return new Cam({ ...this.scene.opts.cam, pan: this.pan3, cz: (Math.min(...zs) + Math.max(...zs)) / 2 }, this.view); }
   // a point thing lifted out of the page (or lowered into it) in the 3D view
   dragZ(p, z, key) { if (this.locked(p) || !this.canEdit(p, p.kind === 'volt' ? (key === 'B' ? 'bz' : 'az') : 'z')) return; z = Math.max(-1, Math.min(1, z)); if (p.kind === 'volt') { if (key === 'B') p.bz = z; else p.az = z; } else if (p.kind === 'charge' || p.kind === 'probe') { if (p.kind === 'charge' && this.scene.charges.some((q) => q !== p && V.dist(q.pos, { x: p.x, y: p.y, z }) < 0.006)) return; p.z = z; }
     this.rev++; this.dirty = true; this.changedIds.add(p.id); }
   // the 2D / 3D view: the same scene either way; 3D keeps its own camera
   setMode(m) { if (this.task.lock.has('view')) return; this.scene.opts.mode = m === '3d' ? '3d' : '2d'; this.touch(); if (this.onChange) this.onChange(); }
-  camPreset(key) { const c = Cam.PRESETS[key]; if (!c) return; Object.assign(this.scene.opts.cam, c); this.dirty = true; }
+  camPreset(key) { const c = Cam.PRESETS[key]; if (!c) return; Object.assign(this.scene.opts.cam, c); this.pan3 = { x: 0, y: 0, z: 0 }; this.dirty = true; }
+  // Shift+drag on empty space in 3D (two fingers on a touch screen): slide the scene with the pointer. Only `pan3` moves:
+  // not the scene, its set-up code or share link, the summary or what has changed; a set view (camPreset) puts it back.
+  // A task's lock=view stops it. Never more than 2.5 half-widths of the bench from home, so the scene cannot be lost.
+  slide(x0, y0, x1, y1) { if (this.task.lock.has('view') || !this.is3d) return false; const d = this.cam.slideBy(x0, y0, x1, y1), q = this.pan3;
+    let p = { x: q.x + d.x, y: q.y + d.y, z: q.z + d.z }; const L = Math.hypot(p.x, p.y, p.z), most = 2.5 * View.SPAN / 2 / Math.min(1, this.scene.opts.cam.zoom || 1);
+    if (L > most) p = { x: p.x * most / L, y: p.y * most / L, z: p.z * most / L }; this.pan3 = p; this.dirty = true; return true; }
   // the field at a point with each source's part; a total smaller than 0.3% of its largest part is numerical noise from the
   // conductor solve (a closed cavity, a null point) and reads as exactly zero
   fieldAt(x, y, z) { z = z || 0; const f = this.field, E = f.E(x, y, undefined, z); if (E.inMetal) return { E: { x: 0, y: 0, z: 0 }, parts: [], zero: true, inMetal: true };
@@ -104,7 +110,7 @@ class Workbench {
   undo() { const s = this.history.undo(this.scene.text()); if (s) this.load(s); }
   redo() { const s = this.history.redo(this.scene.text()); if (s) this.load(s); }
   load(text) { const keep = this.scene.opts; this.scene = Scene.from(JSON.parse(text)); if (this.selId && !this.scene.get(this.selId)) this.selId = null; this.touch(); void keep; }
-  replace(scene, fit) { const before = this.scene.text(); this.scene = scene; this.selId = null; this.target = scene.probe ? 'P' : null; if (before !== scene.text()) this.history.record(before); this.touch(); if (fit !== false) this.fit(); }
+  replace(scene, fit) { const before = this.scene.text(); this.scene = scene; this.pan3 = { x: 0, y: 0, z: 0 }; this.selId = null; this.target = scene.probe ? 'P' : null; if (before !== scene.text()) this.history.record(before); this.touch(); if (fit !== false) this.fit(); }
   clear() { if (this.task.on) return this.resetTask(); const s = new Scene(); s.opts = { ...this.scene.opts }; this.presetKey = null; this.replace(s); this.view.fit(null); }
   loadPreset(key) { const p = PRESET(key); if (!p) return false; this.replace(presetScene(p)); this.presetKey = key; if (p.sel) this.select(p.sel); this.changedIds.clear(); this.base = this.scene.text(); return true; }
   resetTask() { if (this.base) { this.good = this.base; this.replace(Scene.from(JSON.parse(this.base))); this.changedIds.clear(); this.applyTaskLayers(); } }

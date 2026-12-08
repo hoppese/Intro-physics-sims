@@ -7,7 +7,7 @@
 # the task protocol and the canvas labels of the new modes; t-film is the Thin films mode.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
-for t in tracer scene presets bench baseline waves pol protocol render film; do
+for t in tracer scene presets bench baseline waves pol protocol render film view; do
   if log="$(node "$here/test/t-$t.js" 2>&1)"; then echo "$log" | tail -1
   else echo "$log" | tail -25; echo "t-$t failed: bundle NOT rebuilt"; exit 1; fi
 done

@@ -5,12 +5,12 @@
 // when anything changes). Every change goes through here.
 // =====================================================================
 class Workbench {
-  constructor() { this.scene = new Scene(); this.history = new History(); this.view = new View(); this.selId = null; this.hoverId = null; this.values = true; this.snap = true;
+  constructor() { this.scene = new Scene(); this.history = new History(); this.view = new View(); this.pan3 = { x: 0, y: 0, z: 0 }; this.selId = null; this.hoverId = null; this.values = true; this.snap = true;
     this.rev = 1; this.dirty = true; this.dragging = false; this.notice = null; this.task = Task.none(); this.base = null; this.changedIds = new Set(); this.presetKey = null; this.motion = null; this.running = false; this.outbox = []; }
   get field() { if (this._fk !== this.rev) { this._f = new Field(this.scene); this._fk = this.rev; } return this._f; }
   get selected() { return this.selId ? this.scene.get(this.selId) : null; }
   get is3d() { return this.scene.opts.mode === '3d'; }
-  get cam() { const zs = [this.scene.opts.sliceZ || 0]; for (const p of this.scene.parts) if (typeof p.z === 'number' && p.kind !== 'uniform' && p.kind !== 'efield') zs.push(p.z); return new Cam({ ...this.scene.opts.cam, cz: (Math.min(...zs) + Math.max(...zs)) / 2 }, this.view); }
+  get cam() { const zs = [this.scene.opts.sliceZ || 0]; for (const p of this.scene.parts) if (typeof p.z === 'number' && p.kind !== 'uniform' && p.kind !== 'efield') zs.push(p.z); return new Cam({ ...this.scene.opts.cam, pan: this.pan3, cz: (Math.min(...zs) + Math.max(...zs)) / 2 }, this.view); }
   // ---- what is where right now (a particle may be part-way through a run) ----
   live(p) { const m = this.motion && this.motion.get(p.id); return m ? { r: m.r, v: m.v, trail: m.trail, gone: m.gone } : { r: p.pos, v: p.vel || V.zero(), trail: null, gone: false }; }
   livePos(p) { return p.kind === 'particle' ? this.live(p).r : p.pos; }
@@ -71,7 +71,13 @@ class Workbench {
   layerLocked(k) { return this.task.lock.has('layers') || this.task.hide.has(k); }
   setLayer(k, on) { if (this.layerLocked(k)) return; this.scene.opts[k] = !!on; this.keepRun = true; this.touch(); this.keepRun = false; }
   setMode(m) { if (this.task.lock.has('view')) return; this.scene.opts.mode = m === '3d' ? '3d' : '2d'; this.keepRun = true; this.touch(); this.keepRun = false; }
-  camPreset(key) { const c = Cam.PRESETS[key]; if (!c) return; Object.assign(this.scene.opts.cam, c); this.dirty = true; }
+  camPreset(key) { const c = Cam.PRESETS[key]; if (!c) return; Object.assign(this.scene.opts.cam, c); this.pan3 = { x: 0, y: 0, z: 0 }; this.dirty = true; }
+  // Shift+drag on empty space in 3D (two fingers on a touch screen): slide the scene with the pointer. Only `pan3` moves:
+  // not the scene, its set-up code or share link, the summary or what has changed; a set view (camPreset) puts it back.
+  // A task's lock=view stops it. Never more than 2.5 half-widths of the bench from home, so the scene cannot be lost.
+  slide(x0, y0, x1, y1) { if (this.task.lock.has('view') || !this.is3d) return false; const d = this.cam.slideBy(x0, y0, x1, y1), q = this.pan3;
+    let p = { x: q.x + d.x, y: q.y + d.y, z: q.z + d.z }; const L = Math.hypot(p.x, p.y, p.z), most = 2.5 * View.SPAN / 2 / Math.min(1, this.scene.opts.cam.zoom || 1);
+    if (L > most) p = { x: p.x * most / L, y: p.y * most / L, z: p.z * most / L }; this.pan3 = p; this.dirty = true; return true; }
   setSlice(z) { if (this.task.lock.has('view')) return; this.scene.opts.sliceZ = clamp(Math.round(z * 2000) / 2000, -0.5, 0.5); this.keepRun = true; this.touch(); this.keepRun = false; }
   setDensity(d) { this.scene.opts.density = d; this.keepRun = true; this.touch(); this.keepRun = false; }
   showValues(on) { if (this.task.lock.has('values') || this.task.hide.has('values')) return; this.values = !!on; this.dirty = true; }
@@ -102,7 +108,7 @@ class Workbench {
   undo() { const s = this.history.undo(this.scene.text()); if (s) this.load(s); }
   redo() { const s = this.history.redo(this.scene.text()); if (s) this.load(s); }
   load(text) { this.scene = Scene.from(JSON.parse(text)); if (this.selId && !this.scene.get(this.selId)) this.selId = null; this.touch(); }
-  replace(scene, fit, box) { const before = this.scene.text(); this.scene = scene; this.selId = null; if (before !== scene.text()) this.history.record(before); this.motion = null; this.running = false; this.touch(); if (fit !== false) this.fit(box); }
+  replace(scene, fit, box) { const before = this.scene.text(); this.scene = scene; this.pan3 = { x: 0, y: 0, z: 0 }; this.selId = null; if (before !== scene.text()) this.history.record(before); this.motion = null; this.running = false; this.touch(); if (fit !== false) this.fit(box); }
   clear() { if (this.task.on) return this.resetTask(); const s = new Scene(); s.opts = { ...this.scene.opts, cam: { ...this.scene.opts.cam } }; this.presetKey = null; this.replace(s); this.view.fit(null); }
   loadPreset(key) { const p = PRESET(key); if (!p) return false; this.replace(presetScene(p), true, p.box); if (p.box && !(p.cam && p.cam.zoom)) this.scene.opts.cam.zoom = this.view.zoom; this.presetKey = key; this.changedIds.clear(); this.base = this.scene.text(); return true; }
   resetTask() { if (this.base) { this.replace(Scene.from(JSON.parse(this.base))); this.changedIds.clear(); this.applyTaskLayers(); } }

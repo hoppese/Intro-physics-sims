@@ -67,7 +67,7 @@ class Component extends DCLogic {
   at(e) { const r = this.canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (this._cw / (r.width || this._cw)), y: (e.clientY - r.top) * (this._ch / (r.height || this._ch)) }; }
   onDown = (e) => { if (e.button !== 0) return; e.preventDefault(); const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
     this.pointer.down(this.at(e), e.pointerType === 'touch'); this.lab.dirty = true; this.canvas.style.cursor = 'grabbing'; this.refresh(); };
-  onMove = (e) => { if (!this.canvas || !this.pointer.busy) return; if (this.pointer.move(this.at(e))) { this.lab.dirty = true; if ((this.moves = (this.moves || 0) + 1) % 3 === 0) this.refresh(); } };
+  onMove = (e) => { if (!this.canvas || !this.pointer.busy) return; if (this.pointer.move(this.at(e), e.shiftKey)) { this.lab.dirty = true; if ((this.moves = (this.moves || 0) + 1) % 3 === 0) this.refresh(); } };
   onHover = (e) => { if (this.pointer.busy || e.pointerType === 'touch') return; const c = this.pointer.cursor(this.at(e)); if (this.canvas.style.cursor !== c) this.canvas.style.cursor = c; };
   onUp = () => { if (!this.pointer.busy) return; this.pointer.up(); if (this.canvas) this.canvas.style.cursor = 'grab'; this.lab.dirty = true; this.refresh(); };
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }

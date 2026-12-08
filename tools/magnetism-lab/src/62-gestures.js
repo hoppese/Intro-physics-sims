@@ -61,6 +61,7 @@ class PointerTool {
     b.dirty = true; }
   move(e) { const b = this.b, d = this.drag; if (!d) { const h = this.hit(e.sx, e.sy, e.coarse); const id = h ? h.part.id : null; if (id !== b.hoverId) { b.hoverId = id; b.dirty = true; } this.hover = !!h; return; }
     if (Math.hypot(e.sx - this.start.sx, e.sy - this.start.sy) > (e.coarse ? 9 : 3)) this.moved = true; if (!this.moved) return;
+    if (d.kind === 'orbit' && e.shift) { b.slide(d.x, d.y, e.sx, e.sy); d.x = e.sx; d.y = e.sy; this.deselect = false; return; }   // (Shift+drag on empty space pans)
     if (d.kind === 'orbit') { const c = b.scene.opts.cam; c.az -= (e.sx - d.x) * 0.4; c.el = clamp(c.el + (e.sy - d.y) * 0.4, -89, 90); d.x = e.sx; d.y = e.sy; b.dirty = true; this.deselect = false; return; }
     // (in 3D a part stays under the canvas and over the floor that is drawn: near the horizon the pointer's point on the plane runs off to
     // metres away, and a part flung there was lost from the 3D view; found 2026-12-07)
@@ -76,6 +77,6 @@ class PointerTool {
   reset() { this.cancel(); this.touches.clear(); this.pinch = null; }
   touchDown(id, e) { this.touches.set(id, e); if (this.touches.size === 2) { this.cancel(); const [a, c] = [...this.touches.values()]; this.pinch = { d: Math.hypot(a.sx - c.sx, a.sy - c.sy), mx: (a.sx + c.sx) / 2, my: (a.sy + c.sy) / 2 }; return; } if (this.touches.size === 1) this.down(e); }
   touchMove(id, e) { if (!this.touches.has(id)) return; this.touches.set(id, e); if (this.pinch && this.touches.size >= 2) { if (this.b.task.lock.has('view')) return; const [a, c] = [...this.touches.values()], dd = Math.hypot(a.sx - c.sx, a.sy - c.sy), mx = (a.sx + c.sx) / 2, my = (a.sy + c.sy) / 2;
-      if (this.b.is3d) { const cc = this.b.scene.opts.cam; if (this.pinch.d > 10) cc.zoom = clamp(cc.zoom * dd / this.pinch.d, Cam.ZMIN, Cam.ZMAX); } else { this.b.view.panBy(mx - this.pinch.mx, my - this.pinch.my); if (this.pinch.d > 10) this.b.view.zoomAbout(mx, my, dd / this.pinch.d); } this.pinch = { d: dd, mx, my }; this.b.dirty = true; return; } this.move(e); }
+      if (this.b.is3d) { this.b.slide(this.pinch.mx, this.pinch.my, mx, my); const cc = this.b.scene.opts.cam; if (this.pinch.d > 10) cc.zoom = clamp(cc.zoom * dd / this.pinch.d, Cam.ZMIN, Cam.ZMAX); } else { this.b.view.panBy(mx - this.pinch.mx, my - this.pinch.my); if (this.pinch.d > 10) this.b.view.zoomAbout(mx, my, dd / this.pinch.d); } this.pinch = { d: dd, mx, my }; this.b.dirty = true; return; } this.move(e); }
   touchUp(id, e, cancelled) { this.touches.delete(id); if (this.pinch) { if (this.touches.size < 2) this.pinch = null; return; } if (cancelled) this.cancel(); else this.up(e); }
 }

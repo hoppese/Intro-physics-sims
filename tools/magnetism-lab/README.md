@@ -25,7 +25,7 @@ physics is new.
 | `55-renderer.js` | `Renderer`, `RHR` | The 2D view (the slice), labels clear of each other; the right-hand-rule aid. |
 | `56-renderer3d.js` | `Renderer3D` | The 3D view through the G3 kit. |
 | `60-workbench.js` | `Workbench` | Every change, the selection, Values, the run, a task's locks, cached field / forces / Ampère. |
-| `62-gestures.js` | `Handles`, `PointerTool` | Select, drag (0.5 cm / 15° snap), gold handles, ↕ z in 3D, pan, orbit, pinch. |
+| `62-gestures.js` | `Handles`, `PointerTool` | Select, drag (0.5 cm / 15° snap), gold handles, ↕ z in 3D, pan, orbit, Shift+drag 3D pan (`pan3`, not in the set-up), pinch. |
 | `64-share.js` | `ShareLink`, `Task`, `Summary`, `Bridge` | Links, the task protocol v1, the state summary, postMessage. |
 | `70-panel.js` | `UI`, `Panel` | Toolbar, layer chips, the selected part's card and read-outs, overlays. |
 | `80-component.js` | `Component` | Page controller (not covered by the node tests). |

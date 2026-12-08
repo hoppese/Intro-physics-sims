@@ -7,7 +7,8 @@
 //   press a weight, load, support or force and drag    move it
 //   press anything else            pick it (the platform, the ramp or the beam: its own settings)
 //   press empty bench and drag     pan the view
-// In the 3D view a press picks, and any drag orbits the camera (parts are moved in 2D or by typing).
+// In the 3D view a press picks, and any drag orbits the camera (parts are moved in 2D or by typing); a Shift+drag
+// slides the view across the screen instead (`shift` is read on every move, as Circular Motion does).
 // Moving anything puts the clock back to zero; one drag is one undo step.
 // =====================================================================
 class Pointer {
@@ -28,8 +29,8 @@ class Pointer {
     if (f && f.id !== 'scene') { const role = this.roleOf(f.id); if (f.id !== 'pivot') lab.select(f.id); this.drag = { id: f.id, role: role && lab.canDrag(f.id) ? role : null, start: p, moved: false, pan: !role, again }; if (this.drag.pan) this.drag.last = p; return; }
     if (f) lab.select('scene'); else lab.select(null);
     this.drag = { pan: true, start: p, last: p, moved: false, again }; }
-  move(p) { const d = this.drag, lab = this.lab; if (!d) return false; if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 3) return false;
-    if (d.orbit) { if (lab.locks.has('view')) return false; d.moved = true; lab.cam.orbit(p.x - d.last.x, p.y - d.last.y); d.last = p; lab.bump(); return true; }
+  move(p, shift) { const d = this.drag, lab = this.lab; if (!d) return false; if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 3) return false;
+    if (d.orbit) { if (lab.locks.has('view')) return false; d.moved = true; if (shift) lab.slide(d.last.x, d.last.y, p.x, p.y); else lab.cam.orbit(p.x - d.last.x, p.y - d.last.y); d.last = p; lab.bump(); return true; }
     if (d.pan) { if (lab.locks.has('view')) return false; d.moved = true; lab.view.pan(p.x - d.last.x, p.y - d.last.y); d.last = p; lab.bump(); return true; }
     if (!d.role) return false; if (!d.moved) lab.beginDrag(); d.moved = true; lab.dragTo(d.id, d.role, lab.view.toWorld(p.x, p.y)); return true; }
   up() { const d = this.drag; this.drag = null; if (d && d.moved && !d.pan) this.lab.endDrag(); if (d && d.again && !d.moved) this.lab.select(null); return !!d; }
