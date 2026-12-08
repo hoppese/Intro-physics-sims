@@ -41,7 +41,7 @@ small thermal corner. Four scenes share one look and one set of controls:
   matters" read-outs can compare the push on the bottom, (p − p₀)A, with the liquid's F_G). Joined vessels share
   the first one's level. A U-tube keeps its liquid's volume (y_left + y_right = 2 × fill) and balances pressure at
   equal depth: Δy = (ρ_oil g h_oil − p_gas,gauge)/(ρ g). Its sliders are limited so both levels stay in the straight
-  arms. Planets: Earth (g = 9.8, p₀ = 101.325 kPa), Moon (1.62, 0), Mars (3.71, 610 Pa).
+  arms. Planets: Earth (g = 9.8, p₀ = 101.3 kPa), Moon (1.62, 0), Mars (3.71, 610 Pa).
 - **Buoyancy.** F_B = ρ_liquid V_sub g. The liquid's volume is fixed, so the level is solved from
   A_tank h − Σ V_sub(h) = V_liquid (bisection to machine precision). Resting places are found by iterating to
   F_B = F_G (free, can float), the floor (sinks, F_N = F_G − F_B) or the string (on a scale, F_T = F_G − F_B; a
@@ -157,7 +157,7 @@ mat: 'steel', rho: 7850, w: 0.1, h: 0.1, d: 0.1, x: 0.4, y: null }] } }`). After
 600 kg/m³ the bench sends:
 
 ```json
-{ "lab": "fluids-lab", "scene": "float", "liquid": { "name": "Water", "key": "water", "rho": 1000 }, "g": 9.8, "p0": 101325, "planet": "earth",
+{ "lab": "fluids-lab", "scene": "float", "liquid": { "name": "Water", "key": "water", "rho": 1000 }, "g": 9.8, "p0": 101300, "planet": "earth",
   "parts": [{ "kind": "block", "id": "b1", "material": "custom", "density": 600, "width": 0.1, "height": 0.1, "depth": 0.1, "volume": 0.001, "mass": 0.6, "x": 0.4, "y": null, "hanging": false }],
   "derived": { "blocks": [{ "id": "b1", "state": "floating", "y": 0.24375, "vy": 0, "submergedVolume": 0.0006, "submergedFraction": 0.6, "aboveFraction": 0.4,
       "FG": 5.88, "FB": 5.88, "FT": 0, "FN": 0, "scaleReading": null, "Fnet": 0, "floatsInThisLiquid": true,

@@ -106,7 +106,7 @@ const ready = (b, W, H) => { b.view.resize(W || 560, H || 400); b.fit(); };
     else { const ho = row('h_{\\text{oil}}'), hw = row('h_{\\text{water}}'), po = row('\\rho_{\\text{oil}} g h_{\\text{oil}}'), pw = row('\\rho_{\\text{water}} g h_{\\text{water}}');
       ok(ho && hw && po && pw && !row('h'), tag + ': h_oil, h_water and what each adds, no bare h');
       ok(Math.abs(cm(ho.val) - oil * 100) < 0.051 && Math.abs(cm(hw.val) - 100 * (U.yR - q.y)) < 0.051, tag + ': h_oil is the oil column, h_water the depth below the boundary (' + ho.val + ', ' + hw.val + ')');
-      const byHand = 101.325 + 920 * 9.8 * cm(ho.val) / 1e5 + 1000 * 9.8 * cm(hw.val) / 1e5; ok(Math.abs(byHand - num(row('p').val)) <= 0.11, tag + ': p0 + rho_oil g h_oil + rho_water g h_water from the shown h gives the shown p (' + byHand.toFixed(2) + ' vs ' + row('p').val + ')');
+      const byHand = 101.3 + 920 * 9.8 * cm(ho.val) / 1e5 + 1000 * 9.8 * cm(hw.val) / 1e5; ok(Math.abs(byHand - num(row('p').val)) <= 0.11, tag + ': p0 + rho_oil g h_oil + rho_water g h_water from the shown h gives the shown p (' + byHand.toFixed(2) + ' vs ' + row('p').val + ')');
       ok(Math.abs(101.3 + kPa(po.val) + kPa(pw.val) - num(row('p').val)) <= 0.11, tag + ': and so do the shown rho g h terms');
       ok(T.includes('water') && (T.includes('oil') || oil * b.view.s <= 14), tag + ': the canvas names h_water and h_oil (where a bracket has room)'); }
     const B = r.boxes; let bad = ''; for (let i = 1; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], c = B[j]; if (Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0) > 0.5 && Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0) > 0.5) bad = 'boxes ' + i + ', ' + j; }
