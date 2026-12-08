@@ -135,12 +135,12 @@ const BenchSummary = {
     if (vert) d.sumFt = N(along(sum, now.that)); else d.sumFz = N(sum.z);
     const val = s.vals;
     if (key === 'puck') Object.assign(d, { T: N(m * val.v * val.v / val.r), cut: !!s.cut, period: N(2 * Math.PI * val.r / val.v) });
-    if (key === 'flat') Object.assign(d, { fNeeded: N(s.need), fMax: N(s.most), skids: s.need > s.most + 1e-9, vmax: N(s.vmax), period: N(2 * Math.PI * val.r / val.v) });
+    if (key === 'flat') Object.assign(d, { fNeeded: N(s.need), fMax: N(s.most), skids: !s.holds, vmax: N(s.vmax), period: N(2 * Math.PI * val.r / val.v) });
     if (key === 'banked') { const q = s.needs; Object.assign(d, { N: N(q.n), fNeeded: N(q.f), fMax: N(s.mu.s * q.n), slides: s.slip || null, vDesign: N(s.design),
       thetaDesign: N(Math.atan(val.v * val.v / (G * val.r)) * 180 / Math.PI), period: N(2 * Math.PI * val.r / val.v) }); }
     if (key === 'conical') Object.assign(d, { radius: N(s.r), speedNeeded: N(s.speed), T: N(m * G / Math.cos(s.th)), period: N(2 * Math.PI * s.r / s.speed) });
     if (key === 'vertical') { const r = val.r, vb = val.vb, top2 = vb * vb - 4 * G * r;
-      Object.assign(d, { vTopMin: N(s.vtop), vBottomMin: N(s.vbmin), makesIt: vb * vb >= 5 * G * r - 1e-9, vTop: top2 >= 0 ? N(Math.sqrt(top2)) : null,
+      Object.assign(d, { vTopMin: N(s.vtop), vBottomMin: N(s.vbmin), makesIt: s.makesIt, vTop: top2 >= 0 ? N(Math.sqrt(top2)) : null,
         pullBottom: N(m * (vb * vb / r + G)), pullTop: top2 >= 0 ? N(m * (top2 / r - G)) : null }); }
     if (key === 'ferris') { const ac = val.v * val.v / val.r; Object.assign(d, { NTop: N(m * (G - ac)), NBottom: N(m * (G + ac)), vTopMax: N(s.vtop), period: N(2 * Math.PI * val.r / val.v) }); }
     if (key === 'orbit') { const c = Orbit.conic(s.p, s.vel); Object.assign(d, { height: N(now.R - Orbit.RE), vCirc: N(Math.sqrt(Orbit.GM / now.R)), vEsc: N(Math.sqrt(2 * Orbit.GM / now.R)),

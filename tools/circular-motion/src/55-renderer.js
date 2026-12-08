@@ -106,7 +106,7 @@ class Renderer {
       g.fillStyle = 'rgba(70,84,98,0.75)'; g.beginPath(); q.forEach((p, k) => (k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); g.fill(); } g.restore();
     this.annulus(r - h, r + h, z, sit.road === 'icy' ? '#7f9fb8' : sit.road === 'wet' ? '#3d4c5c' : '#4a5562', 0.88);
     this.roadLines(r, h, z); this.path({ x: 0, y: 0, z: 0.03 }, r, 'xy');
-    this.car(V3.add(n.p, V3.mul(n.bank.nhat, 0.05)), n.that, n.bank.nhat, sit.done ? '#9a4a44' : Renderer.C.car);
+    this.car(V3.add(n.p, V3.mul(n.bank.nhat, 0.05)), n.that, n.bank.nhat, sit.done || sit.slip ? '#9a4a44' : Renderer.C.car);
   }
   conical(sit, n) { const g = this.g, pv = sit.pivot, c = n.c;
     // the support: a small plate overhead
@@ -208,9 +208,9 @@ class Renderer {
     if (th > 0) { const b = along(-2.2), r0 = 26; g.strokeStyle = 'rgba(240,200,96,0.9)'; g.lineWidth = 1.1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x + r0 + 16, b.y); g.stroke(); g.setLineDash([]);
       g.beginPath(); g.arc(b.x, b.y, r0, -th, 0); g.stroke(); g.font = 'italic 600 12px ' + Renderer.SERIF; g.fillStyle = '#f6dc8c'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('θ', b.x + r0 + 3, b.y - 7); }
     // the car, end on: a box standing on the road
-    const nrm = { x: -s2, y: -c }, tan = { x: c, y: -s2 }, foot = R(0, 0), hw = 0.72 * sc, hh = 0.36 * sc, mid = { x: foot.x + nrm.x * hh, y: foot.y + nrm.y * hh };
+    const nrm = { x: -s2, y: -c }, tan = { x: c, y: -s2 }, foot = sit.slide ? along(Math.max(-1, Math.min(1, sit.slide.s / BankedCurve.ROAD)) * 1.5) : R(0, 0), hw = 0.72 * sc, hh = 0.36 * sc, mid = { x: foot.x + nrm.x * hh, y: foot.y + nrm.y * hh };
     const corner = (a, b) => ({ x: mid.x + tan.x * a * hw + nrm.x * b * hh, y: mid.y + tan.y * a * hw + nrm.y * b * hh });
-    g.beginPath(); [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)].forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y))); g.closePath(); g.fillStyle = sit.done ? '#9a4a44' : Renderer.C.car; g.fill(); g.strokeStyle = 'rgba(8,12,18,0.7)'; g.stroke();
+    g.beginPath(); [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)].forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y))); g.closePath(); g.fillStyle = sit.done || sit.slip ? '#9a4a44' : Renderer.C.car; g.fill(); g.strokeStyle = 'rgba(8,12,18,0.7)'; g.stroke();
     // the forces in the r-z plane, from the car's centre, to one scale (weight = 1.3 car heights)
     if (!sim.hidden && sim.show.forces) { const big = Math.max(...n.forces.map((f) => V3.len(f.F))), k = Math.min(62 / (n.m * G), (oy - y0 - 34) / big, (y0 + H - oy + 2) / (n.m * G)), rz = (F) => ({ r: n.rhat ? V3.dot(F, n.rhat) : 0, z: F.z }), draw = (r, z, col, lw, dash) => { const e = { x: mid.x - r * k, y: mid.y - z * k }; if (Math.hypot(e.x - mid.x, e.y - mid.y) < 3) return null; G3.arrow(g, mid, e, col, { lw, dash, head: lw > 2 ? 9 : 6 }); return e; };
       for (const f of n.forces) { const F = Renderer.FORCE[f.kind], q = rz(f.F);

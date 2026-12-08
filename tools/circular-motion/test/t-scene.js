@@ -53,4 +53,7 @@ for (const key of Object.keys(SITUATIONS)) { const sim = new Sim(); sim.choose(k
 { const sim = new Sim(); sim.choose('orbit'); sim.set('v', 2); sim.play(); for (let i = 0; i < 600 && sim.playing; i++) sim.tick(1 / 30);
   const row = new Panel(app(sim)).table().keys.find((k) => /period/.test(k.tex)); ok(sim.sit.crashed && row && !/min|h$/.test(row.val), 'crashed: no period: ' + (row && row.val)); }
 
+// when a run ends by itself the panel is told (rev changes), so the button goes back to Run and the last values show
+{ const sim = new Sim(); sim.choose('banked'); sim.setRoad('icy'); sim.set('bank', 4); sim.set('v', 18); sim.play(); let rev = sim.rev, n = 0; while (sim.playing && n++ < 2000) sim.tick(1 / 60);
+  ok(!sim.playing && !!sim.sit.done && sim.rev > rev, 'banked: the slide ends the run and refreshes the panel'); ok(new Panel(app(sim)).table().forceRows.some((r) => /f_.?k|f_\{?\\?text\{k|k\b/.test(r.tex)), 'banked sliding: the table lists kinetic friction'); }
 done('scene');

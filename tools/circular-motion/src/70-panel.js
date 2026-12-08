@@ -89,7 +89,7 @@ class Panel {
     const sum = n.forces.reduce((a, f) => V3.add(a, f.F), V3.O), on = n.onCircle && !!n.rhat;
     const head = [{ tex: '', text: 'Force' }, { text: 'size' }, { tex: cols[0], text: cols[0] === 'r' ? '(in)' : '' }, { tex: cols[1], text: '' }];
     const need = on ? n.m * v * v / n.R : NaN, sumR = comp(sum, 'r'), orb = s.key === 'orbit', same = Math.abs(sumR - need) < (orb ? 2e-4 : 1e-6) * Math.max(1, need);
-    const checks = !on ? [{ tex: '', text: vert ? 'Off the circle: only gravity acts, so it falls like a projectile.' : (s.key === 'orbit' ? 'On the ground: it is not going round any more.' : 'Not going round a circle any more: nothing pulls it toward the centre.'), val: '' }]
+    const checks = !on ? [{ tex: '', text: vert ? 'Off the circle: only gravity acts, so it falls like a projectile.' : (s.key === 'orbit' ? 'On the ground: it is not going round any more.' : (s.key === 'banked' ? 'Sliding on the bank: friction is too small to keep it on the circle.' : 'Not going round a circle any more: nothing pulls it toward the centre.')), val: '' }]
       : [{ tex: '\\Sigma F_r', val: num(sumR) }, { tex: 'm v^2/r', val: num(need), mark: same ? (orb ? '✓ equal: a circle' : '✓ equal') : '', text: same || !orb ? '' : sumR > need ? 'gravity is more: it falls inward' : 'gravity is less: it swings outward' },
         vert ? { tex: '\\Sigma F_t = m a_t', val: num(comp(sum, 't')) } : { tex: '\\Sigma F_z', val: num(comp(sum, 'z')), mark: Math.abs(comp(sum, 'z')) < 1e-6 * n.m * G ? '✓ zero: no up-down motion' : '' }];
     // the speeds that matter here

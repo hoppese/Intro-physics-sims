@@ -24,14 +24,28 @@ for (const [key, C] of Object.entries(SITUATIONS)) for (const variant of (C.VARI
   c.setRoad('wet'); ok(v > c.vmax && !!c.skid && /Too fast/.test(c.event), 'flat curve: and skids on a wet one (v_max ' + c.vmax.toFixed(2) + ' m/s)');
   const n0 = c.now(); run(c, 0.5); const n1 = c.now(); near(V3.len(V3.cross(V3.unit(V3.sub(n1.p, n0.p)), V3.unit(n0.v))), 0, 1e-9, 'flat curve: the skid is a straight line along the velocity, not out from the centre');
   ok(V3.len(n1.v) < V3.len(n0.v), 'flat curve: slowing under kinetic friction'); run(c, 10); ok(!!c.done, 'flat curve: and it ends off the road or stopped: ' + c.done);
-  c.setRoad('dry'); c.set('v', c.vmax * 0.999); ok(!c.skid, 'flat curve: just under v_max it holds'); c.set('v', c.vmax * 1.001); ok(!!c.skid, 'flat curve: just over, it skids'); }
+  c.setRoad('dry'); c.set('v', c.vmax * 0.999); ok(!c.skid, 'flat curve: just under v_max it holds'); c.set('v', c.vmax * 1.006); ok(!!c.skid, 'flat curve: just over (past the rounding allowance), it skids'); }
 
 // a banked curve: no friction at the design speed √(g r tanθ); friction down the bank above it, up the bank below it
 { const b = new BankedCurve(); const { m, r } = b.vals, th = b.th; near(b.design, Math.sqrt(G * r * Math.tan(th)), 1e-12, 'banked: design speed √(g r tanθ) = ' + b.design.toFixed(2) + ' m/s');
   b.set('v', b.design); ok(!b.now().forces.some((f) => f.kind === 'static'), 'banked: at the design speed, no friction at all'); near(V3.len(b.now().forces.find((f) => f.kind === 'normal').F), m * G / Math.cos(th), 1e-3, 'banked: and n = m g / cosθ');
   b.set('v', b.design + 2); const f1 = b.now().forces.find((f) => f.kind === 'static'); ok(f1 && f1.F.z < 0 && V3.dot(f1.F, b.now().rhat) > 0, 'banked: faster, friction points down the bank');
   b.set('v', b.design - 2); const f2 = b.now().forces.find((f) => f.kind === 'static'); ok(f2 && f2.F.z > 0 && V3.dot(f2.F, b.now().rhat) < 0, 'banked: slower, up the bank');
-  b.set('v', 35); ok(!!b.done && /Too fast/.test(b.done) && b.slip === 'up', 'banked: far too fast, it slides up the bank'); b.setRoad('icy'); b.set('v', 3); ok(!!b.done && /Too slow/.test(b.done) && b.slip === 'down', 'banked: crawling on ice, it slides down'); }
+  b.set('v', 35); ok(!b.done && /Too fast/.test(b.event) && b.slip === 'up', 'banked: far too fast, static friction cannot hold it');
+  // it really slides: kinetic friction against the velocity, the listed forces give its acceleration, and it goes up and off the top
+  { const n0 = b.now(), fk = n0.forces.find((f) => f.kind === 'kinetic'), fn = n0.forces.find((f) => f.kind === 'normal'); ok(!n0.forces.some((f) => f.kind === 'static') && fk && !n0.onCircle, 'banked sliding: kinetic friction, no static friction, not on the circle');
+    near(V3.len(fk.F), b.mu.k * V3.len(fn.F), 1e-6, 'banked sliding: f_k = μk F_N'); ok(V3.dot(fk.F, n0.v) < 0 && Math.abs(V3.dot(fk.F, n0.v) + V3.len(fk.F) * V3.len(n0.v)) < 1e-6, 'banked sliding: straight against the velocity');
+    near(V3.len(fn.F), b.vals.m * (G * Math.cos(b.th) + 35 * 35 / b.vals.r * Math.sin(b.th)), 1e-6, 'banked sliding: F_N = m (g cosθ + v²/r sinθ)');
+    near(V3.dot(n0.a, V3.mul(n0.bank.down, -1)), -G * Math.sin(b.th), 1e-9, 'banked sliding: along the slope only gravity acts at first (a = −g sinθ), too little to hold the circle');
+    near(b.rate(b.slide).vs, 35 * 35 / b.vals.r * Math.cos(b.th) - G * Math.sin(b.th), 1e-9, 'banked sliding: so it drifts up the slope at (v²/r) cosθ − g sinθ');
+    // Newton's second law holds along the way: the change in velocity over a short time is (ΣF/m) Δt
+    run(b, 0.05); const a1 = b.now(); b.advance(1e-4); const a2 = b.now(); near(V3.len(V3.sub(V3.mul(V3.sub(a2.v, a1.v), 1e4), a1.a)), 0, 0.02, 'banked sliding: Δv/Δt = ΣF/m');
+    ok(Math.abs(V3.dot(V3.sub(a2.p, { x: 0, y: 0, z: 0.6 }), V3.Z) - (Math.hypot(a2.p.x, a2.p.y) - b.vals.r) * Math.tan(b.th)) < 1e-9, 'banked sliding: it stays on the road surface');
+    const sp0 = V3.len(a2.v); run(b, 5); ok(!!b.done && /top/.test(b.done) && b.slide.s > 0, 'banked sliding: too fast, it slides off the top of the bank'); ok(V3.len(b.now().v) < sp0, 'banked sliding: and friction has slowed it'); }
+  b.setRoad('icy'); b.set('v', 3); ok(!b.done && /Too slow/.test(b.event) && b.slip === 'down', 'banked: crawling on ice, it slides down'); run(b, 20); ok(!!b.done && /bottom/.test(b.done), 'banked sliding: too slow, it slides off the bottom');
+  // the rounding allowance: a hair past the limit still holds, 1% of speed past it does not
+  { const f = new FlatCurve(); f.set('v', f.vmax * 1.004); ok(f.holds && !f.skid, 'flat: v_max rounded up a little still holds'); f.set('v', f.vmax * 1.01); ok(!f.holds && !!f.skid, 'flat: 1% over v_max skids');
+    const L = new Vertical(); L.setVariant('loop'); L.set('vb', Math.floor(L.vbmin * 10) / 10); run(L, 12); ok(L.makesIt && !L.free && !L.event, 'loop: √(5 g r) rounded down to 0.1 m/s still gets round'); L.set('vb', L.vbmin * 0.985); run(L, 12); ok(!L.makesIt && !!L.event, 'loop: 1.5% under does not'); } }
 
 // a conical pendulum: v = √(g L sinθ tanθ), T = m g / cosθ, period 2π √(L cosθ / g)
 { const c = new Conical(); const { m, L } = c.vals, th = c.th; near(c.speed, Math.sqrt(G * L * Math.sin(th) * Math.tan(th)), 1e-12, 'conical: v = √(g L sinθ tanθ)');

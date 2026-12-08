@@ -42,7 +42,8 @@ class Sim {
   toggle() { if (this.playing) this.pause(); else this.play(); }
   reset() { this.playing = false; this.sit.reset(); this.bump(); }
   step() { this.playing = false; this.sit.advance(1 / 30); this.bump(); }
-  tick(dt) { if (!this.playing) return false; this.sit.advance(Math.min(dt, 0.1) * this.speed); this.mark(); if (this.sit.done) this.playing = false; this.dirty = true; return true; }
+  tick(dt) { if (!this.playing) return false; this.sit.advance(Math.min(dt, 0.1) * this.speed); this.mark(); if (this.sit.done) { this.playing = false; this.rev++; }   // (rev: the panel must show Run again, and the last values)
+    this.dirty = true; return true; }
   // where it has been lately (the last TRAIL seconds, or the whole path for an orbit): a skid or a cut string shows
   // as the straight line it is. A point is kept only once the object has moved a little, so a long path stays short.
   static TRAIL = 2.5;

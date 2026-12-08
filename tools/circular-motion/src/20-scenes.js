@@ -14,6 +14,9 @@ const G = 9.8;
 
 class Situation {
   static H = 1 / 1200;                         // s: one step of the clock
+  // A limit worked out by hand and rounded (14.01 m/s for 14.007) must not tip the motion over: every "does it hold"
+  // test allows half a percent of speed (1% of force) past the exact limit.
+  static SLACK = 0.01;
   static ROADS = [['dry', 'Dry road', 0.8, 0.6], ['wet', 'Wet road', 0.5, 0.35], ['icy', 'Icy road', 0.1, 0.08]];
   constructor() { this.vals = {}; this.variant = this.constructor.VARIANTS ? this.constructor.VARIANTS[0][0] : null; this.road = 'dry'; this.defaults(); }
   // the settings, as { key, label, sym, sub, unit, min, max, step, init } (they can depend on the variant)
@@ -61,7 +64,8 @@ class FlatCurve extends Situation {
   get need() { const { m, r, v } = this.vals; return m * v * v / r; }
   get most() { return this.mu.s * this.vals.m * G; }
   get vmax() { return Math.sqrt(this.mu.s * G * this.vals.r); }
-  check() { if (this.skid || this.need <= this.most + 1e-9) return; const k = Situation.round(this.vals.r, this.phi, this.vals.v, 0.6); this.skid = { p: k.p, v: k.v };
+  get holds() { return this.need <= this.most * (1 + Situation.SLACK); }
+  check() { if (this.skid || this.holds) return; const k = Situation.round(this.vals.r, this.phi, this.vals.v, 0.6); this.skid = { p: k.p, v: k.v };
     this.event = 'Too fast for a ' + this.mu.name.toLowerCase() + ': going round takes m v²/r = ' + Fmt.N(this.need) + ' of friction, but static friction can give at most μs F_N = ' + Fmt.N(this.most) + '. The tyres slide, and the car skids on in a nearly straight line.'; }
   step(h) { const { r, v } = this.vals; if (!this.skid) { this.phi += v / r * h; return; }
     const s = this.skid, sp = V3.len(s.v), dv = Math.min(sp, this.mu.k * G * h); if (sp > 0) s.v = V3.mul(s.v, (sp - dv) / sp); s.p = V3.at(s.p, s.v, h);
@@ -78,18 +82,40 @@ class BankedCurve extends Situation {
   static P = [{ key: 'm', label: 'Mass', sym: 'm', unit: 'kg', min: 600, max: 2500, step: 50, init: 1200 }, { key: 'r', label: 'Radius', sym: 'r', unit: 'm', min: 15, max: 120, step: 1, init: 45 },
     { key: 'bank', label: 'Bank angle', sym: 'θ', unit: '°', min: 0, max: 40, step: 1, init: 20 }, { key: 'v', label: 'Speed', sym: 'v', unit: 'm/s', min: 1, max: 35, step: 0.5, init: 15 }];
   static ROAD = 4;
-  init() { this.phi = -Math.PI / 2; this.slip = null; this.check(); }
+  init() { this.phi = -Math.PI / 2; this.slip = null; this.slide = null; this.check(); }
   get th() { return this.vals.bank * Math.PI / 180; }
   // the speed at which no friction is needed
   get design() { return Math.sqrt(G * this.vals.r * Math.tan(this.th)); }
   // what it takes to go round: the normal force, and the friction along the bank (+ down it, toward the centre)
   get needs() { const { m, r, v } = this.vals, c = Math.cos(this.th), s = Math.sin(this.th), ac = v * v / r; return { n: m * (G * c + ac * s), f: m * (ac * c - G * s) }; }
-  check() { const { n, f } = this.needs; if (Math.abs(f) <= this.mu.s * n + 1e-9) return; this.slip = f > 0 ? 'up' : 'down';
-    this.done = (f > 0 ? 'Too fast for this bank: it needs ' + Fmt.N(f) + ' of friction down the bank' : 'Too slow for this bank: it needs ' + Fmt.N(-f) + ' of friction up the bank') + ', but static friction can give at most μs F_N = ' + Fmt.N(this.mu.s * n) + '. The car slides ' + this.slip + ' the bank.' + (this.quiet ? '' : ' Design speed (no friction needed): ' + Fmt.vel(this.design) + '.'); }
+  get holds() { const { n, f } = this.needs; return Math.abs(f) <= this.mu.s * n * (1 + Situation.SLACK); }
+  // Static friction cannot hold the car: from the first moment it SLIDES on the bank. `slide` is where it is on the
+  // cone-shaped road: s metres up the slope from the centre line (so its distance from the axis is r + s cosθ),
+  // its speed up the slope vs and round the curve vphi, and its angle round phi.
+  check() { if (this.holds) return; const { n, f } = this.needs; this.slip = f > 0 ? 'up' : 'down'; this.slide = { s: 0, vs: 0, vphi: this.vals.v, phi: this.phi };
+    this.event = (f > 0 ? 'Too fast for this bank: going round would take ' + Fmt.N(f) + ' of friction down the bank' : 'Too slow for this bank: going round would take ' + Fmt.N(-f) + ' of friction up the bank') + ', but static friction can give at most μs F_N = ' + Fmt.N(this.mu.s * n) + '. The tyres slide, and the car slides ' + this.slip + ' the bank.' + (this.quiet ? '' : ' Design speed (no friction needed): ' + Fmt.vel(this.design) + '.'); }
   // the bank at the car: unit vectors out of the road, and down the slope toward the centre
   frame(k) { const c = Math.cos(this.th), s = Math.sin(this.th); return { nhat: V3.add(V3.mul(V3.Z, c), V3.mul(k.rhat, s)), down: V3.sub(V3.mul(k.rhat, c), V3.mul(V3.Z, s)) }; }
-  step(h) { if (this.slip) return; this.phi += this.vals.v / this.vals.r * h; }
-  now() { const { m, r, v } = this.vals, k = Situation.round(r, this.phi, v, 0.6), fr = this.frame(k), { n, f } = this.needs;
+  // The sliding car, as a block on the cone: gravity, the normal force F_N = m (g cosθ + (vphi²/ρ) sinθ), and kinetic
+  // friction μk F_N straight against its velocity. Along the slope: dvs/dt = (vphi²/ρ) cosθ − g sinθ − friction;
+  // round the curve: dvphi/dt = −vs vphi cosθ/ρ − friction (the first term is angular momentum about the axis).
+  normal(q) { const rho = this.vals.r + q.s * Math.cos(this.th); return this.vals.m * (G * Math.cos(this.th) + q.vphi * q.vphi / rho * Math.sin(this.th)); }
+  rate(q) { const c = Math.cos(this.th), sn = Math.sin(this.th), rho = this.vals.r + q.s * c, sp = Math.hypot(q.vs, q.vphi), fk = sp > 1e-9 ? this.mu.k * this.normal(q) / this.vals.m / sp : 0;
+    return { s: q.vs, vs: q.vphi * q.vphi / rho * c - G * sn - fk * q.vs, vphi: -q.vs * q.vphi * c / rho - fk * q.vphi, phi: q.vphi / rho }; }
+  step(h) { if (!this.slip) { this.phi += this.vals.v / this.vals.r * h; return; }
+    const q = this.slide, add = (a, k, w) => ({ s: a.s + k.s * w, vs: a.vs + k.vs * w, vphi: a.vphi + k.vphi * w, phi: a.phi + k.phi * w });
+    const k1 = this.rate(q), k2 = this.rate(add(q, k1, h / 2)), k3 = this.rate(add(q, k2, h / 2)), k4 = this.rate(add(q, k3, h));
+    for (const key of ['s', 'vs', 'vphi', 'phi']) q[key] += (k1[key] + 2 * k2[key] + 2 * k3[key] + k4[key]) * h / 6;
+    if (q.vphi < 0) q.vphi = 0;
+    if (Math.abs(q.s) > BankedCurve.ROAD) this.done = 'The car slid off the ' + (q.s > 0 ? 'top' : 'bottom') + ' of the bank.';
+    else if (Math.hypot(q.vs, q.vphi) < 1e-3 && Math.tan(this.th) <= this.mu.s) this.done = 'The car slid to a stop on the bank.'; }
+  now() { const { m, r, v } = this.vals;
+    if (this.slip) { const q = this.slide, c = Math.cos(this.th), sn = Math.sin(this.th), rho = r + q.s * c, k = Situation.round(rho, q.phi, q.vphi, 0.6 + q.s * sn), fr = this.frame(k), up = V3.mul(fr.down, -1);
+      const vel = V3.add(k.v, V3.mul(up, q.vs)), sp = V3.len(vel), n = this.normal(q), w = Situation.force('weight', { x: 0, y: 0, z: -m * G }), forces = [w, Situation.force('normal', V3.mul(fr.nhat, n), 'the road')];
+      if (sp > 1e-9) forces.push(Situation.force('kinetic', V3.mul(vel, -this.mu.k * n / sp), 'the road'));
+      const sum = forces.reduce((a, f) => V3.add(a, f.F), V3.O);
+      return { p: k.p, v: vel, a: V3.mul(sum, 1 / m), c: { x: 0, y: 0, z: k.p.z }, R: rho, rhat: k.rhat, that: sp > 1e-9 ? V3.unit(k.v.x || k.v.y ? k.v : vel) : k.that, zhat: V3.Z, onCircle: false, forces, m, bank: fr, sliding: true }; }
+    const k = Situation.round(r, this.phi, v, 0.6), fr = this.frame(k), { n, f } = this.needs;
     const forces = [Situation.force('weight', { x: 0, y: 0, z: -m * G }), Situation.force('normal', V3.mul(fr.nhat, n), 'the road')];
     if (Math.abs(f) > 1e-6 * m * G) forces.push(Situation.force('static', V3.mul(fr.down, f), 'the road'));
     return { ...k, forces, m, bank: fr }; }
@@ -125,6 +151,9 @@ class Vertical extends Situation {
   // the speed the top needs (√(g r)), and the bottom speed that gives it (√(5 g r))
   get vtop() { return Math.sqrt(G * this.vals.r); }
   get vbmin() { return Math.sqrt(5 * G * this.vals.r); }
+  // does it get all the way round? (with the rounding allowance: a bottom speed within half a percent of √(5 g r) counts)
+  get makesIt() { return this.vals.vb * this.vals.vb >= 5 * G * this.vals.r * (1 - Situation.SLACK); }
+  get give() { return 5 * Situation.SLACK * this.vals.m * G + 1e-9; }
   init() { this.al = 0; this.om = this.vals.vb / this.vals.r; this.free = null; }
   // angle `al` from the bottom, going round toward +x at the bottom; the circle is in the x-z plane
   at(al) { return V3.add(this.c, { x: this.vals.r * Math.sin(al), y: 0, z: -this.vals.r * Math.cos(al) }); }
@@ -132,14 +161,14 @@ class Vertical extends Situation {
   step(h) { const { r } = this.vals;
     if (!this.free) { const f = (a, o) => [o, -G / r * Math.sin(a)]; const [k1a, k1o] = f(this.al, this.om), [k2a, k2o] = f(this.al + k1a * h / 2, this.om + k1o * h / 2), [k3a, k3o] = f(this.al + k2a * h / 2, this.om + k2o * h / 2), [k4a, k4o] = f(this.al + k3a * h, this.om + k3o * h);
       const al = this.al + (k1a + 2 * k2a + 2 * k3a + k4a) * h / 6, om = this.om + (k1o + 2 * k2o + 2 * k3o + k4o) * h / 6;
-      if (this.pull(al, om) < 0) { const p = this.at(this.al), tv = { x: Math.cos(this.al), y: 0, z: Math.sin(this.al) }; this.free = { p, v: V3.mul(tv, this.om * r) };
+      if (this.pull(al, om) < -this.give) { const p = this.at(this.al), tv = { x: Math.cos(this.al), y: 0, z: Math.sin(this.al) }; this.free = { p, v: V3.mul(tv, this.om * r) };
         this.event = this.variant === 'loop' ? 'Too slow up there: the track would have to pull the car in (F_N < 0), which it cannot. The car leaves the track and falls like a projectile.' : 'Too slow up there: the string would have to push (F_T < 0), which it cannot. It goes slack, and the ball falls like a projectile until the string is taut again.'; return; }
       this.al = al; this.om = om; return; }
     const s = this.free; s.v = V3.add(s.v, { x: 0, y: 0, z: -G * h }); s.p = V3.at(s.p, s.v, h);
     const d = V3.sub(s.p, this.c), L = V3.len(d); if (L >= r) { const out = V3.mul(d, 1 / L), vr = V3.dot(s.v, out); s.p = V3.add(this.c, V3.mul(out, r));
       if (vr > 0) s.v = V3.sub(s.v, V3.mul(out, vr));                      // the string snaps taut / the car lands on the track: a jolt takes the outward speed
       this.al = Math.atan2(out.x, -out.z); this.om = V3.dot(s.v, { x: Math.cos(this.al), y: 0, z: Math.sin(this.al) }) / r; this.free = null;
-      if (this.pull(this.al, this.om) < 0) this.free = { p: s.p, v: s.v }; } }
+      if (this.pull(this.al, this.om) < -this.give) this.free = { p: s.p, v: s.v }; } }
   now() { const { m, r } = this.vals, w = Situation.force('weight', { x: 0, y: 0, z: -m * G }), kind = this.variant === 'loop' ? 'normal' : 'tension', by = this.variant === 'loop' ? 'the track' : 'the string';
     if (this.free) { const s = this.free, d = V3.sub(this.c, s.p); return { p: s.p, v: s.v, a: { x: 0, y: 0, z: -G }, c: this.c, R: r, rhat: V3.len(d) > 1e-9 ? V3.unit(d) : null, that: V3.unit(s.v), zhat: { x: 0, y: -1, z: 0 }, onCircle: false, forces: [w], m, slack: true }; }
     const p = this.at(this.al), rhat = { x: -Math.sin(this.al), y: 0, z: Math.cos(this.al) }, that = { x: Math.cos(this.al), y: 0, z: Math.sin(this.al) }, v = V3.mul(that, this.om * r);
