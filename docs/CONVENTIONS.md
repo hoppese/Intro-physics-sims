@@ -125,6 +125,12 @@ recorded here.
   the `numBox()` method (draft text shown while focused; `onType` on
   change/input, `onCommit` on blur, `onKey` for Enter); the benches use
   `typedBox()` or a draft in app state with the commit on `blur`.
+- **In a 3D view, dragging turns the view and Shift+drag pans it** (Seth, 2026-12-07). Shift+drag on empty
+  background slides the whole scene (the camera's target) with the pointer; a reset/fit button brings it back. Where
+  Shift+drag on a PART already means something (lifting a charge off the page), that keeps its meaning on the part and
+  panning applies to empty background only. Two-finger drag pans on touch.
+- **An inset picture (a cross-section, a mini-map) can be dragged** to another place on the canvas by pressing on
+  it; it stays inside the canvas, labels avoid it wherever it is, and it returns to its home on reset.
 - **Holding a stepper keeps it going** (Seth, 2026-12-07). Press and hold a ± / ▲▼ button (mouse, touch or
   keyboard): it steps once at once, then after about 0.4 s repeats (about 8 steps a second, speeding up a little
   after a second or two), and stops on release, on leaving the button, on losing focus, or at the end of the range.
