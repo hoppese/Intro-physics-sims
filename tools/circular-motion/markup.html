@@ -45,7 +45,7 @@
           </sc-for>
           <span style="width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;"></span>
           <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="2">
-            <button sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button>
+            <button data-hold="{{ z.hold }}" sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button>
           </sc-for>
         </div></sc-if>
       </div>
@@ -160,7 +160,7 @@
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
               <li style="margin-bottom:6px;">Choose a situation from the menu on the right and set its values with the sliders (or type them). Changing anything starts the motion again from the beginning.</li>
               <li style="margin-bottom:6px;"><b>▶ Run</b> (or Space) starts the clock; <b>↺</b> goes back; <b>⏭</b> steps; <b>1×</b> switches to slow motion.</li>
-              <li style="margin-bottom:6px;"><b>Drag</b> the picture to turn it; <b>3D / Top / Side</b> are set views; the wheel or <b>−/+</b> zooms.</li>
+              <li style="margin-bottom:6px;"><b>Drag</b> the picture to turn it; <b>Shift+drag</b> (or two fingers) slides it; <b>3D / Top / Side</b> are set views and bring it back; the wheel or <b>−/+</b> zooms. On a curve, drag the <b>cross-section</b> wherever it is out of the way, and <b>Follow</b> keeps the view behind the car so it matches the cross-section.</li>
               <li style="margin-bottom:6px;">The table splits every force along <b>r</b> (toward the centre) and <b>z</b> (up; along the path, <b>t</b>, for a vertical circle), and sets ΣF_r beside m v²/r. <b>Components</b> and <b>r, t, z axes</b> draw the same split on the picture.</li>
               <li><b>Hide forces</b> takes away the forces, the acceleration and their values, so students draw the free-body diagram first.</li>
             </ul>

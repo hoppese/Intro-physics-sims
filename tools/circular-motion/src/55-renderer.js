@@ -12,13 +12,16 @@ class Renderer {
   static MONO = "'JetBrains Mono', monospace"; static SERIF = "'Source Serif 4', serif"; static SANS = "'Source Sans 3', sans-serif";
   static LIGHT = V3.unit({ x: -0.4, y: -0.5, z: 0.77 });
 
-  draw(g, sim, W, H) { const cam = sim.cam, sit = sim.sit, n = sit.now(), P = cam.P, S = sim.size; this.g = g; this.W = W; this.H = H; this.P = P; this.cam = cam; this.boxes = []; this.labels = []; this.lines = [];
+  draw(g, sim, W, H) { sim.aim(); const cam = sim.cam, sit = sim.sit, n = sit.now(), P = cam.P, S = sim.size; this.g = g; this.W = W; this.H = H; this.P = P; this.cam = cam; this.boxes = []; this.labels = []; this.lines = [];
     const bg = g.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.62); bg.addColorStop(0, Renderer.C.bg0); bg.addColorStop(1, Renderer.C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     if (sim.key === 'orbit') this.stars(W, H); else { const step = Renderer.round(S / 4); G3.grid(g, P, { ext: Math.ceil(S * 1.5 / step) * step, step, up: 'z', at: 0, alpha: 0.16 }); }
     const k = sim.key; this.carScale = sim.key === 'vertical' ? 0.6 : Math.max(1, 0.085 * S / 2.2); this[k](sit, n, sim); this.trail(sim);
     this.vectors(sim, n);
+    // the cross-section on a curve, where it has been dragged to (or at home); the note keeps out of its way
+    // (a phone: the note, then the section again after ↺)
+    this.inset = (k === 'flat' || k === 'banked') && !((sit.done || sit.event) && W < Renderer.NARROW) ? Renderer.INSETBOX(W, H, cam.inset) : null;
     const note = this.status(sit, true); if (note) this.boxes.push(note); const tools = Renderer.TOOLS(W, H); if (tools) this.boxes.push(tools);
-    if ((k === 'flat' || k === 'banked') && !(note && W < Renderer.NARROW)) this.section(sim, n);      // (a phone: the note, then the section again after ↺)
+    if (this.inset) this.section(sim, n);
     this.placeLabels();
     this.status(sit); }
 
@@ -193,13 +196,16 @@ class Renderer {
 
   // ---- the cross-section through a car on a curve (top right): the road at its bank angle, the car on it, and the
   // forces in the r-z plane, with the centre of the circle to the left. The picture textbooks draw. ----
-  section(sim, n) { const g = this.g, sit = sim.sit, bx = Renderer.INSETBOX(this.W, this.H), W = bx.x1 - bx.x0, H = bx.y1 - bx.y0, x0 = bx.x0, y0 = bx.y0, th = sim.key === 'banked' ? sit.th : 0, ox = x0 + W * 0.56, oy = y0 + H * 0.66;
+  section(sim, n) { const g = this.g, sit = sim.sit, bx = this.inset, W = bx.x1 - bx.x0, H = bx.y1 - bx.y0, x0 = bx.x0, y0 = bx.y0, th = sim.key === 'banked' ? sit.th : 0, ox = x0 + W * 0.56, oy = y0 + H * 0.66;
     this.boxes.push({ x0, y0, x1: x0 + W, y1: y0 + H }); g.save();
     g.fillStyle = 'rgba(12,19,28,0.9)'; g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1; g.beginPath(); if (g.roundRect) g.roundRect(x0, y0, W, H, 9); else g.rect(x0, y0, W, H); g.fill(); g.stroke();
     // (everything inside stays inside: on a narrow canvas the road would run out past the box)
     g.beginPath(); g.rect(x0 + 1, y0 + 1, W - 2, H - 2); g.clip();
-    g.font = '600 10px ' + Renderer.SANS; g.fillStyle = '#9fb0c0'; g.textBaseline = 'top'; g.textAlign = 'right'; g.fillText('← centre', x0 + W - 9, y0 + 7);
-    if (g.measureText('CROSS-SECTION ← centre').width + 30 < W) { g.textAlign = 'left'; g.fillText('CROSS-SECTION', x0 + 9, y0 + 7); }
+    // a grip along the top (it can be dragged), the title, which way the centre is, and from where it is seen
+    g.fillStyle = 'rgba(200,214,230,0.45)'; for (let i = -2; i <= 2; i++) for (const dy of [3.5, 6.5]) { g.beginPath(); g.arc(x0 + W / 2 + i * 4.5, y0 + dy, 1.1, 0, 2 * Math.PI); g.fill(); }
+    g.font = '600 10px ' + Renderer.SANS; g.fillStyle = '#9fb0c0'; g.textBaseline = 'top'; g.textAlign = 'right'; g.fillText('← centre', x0 + W - 9, y0 + 10);
+    if (g.measureText('CROSS-SECTION ← centre').width + 30 < W) { g.textAlign = 'left'; g.fillText('CROSS-SECTION', x0 + 9, y0 + 10); }
+    g.font = 'italic 500 10px ' + Renderer.SANS; if (g.measureText(Renderer.SEEN).width + 18 < W - 40) { g.fillStyle = '#7f90a2'; g.textAlign = 'left'; g.fillText(Renderer.SEEN, x0 + 9, y0 + 23); }   // (not on a phone: no room beside ← centre)
     // screen axes: r (toward the centre) to the left, z up. Road through the car's foot, rising to the outside.
     const sc = 33, R = (r, z) => ({ x: ox - r * sc, y: oy - z * sc }), c = Math.cos(th), s2 = Math.sin(th), along = (t) => R(-t * c, t * s2);
     g.beginPath(); g.moveTo(along(-2.6).x, along(-2.6).y); g.lineTo(along(2.4).x, along(2.4).y); g.lineTo(along(2.4).x, oy + 40); g.lineTo(along(-2.6).x, oy + 40); g.closePath();
@@ -212,7 +218,7 @@ class Renderer {
     const corner = (a, b) => ({ x: mid.x + tan.x * a * hw + nrm.x * b * hh, y: mid.y + tan.y * a * hw + nrm.y * b * hh });
     g.beginPath(); [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)].forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y))); g.closePath(); g.fillStyle = sit.done || sit.slip ? '#9a4a44' : Renderer.C.car; g.fill(); g.strokeStyle = 'rgba(8,12,18,0.7)'; g.stroke();
     // the forces in the r-z plane, from the car's centre, to one scale (weight = 1.3 car heights)
-    if (!sim.hidden && sim.show.forces) { const big = Math.max(...n.forces.map((f) => V3.len(f.F))), k = Math.min(62 / (n.m * G), (oy - y0 - 34) / big, (y0 + H - oy + 2) / (n.m * G)), rz = (F) => ({ r: n.rhat ? V3.dot(F, n.rhat) : 0, z: F.z }), draw = (r, z, col, lw, dash) => { const e = { x: mid.x - r * k, y: mid.y - z * k }; if (Math.hypot(e.x - mid.x, e.y - mid.y) < 3) return null; G3.arrow(g, mid, e, col, { lw, dash, head: lw > 2 ? 9 : 6 }); return e; };
+    if (!sim.hidden && sim.show.forces) { const big = Math.max(...n.forces.map((f) => V3.len(f.F))), k = Math.min(62 / (n.m * G), (oy - y0 - 50) / big, (y0 + H - oy + (H < 180 ? -12 : 2)) / (n.m * G)), rz = (F) => ({ r: n.rhat ? V3.dot(F, n.rhat) : 0, z: F.z }), draw = (r, z, col, lw, dash) => { const e = { x: mid.x - r * k, y: mid.y - z * k }; if (Math.hypot(e.x - mid.x, e.y - mid.y) < 3) return null; G3.arrow(g, mid, e, col, { lw, dash, head: lw > 2 ? 9 : 6 }); return e; };
       for (const f of n.forces) { const F = Renderer.FORCE[f.kind], q = rz(f.F);
         if (sim.show.comps && Math.abs(q.r) > 1e-6 && Math.abs(q.z) > 1e-6) { draw(q.r, 0, G3.alpha(F.col, 0.7), 1.3, [3, 3]); draw(0, q.z, G3.alpha(F.col, 0.7), 1.3, [3, 3]); }
         const e = draw(q.r, q.z, F.col, 2.4); if (e) { const d = Math.hypot(e.x - mid.x, e.y - mid.y), lx = e.x + (e.x - mid.x) / d * 9, ly = e.y + (e.y - mid.y) / d * 9; g.font = 'italic 600 13px ' + Renderer.SERIF; g.fillStyle = F.col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(F.l, lx, ly); if (F.s) { g.font = 'italic 600 9px ' + Renderer.SERIF; g.fillText(F.s, lx + 7, ly + 4); } } }
@@ -241,11 +247,20 @@ class Renderer {
   static NARROW = 470;
   static TOOLS(W, H) { return W < Renderer.NARROW ? { x0: W - 214, y0: H - 84, x1: W, y1: H - 46 } : null; }
   static INSET(W) { return Math.min(250, W * 0.36); }
-  // the cross-section's box: top right, and short enough to stay clear of the buttons at the bottom
-  static INSETBOX(W, H) { const w = Renderer.INSET(W), h = Math.max(120, Math.min(196, H - (W < Renderer.NARROW ? 84 : 46) - 16)); return { x0: W - w - 10, y0: 10, x1: W - 10, y1: 10 + h }; }
-  status(sit, measure) { const text = sit.done || sit.event; if (!text) return null; const g = this.g, curve = (sit instanceof FlatCurve || sit instanceof BankedCurve) && this.W >= Renderer.NARROW, maxW = Math.min(this.W - 24 - (curve ? Renderer.INSET(this.W) + 10 : 0), 560); g.font = '600 12px ' + Renderer.SANS;
-    const words = text.split(' '), lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW - 20 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
-    const h = 10 + lines.length * 16, x = 12, y = 12, wd = Math.max(...lines.map((l) => g.measureText(l).width)) + 20; if (measure) return { x0: x, y0: y, x1: x + wd, y1: y + h };
+  static SEEN = 'seen from behind the car';
+  // the cross-section's box: at home in the top left (the car starts on the right of the picture), or with its top-left
+  // corner where it was dragged to, kept wholly on the canvas and above the clock and view buttons (short enough for that)
+  static INSETBOX(W, H, at) { const foot = W < Renderer.NARROW ? 84 : 46, w = Renderer.INSET(W), h = Math.max(120, Math.min(196, H - foot - 16));
+    const x = at ? Math.max(0, Math.min(W - w, at.x)) : 10, y = at ? Math.max(0, Math.min(H - foot - h, at.y)) : 10; return { x0: x, y0: y, x1: x + w, y1: y + h }; }
+  status(sit, measure) { const text = sit.done || sit.event; if (!text) return null; const g = this.g; g.font = '600 12px ' + Renderer.SANS;
+    const wrap = (maxW) => { const words = text.split(' '), lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW - 20 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; };
+    // across the top, beside the cross-section (the wider side of it); below it if neither side has room
+    const I = this.inset; let x = 12, y = 12, maxW = Math.min(this.W - 24, 560), lines = wrap(maxW);
+    const over = (x0, x1) => I && I.y0 < y + 10 + lines.length * 16 + 6 && I.x0 < x1 + 6 && I.x1 > x0 - 6;
+    if (over(x, x + maxW)) { const left = I.x0 - 8 - 12, right = this.W - 12 - (I.x1 + 8);
+      if (Math.max(left, right) >= 200) { x = left >= right ? 12 : I.x1 + 8; maxW = Math.min(Math.max(left, right), 560); lines = wrap(maxW); if (over(x, x + maxW)) { x = 12; y = I.y1 + 8; maxW = Math.min(this.W - 24, 560); lines = wrap(maxW); } }
+      else { y = I.y1 + 8; lines = wrap(maxW); } }
+    const h = 10 + lines.length * 16, wd = Math.max(...lines.map((l) => g.measureText(l).width)) + 20; if (measure) return { x0: x, y0: y, x1: x + wd, y1: y + h };
     g.save(); g.fillStyle = sit.done ? 'rgba(84,30,30,0.86)' : 'rgba(17,26,38,0.88)'; g.strokeStyle = sit.done ? 'rgba(240,140,140,0.55)' : 'rgba(240,200,96,0.45)'; g.lineWidth = 1;
     g.beginPath(); if (g.roundRect) g.roundRect(x, y, wd, h, 8); else g.rect(x, y, wd, h); g.fill(); g.stroke(); g.fillStyle = '#f3f6f9'; g.textAlign = 'left'; g.textBaseline = 'middle';
     lines.forEach((l, i) => g.fillText(l, x + 10, y + 13 + i * 16)); g.restore(); }

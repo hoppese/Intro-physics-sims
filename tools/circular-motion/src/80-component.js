@@ -45,16 +45,33 @@ class Component extends DCLogic {
     if (s.dirty) this.draw(); if (this.stamp !== this.shown) this.refresh(); }
   draw() { const g = this.ctx, s = this.sim; s.cam.resize(this._cw, this._ch); s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.renderer.draw(g, s, this._cw, this._ch); }
 
-  // ---- drag to turn the view; the wheel (or a pinch, inside a frame) zooms ----
-  get viewLocked() { return !!(this.sim.task && this.sim.task.rules.viewLocked); }
+  // ---- drag to turn the view, Shift+drag (or two fingers) to pan it, the wheel (or a pinch) zooms; the cross-section
+  // on a curve is dragged on its own (a press on it never turns the view) ----
+  get viewLocked() { return this.sim.viewLocked; }
+  pts = new Map();                                                               // (the pointers down on the picture)
+  at(e) { const r = this.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  onInset(p) { const b = this.renderer.inset; return !!b && p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1; }
+  two() { const [a, b] = [...this.pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, span: Math.hypot(a.x - b.x, a.y - b.y) }; }
   onDown = (e) => { if (e.button !== 0) return; e.preventDefault();
     // (a press on the picture takes the focus off a slider or box, so Space runs the clock again; a typed value is committed)
     const f = document.activeElement; if (f && f !== document.body && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(f.tagName) && f.blur) f.blur();
-    if (this.viewLocked) return; try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {} this.drag = { x: e.clientX, y: e.clientY }; this.canvas.style.cursor = 'grabbing'; };
-  onMove = (e) => { if (!this.drag || this.viewLocked) return; this.sim.cam.orbit(e.clientX - this.drag.x, e.clientY - this.drag.y); this.drag = { x: e.clientX, y: e.clientY }; this.sim.bump(); };
-  onUp = () => { if (!this.drag) return; this.drag = null; if (this.canvas) this.canvas.style.cursor = 'grab'; };
+    const p = this.at(e), cap = () => { try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {} };
+    if (!this.pts.size && this.onInset(p)) { const b = this.renderer.inset; cap(); this.drag = { inset: true, id: e.pointerId, dx: p.x - b.x0, dy: p.y - b.y0 }; this.canvas.style.cursor = 'move'; return; }
+    if (this.viewLocked || (this.drag && this.drag.inset)) return; cap(); this.pts.set(e.pointerId, p);
+    this.drag = this.pts.size >= 2 ? { two: this.two() } : { x: p.x, y: p.y }; this.canvas.style.cursor = 'grabbing'; };
+  onMove = (e) => { const d = this.drag;
+    if (!d) { if (this.canvas && e.target === this.canvas) this.canvas.style.cursor = this.onInset(this.at(e)) ? 'move' : this.viewLocked ? 'default' : 'grab'; return; }
+    const p = this.at(e);
+    if (d.inset) { if (e.pointerId === d.id) this.sim.moveInset(p.x - d.dx, p.y - d.dy, this._cw || 600, this._ch || 440); return; }
+    if (this.viewLocked || !this.pts.has(e.pointerId)) return; this.pts.set(e.pointerId, p);
+    const s = this.sim; if (d.two && this.pts.size >= 2) { const t = this.two(); s.slide(d.two.x, d.two.y, t.x, t.y); if (d.two.span > 12 && t.span > 12) s.zoom(t.span / d.two.span); this.drag = { two: t }; }
+    else if (!d.two) { if (e.shiftKey) s.slide(d.x, d.y, p.x, p.y); else s.turn(p.x - d.x, p.y - d.y); this.drag = { x: p.x, y: p.y }; } };
+  onUp = (e) => { const d = this.drag; this.pts.delete(e.pointerId); if (!d) return;
+    if (d.inset) { if (e.pointerId !== d.id) return; }
+    else if (this.pts.size) { const [q] = [...this.pts.values()]; this.drag = this.pts.size >= 2 ? { two: this.two() } : { x: q.x, y: q.y }; return; }   // (one finger of two lifted: go on turning)
+    this.drag = null; this.pts.clear(); if (this.canvas) this.canvas.style.cursor = this.viewLocked ? 'default' : 'grab'; };
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
-  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (this.viewLocked) return; this.sim.cam.zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004)); this.sim.bump(); };
+  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); this.sim.zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004)); };
 
   get overlayOpen() { const s = this.state; return s.showShare || s.showInfo || s.showBug; }
   onKeyDown = (e) => { const tag = (e.target && e.target.tagName) || '', key = e.key;

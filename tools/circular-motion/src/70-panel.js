@@ -116,8 +116,10 @@ class Panel {
         { label: '↺', title: 'Back to the start', style: UI.zoom, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) },
         { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
       timeStr: s.sit.clock ? s.sit.clock() : 't = ' + Fmt.time(s.time),
-      viewBtns: [['3d', '3D', 'From above and to the side (drag to turn it)'], ['top', 'Top', 'Looking straight down'], ['side', 'Side', 'Level, from the side']].map(([k, label, title]) => ({ label, title, style: UI.tool(cam.view === k), onClick: app.run(() => s.view(k)) })),
-      zoomBtns: [{ label: '−', title: 'Zoom out', style: UI.zoom, onClick: app.run(() => { cam.zoomBy(1 / 1.2); s.bump(); }) }, { label: '+', title: 'Zoom in', style: UI.zoom, onClick: app.run(() => { cam.zoomBy(1.2); s.bump(); }) }],
+      // (on a curve, 3D starts behind the car, as the cross-section shows it; Follow stays behind it as it goes round)
+      viewBtns: [['3d', '3D', s.curve ? 'From behind the car where it starts, a little above: the centre is on its left, as in the cross-section (drag to turn the view, Shift+drag to slide it)' : 'From above and to the side (drag to turn the view, Shift+drag to slide it)'],
+        ['top', 'Top', 'Looking straight down'], ['side', 'Side', 'Level, from the side']].concat(s.curve && !narrow ? [['follow', 'Follow', 'Stay behind the car as it goes round, so the 3D view always matches the cross-section']] : []).map(([k, label, title]) => ({ label, title, style: UI.tool(cam.view === k), onClick: app.run(() => s.view(k)) })),
+      zoomBtns: [{ label: '−', hold: 'free', title: 'Zoom out', style: UI.zoom, onClick: app.run(() => { cam.zoomBy(1 / 1.2); s.bump(); }) }, { label: '+', hold: 'free', title: 'Zoom in', style: UI.zoom, onClick: app.run(() => { cam.zoomBy(1.2); s.bump(); }) }],
       showChips: Sim.SHOW.filter(([k]) => !(tr && tr.hidesShow(k))).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })) }; }
 
   share() { const app = this.app, st = this.ui;

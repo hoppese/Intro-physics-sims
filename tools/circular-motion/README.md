@@ -12,7 +12,7 @@ A failing suite stops the build. Then open `circular-motion/?v=<new number>` (th
 | --- | --- | --- |
 | `10-math.js` | `V`, `V3`, `Angle`, `Fmt` | 2D and 3D vectors (z up), degrees, number formatting. |
 | `20-scenes.js` | `Situation` → `Puck`, `FlatCurve`, `BankedCurve`, `Conical`, `Vertical`, `Ferris`, `Orbit` | The seven situations, each a small exact model with its own settings; `now()` gives the moment shown (position, velocity, acceleration, every force, the circle's r̂, t̂, ẑ). |
-| `50-camera.js` | `Camera` | Perspective camera orbiting a target: drag, wheel or −/+, set views 3D / Top / Side. |
+| `50-camera.js` | `Camera` | Perspective camera orbiting a target: drag turns, Shift+drag (two fingers) pans, wheel or −/+ zooms; set views 3D / Top / Side and, on a curve, Follow; where the cross-section inset has been dragged to. |
 | `55-renderer.js` | `Renderer` | The scene through the G3 kit, the arrows, labels placed clear of each other, the cross-section on a curve, the note across the top. |
 | `60-sim.js` | `Sim` | Which situation, its settings, the clock, what is drawn, the camera; `config()` / `restore()`. |
 | `66-task.js` | `TaskParams`, `TaskSetup`, `TaskRules`, `Task`, `BenchSummary` | Task mode (`?task=1`): see "Task mode" below. |
@@ -25,6 +25,7 @@ A failing suite stops the build. Then open `circular-motion/?v=<new number>` (th
 | --- | --- |
 | `t-physics.js` | Each situation's numbers against the closed forms. |
 | `t-scene.js` | Every situation, variant, road, view and switch draws without error, labels never cover each other, the note keeps off the cross-section, the share link round-trips. |
+| `t-view.js` | The view: a pan keeps the scene under the pointer, `lock=view` stops it, the view never touches the summary, the set-up or `changed`; the inset stays on the canvas and above the buttons wherever it is dragged, labels and the note keep out of it, it goes home on a set view; the car scenes' 3D view puts the centre on the car's left with the car heading in (and Follow keeps it so); at t = 0 no arrow ends off the canvas or under the buttons, in every situation. |
 | `t-task.js` | Task mode: the address and set-up codes, every lock path (slider, typed box, road and variant chips, Circular speed, set views, code, the catch-all), show / hide, Reset, a saved set-up put back, the summary of the three after-class tasks, labels clear in those tasks, and that without `task=1` nothing changes. |
 
 ## Task mode (bench task protocol, version 1)
@@ -39,7 +40,7 @@ The bench never grades: it tells the page what is on it, and the page's goal che
 | `task=1` | Task mode. The situation is fixed (the menu becomes a title). Gone from the ☰ menu: All sims, Share link. Added: **Reset the task** (back to the task's set-up) and **Open the full bench (ungraded)** (a new tab). ↺ by the clock still only puts the clock back to zero. |
 | `setup=` | base64url (UTF-8) of the share link's settings, either as JSON `{ "s": "banked", "variant": "loop", "road": "dry" \| "wet" \| "icy", "mass": 1200, "radius": 45, "speed": 15, "bank": 20, "length": 1.2, "angle": 30, "bottomspeed": 6.6, "height": 400, "view": "3d" \| "top" \| "side", "hide": 1, "values": 0 }` or as the share link's own query text (`s=banked&road=icy&...`, a whole share link works too). `s` is one of `puck`, `flat`, `banked`, `conical`, `vertical`, `ferris`, `orbit`; each takes only its own settings (as on the panel), in the panel's units (the orbit's `height` in km and `speed` in km/s), clamped to the sliders' ranges. Missing or unreadable: the bench as the address opened it is the set-up. |
 | `allow=` | Read and ignored: nothing can be added to this bench. |
-| `lock=` | Settings by their share-link names: `mass`, `radius`, `speed`, `bank`, `length`, `angle`, `bottomspeed`, `height` (the bench's own keys `m`, `r`, `v`, `L`, `vb`, `alt` work too). Words: `road`, `variant`, `settings` (every setting), `view` (no turning, zooming or set views), `all`. A locked setting shows as plain text; a locked road or variant shows as text beside the situation's name. Every change is also checked as a whole against the locks (`Task.guard`, run on every refresh) and taken back with "That is fixed for this task." if it breaks one, whatever made it. |
+| `lock=` | Settings by their share-link names: `mass`, `radius`, `speed`, `bank`, `length`, `angle`, `bottomspeed`, `height` (the bench's own keys `m`, `r`, `v`, `L`, `vb`, `alt` work too). Words: `road`, `variant`, `settings` (every setting), `view` (no turning, panning, zooming or set views; the cross-section can still be dragged out of the way), `all`. A locked setting shows as plain text; a locked road or variant shows as text beside the situation's name. Every change is also checked as a whole against the locks (`Task.guard`, run on every refresh) and taken back with "That is fixed for this task." if it breaks one, whatever made it. |
 | `show=` / `hide=` | `forces` (the arrows, the force table, the Hide-forces button), `values` (numbers on the arrows), `velocity`, `acceleration`, `components`, `axes` (the Show chips; hidden ones lose their chip), `table` (the "Why it goes round" table), `keys` (the read-outs that would answer a task: v_max, v_design, r = L sinθ, F_N top and bottom, √(g r), √(5 g r), v_circ, v_esc, and the Circular speed button; the notes across the top then give no speed either), `clock` (Run, ↺, step, speed, and Space), `note` (the paragraph under the picture). Hide wins over show. |
 
 Unknown parameters and words are ignored. Without `task=1`, `?setup=` (either form) opens the open bench on that set-up, with nothing locked.
@@ -105,3 +106,23 @@ checks: [
 At 4° the summary has `parts[0].bank` 4, `derived.thetaDesign` 28.8557 (tan θ = v²/(g r) = 324 / 588), `fNeeded`
 positive (down the bank) and `slides: 'up'`, so `shallow` fails and the student reads the first message. At 29° the
 bank is within 1° of 28.86°, `fNeeded` is −34 N (0.3% of m g, up the bank), and every check passes.
+
+## Holding a stepper
+
+`src/05-step-hold.js` is a copy of `tools/step-hold.js` (keep the two identical): a ± button marked `data-hold` keeps
+stepping while it is held (docs/CONVENTIONS.md, "Holding a stepper keeps it going"). `test/t-hold.js` checks it with a
+fake clock; `build.sh` runs it with the other tests.
+
+## The view
+
+Drag on the picture turns the view, Shift+drag (or two fingers) slides it with the pointer, the wheel (in a frame,
+a pinch or Ctrl+wheel) zooms. A set view (3D, Top, Side) takes away the turn, the zoom and the pan. None of this is part of
+the set-up, the summary or `changed`: only the name of a set view can come in a set-up code (`view=3d|top|side`), and a
+pan never does.
+
+On the two car scenes the 3D view is from behind the car where it starts, a little above and 20° off straight
+behind, so the centre of the circle is on its left and it drives into the screen: the way the cross-section shows it.
+**Follow** (a button on a curve, off by default, not on a phone) keeps the camera there as the car goes round, so the
+two pictures always agree. The cross-section (home: top left, since the car starts on the right) can be dragged
+anywhere on the canvas; it stays above the buttons, the labels and the note keep out of its way, it keeps its place
+through changes, runs and resizes, and a set view or a new situation puts it home (Follow leaves it where it is).

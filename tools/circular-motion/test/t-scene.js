@@ -45,7 +45,7 @@ for (const key of Object.keys(SITUATIONS)) { const sim = new Sim(); sim.choose(k
   for (const [key, setup] of [['flat', (s) => s.set('v', 30)], ['banked', (s) => { s.setRoad('icy'); s.set('bank', 5); }]]) for (const [W, H] of [[600, 440], [900, 520], [360, 264]]) {
     const sim = new Sim(); sim.choose(key); setup(sim); sim.cam.resize(W, H); r.draw(g, sim, W, H); const note = r.status(sim.sit, true), inset = Renderer.INSETBOX(W, H);
     ok(note && (W < Renderer.NARROW ? !r.boxes.some((b) => b.x0 === inset.x0 && b.y1 === inset.y1) : !over(note, inset)), key + ' ' + W + 'x' + H + ': the note does not cover the cross-section');
-    { const sim2 = new Sim(); sim2.choose(key); r.draw(g, sim2, W, H); const t2 = Renderer.TOOLS(W, H); ok(r.boxes.some((b) => b.x0 === inset.x0 && b.y1 === inset.y1) && (!t2 || !over(inset, t2)) && inset.y1 < H - 46, key + ' ' + W + 'x' + H + ': the cross-section keeps clear of the buttons'); }
+    { const sim2 = new Sim(); sim2.choose(key); sim2.cam.resize(W, H); r.draw(g, sim2, W, H); const t2 = Renderer.TOOLS(W, H); ok(r.boxes.some((b) => b.x0 === inset.x0 && b.y1 === inset.y1) && (!t2 || !over(inset, t2)) && inset.y1 < H - 46, key + ' ' + W + 'x' + H + ': the cross-section keeps clear of the buttons'); }
     const tools = Renderer.TOOLS(W, H); ok(!tools === W >= Renderer.NARROW && (!tools || r.boxes.slice(-r.labels.length).every((b) => !over(b, tools))), key + ' ' + W + 'x' + H + ': no label where the view buttons are'); }
   const sim = new Sim(), st = (w) => new Panel({ ...app(sim), _cw: w }).canvas().viewBoxStyle; ok(/bottom:48px/.test(st(360)) && /bottom:10px/.test(st(600)), 'narrow: the view buttons sit above the clock'); }
 

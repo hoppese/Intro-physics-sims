@@ -19,7 +19,7 @@ class Sim {
   // (in a task, `this.task` says what may change: see 66-task.js. Without a task every `can` is true.)
   can(what) { return !this.task || this.task.rules.can(what); }
   refuse() { this.notice = { text: TaskRules.NO, at: Date.now() }; this.bump(); return false; }
-  choose(k) { if (!SITUATIONS[k]) return false; if (this.task) return this.refuse(); this.key = k; this.playing = false; this.sit.reset(); this.cam.setView(k === 'vertical' || k === 'ferris' ? 'side' : k === 'orbit' ? 'top' : '3d'); this.frame(); this.bump(); return true; }
+  choose(k) { if (!SITUATIONS[k]) return false; if (this.task) return this.refuse(); this.key = k; this.cam.scene = k; this.playing = false; this.sit.reset(); this.cam.setView(k === 'vertical' || k === 'ferris' ? 'side' : k === 'orbit' ? 'top' : '3d'); this.frame(); this.bump(); return true; }
   set(key, v) { if (!this.can(key)) return this.refuse();
     // (a circular orbit keeps its circular speed when the height changes, unless the speed is fixed for a task)
     const ok = this.key === 'orbit' && !this.can('v') ? Situation.prototype.set.call(this.sit, key, v) : this.sit.set(key, v); if (ok) { this.playing = false; this.frame(); this.bump(); } return ok; }
@@ -30,7 +30,7 @@ class Sim {
     if (k === 'puck') this.cam.frame({ x: 0, y: 0, z: 0 }, Puck.TABLE * 0.95);
     else if (k === 'flat' || k === 'banked') this.cam.frame({ x: 0, y: 0, z: 0 }, s.vals.r + 6);
     else if (k === 'conical') this.cam.frame({ x: 0, y: 0, z: s.pivot.z * 0.55 }, Math.max(1.2, s.vals.L * 0.85 + 0.3));
-    else if (k === 'ferris') this.cam.frame({ ...s.c }, s.vals.r * 1.2 + 2.5);
+    else if (k === 'ferris') this.cam.frame({ ...s.c, z: s.c.z - 0.2 * s.vals.r }, s.vals.r * 1.2 + 2.5);      // (a little low, so the rider's F_G at the bottom clears the buttons)
     else if (k === 'orbit') this.cam.frame({ x: 0, y: 0, z: 0 }, s.extent);
     else this.cam.frame({ ...s.c }, s.vals.r * 1.25 + (s.variant === 'loop' ? 1.5 : 0.3)); }
   get size() { return this.cam.size; }
@@ -56,12 +56,24 @@ class Sim {
   // ---- what is drawn ----
   hide(on) { on = !!on; if (on === this.hidden) return; if (this.task && this.task.rules.hides('forces')) return; this.hidden = on; this.bump(); }
   toggleShow(k) { if (!(k in this.show)) return; if (this.task && this.task.rules.hidesShow(k)) return; this.show[k] = !this.show[k]; this.bump(); }
-  view(k) { if (this.task && this.task.rules.viewLocked) return; if (this.cam.setView(k)) this.bump(); }
+  // a set view (the 3D / Top / Side buttons, and Follow on a curve): it also takes away a pan and puts the inset home
+  view(k) { if (this.viewLocked) return; if (k === 'follow' && !this.curve) return; if (this.cam.setView(k)) { this.aim(); this.bump(); } }
+  // the view by hand: turn it (drag), slide it (Shift+drag, two fingers), zoom; a task's lock=view stops all three.
+  // None of it is part of the set-up, the summary or what has changed (only the set view's name can come in a set-up).
+  get viewLocked() { return !!(this.task && this.task.rules.viewLocked); }
+  turn(dx, dy) { if (this.viewLocked) return false; this.cam.orbit(dx, dy); this.bump(); return true; }
+  slide(x0, y0, x1, y1) { if (this.viewLocked) return false; this.cam.panBy(x0, y0, x1, y1); this.bump(); return true; }
+  zoom(k) { if (this.viewLocked) return false; this.cam.zoomBy(k); this.bump(); return true; }
+  // the cross-section dragged so its top-left corner is at (x, y), kept wholly on the W × H canvas (any time, even in a task)
+  moveInset(x, y, W, H) { const b = Renderer.INSETBOX(W, H, { x, y }); this.cam.inset = { x: b.x0, y: b.y0 }; this.dirty = true; }
+  get curve() { return this.key === 'flat' || this.key === 'banked'; }
+  // Follow keeps the camera behind the car (called before every picture)
+  aim() { if (this.cam.view !== 'follow') return; if (!this.curve) { this.cam.setView('3d'); return; } this.cam.behind(this.sit.now().p); }
 
   // ---- the situation and its settings as plain data (a task's set-up, the catch-all behind the locks) ----
   config() { const s = this.sit; return { key: this.key, variant: s.variant, road: s.road, vals: { ...s.vals } }; }
   // put a config back exactly as it was (no clamping, no circular-orbit coupling), at t = 0
-  restore(c) { if (!c || !SITUATIONS[c.key]) return false; this.key = c.key; const s = this.sit; if (c.variant != null && s.constructor.VARIANTS) s.variant = c.variant; s.road = c.road || s.road;
+  restore(c) { if (!c || !SITUATIONS[c.key]) return false; this.key = c.key; this.cam.scene = c.key; const s = this.sit; if (c.variant != null && s.constructor.VARIANTS) s.variant = c.variant; s.road = c.road || s.road;
     s.vals = { ...c.vals }; s.reset(); this.playing = false; this.frame(); this.bump(); return true; }
 
   // ---- what the page reports to whoever embeds it ----
