@@ -9,16 +9,17 @@
 // state summary the task protocol sends.
 // =====================================================================
 class Lab {
-  static LAYERS = { waves: ['envelope', 'orders', 'minima', 'angles', 'waves'], pol: ['components'] };
+  static LAYERS = { waves: ['envelope', 'orders', 'minima', 'angles', 'waves'], pol: ['components'], film: [] };
   constructor() { this.mode = 'rays'; this.bench = new TaskBench(); this.setup = Setup.normalize({}); this.history = new History();
-    this.presetKey = { rays: null, waves: null, pol: null }; this.values = true; this.hideKeys = new Set(); this.peeks = new Set();
+    this.presetKey = { rays: null, waves: null, pol: null, film: null }; this.values = true; this.hideKeys = new Set(); this.peeks = new Set();
     this.task = null; this.locks = new Set(); this.allow = null; this.rev = 0; this.dirty = true; this.notice = null; this.outbox = [];
     this.cursors = { on: true, A: null, B: null }; this.clock = { t: 0, playing: false }; this.cam = { yaw: -50, pitch: 26, zoom: 1 }; this.sel = null;
     this._w = null; this._wk = ''; this._p = null; this._pk = '';
-    this.loadMode('waves', 'twoslit', true); this.loadMode('pol', 'three', true); }
+    this.loadMode('waves', 'twoslit', true); this.loadMode('pol', 'three', true); this.loadMode('film', 'soap', true); }
 
   // ---- the models, made when the setup changes ----
   get waves() { const k = JSON.stringify(this.setup.waves); if (k !== this._wk) { this._wk = k; this._w = new WaveModel(this.setup.waves); } return this._w; }
+  get film() { const k = JSON.stringify(this.setup.film); if (k !== this._fk) { this._fk = k; this._f = new FilmModel(this.setup.film); } return this._f; }
   get pol() { const k = JSON.stringify(this.setup.pol); if (k !== this._pk) { this._pk = k; this._p = new PolModel(this.setup.pol); } return this._p; }
   bump() { this.rev++; this.dirty = true; }
   say(text) { this.notice = { text, at: Date.now() }; this.dirty = true; }
@@ -35,16 +36,19 @@ class Lab {
   // a preset of the Waves or Polarization mode, without switching to it (quiet: no undo step)
   loadMode(mode, key, quiet) { const p = MODE_PRESET(key); if (!p || p.mode !== mode) return false; const s = Setup.clone(this.setup);
     s[mode] = Setup.normalize({ mode, [mode]: Setup.clone(p[mode]) })[mode]; if (!quiet) this.history.record(JSON.stringify(this.snapState())); this.setup = s; this.presetKey[mode] = key;
-    if (mode === 'waves') this.autoExposure(); if (mode === 'pol') { this.clock.t = 0; this.sel = null; } this.cursorsHome(); this.bump(); return true; }
+    if (mode === 'waves') this.autoExposure(); if (mode === 'pol') { this.clock.t = 0; this.sel = null; }
+    // (a practice preset opens with its numbers hidden; the next preset shows them again)
+    if (mode === 'film' && !quiet && !this.task) { if (p.values === false) { this.values = false; this.peeks.clear(); this.quiz = true; } else if (this.quiz) { this.values = true; this.quiz = false; } }
+    this.cursorsHome(); this.bump(); return true; }
   // any preset by key: a ray preset as before, or a Waves / Polarization one (its mode follows)
   load(key) { if (PRESET(key)) { if (this.mode !== 'rays' && !this.setMode('rays')) return false; const ok = this.bench.loadPreset(key); this.presetKey.rays = key; this.bump(); return ok; }
     const p = MODE_PRESET(key); if (!p) return false; if (p.mode !== this.mode && !this.setMode(p.mode)) return false; return this.loadMode(p.mode, key); }
   presetsOf(mode) { return mode === 'rays' ? PRESETS : MODE_PRESETS.filter((p) => p.mode === mode); }
 
   // ---- edits in the Waves and Polarization modes: one undo step each, refused if they break a lock ----
-  snapState() { return { waves: this.setup.waves, pol: this.setup.pol }; }
-  edit(fn, tag) { const before = JSON.stringify(this.snapState()), s = Setup.clone(this.setup); fn(s); s.waves = Setup.waves(s.waves); s.pol = Setup.pol(s.pol);
-    if (JSON.stringify({ waves: s.waves, pol: s.pol }) === before) return false;
+  snapState() { return { waves: this.setup.waves, pol: this.setup.pol, film: this.setup.film }; }
+  edit(fn, tag) { const before = JSON.stringify(this.snapState()), s = Setup.clone(this.setup); fn(s); s.waves = Setup.waves(s.waves); s.pol = Setup.pol(s.pol); s.film = Setup.film(s.film);
+    if (JSON.stringify({ waves: s.waves, pol: s.pol, film: s.film }) === before) return false;
     const why = this.why(this.setup, s); if (why) { this.say(why); this.bump(); return false; }
     this.history.record(before, tag); this.setup = s; this.bump(); return true; }
   // the first lock that the change from a to b breaks, as a sentence ('' when none)
@@ -58,6 +62,13 @@ class Lab {
       if (A.L !== B.L && (L('screen') || L('screen.L') || L('distance'))) return 'The screen distance is fixed for this task.';
       for (const k of ['range', 'center', 'exposure', 'ref']) if (A.view[k] !== B.view[k] && L('view')) return 'The view of the screen is fixed for this task.';
       for (const k of Object.keys(A.show)) if (A.show[k] !== B.show[k] && (L('layers') || L(k))) return 'What is drawn is fixed for this task.';
+      return ''; }
+    // (a part's id locks all of it: above = n1, film = n2 and t, below = n3, light = white/laser and λ, view = θ1, the look, the wedge)
+    if (this.mode === 'film') { const A = a.film, B = b.film, idx = { n1: 'n1', n2: 'n2', n3: 'n3' }, part = { n1: 'above', n2: 'film', t: 'film', n3: 'below', nm: 'light', theta: 'view', span: 'view' };
+      for (const f of FIELDS.film) if (A[f.key] !== B[f.key] && (L(f.lock) || L(part[f.key]) || L(part[f.key] + '.' + f.key) || (idx[f.key] && (L(idx[f.key]) || L('indices') || L('swap'))))) return 'That setting (' + f.label.toLowerCase() + ') is fixed for this task.';
+      if (A.light !== B.light && L('light')) return 'The light is fixed for this task.';
+      if (A.look !== B.look && (L('look') || L('view'))) return 'The view of the film is fixed for this task.';
+      if (A.graph !== B.graph && L('graph')) return 'The graph is fixed for this task.';
       return ''; }
     const A = a.pol, B = b.pol;
     if (A.scene !== B.scene && L('scene')) return 'This task stays with this set-up.';
@@ -76,12 +87,19 @@ class Lab {
   setField(group, key, shown) { const v = Number(shown); if (!isFinite(v)) return false; const m = this.mode;
     if (m === 'waves') { const fs = group === 'ap' ? FIELDS[this.setup.waves.ap.kind] : FIELDS[group]; const f = (fs || []).find((x) => x.key === key); if (!f) return false; const si = v / f.k;
       return this.edit((s) => { if (group === 'screen') s.waves.L = si; else if (group === 'view') s.waves.view[key] = si; else s.waves[group][key] = si; }, 'f.' + group + '.' + key); }
+    if (group === 'film') { const f = FIELDS.film.find((x) => x.key === key); if (!f) return false; return this.edit((s) => { s.film[key] = v / f.k; }, 'f.film.' + key); }
     if (group === 'psrc') return this.edit((s) => { s.pol.src[key] = v; }, 'f.psrc.' + key);
     if (group === 'reflect') return this.edit((s) => { s.pol.reflect[key] = v; }, 'f.reflect.' + key);
     if (group === 'beam') return this.edit((s) => { s.pol.nm = v; }, 'f.beam');
     return this.edit((s) => { const e = s.pol.els.find((x) => x.id === group); if (e) e[key] = ((v % 180) + 180) % 180; }, 'f.' + group); }
   // a choice: (waves) source kind, a named laser, aperture kind, lens, a layer; (pol) source kind, turn, scene, material, light, glasses, view, a layer
   choose(what, value) { const m = this.mode;
+    if (m === 'film') return this.edit((s) => { const f = s.film;
+      if (what === 'material') { const [i, key] = String(value).split(':'), mt = Film.material(key); if (mt && ['1', '2', '3'].includes(i)) { f['n' + i] = mt[2]; f['m' + i] = mt[0]; } }
+      else if (what === 'swap') { [f.n1, f.n3] = [f.n3, f.n1]; [f.m1, f.m3] = [f.m3, f.m1]; }
+      else if (what === 'light') f.light = value === 'laser' ? 'laser' : 'white'; else if (what === 'look') f.look = value; else if (what === 'graph') f.graph = value;
+      // a point picked on the iridescence picture, or the wedge: its thickness (nm) and angle
+      else if (what === 'probe') { if (value.t != null) f.t = Num.clamp(value.t, 0, 3000) * 1e-9; if (value.theta != null) f.theta = Num.clamp(value.theta, 0, 75); } }, what === 'probe' ? 'probe' : undefined);
     return this.edit((s) => { const w = s.waves, p = s.pol;
       if (what === 'src') w.src.kind = value; else if (what === 'named') { const n = Light.NAMED.find((x) => x.key === value); if (n) { w.src.nm = n.nm; if (n.nm2) { w.src.kind = 'two'; w.src.nm2 = n.nm2; } else if (w.src.kind === 'white' || w.src.kind === 'two') w.src.kind = 'laser'; } }
       else if (what === 'ap') w.ap.kind = value; else if (what === 'lens') w.lens = !!value;
@@ -97,8 +115,8 @@ class Lab {
   removePol(id) { const ok = this.edit((s) => { s.pol.els = s.pol.els.filter((e) => e.id !== id); }); if (ok && this.sel === id) this.sel = null; return ok; }
   canRemove(id) { return !this.task || (!this.locked('add') && !this.locked(id)); }
   select(id) { if (id !== this.sel) { this.sel = id; this.bump(); } }
-  undo() { if (this.mode === 'rays') return this.bench.undo(); const now = JSON.stringify(this.snapState()), back = this.history.undo(now); if (back == null) return false; const o = JSON.parse(back); this.setup = { ...this.setup, waves: o.waves, pol: o.pol }; this.bump(); return true; }
-  redo() { if (this.mode === 'rays') return this.bench.redo(); const now = JSON.stringify(this.snapState()), fw = this.history.redo(now); if (fw == null) return false; const o = JSON.parse(fw); this.setup = { ...this.setup, waves: o.waves, pol: o.pol }; this.bump(); return true; }
+  undo() { if (this.mode === 'rays') return this.bench.undo(); const now = JSON.stringify(this.snapState()), back = this.history.undo(now); if (back == null) return false; const o = JSON.parse(back); this.setup = { ...this.setup, waves: o.waves, pol: o.pol, film: o.film || this.setup.film }; this.bump(); return true; }
+  redo() { if (this.mode === 'rays') return this.bench.redo(); const now = JSON.stringify(this.snapState()), fw = this.history.redo(now); if (fw == null) return false; const o = JSON.parse(fw); this.setup = { ...this.setup, waves: o.waves, pol: o.pol, film: o.film || this.setup.film }; this.bump(); return true; }
   get canUndo() { return this.mode === 'rays' ? this.bench.history.canUndo : this.history.canUndo; }
   get canRedo() { return this.mode === 'rays' ? this.bench.history.canRedo : this.history.canRedo; }
 
@@ -136,6 +154,7 @@ class Lab {
     if (k.task ? k.hidden : k.rayHide) { if (this.mode === 'rays') b.hide(true); else this.values = false; }
     if (!k.values) this.values = false;
     if (k.view === '3d' || k.view === '2d') { this.setup.pol.view = k.view; this._pk = ''; }
+    if (k.preset && MODE_PRESET(k.preset) && MODE_PRESET(k.preset).values === false && !k.task) { this.values = false; this.quiz = true; }
     if (k.task) { this.task = { setup: this.setupNow() }; this.locks = new Set(['mode', ...k.lock]); this.allow = k.allow;
       b.locks = new Set(k.lock); b.allow = k.allow; b.settle(); }
     else if (k.lock.length) { this.locks = new Set(k.lock); b.locks = new Set(k.lock); b.settle(); }
@@ -146,7 +165,7 @@ class Lab {
   // ---- tasks: the setup the task started from, Start over, a saved setup ----
   restart() { if (this.task) this.applySetup(this.task.setup, true); else if (this.mode === 'rays') { if (this.presetKey.rays) this.bench.loadPreset(this.presetKey.rays); else this.bench.clear(); }
     else { const k = this.presetKey[this.mode]; if (k) this.loadMode(this.mode, k); } this.bump(); }
-  applySetup(o, quiet) { const s = Setup.normalize(o); this.mode = s.mode; this.setup = { ...this.setup, waves: s.waves, pol: s.pol };
+  applySetup(o, quiet) { const s = Setup.normalize(o); this.mode = s.mode; this.setup = { ...this.setup, waves: s.waves, pol: s.pol, film: s.film };
     if (s.mode === 'rays' && s.rays) { const sc = Scene.from(s.rays); if (this.bench.ruled) this.bench.force(sc); else { this.bench.replace(sc); this.bench.history.clear(); } }
     if (s.mode === 'waves' && !(s.waves.view.ref > 0)) this.autoExposure(); if (s.preset) this.presetKey[s.mode] = s.preset;
     this.history.clear(); this.cursorsHome(); this.sel = null; this.clock.t = 0; this.bump(); }
@@ -157,7 +176,7 @@ class Lab {
       else if (this.why(t, s)) return false; }
     this.applySetup(s, true); return true; }
   // the lab as a setup (the share code of the mode in use)
-  setupNow() { const s = { v: 1, mode: this.mode, waves: this.setup.waves, pol: this.setup.pol }; if (this.mode === 'rays') s.rays = this.bench.scene.toJSON(); return s; }
+  setupNow() { const s = { v: 1, mode: this.mode, waves: this.setup.waves, pol: this.setup.pol, film: this.setup.film }; if (this.mode === 'rays') s.rays = this.bench.scene.toJSON(); return s; }
   code() { return Setup.encode(this.setupNow()); }
 
   // ---- the state summary (docs/BENCH-TASKS.md; this lab's format is in the README) ----
@@ -172,5 +191,6 @@ class Lab {
     if (this.mode === 'waves') { const d = this.waves.derived(), c = this.cursors, v = this.setup.waves.view;
       const cur = c.on ? { A: r6(c.A), B: r6(c.B), dy: r6(c.B - c.A), thetaA: r6(Math.atan2(c.A, this.setup.waves.L) * 180 / Math.PI) } : null;
       return { ...base, values: this.values, parts, derived: round(d), view: { center: r6(v.center), range: r6(v.range), exposure: r6(v.exposure) }, run: { running: false, t: 0, ended: false }, changed, tools: { cursors: cur } }; }
+    if (this.mode === 'film') { const d = this.film.derived(); return { ...base, values: this.values, parts, derived: d, view: { look: this.setup.film.look, graph: this.setup.film.graph }, run: { running: false, t: 0, ended: false }, changed }; }
     return { ...base, values: this.values, view: this.setup.pol.view, parts, derived: this.pol.derived(), run: { running: this.clock.playing, t: r6(this.clock.t), ended: false }, changed }; }
 }

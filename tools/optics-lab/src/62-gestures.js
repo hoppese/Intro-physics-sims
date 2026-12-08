@@ -43,19 +43,35 @@ class PointerTool {
       if (!best || (bs && !solid) || (solid === bs && d <= bd)) { best = el; bd = d; bs = solid; } }
     return best; }
 
+  // What a press here would take hold of: exactly one thing (Seth, 2026-12-07). The tape (a tool the student took out)
+  // first; then an object's body wins over every handle that is not its own (a focal point, C, another element's turning
+  // handle or stretch square on top of it); among handles the nearest; then the nearest element; else the bench (pan).
+  // { kind: 'tape' | 'turn' | 'stretch' | 'focus' | 'move' | 'pan', part?, fo?, el? }
+  target(p) { const b = this.b, v = b.view, sel = b.selected, part = b.measure.grab(p); if (part) return { kind: 'tape', part };
+    const dist = (q) => { const c = v.toCanvas(q); return Math.hypot(c.x - p.sx, c.y - p.sy); }, hs = [];
+    if (sel) { const d = dist(this.handle(sel)); if (d <= (p.coarse ? 18 : 10)) hs.push({ kind: 'turn', d, own: sel });
+      const r = p.coarse ? 16 : 8; for (const q of this.stretchPts(sel)) { const d2 = dist(q); if (d2 <= r) hs.push({ kind: 'stretch', d: d2, own: sel }); } }
+    const fo = this.focusUnder(p); if (fo) hs.push({ kind: 'focus', d: dist(PointerTool.focusAt(fo)), fo, own: fo.el });
+    const tol = (p.coarse ? 15 : 7) / v.scale; let obj = null, od = Infinity;
+    for (const el of b.scene.els) { if (!(el instanceof Figure)) continue; const d = el.near(p); if (d <= tol && d <= od) { obj = el; od = d; } }
+    if (obj) { const mine = hs.filter((h) => h.own === obj && h.kind !== 'focus').sort((a, c) => a.d - c.d)[0]; return mine || { kind: 'move', el: obj }; }
+    if (hs.length) return hs.sort((a, c) => a.d - c.d)[0];
+    const el = this.pick(p); return el ? { kind: 'move', el } : { kind: 'pan' }; }
   down(p) { const b = this.b; this.start = p; this.last = p; this.moved = false; this.pointer = p; this.selBefore = b.selId;
-    const part = b.measure.grab(p); if (part) { this.mode = 'tape'; this.part = part; this.was = { a: { ...b.measure.tape.a }, b: { ...b.measure.tape.b } }; return; }
-    if (this.onHandle(p)) { this.mode = 'turn'; this.el = b.selId; b.begin(); return; }
-    if (this.onStretch(p)) { this.mode = 'stretch'; this.el = b.selId; b.begin(); return; }
-    const fo = this.focusUnder(p); if (fo) { b.select(fo.el); this.mode = 'focus'; this.el = fo.el.id; this.k = fo.k; b.hotFocus = { id: fo.el.id, k: fo.k }; b.begin(); return; }
-    const el = this.pick(p);
-    if (el) { b.select(el); this.mode = 'move'; this.el = el.id; this.off = V.sub(el.pos, p); b.begin(); return; }
+    const t = this.target(p);
+    if (t.kind === 'tape') { this.mode = 'tape'; this.part = t.part; this.was = { a: { ...b.measure.tape.a }, b: { ...b.measure.tape.b } }; return; }
+    if (t.kind === 'turn') { this.mode = 'turn'; this.el = b.selId; b.begin(); return; }
+    if (t.kind === 'stretch') { this.mode = 'stretch'; this.el = b.selId; b.begin(); return; }
+    if (t.kind === 'focus') { const fo = t.fo; b.select(fo.el); this.mode = 'focus'; this.el = fo.el.id; this.k = fo.k; b.hotFocus = { id: fo.el.id, k: fo.k }; b.begin(); return; }
+    if (t.kind === 'move') { const el = t.el; b.select(el); this.mode = 'move'; this.el = el.id; this.off = V.sub(el.pos, p); b.begin(); return; }
     this.mode = 'pan'; this.el = 0; this.was = { cx: b.view.cx, cy: b.view.cy, auto: b.view.auto }; }
 
   move(p) { const b = this.b; this.pointer = p;
-    if (!this.mode) { const tape = b.measure.grab(p), el = tape ? null : this.pick(p), id = el ? el.id : 0, over = !tape && this.onHandle(p), st = !tape && !over && this.onStretch(p), fo = tape || over || st ? null : this.focusUnder(p); this.overStretch = st; if (id !== b.hoverId || over !== this.overHandle) { b.hoverId = id; this.overHandle = over; }
+    // (hovering shows what a press would take: the same rule as down)
+    if (!this.mode) { const t = this.target(p), tape = t.kind === 'tape', el = t.kind === 'move' ? t.el : t.kind === 'pan' || tape ? null : this.pick(p), id = el ? el.id : 0, over = t.kind === 'turn', st = t.kind === 'stretch', fo = t.kind === 'focus' ? t.fo : null;
+      this.overStretch = st; if (id !== b.hoverId || over !== this.overHandle) { b.hoverId = id; this.overHandle = over; }
       this.overFocus = !!fo; b.hotFocus = fo ? { id: fo.el.id, k: fo.k } : null;
-      this.overTape = !!tape; this.overLine = b.measure.angleOn && !tape && !!b.measure.lineAt(p); b.dirty = true; return; }
+      this.overTape = tape; this.overLine = b.measure.angleOn && !tape && !!b.measure.lineAt(p); b.dirty = true; return; }
     if (!this.moved && Math.hypot(p.sx - this.start.sx, p.sy - this.start.sy) <= (p.coarse ? 9 : 3)) return; this.moved = true;
     const el = b.scene.get(this.el);
     if (this.mode === 'tape') { const m = b.measure; if (this.part === 'body') m.shift(V.sub(p, this.last)); else m.place(this.part, p, p.shift); b.dirty = true; }

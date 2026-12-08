@@ -61,4 +61,13 @@ ok(MODE_PRESETS.filter((p) => p.mode === 'waves').length >= 10 && MODE_PRESETS.f
   mp.down({ x: 40, y: 380 }); mp.move({ x: 140, y: 380 }); mp.up(); ok(lab.cam.yaw !== y0 && lab.setup.pol.els[0].angle === 70, 'dragging empty 3D space turns the view, not the polarizer'); }
 { const lab = new Lab().open(TaskLink.read('?preset=brewster')), R = draw(lab, 560, 400).R, mp = new L.ModePointer(lab, { pol: R }), ox = Math.round(560 * 0.3), oy = 200;
   mp.down({ x: ox - 100, y: oy - 100 }); mp.up(); ok(Math.abs(lab.setup.pol.reflect.theta - 45) < 1e-9, 'pointing the light 45° from the normal sets θ₁ = 45°'); }
+
+// ---- A3 (2026-12-07): on the ray bench no label sits on another label, on an angle's arc label, or on the tool bar, at three sizes ----
+{ const M = L, { PRESETS, Workbench, PointerTool, Renderer } = M;
+  for (const [w, h] of [[360, 257], [560, 400], [700, 500]]) for (const p of PRESETS) for (const angles of [false, true]) { const b = new Workbench(); b.view.resize(w, h); b.loadPreset(p.key); if (angles && !b.scene.opts.angles) b.toggle('angles');
+    const r = new Renderer(); r.tools = { x0: w - 266, y0: h - 46, x1: w, y1: h }; r.draw(M.fakeCtx(), b, new PointerTool(b)); const L = r.labels, t = r.tools, tag = p.key + ' ' + w + 'x' + h + (angles ? ' angles' : '');
+    let clash = ''; for (let i = 0; i < L.length; i++) { for (let j = i + 1; j < L.length; j++) { const a = L[i], c = L[j]; if (a.x0 < c.x1 && a.x1 > c.x0 && a.y0 < c.y1 && a.y1 > c.y0) clash = a.str + ' on ' + c.str; }
+      const a = L[i]; if (a.x0 < t.x1 && a.x1 > t.x0 && a.y0 < t.y1 && a.y1 > t.y0) clash = a.str + ' under the tool bar'; if (a.x0 < 0 || a.x1 > w || a.y0 < 0 || a.y1 > h) clash = a.str + ' off the canvas'; }
+    ok(!clash, 'Rays labels are clear, ' + tag + (clash ? ': ' + clash : '')); } }
+
 done('t-render');

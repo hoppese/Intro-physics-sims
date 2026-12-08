@@ -168,4 +168,24 @@ for (const key of ['lens', 'object', 'prism', 'twoslit', 'grating', 'eye', 'hair
   ok(goal(checks, lab.summary()) === 'Turn the middle polarizer, P2.', 'pol goal: unchanged'); lab.setField('p2', 'angle', 30); ok(/Not 12.5%/.test(goal(checks, lab.summary())), 'pol goal: 30° is not it');
   lab.setField('p2', 'angle', 45); ok(goal(checks, lab.summary()) === 'done', 'pol goal: 45° passes'); lab.setField('p2', 'angle', 135); ok(goal(checks, lab.summary()) === 'done', 'pol goal: so does 135°'); }
 
+
+// ---- A5 (Seth, 2026-12-07): holding a stepper keeps it going; one click is one step (a fake clock, no waiting) ----
+{ const { Hold, FakeClock } = L; const clk = new FakeClock(), h = new Hold(clk); let n = 0; const step = () => { n++; return n < 40; };
+  h.start('x', step); ok(n === 1 && h.on, 'a press steps once at once'); clk.advance(399); ok(n === 1, 'nothing more before 0.4 s');
+  clk.advance(1); ok(n === 2, 'then it repeats'); clk.advance(1000); ok(n === 10, 'about 8 a second (' + n + ' after 1.4 s)');
+  clk.advance(1000); ok(n >= 19 && n <= 21, 'a little faster after a while (' + n + ' after 2.4 s)'); h.stop(); const k = n; clk.advance(3000); ok(n === k && !h.on, 'and stops on release');
+  n = 0; h.start('x', step); clk.advance(10000); ok(n === 40 && !h.on, 'it stops by itself at the end of the range');
+  n = 0; h.start('x', step); h.stop(); clk.advance(2000); ok(n === 1, 'a click (press and release at once) is exactly one step');
+  // the real steppers: turn, zoom, brightness; each step changes the bench once, and a lock stops the repeat
+  const app = { state: {}, run: (f) => () => f(), refresh() {}, setState() {} }, lab = new Lab().open(TaskLink.read('?preset=object')); app.lab = lab; app.bench = lab.bench;
+  const mp = new ModePanel(app), acts = {}; app.holdBtn = (key, fn) => { acts[key] = fn; return { hold: key, onClick: () => fn() }; };
+  lab.bench.select(lab.bench.scene.els[1]); const base = new L.Panel(app).all(); mp.all(base); const a0 = lab.bench.selected.angle;
+  ok(acts.rotL() === true && lab.bench.selected.angle === Angle0(a0 + 15), 'held ↺ turns the lens 15° a step'); ok(acts['rzoom+']() === true, 'held + zooms in');
+  for (let i = 0; i < 60; i++) acts['rzoom+'](); ok(acts['rzoom+']() === false, 'and stops when the zoom can go no further');
+  const lab2 = new Lab().open(TaskLink.read('?task=1&lock=turn&preset=object')); app.lab = lab2; app.bench = lab2.bench; lab2.bench.select(lab2.bench.scene.els[1]); new ModePanel(app).all(new L.Panel(app).all());
+  ok(acts.rotL() === false, 'a locked turn stops the repeat at once');
+  const lab3 = new Lab().open(TaskLink.read('?preset=twoslit')); app.lab = lab3; app.bench = lab3.bench; new ModePanel(app).all(new L.Panel(app).all()); let c = 0; while (acts['sun+']() && c < 50) c++;
+  ok(lab3.setup.waves.view.exposure === 8 && c === 8, 'held ☀+ brightens a stop a step and stops at +8'); }
+function Angle0(a) { return L.Angle.wrap(a); }
+
 done('t-protocol');

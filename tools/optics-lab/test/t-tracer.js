@@ -189,6 +189,35 @@ for (const n of [1.33, 1.5, 2.42]) { const r = trace([{ t: 'laser', x: -30, y: 0
 { const els = [{ t: 'lamp', x: 0, y: 0, nm: 0, spread: 360, count: 61 }]; for (let i = 0; i < 6; i++) { const a = i * 60, p = V.polar(a, 40); els.push({ t: 'mirror', x: p.x, y: p.y, angle: a + 180, flat: 1, height: 60 }); }
   const t0 = Date.now(), r = trace(els, { partial: 1 }); ok(r.segs.length <= Tracer.MAX_SEGS, 'a hall of mirrors stays inside the budget'); ok(r.stats.capped, 'and says it was cut short'); ok(Date.now() - t0 < 1500, 'quickly'); ok(finite(r), 'with finite numbers'); }
 
+
+// ---- A1 (Seth, 2026-12-07): a turned, small or off-axis lens or mirror: the object's rays are aimed at it, the image is found ----
+// (in the lens's own frame: s along its axis, the tip a height b across it; the thin-lens equation gives where the image is)
+for (const turn of [0, 15, 30, 45, 60, -40, 140]) for (const [s0, h, H] of [[45, 8, 40], [60, 12, 20], [33, 20, 18]]) {
+  const sc = scene([{ t: 'object', x: -s0, y: 0, height: h, angle: 0 }, { t: 'lens', x: 0, y: 0, angle: turn, f: 20, height: H }]), o = sc.els[0], L = sc.els[1], tag = 'turn=' + turn + ' s=' + s0 + ' h=' + h + ' H=' + H;
+  const pr = o.principals(); if (!pr) continue; if (Math.abs(V.dot(V.sub(L.pos, o.tip), L.dir)) < 5) continue;      // (the tip beside the lens's rim, not in front of it)
+  const r = Tracer.trace(sc), tips = r.paths.filter((p) => p.src === o.id);
+  ok(tips.length === 3 && tips.every((p) => p.hits.length && p.hits[0].el === L), 'every ray from the tip strikes the lens, ' + tag);
+  const u0 = L.dir, side = V.dot(V.sub(L.pos, o.tip), u0) < 0 ? -1 : 1, u = V.mul(u0, side), a = -V.dot(V.sub(o.tip, L.pos), u), b = V.dot(V.sub(o.tip, L.pos), L.across);
+  if (Math.abs(a - 20) < 0.5) continue; const sp = a * 20 / (a - 20), m = -sp / a, want = V.add(V.add(L.pos, V.mul(u, sp)), V.mul(L.across, m * b));
+  const im = r.images.filter((i) => i.src === o.id && i.role === 'tip'); ok(im.length === 1, 'an image is found, ' + tag); if (im.length !== 1) continue;
+  near(V.dist(im[0].p, want), 0, 1e-6, 'where the thin-lens equation puts it, ' + tag); near(im[0].s, a, 1e-6, 's along the lens\'s own axis, ' + tag); near(im[0].m, m, 1e-6, 'm, ' + tag);
+  if (turn === 0 && H === 40) ok(pr.aimed === 0 && Math.abs(pr[0].y) < 1e-12 && pr[0].x === 1, 'a lens square to the object keeps the three textbook rays, ' + tag); }
+// the case in the report: a lens turned 45°, the object 45 cm away and 8 cm tall
+{ const sc = scene([{ t: 'object', x: -45, y: 0, height: 8 }, { t: 'lens', x: 0, y: 0, angle: 45, f: 20, height: 40 }]), r = Tracer.trace(sc);
+  ok(sc.els[0].principals().aimed === 2, 'turned 45°: two rays are aimed at the lens'); ok(r.images.length === 1 && r.images[0].kind === 'real', 'and there is a real image'); }
+// a tilted concave mirror: the rays strike it and the image is where the mirror equation says
+{ const sc = scene([{ t: 'object', x: -50, y: 0, height: 10 }, { t: 'mirror', x: 0, y: 0, angle: 180 + 35, flat: 0, f: 18, height: 30 }]), o = sc.els[0], M = sc.els[1], r = Tracer.trace(sc);
+  ok(r.paths.filter((p) => p.src === o.id).every((p) => p.hits.length && p.hits[0].el === M), 'a turned mirror: every ray from the tip strikes it');
+  const u = M.dir, a = V.dot(V.sub(o.tip, M.pos), u), b = V.dot(V.sub(o.tip, M.pos), M.across), sp = a * 18 / (a - 18), want = V.add(V.add(M.pos, V.mul(u, sp)), V.mul(M.across, -sp / a * b));
+  const im = r.images.filter((i) => i.role === 'tip'); ok(im.length === 1, 'and its image is found'); if (im.length) near(V.dist(im[0].p, want), 0, 1e-6, 'where the mirror equation puts it'); }
+
+// ---- A2: light that leaves parallel is an image at infinity, and the bench says so ----
+{ const r = trace([{ t: 'object', x: -20, y: 0, height: 6 }, { t: 'lens', x: 0, y: 0, f: 20, height: 40 }]);
+  ok(r.images.length === 0 && r.images.atInfinity.length === 1 && r.images.atInfinity[0].el === 2, 'an object at the focal point: no image, the rays leave lens 2 parallel');
+  const p = trace([{ t: 'beam', x: -50, y: 6, angle: 0, nm: 650, width: 6, count: 3 }, { t: 'prism', x: 8, y: 0, angle: 270, n: 1.52, spread: 0.018, apex: 90, side: 30 }]); ok(p.images.length === 0 && p.images.atInfinity.length === 1, 'the reflecting prism sends the beam back parallel');
+  const ab = trace([{ t: 'beam', x: -55, y: 0, nm: 650, width: 34, count: 13 }, { t: 'mirror', x: 0, y: 0, angle: 180, flat: 0, f: 20, height: 38 }], { real: 1 }); ok(ab.images.length === 0 && ab.images.atInfinity.length === 0, 'an aberrated bundle is not called parallel');
+  const two = trace([{ t: 'lamp', x: -45, y: 5, angle: 0, nm: 0, spread: 30, count: 9 }, { t: 'lens', x: 0, y: 0, f: 20, height: 40 }]); ok(two.images.length === 1 && two.images.atInfinity.length === 0, 'an ordinary image is not at infinity'); }
+
 // ---- random benches: whatever is built, the tracer returns finite light and stops ----
 { let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), pick = (a) => a[Math.floor(rnd() * a.length)], types = ['laser', 'beam', 'lamp', 'object', 'lens', 'mirror', 'prism', 'block', 'half', 'screen'];
   for (let trial = 0; trial < 400; trial++) { const els = [], n = 2 + Math.floor(rnd() * 7);

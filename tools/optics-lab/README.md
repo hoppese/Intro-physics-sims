@@ -1,12 +1,13 @@
 # Optics Lab sources
 
-The Physics 2 bench for the optics unit (one bench, many tasks: `docs/BENCH-TASKS.md`). Three modes share one look
+The Physics 2 bench for the optics unit (one bench, many tasks: `docs/BENCH-TASKS.md`). Four modes share one look
 and one page; the tabs in the title bar switch between them, and **Rays** is where the page opens.
 
 | Mode | What is on it | What it is for |
 | --- | --- | --- |
 | **Rays** (`rays`) | The open ray-tracing bench, exactly as before: sources, lenses, mirrors, glass, screens; images; tape and angle tools. | reflection, refraction, TIR, dispersion, thin lenses and mirrors, aberrations |
 | **Waves** (`waves`) | A source (a laser at any wavelength, five named lasers, the sodium D lines, two lines, white light, or two distant point sources), an aperture (single slit, double slit, N slits, a grating, a round hole, a wire or hair), a screen at L. The bench seen from above with a close-up of the aperture (d, a, D marked), the screen as a photograph would show it, the intensity graph, two cursors to measure with. Layers: orders m, dark fringes, the single-slit envelope, θ and the path difference at cursor A, the waves seen from above. | mλ = d sin θ, mλ = a sin θ, Δy = λL/d and when it fails, missing orders, N-slit sharpening, gratings and spectra, resolving two lines (R = mN), the Airy disc, Rayleigh's criterion (the eye, a telescope), Babinet (a hair) |
+| **Thin films** (`film`) | Three media (above, the film, below) with their indices (material buttons: air, water, soap, oil, MgF₂, glass, or any n typed), the film's thickness t, the viewing angle θ₁ (0° to 75°), white light or a laser. Three looks: **One thickness** (a cross-section: the incoming ray, ray 1 off the top, ray 2 off the bottom, and at each surface whether the reflection flips and why), **Wedge** (the film getting thicker along it, seen from above, with the thickness of each dark fringe), **Iridescence** (a soap bubble, or an oil slick when the film is on something, seen from a fixed eye, every point at its own angle and thickness). Always: the two reflected waves from one line (ray 2's extra trip through the film drawn to scale with λ, in the film's shorter wavelength) and their sum; the reflected intensity against λ (with the white-light colour) or against t. | the half-wavelength flip off a higher index, the extra path 2n₂t (in film wavelengths), bright / dark for 0, 1 or 2 flips, soap films going black, oil on water, anti-reflection coatings, air wedges, iridescence (2n₂t cos θ₂) |
 | **Polarization** (`pol`) | A beam through up to eight polarizers and quarter- or half-wave plates (2D: the beam from the side with the field seen end-on above each element, the component picture at each polarizer, a meter after each; 3D: the field along the beam in perspective), or **Reflection**: light meeting water, glass or diamond, s and p marked on each ray, R_s and R_p against the angle, Brewster's angle, polarizing sunglasses. | Malus's law, ½ for unpolarized light, crossed and three polarizers, circular and elliptical light, wave plates, Brewster's angle and glare |
 
 `optics-lab/index.html` is a generated bundle. Its page markup is
@@ -48,8 +49,12 @@ Lab's (same fonts, React, KaTeX and runtime) and swapping in this page.
 | `58-mode-renderer.js` | `ModeRenderer`, `WaveRenderer` | The shared label placer; the Waves canvas. |
 | `59-pol-renderer.js` | `PolRenderer` | The Polarization canvas, 2D and 3D (the shared G3 kit, `tools/g3-kit.js`, inlined by `sim-script.py apply`), and the reflection scene. |
 | `66-task.js` | `TaskLink`, `RayRules`, `TaskBench`, `Bridge` | URL parameters, the ray bench's lock rules (a `Workbench` whose every change is checked), the postMessage protocol. |
-| `68-lab.js` | `Lab` | The page's state over the three modes: the ray `Workbench`, the setup of the other two, undo, Values, cursors, clock, 3D camera, a task's rules, **the state summary**. |
+| `68-lab.js` | `Lab` | The page's state over the four modes: the ray `Workbench`, the setup of the other three, undo, Values, cursors, clock, 3D camera, a task's rules, **the state summary**. |
 | `72-mode-panel.js` | `ModePanel`, `ModePointer` | The tabs; the ray panel in a task; the Waves and Polarization panels; their canvas gestures. |
+| `16-film-math.js` | `Film` | Thin-film physics: Fresnel amplitudes (s, p, complex past a critical angle), the Airy reflectance, the flips, the path and phase difference and the verdict, the bright and dark thicknesses, the white-light colour (CIE 1931), the materials. |
+| `49-film.js` | `FilmModel` | One Thin films setup worked out: the probe's numbers, R against λ and against t, the summary's derived part. |
+| `59-film-renderer.js` | `FilmRenderer` | The Thin films canvas: the scene (cross-section, wedge, bubble / slick), the two reflected waves and their sum, the graph and the colour swatch. |
+| `74-hold.js` | `Hold`, `FakeClock` | Holding a stepper keeps it going (docs/CONVENTIONS.md); a fake clock for the tests. |
 | `80-component.js` | `Component` | The page controller: DOM events in, renderers and panels out, the protocol in a frame. Not covered by the node tests. |
 
 Nothing in files 10–50 touches the canvas or the DOM, which is what lets
@@ -79,7 +84,9 @@ Nothing in files 10–50 touches the canvas or the DOM, which is what lets
 - **Object** (`Figure`): an arrow, tree or dog standing on its foot (the
   element's position). Light leaves its tip: the three principal rays for the
   nearest lens or curved mirror it faces, or a fan if there is none (or by
-  choice). Three unseen *ghost* rays from the foot (`result.ghosts`, never drawn
+  choice). The principal rays are defined by that element's own axis and plane (parallel to its axis, toward its
+  centre, through its near F); one that would miss it (a turned, small or off-axis lens or mirror) is replaced by a ray
+  from the tip aimed at a point on it (Seth, 2026-12-07), so the image is still found; the object's card says how many. Three unseen *ghost* rays from the foot (`result.ghosts`, never drawn
   or counted) let the Imager find the foot's image too; the image is drawn as
   the same picture from foot′ to tip′, turned for an even number of reflections
   and mirrored for an odd number.
@@ -100,7 +107,15 @@ Nothing in files 10–50 touches the canvas or the DOM, which is what lets
   give a virtual one. If the bundle has no common point (aberration, a prism)
   no image is reported. s, s′ and m are measured along the element's axis in
   Knight's sign convention, from the middle of a real lens; the object of a
-  real lens is what the light came from before its first face.
+  real lens is what the light came from before its first face. When a bundle leaves the last thing it meets with its
+  rays parallel (an object at a focal point, the reflecting prism) the panel says the image is at infinity
+  (`images.atInfinity`); "neither cross nor seem to spread from one point" is kept for bundles that really do not.
+- **Pointer** (Seth, 2026-12-07): a press takes exactly one thing: the tape, then an object's body over any handle
+  that is not its own (F, C, another element's turning handle or stretch square), then the nearest handle, then the
+  nearest element, else the bench (pan). Hover shows the same choice.
+- **Labels** keep off one another, the angle arcs, the edges of glass, mirrors and lenses, and the real buttons over
+  the canvas (their box is measured from the page each frame); when every place offered is taken, rings of places
+  farther out are tried.
 - Limits: 24 elements (`Scene.MAX`), 80 surfaces per ray, 12 000 segments.
 
 ## Waves: the model
@@ -123,7 +138,7 @@ Nothing in files 10–50 touches the canvas or the DOM, which is what lets
   (which exaggerates the angles).
 - The far field needs a Fresnel number (a/2)²/(λL) well under 1; above 0.3 the canvas and the panel say the screen is
   too close for the formulas (the pattern drawn is still the far-field one). Not modelled: Fresnel (near-field)
-  diffraction, an opaque edge, thin films (use the Thin-Film Interference sim).
+  diffraction, an opaque edge (thin films have their own mode).
 
 ## Polarization: the model
 
@@ -136,17 +151,43 @@ Nothing in files 10–50 touches the canvas or the DOM, which is what lets
   incidence (vertical for light off a level surface), so they pass the p part of the reflection.
 - Not modelled: polarization by scattering (the blue sky), real polarizers' leakage, optical activity.
 
+## Thin films: the model
+
+- Three media n₁ (above), n₂ (the film, t thick), n₃ (below); unpolarized light at θ₁ in medium 1. Reflectance: every
+  reflection back and forth in the film added up (Airy): r = (r₁₂ + r₂₃e^{iδ})/(1 + r₁₂r₂₃e^{iδ}), δ = 4πn₂t cos θ₂/λ,
+  Fresnel's s and p amplitudes (Hecht's signs) with complex cosines past a critical angle (so a very thin gap lets
+  light tunnel through), R = (|r_s|² + |r_p|²)/2. Hand values tested: soap (1.33) in air, thinnest bright film for
+  550 nm at 103.4 nm (R = 7.7%); MgF₂ (1.38) on glass (1.52), darkest at 99.6 nm with R = 1.26% (zero only for
+  n₂ = √(n₁n₃)); an air wedge's dark fringes λ/2 apart; at a bigger angle the peaks move toward blue.
+- The flips (the words on the canvas and in the panel) are the textbook's: off a higher n flipped (½λ), off a lower n
+  not, the same n no reflection. The verdict comes from Δ = 2n₂t cos θ₂/λ + (flip₂ − flip₁)/2 in cycles: within 0.1 of a
+  whole number "bright" (in step), within 0.1 of a half "dark", else "in between"; "total reflection" past the critical
+  angle; "no interference" when one surface does not reflect. At normal incidence these agree with R's extremes (tested).
+- The waves picture shows the first two reflections (amplitudes r₁₂ and t₁₂r₂₃t₂₁) from one line; the intensities and
+  the verdict count every reflection. Ray 2's extra trip is drawn as a strip 2t cos θ₂ long at the same scale as λ in
+  air, holding the film's shorter waves λ/n₂.
+- White light: R(λ) every 5 nm from 380 to 750 nm through the CIE 1931 colour matching functions (the fit Waves uses),
+  equal-energy white, brightened 12× (a film reflects a few percent) and tone-mapped like the Waves screen.
+- Not to scale: the film in the cross-section and the wedge (said on the canvas); rays are drawn at least 25° off the
+  normal so that ray 1 and ray 2 can be told apart (the true angle is written).
+- Iridescence look: a free film (n₁ = n₃) is a soap bubble seen from far away, each point at the angle asin(ρ/R) and
+  thinner toward the top (t from 0.18 t to 1.82 t, t at the middle); a film on something else is an oil slick on a
+  wet road, angles from 72° (far edge) to 25° (near edge), thickness an uneven blob up to about 1.7 t. The ring is the
+  point with the t and θ₁ that are set; a click or drag on the picture sets t and θ₁ to that point's.
+
 ## The setup format (presets, ?setup=, the task protocol's setup and load; Rays keeps its own ?lab= link)
 
 Base64url of UTF-8 JSON (plain JSON also accepted, and `?setup=` also takes a ray share code). Only the mode in use
 needs to be there; everything missing comes from the defaults; every number is clamped to its control's range.
 
 ```js
-{ v: 1, mode: 'rays' | 'waves' | 'pol', preset?,
+{ v: 1, mode: 'rays' | 'waves' | 'pol' | 'film', preset?,
   rays:  { els: [ { t, id, x, y, angle, ... } ], opts: { real, chroma, images, extend, angles, partial, grid } },   // exactly a ray Scene (30-scene.js), cm
   waves: { src: { kind: 'laser' | 'two' | 'white' | 'pair', nm, nm2, sep /* rad */ },
            ap:  { kind: 'single' | 'double' | 'multi' | 'grating' | 'hole' | 'wire', a, d /* m */, N, lpmm, Ng, D, w /* m */ },
            L /* m */, lens: bool, view: { range, center /* m */, exposure /* stops */, ref }, show: { envelope, orders, minima, angles, waves } },
+  film:  { n1, n2, n3, m1, m2, m3 /* material keys: air water soap oil mgf2 glass, or null */, t /* m */, nm, light: 'white' | 'laser',
+           theta /* ° */, look: 'one' | 'wedge' | 'patch', graph: 'lambda' | 'thickness', span /* m, the wedge's thickest */ },
   pol:   { scene: 'chain' | 'reflect', nm, src: { kind: 'unpol' | 'linear' | 'circular' | 'elliptical', angle /* ° */, ratio, turn: 'cw' | 'ccw' },
            els: [ { id: 'p1' | 'w1' ..., kind: 'polarizer' | 'quarter' | 'half', angle /* °, 0–180 */ } ],   // up to 8
            reflect: { n2, theta /* ° */, src: 'unpol' | 's' | 'p', glasses: bool }, view: '2d' | '3d', show: { components } } }
@@ -154,7 +195,8 @@ needs to be there; everything missing comes from the defaults; every number is c
 
 Links: `?lab=<code>` (a ray bench, unchanged), `?preset=<key>` (any mode's preset: ray keys as before, Waves: twoslit,
 oneslit, missing, fiveslit, grating, twolasers, white, sodium, hole, eye, telescope, hair; Polarization: malus, unpol,
-crossed, three, twopol, many, circular, quarter, halfwave, ellipse, brewster, glare, reflect30), `?mode=waves|pol`,
+crossed, three, twopol, many, circular, quarter, halfwave, ellipse, brewster, glare, reflect30; Thin films: soap, draining,
+oilwater, coating, airwedge, bubble, slick, which (opens with the values hidden)), `?mode=waves|pol|film`,
 `?setup=<code>`, `&hide=1` (Rays: rays hidden, as before; other modes: values hidden), `&values=0`, `&view=3d`,
 `&info=1`. Share links: Rays writes `?lab=` exactly as before; the other modes write `?setup=`.
 
@@ -168,11 +210,14 @@ crossed, three, twopol, many, circular, quarter, halfwave, ellipse, brewster, gl
 | --- | --- | --- |
 | rays | Add-menu keys: `laser`, `white`, `beam`, `lamp`, `object`, `lens+` (or `converging`; an unescaped `lens+` arrives as `lens` and means the same), `lens-` (`diverging`), `flat`, `concave`, `convex`, `prism`, `block`, `half`, `screen` | an element's id (`2`), one setting (`2.f`, `2.x`, `1.height`, `3.n`, …), `move` (no x or y changes), `turn` (no angles), `add` (no adding, copying or removing), `real`, `chroma`, `view` (the View menu), `light` (colours), `all` |
 | waves | (nothing to add) | `source` (kind and named lasers), `source.kind`, `wavelength`, `separation`, `aperture` (everything about it), `aperture.kind`, `aperture.<key>`, `width` (a, w), `spacing` (d, lines per mm), `count` (N), `diameter`, `lens`, `screen` / `distance` / `screen.L`, `view` (zoom, pan, brightness), `tools` (the cursors), `layers` or one layer (`envelope`, `orders`, `minima`, `angles`, `waves`), `all` |
+| film | (nothing to add) | a part's id locks all of it: `above` (n₁), `film` (n₂ and t), `below` (n₃), `light` (white / laser and λ), `view` (θ₁, the look, the wedge); one setting: `n1`, `n2`, `n3`, `thickness`, `wavelength`, `angle`, `wedge`; `indices` (all three n, and Swap), `swap`, `look`, `graph`, `all` |
 | pol | `polarizer`, `quarter`, `half` | an element's id (`p2`), `p2.angle`, `angle` (every element), `add` (no adding or removing), `source`, `wavelength`, `scene`, `view` (2D/3D), `incidence`, `material`, `surface`, `glasses`, `layers`, `all` |
 
 `show` / `hide`: `values` (every computed number), the layers above, `tools` (cursors), `meters` (Polarization), and
 kinds of number: `angle`, `position`, `width`, `spacing`, `envelope`, `missing`, `orders`, `separation`, `resolved`,
-`fresnel` (Waves); `angle`, `out`, `state`, `brewster`, `reflectance`, `polarization` (Polarization). A hidden number
+`fresnel` (Waves); `angle`, `out`, `state`, `brewster`, `reflectance`, `polarization` (Polarization); `verdict` (and
+the two waves and their sum), `reflectance`, `flips` (the words, the badges, the flip marks), `path`, `colour`, `waves`,
+`graph` (Thin films). With the values hidden the Thin films canvas draws no waves, no graph and no flips until a click. A hidden number
 reads `•••`; in the open bench a click shows that one number, in a task it cannot be peeked.
 
 Locks are enforced at every path: in Rays the bench is a `TaskBench`, whose every change (typing, chips, keys, drags of
@@ -199,6 +244,7 @@ part `allow=` forbids is refused and the bench stays as it is). Without a task, 
 | --- | --- | --- |
 | rays | each element `{ id: '2', kind (its Add-menu key), type, label: 'Lens 1', x, y (m), angle (°), f, height, width, … (m), lambda (m) or white: true, n, spread, … }`; also `hidden`, `opts` | `images: [{ no, kind: real/virtual, focus, x, y, s, sPrime (m), m, by (element id), byLabel, from (source id), upright, height (objects) }]`, `rays`, `tir`, `spots: [{ on, x, y, lambda }]` |
 | waves | `source { kind, lambda, lambda2?, separation? }`, `aperture { kind, a, d, N, linesPerMm, D, w, lens? }`, `screen { L }` | `lambda, L, aperture, farField, fresnelNumber`; slits: `theta1 (°), y1, fringeSpacing (λL/d), smallAngleError, orders [{m, theta, y}], maxOrder, envelopeZero, missing [m…], betweenFringes`; grating: `linesPerMm, resolvingPower [{m, R}]`, two lines: `lines [{m, y1, y2, dy, R, needed, resolved}]`; one slit / wire: `theta1, firstDark, centralWidth, centralWidthSmall, minima [{m, theta, y}]`; hole: `airyAngle, airyRadius, rayleigh (rad)`, two sources: `separation, separationArcsec, ratio, resolved ('resolved', 'just resolved', 'not resolved'), centres`. Also `view { center, range, exposure }`, `tools.cursors { A, B, dy (m), thetaA (°) }` |
+| film | `above { n, material }`, `film { n, t, material }`, `below { n, material }`, `light { kind: laser/white, lambda }`, `view { theta, look, span?, graph }` | `n1, n2, n3, t, lambda, lambdaFilm, theta1, theta2, pathDifference (2n₂t cos θ₂, m), pathInWavelengths (= 2t cos θ₂ in film wavelengths), flips { top, bottom, count, topReflects, bottomReflects }, phaseCycles, verdict ('bright', 'dark', 'in between', 'total reflection', 'no interference'), condition { bright: 'm' / 'm+1/2', dark }, reflectance, Rs, Rp, thinnestBright, darkThicknesses [m]`; white light: `colour { r, g, b, hex }, brightestLambda`; wedge: `wedge { span, fringeSpacing }`. Also `view { look, graph }` |
 | pol | `source { kind, angle, ratio, turn, lambda }`, each element `{ id, kind, angle }`; reflection: `surface { n1, n2, theta, light, glasses }` | chain: `I0: 1, out` (fraction of the source), `stages [{ id, I, state: unpolarized/linear/circular/elliptical/partial/dark, angle, turn, dop, ratio }]`, `polarizers [{ id, theta (between the field and the axis), fraction }]`; reflection: `thetaBrewster, thetaRefracted, Rs, Rp, R, reflected { I, s, p, polarization: s/p/partial/unpolarized, dop }, refracted {…}, throughGlasses` |
 
 Six significant figures; ids stay the same from one message to the next; a summary is under 5 kB.
@@ -238,6 +284,17 @@ angle: 20 }, { id: 'p3', kind: 'polarizer', angle: 90 }] } }`, URL `task=1&lock=
 ```
 (45° and 135° both pass.)
 
+**Thin films: "the thinnest soap film above zero that looks dark in 550 nm light".** Setup `{ mode: 'film', film: { n1: 1,
+n2: 1.33, n3: 1, t: 2.5e-7, nm: 550, light: 'laser', look: 'one' } }`, URL
+`task=1&lock=above,below,film.n2,wavelength,light,angle,look&hide=verdict,reflectance,graph,waves&setup=…`.
+
+```js
+[ { test: (s) => s.changed.ids.includes('film'), say: 'Change the thickness.' },
+  { test: (s) => s.derived.verdict === 'dark', say: 'Not dark yet. How many flips? Then what must 2n₂t be?' },
+  { test: (s) => Math.abs(s.derived.t - 2.068e-7) < 3e-9, say: 'Dark, but not the thinnest dark film above zero.' } ]
+```
+(t = 207 nm, 2n₂t = λ, passes; 103 nm is bright.)
+
 ## Tests
 
 | Suite | Covers |
@@ -251,6 +308,14 @@ angle: 20 }, { id: 'p3', kind: 'polarizer', angle: 90 }] } }`, URL `task=1&lock=
 | `t-pol.js` | Malus at many angles; unpolarized → ½; two, three (I₀/8 at 45°), many polarizers; circular and elliptical light (turning sense, a polarizer passes ½ / a²/(a²+b²)); wave plates (λ/4 makes circular, two make λ/2, λ/2 mirrors); Fresnel at normal incidence, at Brewster (R_p = 0, beams 90° apart), energy, R_s > R_p; the reflection scene and sunglasses; every preset. |
 | `t-protocol.js` | Parameter parsing (allow=, allow=none, aliases, broken and plain-JSON setups, the ray share code as a setup, mode=, preset=, hide=1, values=0, view=); no task, no limits; task mode has no way out; every ray lock path (nudge, turn, remove, type, drag of the body, of F (also through the lens), of the turning dot and of the stretch squares, Real, add, copy, undo/redo) and allow; `load` refused when it breaks a lock or allow= (Rays, Waves, Polarization); Waves and Polarization locks, allow, hide words and peeking; the catch-all; messages (ready, size, state with a restoring setup, at most five a second, get, run, pause, reset, load, wrong messages ignored); summaries in SI, six figures, small, stable ids; the three worked goal tests above. |
 | `t-render.js` | No canvas label on another, on the button box, or off the canvas, for every Waves and Polarization preset at 560 × 400, 900 × 520, 700 × 450 and 366 × 290, with layers, values off, 2D and 3D, an element picked; no text under 10.5 px; values off leaves no computed number on the canvas; the canvas names missing orders, Δy, the verdict, a close screen, θ, the meters; the 3D view's depth and camera; the 2D ↔ 3D round trip (undo, share link, lock=view); the panel reads cleanly. |
+
+| `t-film.js` | Thin films: Fresnel at a bare surface; soap (103.4 nm bright, R = (2r/(1 + r²))², black as t → 0, bright / dark agree with R's extremes); the coating (99.6 nm, 1.26%, zero at √(n₁n₃)); oil on water and on glass, the conditions swap; the air wedge (dark at 0, fringes λ/2 apart); iridescence (2n₂t cos θ₂, peaks move toward blue, the colour changes with angle); past the critical angle and tunnelling; R between 0 and 1; setup clamps, names and share codes; every preset (nothing exactly 1, notes); edits, swap, undo; every lock path, hide words, no peeking in a task, load refused, Start over, the worked goal test; the summary; the panel; canvas labels clear at three sizes in every look, values hidden leaking nothing. |
+
+Also (2026-12-07): `t-tracer` checks a turned, small or off-axis lens or mirror (rays aimed at it, image where the
+equations put it) and light leaving parallel; `t-bench` the pointer's choice when an object and a handle overlap (mouse
+and touch, desktop and phone sizes); `t-render` that no ray-bench label sits on another or on the tool bar for every
+preset at three sizes; `t-protocol` the hold-to-repeat timing with a fake clock and the real steppers; `t-baseline` lists
+the two intended changes to the old benches (`every-element`'s object, the reflecting prism's panel text).
 
 Add a check to the matching suite before fixing a bug found by hand.
 

@@ -91,16 +91,18 @@ class Imager {
     if (src instanceof Beam) return [{ obj: { inf: true }, paths: mine(res.paths), role: 'point' }];
     if (src instanceof Figure) return [{ obj: { p: src.tip }, paths: mine(res.paths), role: 'tip' }, { obj: { p: src.pos }, paths: mine(res.ghosts || []), role: 'foot' }];
     return []; }
-  static find(scene, res) { const out = [];
+  static find(scene, res) { const out = [], parallel = [];
     for (const src of scene.els) for (const bundle of Imager.bundles(src, res)) { const paths = bundle.paths; if (paths.length < 2) continue;
       // the object each bundle starts from, by the route it has taken so far ('' = straight from the source)
       const objects = new Map([['', bundle.obj]]);
       const sig = (p, k) => p.hits.slice(0, k).map((h) => h.el.id + '.' + h.part + h.how).join('|');
+      let lastK = 0, lastInf = false, lastEl = 0;           // (the deepest stage where rays of this bundle came together, and whether they were parallel there)
       for (let k = 1; k <= Imager.STAGES; k++) { const groups = new Map();
         for (const p of paths) { if (p.hits.length < k || !p.dirs[k]) continue; const key = sig(p, k); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); }
         if (!groups.size) break;
         for (const [key, grp] of groups) { if (grp.length < 2) continue;
-          const found = Imager.cross(grp, k); if (!found) continue;
+          const found = Imager.cross(grp, k); if (k > lastK) { lastK = k; lastInf = false; } if (!found) continue;
+          if (k === lastK && found.inf && grp.every((p) => p.hits.length === k)) { lastInf = true; lastEl = grp[0].hits[k - 1].el.id; }
           objects.set(key, found.inf ? { inf: true } : { p: found.p });
           if (found.inf) continue;
           const hits = grp[0].hits, hit = hits[k - 1], el = hit.el;
@@ -111,12 +113,15 @@ class Imager {
           if ((el instanceof Lens || el instanceof Mirror) && obj && !img.inGlass) { const n = el.dir, front = el instanceof Mirror, side = front ? 1 : V.dot(hits[j].din, n) < 0 ? -1 : 1;
             img.s = obj.inf ? Infinity : (front ? 1 : -side) * V.dot(V.sub(obj.p, el.pos), n); img.sp = side * V.dot(V.sub(found.p, el.pos), n);
             img.m = obj.inf || Math.abs(img.s) < 1e-9 ? null : -img.sp / img.s; }
-          out.push(img); } } }
+          out.push(img); } }
+      if (lastInf && bundle.role !== 'foot') parallel.push({ src: src.id, el: lastEl }); }
     // an object's image gets the image of its foot, found by the same route, so the whole of it can be drawn
     for (const im of out) { if (im.role !== 'tip') continue; const foot = out.find((f) => f.role === 'foot' && f.src === im.src && f.key === im.key);
       if (foot && foot.kind === im.kind) { im.foot = foot.p; im.tilt = Imager.parity(im.key); } }
     // what is shown: real and virtual images in air. (The rest were only needed as objects.)
-    const shown = out.filter((i) => i.kind !== 'onward' && !i.inGlass && i.role !== 'foot'); shown.forEach((im, i) => { im.no = i + 1; }); return shown; }
+    const shown = out.filter((i) => i.kind !== 'onward' && !i.inGlass && i.role !== 'foot'); shown.forEach((im, i) => { im.no = i + 1; });
+    // bundles whose rays leave the last thing they meet parallel to one another: an image at infinity (not in the list)
+    shown.atInfinity = parallel; return shown; }
   // +1 if the light has been reflected an even number of times along this route (the image is the object
   // turned), -1 if odd (it is the object's mirror image)
   static parity(key) { const n = (key.match(/reflect|tir/g) || []).length; return n % 2 ? -1 : 1; }

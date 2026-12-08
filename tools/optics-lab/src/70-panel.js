@@ -130,12 +130,16 @@ class Panel {
     const selChips = []; for (const g of el.choices()) { selChips.push({ isHead: true, isChip: false, label: g.label, style: UI.chipHead });
       for (const it of g.items) selChips.push({ isHead: false, isChip: true, label: it.label, title: it.title || '', style: UI.chip(!!it.on), onClick: app.run(() => b.pick(it)) }); }
     const note = el instanceof Mirror ? (el.flat ? 'The reflecting side is the bright one; the hatched back absorbs light.' : el.sphere ? 'A truly spherical surface: rays far from the axis miss the focal point (spherical aberration). Untick Real for an ideal mirror.' : 'An ideal mirror: every ray obeys the mirror equation. Tick Real to see what a truly spherical one does.')
-      : el instanceof Lens ? Panel.lensNote(el) : el instanceof Figure && !el.principal && el.rays === 'principal' ? 'No lens or curved mirror in front of it to draw principal rays for (or its tip is on the axis), so it sends a fan.' : Panel.NOTES[el.type] || '';
+      : el instanceof Lens ? Panel.lensNote(el) : el instanceof Figure && el.principal && el.principals().aimed ? Panel.NOTES.object + ' ' + Panel.aimedNote(el)
+      : el instanceof Figure && !el.principal && el.rays === 'principal' ? 'No lens or curved mirror in front of it to draw principal rays for (or its tip is on the axis), so it sends a fan.' : Panel.NOTES[el.type] || '';
     const log = b.hidden || !(el instanceof Laser) ? [] : this.log(el);
     return { ...none, hasSel: true, noSel: false, selKind: el.kind, selLabel: b.scene.label(el), selFields, selChips, hasChips: selChips.length > 0, selNote: note,
       hasLog: log.length > 0, selLog: log, selLogHead: 'What the ray does' + (el.white ? ' (angles for yellow, 589 nm)' : ''),
       onRotL: app.run(() => b.rotate(15)), onRotR: app.run(() => b.rotate(-15)), onDup: app.run(() => b.duplicate()), onDelete: app.run(() => b.remove()) }; }
 
+  // (A1) some principal rays would miss the lens or mirror the object faces: they were replaced by rays aimed at it
+  static aimedNote(el) { const n = el.principals().aimed, what = el.target instanceof Mirror ? 'mirror' : 'lens';
+    return (n === 1 ? 'One principal ray' : (['', '', 'Two', 'All three'][n] || n) + ' principal rays') + ' would miss the ' + what + ' (it is turned, small or off to one side), so ' + (n === 1 ? 'it is' : 'they are') + ' replaced by ' + (n === 1 ? 'a ray' : 'rays') + ' aimed at the ' + what + '. Every ray through it still goes to the image.'; }
   static lensNote(el) { const glass = ' Index n is for yellow light (589 nm)' + (el.chroma ? '; Dispersion is n for violet minus n for red.' : '.');
     if (el.real) { const s = el.form, cap = s.capped ? ' A lens this strong cannot be taller than ' + Fmt.cm(2 * s.h) + ': its faces would meet.' : '';
       return 'A real glass lens: two spherical faces of radius ' + Fmt.cm(s.R) + ', refracting by Snell’s law. Rays near the axis focus at F; rays far from it focus nearer (spherical aberration).' + cap + glass; }
@@ -164,6 +168,7 @@ class Panel {
   images() { const b = this.bench, L = b.scene.labels(), empty = { hasImages: false, imageList: [], imagesMore: '' };
     if (b.hidden) return { ...empty, noImagesText: 'Hidden while the rays are hidden.' };
     const imgs = b.result.images, bundles = b.scene.els.some((e) => e instanceof Lamp || e instanceof Beam || e instanceof Figure);
+    if (!imgs.length && (imgs.atInfinity || []).length) return { ...empty, noImagesText: 'No image on the bench: the rays leave ' + (L.get(imgs.atInfinity[0].el) || 'the last element') + ' parallel to one another, so the image is at infinity.' };
     if (!imgs.length) return { ...empty, noImagesText: bundles ? 'No image: after the last element the rays neither cross at one point nor seem to spread from one.' : 'Images are found for objects, point sources and parallel beams: where their rays cross, or seem to come from.' };
     const T = Panel.tex, cm = (x) => T(x, 1) + (isFinite(x) ? '\\,\\text{cm}' : '');
     const imageList = imgs.slice(0, 5).map((im) => { const real = im.kind === 'real', by = L.get(im.el) || '';

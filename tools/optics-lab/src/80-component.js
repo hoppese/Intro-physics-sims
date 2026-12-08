@@ -17,7 +17,7 @@ class Component extends DCLogic {
   renderer = new Renderer();
   panel = new Panel(this);
   modePanel = new ModePanel(this);
-  modeRenderers = { waves: new WaveRenderer(), pol: new PolRenderer() };
+  modeRenderers = { waves: new WaveRenderer(), pol: new PolRenderer(), film: new FilmRenderer() };
   mpointer = new ModePointer(this.lab, this.modeRenderers);
   shown = '';            // what the side panel last showed (see `stamp`)
   live = false;          // something on the canvas is changing by itself (a notice fading, the field moving)
@@ -32,14 +32,32 @@ class Component extends DCLogic {
     if (link && link.task && this.framed) { this.bridge = new Bridge(this.lab, (m) => { try { window.parent.postMessage(m, '*'); } catch (e) {} }, () => document.querySelector('[data-bench-card]'));
       window.addEventListener('message', this.onMessage); this.bridge.start();
       const watch = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(watch, 200); return; } try { this.sizeObs = new ResizeObserver(() => this.bridge.size()); this.sizeObs.observe(card); } catch (e) {} this.bridge.size(); };
-      watch(); window.addEventListener('resize', this.onResize); }
+      watch(); }
+    window.addEventListener('resize', this.onResize);
     if (link && link.info && !link.task) this.setState({ showInfo: true });
     this.bench.history.clear(); this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.onResize); if (this.sizeObs) this.sizeObs.disconnect(); }
-  windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
+  componentWillUnmount() { this.hold.stop(); clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.onResize); if (this.sizeObs) this.sizeObs.disconnect(); }
+  windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur],
+    ['pointerdown', this.holdDown], ['pointermove', this.holdMove], ['pointerup', this.holdUp], ['pointercancel', this.holdUp], ['blur', this.holdUp], ['keydown', this.holdKey], ['keyup', this.holdKeyUp], ['contextmenu', this.holdMenu], ['focusout', this.holdUp]]; }
+
+  // ---- steppers that keep going while held (74-hold.js). A button with data-hold="<key>" runs holdActions[key] (set by
+  // the panels each time they are drawn, so it is always the step for the bench as it is now). Pointer: the press steps
+  // and the click after it does nothing; keyboard: Enter or Space down on the button steps and repeats until it comes up.
+  // A click with no press before it (a script's click()) is one step. ----
+  hold = new Hold();
+  holdActions = {};
+  holdBtn(key, fn) { this.holdActions[key] = fn; return { hold: key, onClick: (e) => { if ((!e || e.detail === 0) && !this.hold.on) { fn(); this.refresh(); } } }; }
+  holdOf(e) { const b = e && e.target && e.target.closest ? e.target.closest('[data-hold]') : null; return b && b.dataset.hold ? b.dataset.hold : null; }
+  holdStart(k, src) { if (!this.holdActions[k]) return; this.hold.start(k, () => { const fn = this.holdActions[k], r = fn ? fn() : false; this.refresh(); return r; }, src); }
+  holdDown = (e) => { const k = this.holdOf(e); if (!k || (e.button != null && e.button !== 0)) return; e.preventDefault(); this.holdStart(k, 'pointer'); };
+  holdMove = (e) => { if (this.hold.on && this.hold.src === 'pointer' && this.holdOf(e) !== this.hold.key) this.hold.stop(); };
+  holdUp = () => { this.hold.stop(); };
+  holdKey = (e) => { const k = this.holdOf(e); if (!k || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) this.holdStart(k, 'key'); };
+  holdKeyUp = (e) => { if (this.hold.src === 'key' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.hold.stop(); } };
+  holdMenu = (e) => { if (this.holdOf(e)) e.preventDefault(); };
   onMessage = (e) => { if (!this.bridge || e.source !== window.parent) return; if (this.bridge.receive(e.data)) this.refresh(); };
-  onResize = () => { if (this.bridge) this.bridge.size(); };
+  onResize = () => { if (this.bridge) this.bridge.size(); if (this.lab.mode === 'film') this.refresh(); };
   get rays() { return this.lab.mode === 'rays'; }
 
   // run something from a button, then show the result
@@ -77,9 +95,13 @@ class Component extends DCLogic {
     if (!this.rays) { this.lab.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.live = this.modeRenderers[this.lab.mode].draw(g, this.lab, this._cw, this._ch); return; }
     if (b.view.resize(this._cw, this._ch) && b.view.auto) b.fit();
     b.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.renderer.tools = this.toolsBox();
     this.live = this.renderer.draw(g, b, this.tool);
     const cur = this.tool.cursor; if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur; }
 
+  // where the buttons over the canvas (Tape, Angle, zoom) really are, in canvas pixels, with a little margin: labels keep off them
+  toolsBox() { try { const el = this.canvas.parentElement.querySelector('[data-canvas-tools]'); if (!el) return null; const c = this.canvas.getBoundingClientRect(), r = el.getBoundingClientRect(), k = this._cw / (c.width || this._cw);
+      if (!r.width) return null; return { x0: (r.left - c.left) * k - 4, y0: (r.top - c.top) * k - 4, x1: (r.right - c.left) * k + 4, y1: (r.bottom - c.top) * k + 4 }; } catch (e) { return null; } }
   // ---- pointer ----
   at(e) { const r = this.canvas.getBoundingClientRect(), v = this.bench.view, sx = (e.clientX - r.left) * (this._cw / (r.width || this._cw)), sy = (e.clientY - r.top) * (this._ch / (r.height || this._ch));
     return { sx, sy, ...v.toWorld(sx, sy), coarse: e.pointerType === 'touch', shift: !!e.shiftKey }; }

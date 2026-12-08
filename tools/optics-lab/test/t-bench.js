@@ -1,5 +1,5 @@
 // The workbench and the pointer: everything a person can do to the bench, and that every bit of it can be undone.
-const L = require('./load.js'), { ok, near, done, Workbench, PointerTool, Scene, View, History, ShareLink, ADD_MENU, Lens, Mirror, Prism, Block, Laser, V } = L;
+const L = require('./load.js'), { ok, near, done, Workbench, PointerTool, Scene, Figure, View, History, ShareLink, ADD_MENU, Lens, Mirror, Prism, Block, Laser, V } = L;
 const snap = (b) => b.scene.snapshot();
 // a pointer event at a place on the bench, as the Component would hand it over
 const at = (b, p, extra) => { const c = b.view.toCanvas(p); return { sx: c.x, sy: c.y, ...b.view.toWorld(c.x, c.y), coarse: false, shift: false, ...extra }; };
@@ -225,5 +225,27 @@ else ok(false, 'UI is not loaded in the tests');
   near(W([25, 5, 35, 5], 20, 0, 60, 10), 10, 1e-9, 'a line that starts and ends inside');
   near(W([0, 0, 100, 100], 20, 20, 60, 60), 40 * Math.SQRT2, 1e-9, 'a diagonal across the box');
   near(W([70, 5, 100, 5], 20, 0, 60, 10), 0, 1e-9, 'a line that starts past the box'); }
+
+// ---- A4 (Seth, 2026-12-07): an object and a handle under the same press: the object wins; among handles the nearest; one thing at a time ----
+for (const coarse of [false, true]) for (const [w, h] of [[560, 400], [360, 257]]) { const tag = (coarse ? 'touch ' : 'mouse ') + w + 'x' + h;
+  const make = (els) => { const b = new Workbench(); b.view.resize(w, h); b.replace(Scene.from({ els })); b.history.clear(); return b; };
+  // the object stands right on the lens's near focal point
+  { const b = make([{ t: 'object', x: -20, y: -2, height: 8 }, { t: 'lens', x: 0, y: 0, f: 20, height: 40 }]), t = new PointerTool(b), F = { x: -20, y: 0 }, s0 = snap(b);
+    const c = b.view.toCanvas(F), P = px(b, c.x, c.y, { coarse }); ok(t.target(P).kind === 'move' && t.target(P).el === b.scene.els[0], 'the object wins over F under it, ' + tag);
+    t.down(P); t.move(px(b, c.x - 30, c.y - 12, { coarse })); t.up(px(b, c.x - 30, c.y - 12, { coarse }));
+    const o = b.scene.els[0], L = b.scene.els[1]; ok(L.f === 20 && o.x !== -20, 'the drag moved the object and left f alone, ' + tag); ok(b.history.past.length === 1, 'one change, one undo step, ' + tag);
+    b.undo(); ok(snap(b) === s0, 'undone, ' + tag); }
+  // F alone: still grabbed; the far F, the near F
+  { const b = make([{ t: 'object', x: -45, y: 0, height: 8 }, { t: 'lens', x: 0, y: 0, f: 20, height: 40 }]), t = new PointerTool(b), c = b.view.toCanvas({ x: 20, y: 0 });
+    const tg = t.target(px(b, c.x, c.y, { coarse })); ok(tg.kind === 'focus' && tg.fo.k === 1, 'a free F is grabbed, ' + tag); }
+  // the selected lens's stretch square and a focal point of another lens on top of it: the nearest wins
+  { const b = make([{ t: 'lens', x: 0, y: 0, f: 20, height: 40 }, { t: 'lens', x: -25, y: 20, f: 25, height: 10 }]), t = new PointerTool(b); b.select(b.scene.els[0]);
+    const sq = b.view.toCanvas({ x: 0, y: 20 }), F2 = b.view.toCanvas({ x: 0, y: 20 }), k = b.view.scale; b.scene.els[1].set('y', 20 + 6 / k); b.touch();      // (its F 6 px above the square)
+    ok(t.target(px(b, sq.x, sq.y + 1, { coarse })).kind === 'stretch', 'nearer the stretch square: it is taken, ' + tag);
+    ok(t.target(px(b, sq.x, sq.y - 6, { coarse })).kind === 'focus', 'nearer the other lens\'s F: that is taken, ' + tag); }
+  // an object under another element's turning handle: the object wins; its own handle still turns it
+  { const b = make([{ t: 'lens', x: 0, y: 0, f: 30, height: 30 }, { t: 'object', x: 0, y: 20, height: 12 }]), t = new PointerTool(b); b.select(b.scene.els[0]);
+    const hd = b.view.toCanvas(t.handle(b.scene.els[0])), o = b.scene.els[1]; if (o.near(b.view.toWorld(hd.x, hd.y)) < 1) ok(t.target(px(b, hd.x, hd.y, { coarse })).kind === 'move', 'the object wins over the lens\'s handle, ' + tag);
+    b.select(o); const oh = b.view.toCanvas(t.handle(o)); ok(t.target(px(b, oh.x, oh.y, { coarse })).kind === 'turn', 'an object\'s own handle turns it, ' + tag); } }
 
 done('t-bench');

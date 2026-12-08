@@ -163,12 +163,28 @@ class Figure extends Source {
     return best; }
   // The three principal rays from the tip, for that lens or mirror: parallel to its axis, at its centre,
   // and along the line through its focal point. null if they cannot be told apart (the tip is on the axis).
+  // All three are defined by the element's own axis and plane, so they are right for a turned lens or mirror too.
+  // A principal ray that would miss the element (a turned, small or off-axis lens or mirror) is replaced by a ray from
+  // the tip aimed at a point on it (every ray through the lens goes on to the image, so the image is still found and
+  // drawn); `aimed` on the list counts how many were replaced, for the side panel.
   principals() { const el = this.rays === 'principal' ? this.target : null; if (!el) return null;
     const T = this.tip, w = V.sub(el.pos, T), u = el instanceof Mirror ? V.mul(el.dir, -1) : V.mul(el.dir, V.dot(w, el.dir) < 0 ? -1 : 1);
     if (Math.abs(V.cross(u, w)) < 0.2 || V.dot(w, u) < 0.5) return null;
     const out = [u, V.unit(w)], F = V.at(el.pos, u, -el.f); let d = V.sub(F, T);
     if (V.len(d) > 1e-6) { d = V.unit(d); if (V.dot(d, u) < 0) d = V.mul(d, -1); if (V.dot(d, u) > 0.05) out.push(d); }
-    return out; }
+    const third = out.length === 3;
+    // where each ray crosses the element's plane, as a height from its centre (null if it never gets there)
+    const t = el.across, half = el instanceof Lens ? el.half : el.span / 2, at = (dir) => { const den = V.dot(dir, u); if (den < 1e-9) return null; const k = V.dot(w, u) / den; return V.dot(V.sub(V.at(T, dir, k), el.pos), t); };
+    const lim = 0.96 * half, hits = out.map(at), used = hits.filter((h) => h != null && Math.abs(h) <= lim); let aimed = 0;
+    // (a turned lens can leave no usable ray through F, the tip near its focal plane: then a third ray is aimed at it too,
+    // but only when the lens is turned or small enough that the others needed help: a square-on lens keeps its two rays, as before)
+    if (!third && hits.some((h) => h == null || Math.abs(h) > lim)) { out.push(null); hits.push(null); }
+    for (let i = 0; i < out.length; i++) { const h = hits[i]; if (h != null && Math.abs(h) <= lim) continue;
+      // the place on the element nearest where the ray would have gone, not too close to a ray already there
+      const side = h == null ? 1 : Math.sign(h) || 1, cands = [0.8, 0.5, -0.5, -0.8, 0.25, -0.25, 0.65, -0.65].map((k) => side * k * half);
+      const pick = cands.find((c) => used.every((q) => Math.abs(q - c) > 0.18 * half)); if (pick == null) continue;
+      const nd = V.unit(V.sub(V.at(el.pos, t, pick), T)); if (V.dot(nd, u) < 0.05) continue; out[i] = nd; used.push(pick); aimed++; }
+    const list = out.filter(Boolean); list.aimed = aimed; return list; }
   get principal() { return !!this.principals(); }
   shows(key) { return key === 'spread' || key === 'count' ? !this.principal : super.shows(key); }
   choices() { const pick = (key, label, v, title) => ({ label, on: this[key] === v, title, pick: () => this.set(key, v) });

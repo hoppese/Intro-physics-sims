@@ -1,5 +1,5 @@
 // =====================================================================
-// Presets for the Waves and Polarization modes (the ray bench's own are in
+// Presets for the Waves, Polarization and Thin films modes (the ray bench's own are in
 // 45-presets.js). Each is a partial setup for its mode (anything left out
 // comes from Setup.DEFAULT) and one line on what to notice. Realistic
 // numbers; nothing a student is meant to work out comes to exactly 1.
@@ -59,5 +59,22 @@ const MODE_PRESETS = [
     pol: { scene: 'reflect', reflect: { n2: 1.333, theta: 53.1, src: 'unpol', glasses: true } } },
   { key: 'reflect30', mode: 'pol', label: 'Reflection at 30°', note: 'Glass reflects the s component (E parallel to the surface) more than the p component at every angle between 0° and 90°.',
     pol: { scene: 'reflect', reflect: { n2: 1.52, theta: 30, src: 'unpol', glasses: false } } },
+  // ---- Thin films ----
+  { key: 'soap', mode: 'film', label: 'Soap film', note: 'Air, soap, air: n goes up at the top (flipped) and down at the bottom (not flipped). One flip: bright where 2nt = (m + ½)λ.',
+    film: { n1: 1, n2: 1.33, n3: 1, t: 3.8e-7, light: 'white', nm: 550, theta: 0, look: 'one', graph: 'lambda' } },
+  { key: 'draining', mode: 'film', label: 'Soap film draining', note: 'A soap film stood on edge drains: thin at the top, thicker below. Far thinner than λ it goes black: with one flip the two reflections cancel.',
+    film: { n1: 1, n2: 1.33, n3: 1, t: 1.2e-7, light: 'white', nm: 550, theta: 0, look: 'wedge', graph: 'thickness', span: 9e-7 } },
+  { key: 'oilwater', mode: 'film', label: 'Oil on water', note: 'Oil (1.45) on water (1.33): n goes up at the top, down at the bottom: one flip, as in a soap film. Put the oil on glass instead and count again.',
+    film: { n1: 1, n2: 1.45, n3: 1.33, m3: 'water', t: 4.2e-7, light: 'white', nm: 550, theta: 0, look: 'one', graph: 'lambda' } },
+  { key: 'coating', mode: 'film', label: 'Anti-reflection coating', note: 'MgF₂ (1.38) on glass (1.52): n goes up at both surfaces, two flips. Darkest where 2nt = ½λ, t = λ/(4n). Not quite zero: that needs n = √1.52 = 1.23.',
+    film: { n1: 1, n2: 1.38, n3: 1.52, t: 1e-7, light: 'laser', nm: 550, theta: 0, look: 'one', graph: 'thickness' } },
+  { key: 'airwedge', mode: 'film', label: 'Air wedge between glass', note: 'Glass plates touching at one end, air between: one flip (at the bottom), so dark where they touch. Neighbouring dark fringes differ by λ/2 in thickness.',
+    film: { n1: 1.52, n2: 1, n3: 1.52, t: 8.8e-7, light: 'laser', nm: 589, theta: 0, look: 'wedge', graph: 'thickness', span: 2.5e-6 } },
+  { key: 'bubble', mode: 'film', label: 'Iridescence: soap bubble', note: 'Each point is seen at its own angle, and the film is thinner near the top. At a bigger angle the extra path 2nt cos θ is shorter: the colours move toward blue.',
+    film: { n1: 1, n2: 1.33, n3: 1, t: 4.5e-7, light: 'white', nm: 550, theta: 30, look: 'patch', graph: 'lambda' } },
+  { key: 'slick', mode: 'film', label: 'Iridescence: oil slick', note: 'Oil on a wet road, seen from where you stand: the far part at a grazing angle, the near part more steeply, and the oil thicker in some places than others.',
+    film: { n1: 1, n2: 1.45, n3: 1.33, m3: 'water', t: 5e-7, light: 'white', nm: 550, theta: 50, look: 'patch', graph: 'lambda' } },
+  { key: 'which', mode: 'film', label: 'Which is it?', values: false, note: 'A film of n = 1.40 on glass of n = 1.60, 107 nm thick, in 600 nm light. Count the flips and work out 2nt in wavelengths: bright or dark? Then click a number.',
+    film: { n1: 1, n2: 1.4, n3: 1.6, t: 1.07e-7, light: 'laser', nm: 600, theta: 0, look: 'one', graph: 'thickness' } },
 ];
 const MODE_PRESET = (key) => MODE_PRESETS.find((p) => p.key === key) || null;

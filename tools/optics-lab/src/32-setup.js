@@ -18,6 +18,7 @@ const MODES = {
   rays: { label: 'Rays', note: 'An open bench for ray tracing', title: 'Ray optics: lenses, mirrors, prisms' },
   waves: { label: 'Waves', note: 'Interference and diffraction of light', title: 'Light as a wave: slits, gratings, holes' },
   pol: { label: 'Polarization', note: 'Polarizers, wave plates, Brewster’s angle', title: 'The direction of the electric field: polarizers, wave plates, reflection' },
+  film: { label: 'Thin films', note: 'Soap films, oil slicks, coatings: two reflections', title: 'Light reflected from the top and the bottom of a thin film: in step or out of step' },
 };
 const MODE_KEYS = Object.keys(MODES);
 
@@ -46,6 +47,14 @@ const FIELDS = {
   reflect: [{ key: 'theta', label: 'Incidence', tex: '\\theta_1', unit: '°', k: 1, min: 0, max: 89.5, step: 0.1, lock: 'incidence' },
     { key: 'n2', label: 'Index', tex: 'n_2', unit: '', k: 1, min: 1.05, max: 2.6, step: 0.001, lock: 'material' }],
   beam: [{ key: 'nm', label: 'Colour', tex: '\\lambda', unit: 'nm', k: 1, min: 400, max: 700, step: 1, lock: 'wavelength' }],
+  // Thin films: the three indices, the thickness (stored in metres, shown in nm), the wavelength (nm), the viewing angle, the wedge
+  film: [{ key: 'n1', label: 'Above', tex: 'n_1', unit: '', k: 1, min: 1, max: 2.5, step: 0.01, lock: 'above' },
+    { key: 'n2', label: 'Film', tex: 'n_2', unit: '', k: 1, min: 1, max: 2.5, step: 0.01, lock: 'film' },
+    { key: 'n3', label: 'Below', tex: 'n_3', unit: '', k: 1, min: 1, max: 2.5, step: 0.01, lock: 'below' },
+    { key: 't', label: 'Thickness', tex: 't', unit: 'nm', k: 1e9, min: 0, max: 3000, step: 1, lock: 'thickness' },
+    { key: 'nm', label: 'Wavelength', tex: '\\lambda', unit: 'nm', k: 1, min: 380, max: 750, step: 1, lock: 'wavelength' },
+    { key: 'theta', label: 'Viewing angle', tex: '\\theta_1', unit: '°', k: 1, min: 0, max: 75, step: 1, lock: 'angle' },
+    { key: 'span', label: 'Wedge: thickest', tex: 't_{max}', unit: 'nm', k: 1e9, min: 200, max: 5000, step: 10, lock: 'wedge' }],
 };
 const AP_KINDS = [['single', 'Single slit'], ['double', 'Double slit'], ['multi', 'N slits'], ['grating', 'Grating'], ['hole', 'Round hole'], ['wire', 'Wire / hair']];
 const SRC_KINDS = [['laser', 'Laser'], ['two', 'Two lines'], ['white', 'White'], ['pair', 'Two point sources']];
@@ -60,6 +69,7 @@ const Setup = {
       view: { range: 0.022, center: 0, exposure: 0, ref: null }, show: { envelope: false, orders: false, minima: false, angles: false, waves: false } },
     pol: { scene: 'chain', nm: 532, src: { kind: 'unpol', angle: 0, ratio: 0.5, turn: 'cw' }, els: [{ id: 'p1', kind: 'polarizer', angle: 0 }, { id: 'p2', kind: 'polarizer', angle: 45 }, { id: 'p3', kind: 'polarizer', angle: 90 }],
       reflect: { n2: 1.52, theta: 56.7, src: 'unpol', glasses: false }, view: '2d', show: { components: true } },
+    film: { n1: 1, n2: 1.33, n3: 1, m1: 'air', m2: 'soap', m3: 'air', t: 3.8e-7, nm: 550, light: 'white', theta: 0, look: 'one', graph: 'lambda', span: 9e-7 },
   },
   clone: (o) => JSON.parse(JSON.stringify(o)),
   field(group, key) { return (FIELDS[group] || []).find((f) => f.key === key) || null; },
@@ -69,9 +79,9 @@ const Setup = {
   bool: (v, def) => (v == null ? def : !!v),
 
   // a full, clean setup (both new modes present; the ray scene only if one was given)
-  normalize(s) { s = s && typeof s === 'object' ? s : {}; const D = Setup.DEFAULT, out = { v: 1, mode: MODES[s.mode] ? s.mode : (s.waves && !s.pol ? 'waves' : s.pol && !s.waves ? 'pol' : 'rays') };
+  normalize(s) { s = s && typeof s === 'object' ? s : {}; const D = Setup.DEFAULT, out = { v: 1, mode: MODES[s.mode] ? s.mode : (s.waves && !s.pol ? 'waves' : s.pol && !s.waves ? 'pol' : s.film && !s.waves && !s.pol ? 'film' : 'rays') };
     if (s.rays && typeof s.rays === 'object') out.rays = Scene.from(s.rays).toJSON();
-    out.waves = Setup.waves(s.waves); out.pol = Setup.pol(s.pol);
+    out.waves = Setup.waves(s.waves); out.pol = Setup.pol(s.pol); out.film = Setup.film(s.film);
     if (typeof s.preset === 'string' && s.preset.length < 40) out.preset = s.preset;
     return out; },
   waves(w) { const D = Setup.DEFAULT.waves; w = w && typeof w === 'object' ? w : {}; const src = w.src || {}, ap = w.ap || {}, view = w.view || {}, show = w.show || {};
@@ -89,6 +99,13 @@ const Setup = {
     for (const e of (Array.isArray(p.els) ? p.els : D.els).slice(0, Setup.MAX_POL)) { if (!e || typeof e !== 'object') continue; const kind = Setup.pick(e.kind, PEL_KINDS, 'polarizer'), letter = kind === 'polarizer' ? 'p' : 'w';
       let id = typeof e.id === 'string' && /^[pw]\d{1,2}$/.test(e.id) && !ids.has(e.id) ? e.id : null; for (let i = 1; !id; i++) if (!ids.has(letter + i)) id = letter + i; ids.add(id);
       out.els.push({ id, kind, angle: Setup.num(e.angle, FIELDS.pol[0], 0) }); }
+    return out; },
+  // Thin films: a material key is kept only while its index is the one set (type another n and the name goes)
+  film(f) { const D = Setup.DEFAULT.film; f = f && typeof f === 'object' ? f : {}; const out = { ...Setup.fix(f, 'film', D) };
+    // (no name given: the first material with that index, a film preferring soap to water)
+    const guess = (i, n) => { const list = i === 2 ? ['soap', 'mgf2', 'oil', 'water', 'glass', 'air'] : ['air', 'water', 'glass', 'oil', 'mgf2', 'soap']; return list.find((k) => Math.abs(Film.material(k)[2] - n) < 5e-4) || null; };
+    for (const i of [1, 2, 3]) { const n = out['n' + i], given = f['m' + i], m = Film.material(given !== undefined ? given : guess(i, n)); out['m' + i] = m && Math.abs(m[2] - n) < 5e-4 ? m[0] : null; }
+    out.light = f.light === 'laser' ? 'laser' : f.light === 'white' ? 'white' : D.light; out.look = ['one', 'wedge', 'patch'].includes(f.look) ? f.look : D.look; out.graph = f.graph === 'thickness' ? 'thickness' : f.graph === 'lambda' ? 'lambda' : D.graph;
     return out; },
   // what goes into a link: only the mode in use
   pack(s) { const o = { v: 1, mode: s.mode }; o[s.mode] = s[s.mode]; if (s.preset) o.preset = s.preset; return o; },
@@ -122,6 +139,9 @@ const Setup = {
       if (ap.kind === 'single') a.a = ap.a; else if (ap.kind === 'double') { a.d = ap.d; a.a = ap.a; } else if (ap.kind === 'multi') { a.N = ap.N; a.d = ap.d; a.a = ap.a; }
       else if (ap.kind === 'grating') { a.linesPerMm = ap.lpmm; a.N = ap.Ng; a.d = g.d; a.a = g.a; } else if (ap.kind === 'hole') a.D = ap.D; else a.w = ap.w;
       if (w.lens) a.lens = true; out.push(a); out.push({ id: 'screen', kind: 'screen', L: w.L }); return out; }
+    if (s.mode === 'film') { const f = s.film, name = (k) => (Film.material(k) || [0, null])[1];
+      out.push({ id: 'above', kind: 'medium', n: f.n1, material: name(f.m1) }, { id: 'film', kind: 'film', n: f.n2, t: f.t, material: name(f.m2) }, { id: 'below', kind: 'medium', n: f.n3, material: name(f.m3) },
+        { id: 'light', kind: f.light, lambda: f.nm * 1e-9 }, { id: 'view', kind: 'view', theta: f.theta, look: f.look, ...(f.look === 'wedge' ? { span: f.span } : {}), graph: f.graph }); return out; }
     const p = s.pol; out.push({ id: 'source', kind: p.src.kind, ...(p.src.kind === 'linear' || p.src.kind === 'elliptical' ? { angle: p.src.angle } : {}), ...(p.src.kind === 'elliptical' ? { ratio: p.src.ratio } : {}), ...(p.src.kind === 'circular' || p.src.kind === 'elliptical' ? { turn: p.src.turn } : {}), lambda: p.nm * 1e-9 });
     if (p.scene === 'reflect') out.push({ id: 'surface', kind: 'surface', n1: 1, n2: p.reflect.n2, theta: p.reflect.theta, light: p.reflect.src, glasses: p.reflect.glasses });
     else for (const e of p.els) out.push({ ...e });

@@ -96,16 +96,16 @@
       </div>
 
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
-        <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;height:auto;aspect-ratio:560/400;border-radius:10px;cursor:default;touch-action:none;"></canvas>
+        <canvas ref="{{ setCanvas }}" width="560" height="400" style="{{ canvasStyle }}"></canvas>
         <sc-if value="{{ hasBox }}" hint-placeholder-val="{{ true }}">
-        <div style="{{ zoomBoxStyle }}">
+        <div data-canvas-tools="1" style="{{ zoomBoxStyle }}">
           <sc-for list="{{ toolBtns }}" as="tb" hint-placeholder-count="2">
-            <button sc-camel-on-click="{{ tb.onClick }}" title="{{ tb.title }}" style="{{ tb.style }}">{{ tb.label }}</button>
+            <button sc-camel-on-click="{{ tb.onClick }}" data-hold="{{ tb.hold }}" title="{{ tb.title }}" style="{{ tb.style }}">{{ tb.label }}</button>
           </sc-for>
           <sc-if value="{{ hasZoom }}" hint-placeholder-val="{{ true }}">
           <span style="width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;"></span>
           <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="3">
-            <button sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button>
+            <button sc-camel-on-click="{{ z.onClick }}" data-hold="{{ z.hold }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button>
           </sc-for>
           <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#b7c2cd;min-width:32px;text-align:center;">{{ zoomPct }}</span>
           </sc-if>
@@ -122,8 +122,8 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;align-items:baseline;gap:7px;min-width:0;"><span style="font-size:13px;font-weight:700;color:#3a414a;">{{ selKind }}</span><span style="font-size:11px;color:#9aa2ab;white-space:nowrap;">{{ selLabel }}</span></div>
             <div style="display:flex;align-items:center;gap:4px;">
-              <sc-if value="{{ canTurn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onRotL }}" title="Turn 15° counter-clockwise (R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↺</button>
-              <button sc-camel-on-click="{{ onRotR }}" title="Turn 15° clockwise (Shift + R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↻</button></sc-if>
+              <sc-if value="{{ canTurn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onRotL }}" data-hold="{{ rotLHold }}" title="Turn 15° counter-clockwise (R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↺</button>
+              <button sc-camel-on-click="{{ onRotR }}" data-hold="{{ rotRHold }}" title="Turn 15° clockwise (Shift + R)" style="font-size:13px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:5px 9px;cursor:pointer;">↻</button></sc-if>
               <sc-if value="{{ canCopy }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onDup }}" title="Make a copy (D)" style="font-size:11px;font-weight:600;color:#525a63;background:#eef1f4;border:1px solid #d7dbe0;border-radius:7px;padding:6px 9px;cursor:pointer;">Copy</button></sc-if>
               <sc-if value="{{ canDelete }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onDelete }}" title="Remove it (Delete)" style="font-size:11px;font-weight:600;color:#a8323f;background:#fbe9eb;border:1px solid #f0c8ce;border-radius:7px;padding:6px 9px;cursor:pointer;">Delete</button></sc-if>
             </div>
@@ -192,7 +192,7 @@
       <div style="font-size:12px;line-height:1.55;color:#525a63;margin-top:7px;min-height:38px;">{{ summaryText }}</div>
       </sc-if>
       <sc-if value="{{ isMode }}" hint-placeholder-val="{{ false }}">
-        <div style="display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;max-height:436px;overflow-y:auto;margin:-4px -6px 0 0;padding-right:6px;scrollbar-width:thin;">
+        <div style="{{ modeScrollStyle }}">
           <div style="display:flex;gap:6px;align-items:center;">
             <sc-if value="{{ showPresets2 }}" hint-placeholder-val="{{ true }}"><div style="position:relative;flex:1;min-width:0;">
               <button sc-camel-on-click="{{ onTogglePresets2 }}" title="Choose a ready-made set-up" style="display:flex;align-items:center;gap:6px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;color:#3a414a;background:#fff;border:1px solid #d3d8dd;border-radius:8px;padding:5px 9px;cursor:pointer;text-align:left;"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ presetName }}</span><span style="font-size:10px;color:#8a929b;">▾</span></button>
@@ -222,6 +222,35 @@
             </sc-for>
             <sc-if value="{{ hasLens }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:3px;"><sc-for list="{{ lensChips }}" as="lc" hint-placeholder-count="1"><button sc-camel-on-click="{{ lc.onClick }}" title="{{ lc.title }}" style="{{ lc.style }}">{{ lc.label }}</button></sc-for></div></sc-if>
           </div>
+          </sc-if>
+          <sc-if value="{{ isFilm }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;gap:3px;">
+              <sc-for list="{{ filmRows }}" as="fr" hint-placeholder-count="3">
+                <div style="display:grid;grid-template-columns:50px 46px minmax(0,1fr);align-items:center;gap:4px;min-height:22px;">
+                  <span title="{{ fr.title }}" style="display:flex;align-items:baseline;gap:3px;font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;overflow:hidden;">{{ fr.label }} <x-formula data-tex="{{ fr.tex }}" style="font-size:12px;color:#3a414a;"></x-formula></span>
+                  <sc-if value="{{ fr.open }}" hint-placeholder-val="{{ true }}"><input type="number" min="{{ fr.nmin }}" max="{{ fr.nmax }}" step="{{ fr.nstep }}" value="{{ fr.text }}" sc-camel-on-input="{{ fr.onType }}" sc-camel-on-blur="{{ fr.onCommit }}" style="width:100%;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if>
+                  <sc-if value="{{ fr.locked }}" hint-placeholder-val="{{ false }}"><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#6b737c;text-align:center;" title="Fixed for this task">{{ fr.lockedText }}</span></sc-if>
+                  <div style="display:flex;flex-wrap:wrap;gap:3px;margin-left:2px;"><sc-for list="{{ fr.chips }}" as="mc" hint-placeholder-count="3"><button sc-camel-on-click="{{ mc.onClick }}" title="{{ mc.title }}" style="{{ mc.style }}">{{ mc.label }}</button></sc-for></div>
+                </div>
+              </sc-for>
+              <sc-if value="{{ canSwap }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onSwap }}" title="{{ swapTitle }}" style="align-self:flex-start;margin-left:54px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:7px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#3a414a;">⇅ Swap above and below</button></sc-if>
+            </div>
+            <div style="background:#fff8f0;border:1px solid #f0dcc4;border-radius:10px;padding:5px 9px;display:flex;flex-direction:column;gap:2px;">
+              <sc-for list="{{ flipLines }}" as="fl" hint-placeholder-count="3"><div sc-camel-on-click="{{ fl.onPeek }}" style="{{ fl.style }}"><span style="font-weight:700;color:#3a414a;">{{ fl.head }}</span> {{ fl.text }}</div></sc-for>
+            </div>
+            <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;gap:3px;">
+              <sc-for list="{{ filmMore }}" as="fr" hint-placeholder-count="4">
+                <div style="display:grid;grid-template-columns:62px minmax(40px,1fr) 20px 52px 20px 22px;align-items:center;gap:4px;height:22px;">
+                  <span title="{{ fr.title }}" style="display:flex;align-items:baseline;gap:3px;font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;overflow:hidden;">{{ fr.label }} <x-formula data-tex="{{ fr.tex }}" style="font-size:12px;color:#3a414a;"></x-formula></span>
+                  <span style="display:flex;align-items:center;gap:3px;min-width:0;"><sc-if value="{{ fr.slide }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ fr.open }}" hint-placeholder-val="{{ true }}"><input type="range" min="{{ fr.min }}" max="{{ fr.max }}" step="{{ fr.step }}" value="{{ fr.slider }}" sc-camel-on-input="{{ fr.onSlide }}" style="width:100%;accent-color:#bf8a1e;margin:0;"></sc-if></sc-if><sc-for list="{{ fr.chips }}" as="mc" hint-placeholder-count="2"><button sc-camel-on-click="{{ mc.onClick }}" title="{{ mc.title }}" style="{{ mc.style }}">{{ mc.label }}</button></sc-for></span>
+                  <sc-if value="{{ fr.open }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ fr.onDn }}" data-hold="{{ fr.holdDn }}" title="Smaller (hold to keep going)" style="{{ fr.stepStyle }}">−</button>
+                  <input type="number" min="{{ fr.nmin }}" max="{{ fr.nmax }}" step="{{ fr.nstep }}" value="{{ fr.text }}" sc-camel-on-input="{{ fr.onType }}" sc-camel-on-blur="{{ fr.onCommit }}" style="width:100%;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
+                  <button sc-camel-on-click="{{ fr.onUp }}" data-hold="{{ fr.holdUp }}" title="Larger (hold to keep going)" style="{{ fr.stepStyle }}">+</button></sc-if>
+                  <sc-if value="{{ fr.locked }}" hint-placeholder-val="{{ false }}"><span style="grid-column:span 3;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#6b737c;" title="Fixed for this task">{{ fr.lockedText }}</span></sc-if>
+                  <span style="font-size:10.5px;color:#b89a5a;font-family:'JetBrains Mono',monospace;white-space:nowrap;">{{ fr.unit }}</span>
+                </div>
+              </sc-for>
+            </div>
           </sc-if>
           <sc-if value="{{ hasPolBlocks }}" hint-placeholder-val="{{ false }}">
             <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;gap:3px;">
@@ -289,7 +318,7 @@
               <li style="margin-bottom:6px;">A <b>laser</b> is one ray of one colour. A <b>white</b> source sends eleven colours along the same line. Glass has a slightly larger index for violet than for red, so a prism spreads white light into a spectrum.</li>
               <li style="margin-bottom:6px;">A <b>point source</b> stands for one point of an object. Where its rays cross again is a <b>real image</b> (filled dot); where they only seem to come from is a <b>virtual image</b> (hollow dot, dashed lines). The side panel gives <i>s</i>, <i>s′</i> and <i>m</i> for each lens or mirror. An <b>object</b> (an arrow, a tree or a dog) sends rays from its tip, and its whole image is drawn, so you can see whether it is upright or inverted, larger or smaller.</li>
               <li style="margin-bottom:6px;">Lenses and mirrors start <b>ideal</b>: every ray obeys the thin-lens or mirror equation, however far from the axis. Tick <b>Real</b> to make them true spherical surfaces (a lens becomes a piece of glass refracting at both faces): rays far from the axis miss the focus (<b>spherical aberration</b>), and a strong real lens cannot be very tall. Tick <b>Chromatic</b> to let a lens’s glass disperse, so each colour has its own focal length (<b>chromatic aberration</b>). A mirror has none; prisms and blocks always disperse.</li>
-              <li>Not modelled here: absorption in the glass, and the wave nature of light (diffraction, interference and polarization have their own tabs, <b>Waves</b> and <b>Polarization</b>). The bench is a flat slice through the apparatus.</li>
+              <li>Not modelled here: absorption in the glass, and the wave nature of light (diffraction, interference, polarization and thin films have their own tabs, <b>Waves</b>, <b>Polarization</b> and <b>Thin films</b>). The bench is a flat slice through the apparatus.</li>
             </ul>
           </div>
           <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">
@@ -314,7 +343,7 @@
               <li style="margin-bottom:6px;">One slit spreads light out: dark where <i>mλ</i> = <i>a</i> sin <i>θ</i>; the central maximum is twice as wide as the others, and a narrower slit gives a wider (and dimmer) pattern. Every slit of a double slit or grating does this too: the single-slit <b>envelope</b> sets how bright each bright fringe is, and an order that falls on one of its dark fringes is <b>missing</b> (when <i>d</i>/<i>a</i> is a whole number).</li>
               <li style="margin-bottom:6px;">More slits make the bright fringes sharper (with <i>N</i> − 2 faint ones between). A <b>grating</b> has hundreds of lines per millimetre: big angles, so use <i>mλ</i> = <i>d</i> sin <i>θ</i> and <i>y</i> = <i>L</i> tan <i>θ</i>. Each colour goes to its own angle, so white light becomes a spectrum; two close lines separate when <i>mN</i> ≥ <i>λ</i>/Δ<i>λ</i>.</li>
               <li style="margin-bottom:6px;">A round hole gives a bright disc and faint rings, first dark at sin <i>θ</i> = 1.22 <i>λ</i>/<i>D</i>. Two point sources closer than that angle blur into one (<b>Rayleigh’s criterion</b>): why a bigger telescope mirror, or a wider pupil, sees finer detail. A hair diffracts like a slit as wide as the hair.</li>
-              <li>The model: Fraunhofer (far-field) intensities, exact for long slits and a round hole, on a flat screen (it falls off as cos²<i>θ</i> at big angles). Each pixel shows the average light across it, so the finest grating lines are never lost. When the screen is so close that the formulas fail, the canvas says so (Fresnel number). Thin films are not here yet: use the Thin-Film Interference sim.</li>
+              <li>The model: Fraunhofer (far-field) intensities, exact for long slits and a round hole, on a flat screen (it falls off as cos²<i>θ</i> at big angles). Each pixel shows the average light across it, so the finest grating lines are never lost. When the screen is so close that the formulas fail, the canvas says so (Fresnel number). Thin films have their own tab, <b>Thin films</b>.</li>
             </ul>
           </div>
           <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">
@@ -324,6 +353,27 @@
               <li style="margin-bottom:6px;"><b>Measure</b> with the cursors A and B (drag them on the screen or the graph): they read positions, nothing else. Drag the screen picture sideways to slide along it; <b>+</b> and <b>−</b> (or Ctrl + wheel) zoom.</li>
               <li style="margin-bottom:6px;"><b>Show</b> adds the orders <i>m</i>, the dark fringes, the single-slit envelope, the angle and path difference at cursor A, and the waves seen from above. The <b>☀−</b> and <b>☀+</b> buttons set the brightness, which then stays put when you change the slit, so you see it dim; <b>Auto</b> sets it from the screen again, as a camera would.</li>
               <li><b>Hide values</b> hides every computed number (the cursors stay), so you work them out first; click a hidden number to see just that one.</li>
+            </ul>
+          </div>
+          </sc-if>
+          <sc-if value="{{ infoFilm }}" hint-placeholder-val="{{ false }}">
+          <div style="padding-right:22px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">What this shows</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:6px;">Light meets a thin film (soap, oil, a coating, a gap of air). Part of it reflects off the <b>top</b> surface (ray 1); part goes into the film, reflects off the <b>bottom</b> surface and comes back out (ray 2). The two reflected waves overlap and interfere.</li>
+              <li style="margin-bottom:6px;"><b>The flip.</b> A reflection off a medium of <b>higher</b> index turns the wave over: it is shifted by half a wavelength. Off a <b>lower</b> index it is not. Count the flips at the two surfaces: 0, 1 or 2.</li>
+              <li style="margin-bottom:6px;"><b>The extra path.</b> Ray 2 goes down and back: 2<i>t</i> farther, inside the film, where the wavelength is shorter, <i>λ</i>/<i>n</i>₂. So it falls behind by 2<i>n</i>₂<i>t</i> in wavelengths in air. With one flip the film is bright when 2<i>n</i>₂<i>t</i> = (<i>m</i> + ½)<i>λ</i> and dark when 2<i>n</i>₂<i>t</i> = <i>mλ</i>; with zero or two flips the other way round. Seen at an angle the extra path is 2<i>n</i>₂<i>t</i> cos <i>θ</i>₂, shorter, so the colours move toward blue: <b>iridescence</b>.</li>
+              <li style="margin-bottom:6px;">In white light each wavelength has its own result, so a film looks coloured; a film much thinner than a wavelength with one flip reflects almost nothing (black). An anti-reflection coating (two flips) is darkest at <i>t</i> = <i>λ</i>/(4<i>n</i>₂); it reflects nothing only if <i>n</i>₂ = √(<i>n</i>₁<i>n</i>₃).</li>
+              <li>The model: every reflection back and forth in the film is added up (the Airy sum), with Fresnel's formulas at the viewing angle for unpolarized light (the average of s and p), so the intensities are right, not just the bright and dark places. The flips in words are the textbook's (near-normal incidence). White light: the reflected spectrum every 5 nm through the CIE 1931 colour-matching functions to the screen's colours, brightened about 12 times (a film reflects only a few percent), as it looks against a dark background. The film in the cross-section is drawn far thicker than it is; the waves picture is to scale with λ.</li>
+            </ul>
+          </div>
+          <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">How to use</div>
+            <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
+              <li style="margin-bottom:6px;">Pick a preset, or choose what is above, in and below the film with the material buttons (or type any index). <b>⇅ Swap</b> turns the film over: watch the flips and the condition change.</li>
+              <li style="margin-bottom:6px;">Set the thickness <i>t</i>, the viewing angle and the light. The − and + buttons keep going while you hold them. Drag the incoming ray to change the angle; drag on the graph to change λ (or <i>t</i>).</li>
+              <li style="margin-bottom:6px;"><b>Look</b>: <b>One thickness</b> shows the two reflections; <b>Wedge</b> a film getting thicker from left to right (drag the gold line); <b>Iridescence</b> a soap bubble or an oil slick seen from one place (click a point to see its thickness and angle).</li>
+              <li><b>The two reflected waves</b> are drawn from the same line: ray 2 first does its extra trip through the film. In step: bright; half a wavelength out: dark. <b>Hide values</b> hides the numbers and the sum, so you can predict first.</li>
             </ul>
           </div>
           </sc-if>
@@ -429,6 +479,22 @@
                   <li><a href="https://openstax.org/books/college-physics-2e/pages/27-4-multiple-slit-diffraction" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.4 Multiple Slit Diffraction</a></li>
                   <li><a href="https://openstax.org/books/college-physics-2e/pages/27-5-single-slit-diffraction" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.5 Single Slit Diffraction</a></li>
                   <li><a href="https://openstax.org/books/college-physics-2e/pages/27-6-limits-of-resolution-the-rayleigh-criterion" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.6 Limits of Resolution: The Rayleigh Criterion</a></li>
+                </ul>
+              </div>
+            </div>
+            </sc-if>
+            <sc-if value="{{ infoFilm }}" hint-placeholder-val="{{ false }}">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 26px;">
+              <div>
+                <div style="font-size:11px;color:#9fb0bf;margin:0 0 5px;">OpenStax <em>University&nbsp;Physics</em> — calculus</div>
+                <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;">
+                  <li><a href="https://openstax.org/books/university-physics-volume-3/pages/3-4-interference-in-thin-films" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">Vol 3 · 3.4 Interference in Thin Films</a></li>
+                </ul>
+              </div>
+              <div>
+                <div style="font-size:11px;color:#9fb0bf;margin:0 0 5px;">OpenStax <em>College&nbsp;Physics</em> — algebra</div>
+                <ul style="margin:0;padding-left:15px;color:#d7e0e8;font-size:12px;line-height:1.55;">
+                  <li><a href="https://openstax.org/books/college-physics-2e/pages/27-7-thin-film-interference" target="_blank" rel="noopener" style="color:#8fc7ff;text-decoration:none;">27.7 Thin Film Interference</a></li>
                 </ul>
               </div>
             </div>

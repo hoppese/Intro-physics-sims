@@ -29,11 +29,32 @@ class ModePanel {
   // (the ray bench's card is exactly as it always was; in the new modes it may shrink to a phone's width)
   static CARD = 'width:918px;background:#fff;border:1px solid #dde1e5;border-radius:14px;overflow:hidden;position:relative;color:#23262b;';
   all(base) { const lab = this.lab, mode = lab.mode, out = { ...this.tabs(), cardStyle: ModePanel.CARD + (mode === 'rays' ? '' : 'max-width:100%;box-sizing:border-box;'), isRays: mode === 'rays', isMode: mode !== 'rays', isWaves: mode === 'waves', isPol: mode === 'pol', inTask: !!lab.task, notTask: !lab.task };
+    out.isFilm = false; out.notFilm = true; out.filmRows = []; out.filmMore = []; out.flipLines = []; out.canvasStyle = ModePanel.canvasStyle(mode);
+    // (the panel's scrolling column: as before, but as tall as the taller canvas in Thin films)
+    out.modeScrollStyle = 'display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;max-height:' + (mode === 'film' ? 600 : 436) + 'px;overflow-y:auto;margin:-4px -6px 0 0;padding-right:6px;scrollbar-width:thin;';
     if (mode === 'rays') return { ...out, ...this.rays(base) };
-    const st = this.app.state, mv = mode === 'waves' ? this.waves() : this.pol(); return { ...out, ...this.common(), ...mv, hasZoom: mv.zoomBtns.length > 0, hasBox: mv.zoomBtns.length + mv.toolBtns.length > 0, hasFields: mv.mfields.length > 0 || mv.hasLens, shareUrl: st.showShare ? TaskLink.url(lab, st.shareHide) : '', shareText: 'This link opens this set-up exactly as it is now, in ' + MODES[mode].label + '.', shareHideText: 'Open with the values hidden, so students work them out first' }; }
+    const st = this.app.state, mv = mode === 'waves' ? this.waves() : mode === 'film' ? this.film() : this.pol(); return { ...out, isFilm: mode === 'film', notFilm: mode !== 'film', ...this.common(), ...mv, hasZoom: mv.zoomBtns.length > 0, hasBox: mv.zoomBtns.length + mv.toolBtns.length > 0, hasFields: mv.mfields.length > 0 || mv.hasLens, shareUrl: st.showShare ? TaskLink.url(lab, st.shareHide) : '', shareText: 'This link opens this set-up exactly as it is now, in ' + MODES[mode].label + '.', shareHideText: 'Open with the values hidden, so students work them out first' }; }
+  // the canvas keeps its shape (560 × 400) except Thin films on a narrow screen, where its three parts are stacked and need height
+  static canvasStyle(mode) { const narrow = typeof window !== 'undefined' && (window.innerWidth || 1000) < 600;
+    return 'display:block;width:100%;height:auto;aspect-ratio:' + (mode === 'film' ? (narrow ? '560/820' : '560/480') : '560/400') + ';border-radius:10px;cursor:default;touch-action:none;'; }
   // the Info overlay's formulas, its optional calculus and its worked example, for the mode in use
   info() { const m = this.lab.mode; if (m === 'rays') return { infoRays: true, infoWaves: false, infoPol: false, shareText: 'This link opens the bench exactly as it is now: every element, where it sits, and what the View menu shows.', shareHideText: 'Open with the rays hidden, so students predict first' };
-    if (m === 'waves') return { infoRays: false, infoWaves: true, infoPol: false, infoFormulas: [
+    if (m === 'film') return { infoRays: false, infoWaves: false, infoPol: false, infoFilm: true, infoFormulas: [
+      { expr: '\\lambda_{\\text{film}} = \\dfrac{\\lambda}{n_2}', desc: 'the wavelength inside the film: shorter than in air' },
+      { expr: '\\text{off a higher } n\\text{: flipped (}\\tfrac{1}{2}\\lambda\\text{)}', desc: 'a reflection off a medium of higher index turns the wave over; off a lower index it does not' },
+      { expr: '\\text{one flip: } 2n_2t = \\left(m + \\tfrac{1}{2}\\right)\\lambda', desc: 'bright (m = 0, 1, 2, …); dark when 2n₂t = mλ. A soap film in air' },
+      { expr: '\\text{0 or 2 flips: } 2n_2t = m\\lambda', desc: 'bright; dark when 2n₂t = (m + ½)λ. A coating on glass' },
+      { expr: '2n_2t\\cos\\theta_2', desc: 'the extra path at an angle (θ₂ in the film, from Snell’s law): smaller, so the colours move toward blue' },
+      { expr: 't = \\dfrac{\\lambda}{4n_2}', desc: 'the thinnest anti-reflection coating (two flips); it reflects nothing only if n₂ = √(n₁n₃)' },
+      { expr: '\\Delta t = \\dfrac{\\lambda}{2n_2}', desc: 'how much thicker a wedge is from one dark fringe to the next' }],
+      calcSteps: [{ expr: 'r = \\dfrac{r_{12} + r_{23}\\,e^{i\\delta}}{1 + r_{12}r_{23}\\,e^{i\\delta}}', desc: 'every reflection back and forth in the film added up (Airy); δ = 4πn₂t cos θ₂/λ' },
+        { expr: 'r_{12} = \\dfrac{n_1 - n_2}{n_1 + n_2}', desc: 'Fresnel, straight on: negative (a flip) when n₂ > n₁. At an angle the bench uses the full s and p formulas' },
+        { expr: 'R = |r|^2', desc: 'the share reflected; the bench averages s and p (unpolarized light)' }],
+      exampleTitle: 'Worked example: oil on water', exampleText: 'A film of oil (n = 1.45) floats on water (n = 1.33). Seen from straight above it looks brightest in red light of 650 nm. What is the thinnest it can be?',
+      exampleSteps: [{ expr: '\\text{top: } 1.00 \\to 1.45 \\text{ flipped; bottom: } 1.45 \\to 1.33 \\text{ not}', desc: 'one flip' }, { expr: '2n_2t = \\tfrac{1}{2}\\lambda', desc: 'one flip: the thinnest bright film has m = 0' },
+        { expr: 't = \\dfrac{\\lambda}{4n_2} = \\dfrac{650\\,\\text{nm}}{4(1.45)} = 112\\,\\text{nm}', desc: 'about a fifth of a wavelength' }],
+      exampleCheck: 'Open the Oil on water preset, choose Laser, set λ to 650 nm and the graph to thickness: the first peak is at 112 nm.' };
+    if (m === 'waves') return { infoRays: false, infoWaves: true, infoPol: false, infoFilm: false, infoFormulas: [
       { expr: 'm\\lambda = d\\sin\\theta', desc: 'bright fringes of two slits, N slits and a grating (m = 0, ±1, ±2, …)' },
       { expr: 'm\\lambda = a\\sin\\theta', desc: 'dark fringes of one slit of width a (m = ±1, ±2, …; not 0)' },
       { expr: 'y = L\\tan\\theta', desc: 'where an angle lands on a flat screen a distance L away' },
@@ -46,7 +67,7 @@ class ModePanel {
       exampleTitle: 'Worked example: a double slit', exampleText: 'Red light of 632.8 nm falls on two slits 0.25 mm apart. The screen is 1.20 m away. How far apart are the bright fringes?',
       exampleSteps: [{ expr: '\\Delta y = \\dfrac{\\lambda L}{d}', desc: 'small angles: the fringes are evenly spaced' }, { expr: '= \\dfrac{(632.8\\times10^{-9}\\,\\text{m})(1.20\\,\\text{m})}{0.25\\times10^{-3}\\,\\text{m}}', desc: 'everything in metres' }, { expr: '= 3.04\\times10^{-3}\\,\\text{m} = 3.04\\,\\text{mm}', desc: 'about three millimetres' }],
       exampleCheck: 'Open the Double slit preset: put cursor A on one bright fringe and B five fringes along, and divide B − A by 5.' };
-    return { infoRays: false, infoWaves: false, infoPol: true, infoFormulas: [
+    return { infoRays: false, infoWaves: false, infoPol: true, infoFilm: false, infoFormulas: [
       { expr: 'I = I_0\\cos^2\\theta', desc: 'Malus’s law: θ is the angle between the light’s field and the polarizer’s axis' },
       { expr: 'I = \\tfrac{1}{2}I_0', desc: 'unpolarized light through one polarizer, at any angle' },
       { expr: 'E_{\\text{through}} = E\\cos\\theta', desc: 'only the component of the field along the axis gets through; the intensity goes as E²' },
@@ -59,11 +80,17 @@ class ModePanel {
       exampleSteps: [{ expr: 'I_1 = \\tfrac{1}{2}I_0', desc: 'the first passes half of unpolarized light' }, { expr: 'I_2 = I_1\\cos^2 45^\\circ = \\tfrac{1}{4}I_0', desc: 'the field is 45° from the second axis' }, { expr: 'I_3 = I_2\\cos^2 45^\\circ = \\tfrac{1}{8}I_0', desc: '12.5% gets through; take the middle one out and none does' }],
       exampleCheck: 'Open the Three polarizers preset and read the meters; then delete P2.' }; }
   tabs() { const lab = this.lab, app = this.app; return { ...this.info(), showTabs: !lab.task, modeTabs: MODE_KEYS.map((k) => ({ label: MODES[k].label, title: MODES[k].title, style: MUI.tab(lab.mode === k), onClick: app.run(() => lab.setMode(k)) })),
-    variantNote: MODES[lab.mode].note, infoTitle: 'Optics Lab: ' + (lab.mode === 'rays' ? 'build a ray diagram' : lab.mode === 'waves' ? 'light as a wave' : 'polarization') }; }
+    variantNote: MODES[lab.mode].note, infoTitle: 'Optics Lab: ' + (lab.mode === 'rays' ? 'build a ray diagram' : lab.mode === 'waves' ? 'light as a wave' : lab.mode === 'film' ? 'thin films' : 'polarization') }; }
 
   // ---- Rays: as before; in a task, nothing that leaves the task and nothing locked can be changed ----
   rays(v) { const lab = this.lab, b = lab.bench, app = this.app, el = b.selected, out = { hasZoom: true, hasBox: true, showAdd: true, showPresets: true, showView: true, showSwitches: true, newLabel: 'New', newTitle: 'Clear the bench and start again', canTurn: true, canCopy: true, canDelete: true };
     out.selFields = (v.selFields || []).map((f) => ({ ...f, open: true, locked: false }));
+    // the steppers keep going while held (74-hold.js): turning the selected element, and zooming the bench
+    const turn = (deg) => () => { const el = b.selected; if (!el) return false; const a = el.angle; b.rotate(deg); const now = b.selected; return !!now && now.angle !== a; };
+    const zoom = (k) => () => { const z = b.view.zoom; b.view.zoomBy(k); b.dirty = true; return b.view.zoom !== z; };
+    const rl = this.hold('rotL', turn(15)), rr = this.hold('rotR', turn(-15)); out.onRotL = rl.onClick; out.onRotR = rr.onClick; out.rotLHold = 'rotL'; out.rotRHold = 'rotR';
+    out.zoomBtns = (v.zoomBtns || []).map((z, i) => (i === 1 ? { ...z, hold: '' } : { ...z, ...this.hold(i === 0 ? 'rzoom-' : 'rzoom+', zoom(i === 0 ? 1 / 1.25 : 1.25)) }));
+    out.toolBtns = (v.toolBtns || []).map((t) => ({ ...t, hold: '' }));
     if (!lab.task) return out;
     const L = b.locks, lockedEl = (e) => e && (L.has('all') || L.has(String(e.id))), lockedKey = (e, k) => lockedEl(e) || L.has(e.id + '.' + k) || ((k === 'x' || k === 'y') && L.has('move')) || (k === 'angle' && L.has('turn'));
     out.menuItems = (v.menuItems || []).filter((m) => m.label === 'Info' || m.label === 'Submit bug').concat([{ ...v.menuItems[0], icon: '↺', label: 'Start over', onClick: () => { lab.restart(); app.setState({ menuOpen: false }); } }]);
@@ -135,12 +162,51 @@ class ModePanel {
       lensChips: K === 'hole' ? this.chips([['lens', 'Lens at the aperture (screen at its focus)']], () => w.lens, () => lab.choose('lens', !w.lens), 'aperture') : [], hasLens: K === 'hole',
       readRows: rows, readHead: 'What the formulas give', readNote, hasPolBlocks: false, hasWaveBlocks: true,
       toolBtns: [{ label: '📏 Cursors', title: lab.cursors.on ? 'Hide the cursors A and B' : 'Two cursors to measure positions on the screen: drag them', style: UI.tool(lab.cursors.on), onClick: app.run(() => lab.toggleCursors()) },
-        { label: '☀−', title: 'Darker (the brightness stays put when you change the aperture, so a narrower slit really looks dimmer)', style: UI.tool(false), onClick: app.run(() => lab.setField('view', 'exposure', w.view.exposure - 1)) },
+        { label: '☀−', title: 'Darker (the brightness stays put when you change the aperture, so a narrower slit really looks dimmer)', style: UI.tool(false), ...this.hold('sun-', () => lab.setField('view', 'exposure', lab.setup.waves.view.exposure - 1)) },
         { label: 'Auto', title: 'Set the brightness from the brightest part of the screen now, as a camera would' + (w.view.exposure ? ' (now ' + Fmt.signed(w.view.exposure, 1) + ' stops)' : ''), style: UI.tool(false), onClick: app.run(() => { lab.edit((s) => { const mm = new WaveModel(s.waves), v = s.waves.view; v.ref = mm.pixelPeak(v.center - v.range, v.center + v.range, 532); v.exposure = 0; }); }) },
-        { label: '☀+', title: 'Brighter: faint fringes show', style: UI.tool(false), onClick: app.run(() => lab.setField('view', 'exposure', w.view.exposure + 1)) }],
-      zoomBtns: [['−', 'Show more of the screen', () => lab.zoomScreen(1 / 1.6)], ['⤡', 'Centre on the middle of the pattern', () => lab.edit((s) => { s.waves.view.center = 0; })], ['+', 'Show less of the screen, larger', () => lab.zoomScreen(1.6)]].map(([label, title, fn]) => ({ label, title, style: UI.zoom, onClick: app.run(fn) })),
+        { label: '☀+', title: 'Brighter: faint fringes show', style: UI.tool(false), ...this.hold('sun+', () => lab.setField('view', 'exposure', lab.setup.waves.view.exposure + 1)) }].map((t) => ({ hold: '', ...t })),
+      zoomBtns: [['−', 'Show more of the screen', () => lab.zoomScreen(1 / 1.6), 'wzoom-'], ['⤡', 'Centre on the middle of the pattern', () => lab.edit((s) => { s.waves.view.center = 0; })], ['+', 'Show less of the screen, larger', () => lab.zoomScreen(1.6), 'wzoom+']].map(([label, title, fn, key]) => (key ? { label, title, style: UI.zoom, ...this.hold(key, fn) } : { label, title, style: UI.zoom, hold: '', onClick: app.run(fn) })),
       zoomPct: '±' + ModePanel.len(w.view.range) }; }
   static len(m) { return ModeRenderer.len(m, 3); }
+  // a stepper that keeps going while held: { hold, onClick } (the app's holdBtn; a stand-in in the node tests)
+  hold(key, fn) { const app = this.app; if (app.holdBtn) return app.holdBtn(key, fn); return { hold: key, onClick: () => { fn(); if (app.refresh) app.refresh(); } }; }
+
+  // ---- Thin films ----
+  // a number row with − and + that keep going while held, a slider and a typed box (never rewritten while typed)
+  filmField(f, word) { const lab = this.lab, F = lab.setup.film, shown = Num.r6(F[f.key] * f.k), base = this.field('film', f, F[f.key], word), dec = Math.max(0, -Math.floor(Math.log10(f.step) + 1e-9));
+    const step = (sgn) => () => { const now = lab.setup.film[f.key] * f.k, v = Math.round((Math.round(now / f.step) * f.step + sgn * f.step) * 1e6) / 1e6; if (v < f.min - 1e-9 || v > f.max + 1e-9) return false; const ok = lab.setField('film', f.key, Num.clamp(v, f.min, f.max)); this.app.setState({ draft2: null }); return ok; };
+    const dn = this.hold('film-' + f.key + '-', step(-1)), up = this.hold('film-' + f.key + '+', step(1));
+    return { ...base, holdDn: dn.hold, holdUp: up.hold, onDn: dn.onClick, onUp: up.onClick, stepStyle: 'font-size:12px;font-weight:700;line-height:1;width:20px;height:20px;padding:0;border-radius:5px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;', chips: [], hasChips: false, lockedText: Fmt.num(shown, dec) + (f.unit ? ' ' + f.unit : '') }; }
+  film() { const lab = this.lab, app = this.app, F = lab.setup.film, m = lab.film, o = m.o, ph = m.ph, fl = m.flips, rows = [], R = (word, tex, val, what) => rows.push(this.row(word, tex, val, what)), FF = (k) => FIELDS.film.find((x) => x.key === k);
+    const look = this.chips([['one', 'One thickness', 'A cross-section of the film: the two reflections, and which one flips'], ['wedge', 'Wedge', 'A film that gets thicker from one end to the other: fringes'], ['patch', 'Iridescence', 'A soap bubble or an oil slick seen from a fixed eye: the colour changes with angle and thickness']], (k) => F.look === k, (k) => lab.choose('look', k), 'look');
+    const mats = { 1: ['air', 'water', 'glass'], 2: ['soap', 'oil', 'mgf2', 'air'], 3: ['air', 'water', 'glass'] }, words = { 1: 'above', 2: 'film', 3: 'below' };
+    const filmRows = [1, 2, 3].map((i) => { const fr = this.filmField(FF('n' + i), words[i]), lk = lab.task && (lab.locked(words[i]) || lab.locked(words[i] + '.n' + i) || lab.locked('n' + i) || lab.locked('indices') || lab.locked('swap'));
+      const chips = mats[i].map((k) => { const mt = Film.material(k); return { label: mt[1], title: mt[1] + ': n = ' + Fmt.fix(mt[2], 2), style: MUI.chip(F['m' + i] === k, lk && F['m' + i] !== k), onClick: app.run(() => { if (!lk) lab.choose('material', i + ':' + k); }) }; });
+      return { ...fr, label: ['Above', 'Film', 'Below'][i - 1], title: ['What is above the film', 'The film', 'What is below the film'][i - 1], chips, hasChips: true, open: fr.open && !lk, locked: fr.locked || !!lk }; });
+    const more = [this.filmField(FF('t'), 'film'), this.filmField(FF('theta'), 'view'), ...(F.look === 'wedge' ? [this.filmField(FF('span'), 'wedge')] : []), this.filmField(FF('nm'), 'light')];
+    const light = this.chips([['white', 'White'], ['laser', 'Laser']], (k) => F.light === k, (k) => lab.choose('light', k), 'light');
+    const short = { t: 'Thickness', theta: 'Angle', span: 'Thickest', nm: F.light === 'white' ? 'Shown' : 'Colour' };
+    more.forEach((r, i) => { const key = ['t', 'theta', ...(F.look === 'wedge' ? ['span'] : []), 'nm'][i]; r.title = r.label + (key === 'nm' && F.light === 'white' ? ': white light has every colour; this is the one the waves picture and the result are for' : ''); r.label = short[key]; if (key === 'span') r.tex = ''; r.slide = true; r.chips = []; });
+    more.push({ label: 'Light', tex: '', title: 'White light (every colour) or a laser (one colour)', slide: false, open: false, locked: false, chips: light, unit: '', lockedText: '' });
+    const swapLocked = lab.task && (lab.locked('indices') || lab.locked('swap') || lab.locked('above') || lab.locked('below') || lab.locked('n1') || lab.locked('n3'));
+    // the flips, in words: the idea the whole mode is about
+    const hf = lab.hidden('flips') && !lab.peeks.has('flips'), line = (where, at, a, b) => { const up = at === 'flip', none = at === 'none';
+      return { head: where + ' (' + Fmt.fix(a, 2) + ' → ' + Fmt.fix(b, 2) + '):', text: hf ? '•••' : none ? 'the same n: no reflection' : up ? 'off a higher n: flipped, shifted ½λ' : 'off a lower n: not flipped',
+        style: 'font-size:11.5px;line-height:1.35;color:' + (hf ? '#9aa2ab' : none ? '#8a929b' : up ? '#b8325a' : '#23804f') + ';', onPeek: app.run(() => { if (hf) lab.peek('flips'); }) }; };
+    const flipLines = [line('Top', fl.top, o.n1, o.n2), line('Bottom', fl.bottom, o.n2, o.n3)];
+    const cond = Film.condition(o), one = fl.count === 1, condText = !fl.both ? 'only one surface reflects: no interference' : (one ? 'bright when 2n₂t = (m + ½)λ, dark when 2n₂t = mλ' : 'bright when 2n₂t = mλ, dark when 2n₂t = (m + ½)λ');
+    flipLines.push({ head: 'Flips: ' + (hf ? '•••' : fl.count + '.'), text: hf ? '' : condText.charAt(0).toUpperCase() + condText.slice(1), style: 'font-size:11.5px;line-height:1.35;color:#3a414a;font-weight:600;', onPeek: app.run(() => { if (hf) lab.peek('flips'); }) });
+    const pct = (x) => Fmt.num(x * 100, x < 0.1 ? 2 : 1) + '%';
+    R('path', '\\lambda/n_2', Fmt.num(ph.lambdaFilm, 0) + ' nm', 'The wavelength inside the film: λ/n₂');
+    if (ph.theta2 != null && F.theta > 0) R('path', '\\theta_2', Fmt.num(ph.theta2, 1) + '°', 'The angle inside the film: n₁ sin θ₁ = n₂ sin θ₂');
+    R('path', F.theta > 0 ? '2n_2t\\cos\\theta_2' : '2n_2t', ph.theta2 == null ? Fmt.none : Fmt.num(ph.opd, 0) + ' nm = ' + Fmt.num(ph.waves, 2) + ' λ', 'Ray 2’s extra path, in wavelengths in air (the same number as 2t in film wavelengths)');
+    R('verdict', '\\text{result}', ph.verdict === 'bright' ? 'in step: bright' : ph.verdict === 'dark' ? 'out of step: dark' : ph.verdict, 'Ray 2 against ray 1, flips counted: in step (bright), half a wavelength out (dark), or in between');
+    R('reflectance', 'R', pct(m.Rnow.R), 'The share of the light reflected, every reflection counted (Fresnel, unpolarized)');
+    if (F.light === 'white') R('colour', '\\lambda_{\\text{peak}}', Fmt.num(Film.brightest(o), 0) + ' nm', 'The colour the film reflects most, between 380 and 750 nm');
+    const graph = this.chips([['lambda', 'Graph: λ'], ['thickness', 'Graph: t']], (k) => F.graph === k, (k) => lab.choose('graph', k), 'graph').map((c, i) => ({ ...c, title: i ? 'The graph: reflected light against thickness, for λ' : 'The graph: reflected light against wavelength, for this thickness' }));
+    return { modeBar: [...look, ...graph], modeBarHead: 'Look', srcChips: [], namedChips: [], hasNamed: false, mfields: [], hasLens: false, lensChips: [], filmRows, filmMore: more, flipLines,
+      onSwap: app.run(() => { if (!swapLocked) lab.choose('swap'); }), canSwap: !swapLocked, swapTitle: 'Swap the media above and below the film: watch the flips and the condition change',
+      layerChips: [], hasLayers: false, readRows: rows, readHead: 'What the formulas give', readNote: F.theta > 0 ? 'at θ₁ = ' + Fmt.num(F.theta, 0) + '°' : 'near-normal incidence', hasPolBlocks: false, hasWaveBlocks: false, toolBtns: [], zoomBtns: [], zoomPct: '' }; }
 
   // ---- Polarization ----
   pol() { const lab = this.lab, app = this.app, p = lab.setup.pol, m = lab.pol, refl = p.scene === 'reflect', rows = [], R = (word, tex, val, what) => rows.push(this.row(word, tex, val, what)), pct = (x) => Fmt.num(x * 100, x < 0.1 ? 2 : 1) + '%';
@@ -164,7 +230,7 @@ class ModePanel {
     return { modeBar: bar, modeBarHead: '', srcChips, namedChips: [], hasNamed: false, mfields: srcFields, layerChips: this.chips([['components', 'Component picture']], () => p.show.components, () => lab.choose('layer', 'components'), 'layers'), hasLayers: true, lensChips: [], hasLens: false,
       readRows: rows, readHead: 'What the formulas give', readNote: 'Malus: I = I₀ cos²θ', ...this.polBlocks(els),
       toolBtns: [{ label: lab.clock.playing ? '❚❚ Pause' : '▶ Run', title: lab.clock.playing ? 'Stop the field moving' : 'Let the wave move along (slowed down about 10¹⁵ times)', style: UI.tool(lab.clock.playing), onClick: app.run(() => lab.play()) }],
-      zoomBtns: p.view === '3d' ? [['−', 'Zoom out', () => { lab.cam.zoom = Num.clamp(lab.cam.zoom / 1.2, 0.5, 2.5); lab.bump(); }], ['⤡', 'The usual view', () => { lab.cam = { yaw: -50, pitch: 26, zoom: 1 }; lab.bump(); }], ['+', 'Zoom in', () => { lab.cam.zoom = Num.clamp(lab.cam.zoom * 1.2, 0.5, 2.5); lab.bump(); }]].map(([label, title, fn]) => ({ label, title, style: UI.zoom, onClick: app.run(fn) })) : [], zoomPct: '' }; }
+      zoomBtns: p.view === '3d' ? [['−', 'Zoom out', () => { const z = lab.cam.zoom; lab.cam.zoom = Num.clamp(z / 1.2, 0.5, 2.5); lab.bump(); return lab.cam.zoom !== z; }, 'pzoom-'], ['⤡', 'The usual view', () => { lab.cam = { yaw: -50, pitch: 26, zoom: 1 }; lab.bump(); }], ['+', 'Zoom in', () => { const z = lab.cam.zoom; lab.cam.zoom = Num.clamp(z * 1.2, 0.5, 2.5); lab.bump(); return lab.cam.zoom !== z; }, 'pzoom+']].map(([label, title, fn, key]) => (key ? { label, title, style: UI.zoom, ...this.hold(key, fn) } : { label, title, style: UI.zoom, hold: '', onClick: app.run(fn) })) : [], zoomPct: '' }; }
   // the list of elements along the beam, each with its angle, and the buttons that add more
   polBlocks(els) { const lab = this.lab, app = this.app, canAdd = !lab.task || (!lab.locked('add')), allowed = (k) => !lab.allow || lab.allow.includes(k);
     const elRows = els.map((e, i) => { const f = this.field(e.id, FIELDS.pol[0], e.angle, e.id), name = (e.kind === 'polarizer' ? 'P' : e.kind === 'quarter' ? 'Q' : 'H') + els.filter((x, j) => j <= i && x.kind === e.kind).length;
@@ -186,14 +252,16 @@ class ModePanel {
 class ModePointer {
   constructor(lab, renderers) { this.lab = lab; this.R = renderers; this.drag = null; }
   get busy() { return !!this.drag; }
-  rend() { return this.lab.mode === 'waves' ? this.R.waves : this.R.pol; }
+  rend() { return this.lab.mode === 'waves' ? this.R.waves : this.lab.mode === 'film' ? this.R.film : this.R.pol; }
   down(p) { const lab = this.lab, r = this.rend(), h = r.at ? r.at(p) : null, id = h ? h.id : null; this.start = p;
     if (lab.mode === 'waves') { if (id === 'cursorA' || id === 'cursorB') this.drag = { kind: 'cursor', which: id.slice(-1) }; else if (id === 'photo' || id === 'graph') this.drag = { kind: 'pan', y: r.Y(p.x) }; else if (id) { lab.select(id); this.drag = null; } return; }
+    if (lab.mode === 'film') { if (!h) return; if (/^peek:/.test(id)) { lab.peek(id.slice(5)); return; } this.drag = { kind: id, h }; this.move(p); return; }
     const pol = lab.setup.pol;
     if (pol.scene === 'reflect') { this.drag = { kind: 'incidence' }; this.move(p); return; }
     if (id && id !== 'source') { const eid = id.replace(':dial', ''); lab.select(eid); if (!lab.task || !lab.locked(eid)) this.drag = { kind: 'turn', id: eid, cx: h.x, cy: h.y }; return; }
     if (lab.is3d) { this.drag = { kind: 'orbit', yaw: lab.cam.yaw, pitch: lab.cam.pitch }; return; } lab.select(null); }
   move(p) { const d = this.drag, lab = this.lab; if (!d) return false; const r = this.rend();
+    if (lab.mode === 'film') return this.filmMove(d, p, r);
     if (d.kind === 'cursor') return lab.moveCursor(d.which, r.Y(p.x));
     if (d.kind === 'pan') { const y = r.Y(p.x); if (Math.abs(y - d.y) > 0) lab.panScreen(y - d.y); return true; }
     if (d.kind === 'turn') { const dx = p.x - d.cx, dy = p.y - d.cy; if (Math.hypot(dx, dy) < 4) return false; let a = Math.atan2(-dx, -dy) * 180 / Math.PI; a = ((a % 180) + 180) % 180; const st = p.shift ? 0.5 : 1; a = Math.round(a / st) * st % 180; return lab.setField(d.id, 'angle', a); }
@@ -201,7 +269,17 @@ class ModePointer {
     if (d.kind === 'incidence') { const o = r.O || { x: Math.round(r.w * 0.3), y: Math.round(r.h * 0.5) }, ox = o.x, oy = o.y; if (p.y >= oy - 2) return false; let th = Math.atan2(Math.abs(ox - p.x), oy - p.y) * 180 / Math.PI; th = Math.round(th / (p.shift ? 0.1 : 0.5)) * (p.shift ? 0.1 : 0.5); return lab.setField('reflect', 'theta', Num.clamp(th, 0, 89.5)); }
     return false; }
   up() { this.drag = null; }
+  // Thin films: drag the incoming ray round the point where it lands (the viewing angle); drag along the wedge or a graph
+  // (the thickness, or the wavelength); press or drag on the bubble or slick (that point's thickness and angle)
+  filmMove(d, p, r) { const lab = this.lab, h = d.h, F = lab.setup.film, frac = (x) => Num.clamp((x - h.x0) / (h.x1 - h.x0), 0, 1);
+    if (d.kind === 'ray') { if (p.y >= h.ay - 2) return false; const th = Math.atan2(Math.abs(h.ax - p.x), h.ay - p.y) / Film.RAD; return lab.setField('film', 'theta', Num.clamp(Math.round(th / (p.shift ? 0.5 : 1)) * (p.shift ? 0.5 : 1), 0, 75)); }
+    if (d.kind === 'wedge') return lab.setField('film', 't', Math.round(frac(p.x) * F.span * 1e9));
+    if (d.kind === 'graphT') return lab.setField('film', 't', Math.round(frac(p.x) * h.upTo));
+    if (d.kind === 'graphL') return lab.setField('film', 'nm', Math.round(380 + 370 * frac(p.x)));
+    if (d.kind === 'patch') { const pt = r.pointAt(r.patchGeo(), p.x, p.y); if (!pt || pt.road) return false; return lab.choose('probe', { t: Math.round(pt.t), theta: Math.round(pt.theta) }); }
+    return false; }
   cursor(p) { const lab = this.lab, r = this.rend(), h = r.at ? r.at(p) : null, id = h ? h.id : '';
     if (lab.mode === 'waves') return /^cursor/.test(id) ? 'ew-resize' : id === 'photo' || id === 'graph' ? 'grab' : 'default';
+    if (lab.mode === 'film') return /^peek:/.test(id) ? 'pointer' : id === 'patch' ? 'crosshair' : id === 'ray' ? 'grab' : id ? 'ew-resize' : 'default';
     if (lab.setup.pol.scene === 'reflect') return 'crosshair'; return id && id !== 'source' ? 'grab' : lab.is3d ? 'move' : 'default'; }
 }

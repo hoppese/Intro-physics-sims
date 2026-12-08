@@ -17,11 +17,13 @@ class Renderer {
   draw(g, bench, tool) { const v = bench.view, sc = bench.scene, res = bench.result, C = Renderer.C; this.g = g; this.v = v; this.sc = sc; this.s = v.scale; this.w = v.w; this.h = v.h;
     const hidden = bench.hidden, opts = sc.opts, sel = bench.selected, hov = bench.hoverId && bench.hoverId !== bench.selId ? sc.get(bench.hoverId) : null;
     // where words already are (to begin with: the zoom buttons, and the pointer read-out in the corner)
-    this.boxes = [{ x0: this.w - 262, y0: this.h - 52, x1: this.w, y1: this.h }, { x0: 0, y0: 0, x1: 150, y1: 24 }]; this.letters = []; this.hotFocus = bench.hotFocus || null;
+    this.boxes = [this.tools ? { ...this.tools } : { x0: this.w - 262, y0: this.h - 52, x1: this.w, y1: this.h }, { x0: 0, y0: 0, x1: 150, y1: 24 }]; this.letters = []; this.labels = []; this.hotFocus = bench.hotFocus || null;
     // ... and where the light runs, so that a label can keep off a ray when there is a clear place for it
     // ... and where the light sources sit: a label is kept off a neighbouring source's body (a copy lands close by)
     this.bodies = []; for (const el of sc.els) { if (!el.emits) continue; const bb = el.bounds(), p = this.P({ x: bb.x0, y: bb.y1 }), q = this.P({ x: bb.x1, y: bb.y0 }); this.bodies.push({ x0: p.x, y0: p.y, x1: q.x, y1: q.y }); }
     this.lines = []; for (const sg of res.segs) { if (!sg.ref || (hidden && sg.k > 0)) continue; if (this.lines.length >= 500) break; const p = this.P(sg.a), q = this.P(sg.b); this.lines.push([p.x, p.y, q.x, q.y]); }
+    // ... and the edges of the glass, mirrors and lenses: a label is better beside an edge than across it
+    this.edges = []; for (const el of sc.els) { if (el.emits) continue; const o = el.outline(), pts = o.pts.map((q) => this.P(q)); for (let i = 0; i + 1 < pts.length; i++) this.edges.push([pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y]); if (o.closed && pts.length > 2) this.edges.push([pts[pts.length - 1].x, pts[pts.length - 1].y, pts[0].x, pts[0].y]); }
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     this.ground(opts.grid);
     for (const el of sc.els) if (el.glassy) this.glass(el);
@@ -59,7 +61,11 @@ class Renderer {
 
   // A label with a choice of places: the first that is clear of every label already written (and of the
   // canvas's edge) is used, or failing that the one that overlaps least.
+  // When every place offered is taken (a crowded corner, a phone-sized canvas), places farther out round the first one are
+  // tried as well, nearest first, so a label never sits on another label, an angle's arc or the tool bar while there is room.
   put(str, cands, o) { const g = this.g; g.font = o.font || Renderer.LABEL; const tw = g.measureText(str).width, th = 16; let best = null, least = Infinity;
+    const clash = (box) => this.boxes.some((b) => Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0) > 0 && Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0) > 0);
+    cands = cands.slice(); const n0 = cands.length;
     for (let i = 0; i < cands.length; i++) { const c = cands[i]; let x0 = c.align === 'left' ? c.x : c.align === 'right' ? c.x - tw : c.x - tw / 2;
       // (a label that would run off the side is slid back on, at a small price)
       const slid = Math.max(5, Math.min(this.w - tw - 5, x0)), slip = Math.abs(slid - x0); x0 = slid; const box = { x0: x0 - 3, y0: c.y - th / 2, x1: x0 + tw + 3, y1: c.y + th / 2, tx: x0 };
@@ -67,8 +73,13 @@ class Renderer {
       for (const b of this.boxes) { const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) cost += ox * oy; }
       for (const b of this.bodies) { const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) cost += 0.6 * ox * oy; }
       if (cost < least) for (const l of this.lines) { cost += 1.2 * Renderer.within(l, box.x0, box.y0 + 2, box.x1, box.y1 - 2); if (cost >= least) break; }
-      if (cost < least) { least = cost; best = { c, box }; } if (cost < 0.5) break; }
-    this.boxes.push(best.box); this.text(str, best.box.tx, best.c.y, { ...o, align: 'left' }); }
+      if (cost < least && this.edges) for (const l of this.edges) { cost += 0.5 * Renderer.within(l, box.x0, box.y0 + 2, box.x1, box.y1 - 2); if (cost >= least) break; }
+      if (i >= n0) cost += 0.35 * c.far;
+      if (cost < least) { least = cost; best = { c, box }; } if (cost < 0.5) break;
+      // (the places offered are used up and the best of them still sits on something: try rings round the first)
+      if (i === n0 - 1 && clash(best.box)) { const a = cands[0], ax = a.align === 'left' ? a.x + tw / 2 : a.align === 'right' ? a.x - tw / 2 : a.x;
+        for (const r of [14, 22, 30, 40, 52, 66, 82]) for (let k = 0; k < 16; k++) { const t = k * Math.PI / 8; cands.push({ x: ax + Math.cos(t) * (r + tw * 0.35 * Math.abs(Math.cos(t))), y: a.y + Math.sin(t) * r, far: r }); } } }
+    this.boxes.push(best.box); this.labels.push({ ...best.box, str }); this.text(str, best.box.tx, best.c.y, { ...o, align: 'left' }); }
   // how much of the line [ax, ay, bx, by] lies inside a box, in pixels
   static within(l, x0, y0, x1, y1) { const dx = l[2] - l[0], dy = l[3] - l[1]; let t0 = 0, t1 = 1;
     for (const [p, q] of [[-dx, l[0] - x0], [dx, x1 - l[0]], [-dy, l[1] - y0], [dy, y1 - l[1]]]) { if (p === 0) { if (q < 0) return 0; continue; } const r = q / p; if (p < 0) { if (r > t1) return 0; if (r > t0) t0 = r; } else { if (r < t0) return 0; if (r < t1) t1 = r; } }
@@ -211,6 +222,7 @@ class Renderer {
         g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.setLineDash([4, 4]); this.line({ x: q.x - N.x * L, y: q.y - N.y * L }, { x: q.x + N.x * L, y: q.y + N.y * L });
         const wedge = (nrm, ray, r, col, val) => { const aN = Math.atan2(nrm.y, nrm.x), aR = Math.atan2(ray.y, ray.x); let dl = aR - aN; while (dl > Math.PI) dl -= 2 * Math.PI; while (dl < -Math.PI) dl += 2 * Math.PI;
           g.setLineDash([]); g.strokeStyle = col; g.lineWidth = 1.4; g.beginPath(); g.arc(q.x, q.y, r, aN, aN + dl, dl < 0); g.stroke();
+          for (let j = 0; j <= 4; j++) { const aj = aN + dl * j / 4; this.keep({ x: q.x + Math.cos(aj) * r, y: q.y + Math.sin(aj) * r }, 3); }       // (no label on the arc)
           const al = Math.abs(dl) >= 0.34 ? aN + dl / 2 : aR + (dl < 0 ? -1 : 1) * 0.3; notes.push({ str: Fmt.deg(val), at: [21, 37, 53].map((k) => ({ x: q.x + Math.cos(al) * (r + k), y: q.y + Math.sin(al) * (r + k) })), col }); };
         wedge(N, { x: -din.x, y: -din.y }, 24, C.inc, h.th1);
         if (dout) { if (h.how === 'refract') wedge({ x: -N.x, y: -N.y }, dout, 24, C.out, h.th2); else wedge(N, dout, 30, C.inc, h.th2); } } }
