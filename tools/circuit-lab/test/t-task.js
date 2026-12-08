@@ -58,7 +58,7 @@ const dp = (s, id) => s.derived.parts.find((x) => x.id === id), part = (s, id) =
   const R = b.circuit.ofType(Resistor)[0], sw = b.circuit.ofType(ThrowSwitch)[0];
   ok(b.can(R, 'value') && b.canMove(R) && b.canRemove(R) && b.canAdd('battery') && b.canSwitch(sw) && b.canWire() && b.lawful(), 'no task: everything may change');
   const panel = new Panel(mkApp(b)), all = panel.all();
-  ok(!/display:none/.test(all.presetBtnStyle) && !/display:none/.test(all.addBtnStyle) && all.presetItems.length === PRESETS.list.length && all.newLabel === 'New' && all.showHideBtn, 'no task: presets, add, New, Hide solution as always');
+  ok(!/display:none/.test(all.presetBtnStyle) && !/display:none/.test(all.addBtnStyle) && all.presetItems.length === PRESETS.list.length && all.newLabel === 'New' && all.showHideBtn && all.hideLabel === 'Hide solution', 'no task: presets, add, New, Hide solution as always');
   ok(all.menuItems.map((m) => m.label).join('|') === 'All sims|Info|Worked example|Clear circuit|Clean up wires|Clean up circuit|Share link|Submit bug', 'and the menu is the same: ' + all.menuItems.map((m) => m.label).join('|'));
   ok(all.addItems.filter((x) => x.isBtn).length === 10 && all.zoomBtns.length === 3 && !/display:none/.test(all.undoStyle) && all.variantNote === '', 'every part in the Add menu, zoom buttons, undo');
   b.select(R); const ins = panel.inspector(); ok(ins.selValEdit && !ins.selValFixed && ins.selCanDelete && ins.selCanRotate && ins.selRiEdit && ins.selFreqEdit, 'every setting is a box, Delete and Rotate are there');
@@ -110,6 +110,7 @@ const dp = (s, id) => s.derived.parts.find((x) => x.id === id), part = (s, id) =
   ok(!c.ofType(Meter).some((m) => m.graph), 'hide=graphs: no meter is graphing');
   // the readings are hidden on the canvas, the card, the meter list, and there is nothing to peek with
   const app = mkApp(b, { hide: true }), panel = new Panel(app); let all = panel.all();
+  { const o = open(DIV, '&allow=&lock=' + LOCK.DIV), t = new Panel(mkApp(o)).all(), h = new Panel(mkApp(o, { hide: true })).all(); ok(t.showHideBtn && t.hideLabel === 'Hide values' && h.hideLabel === 'Show values', 'a task that shows its readings: the button says Hide values / Show values, never "solution"'); }
   ok(!all.showHideBtn && all.meterList.every((m) => m.reading === '?' && !m.hidden && m.shown && /display:none/.test(m.graphBtnStyle)), 'hide=values: meters read ?, no Show-solution button, no check, no graph');
   all.meterList[0].onPeek({ stopPropagation() {} }); ok(Object.keys(app.state.peek).length === 0, 'peeking does nothing'); all.onToggleHide(); ok(app.state.hide === true, 'and the hide switch cannot be turned off');
   b.select(c.byId(5)); all = panel.all(); ok(all.selVdrop === '?' && all.selCurrent === '?', 'R2’s card hides its ΔV and I');

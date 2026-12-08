@@ -115,6 +115,12 @@ for (const sc of SCENE_KEYS) for (const p of PRESETS[sc]) { const s = presetSetu
   lab.setField(null, 'omega0', 3.55); ok(/Run/.test(goal(lab.summary()).say), 'ω₀ = 3.55: right, now run it'); lab.play(); for (let i = 0; i < 300 && lab.playing; i++) lab.tick(1 / 30); ok(goal(lab.summary()).pass, 'and after the run it passes'); }
 
 // ---- undo, redo, and editing resets the clock ----
+// a number typed key by key is followed live, and the whole entry is one undo step; Escape puts the old value back
+{ const lab = new Lab(); lab.load('turntable', 'ringDrop'); const m = () => Setup.part(lab.setup, 'drop').m, n0 = lab.history.past.length;
+  lab.typeStart(); lab.setField('drop', 'm', 1); lab.typeStart(); lab.setField('drop', 'm', 1.2); lab.typeStart(); lab.setField('drop', 'm', 1.25); lab.typeEnd();
+  ok(m() === 1.25 && lab.history.past.length === n0 + 1, 'typing 1.25 key by key: followed live, one undo step'); lab.undo(); near(m(), 1.6, 0, 'and undo returns to the value before the typing');
+  lab.history.clear(); lab.typeStart(); lab.setField('drop', 'm', 3); lab.typeEnd(true); ok(m() === 1.6 && !lab.history.canUndo && !lab.history.canRedo, 'Escape: the old value is back, nothing to undo or redo');
+  lab.typeStart(); lab.typeEnd(true); lab.setField('drop', 'm', 2); ok(lab.history.past.length === 1, 'after typing ends, an edit is its own undo step again'); }
 { const lab = new Lab(); lab.load('turntable', 'ringDrop'); lab.play(); lab.tick(0.1); ok(lab.time > 0, 'the clock runs'); lab.setField('drop', 'm', 2); ok(lab.time === 0 && !lab.playing, 'an edit puts the clock back to zero');
   ok(lab.history.canUndo, 'one undo step'); lab.undo(); near(Setup.part(lab.setup, 'drop').m, 1.6, 0, 'undo'); lab.redo(); near(Setup.part(lab.setup, 'drop').m, 2, 0, 'redo');
   const id = lab.add('weight'); ok(!!id && lab.sel === id, 'add a weight: it is picked'); ok(lab.remove(id) && !Setup.part(lab.setup, id), 'and remove it');

@@ -20,10 +20,10 @@ for (const key of Object.keys(SITUATIONS)) { const sim = new Sim(); sim.choose(k
     const b = cam.P(w); worst = Math.max(worst, Math.hypot(b.x - x1, b.y - y1)); }
   ok(worst < 1e-6, key + ': the scene under the pointer moves with it (' + worst.toExponential(1) + ' px)');
   ok(V3.len(cam.pan) > 0, key + ': the view has moved'); const s0 = JSON.stringify(sim.config());
-  sim.view(cam.view || '3d'); ok(V3.len(cam.pan) === 0 && JSON.stringify(sim.config()) === s0, key + ': a set view takes the pan away, the set-up as it was'); }
+  sim.view(cam.view || '3d'); ok(cam.atHome && JSON.stringify(sim.config()) === s0, key + ': a set view takes the pan away, the set-up as it was'); }
 { const sim = new Sim(); sim.choose('flat'); const cam = sim.cam; cam.resize(600, 440); for (let i = 0; i < 200; i++) sim.slide(300, 220, 600, 440);
   ok(V3.len(cam.pan) <= 2.5 * cam.size + 1e-9, 'a pan cannot lose the scene for good');
-  const pan = cam.pan; sim.set('v', 20); ok(V3.len(V3.sub(cam.pan, pan)) < 1e-12, 'a change of setting keeps the pan'); sim.choose('banked'); ok(V3.len(cam.pan) === 0, 'a new situation starts unpanned'); }
+  const pan = cam.pan; sim.set('v', 20); ok(V3.len(V3.sub(cam.pan, pan)) < 1e-12, 'a change of setting keeps the pan'); sim.choose('banked'); ok(cam.atHome && cam.zoom === 1.3 && cam.pan.y === -0.3 * cam.size, 'a new situation starts at its own view (a curve: closer in, aimed toward the car)'); sim.choose('puck'); ok(V3.len(cam.pan) === 0 && cam.zoom === 1, 'and the other situations start unpanned, not zoomed'); }
 // the pan turns with the view: orbiting after a pan keeps the picture's centre where it was moved to
 { const sim = new Sim(); sim.choose('puck'); const cam = sim.cam; cam.resize(600, 440); sim.slide(300, 220, 400, 220); const t = cam.target; sim.turn(40, 10); ok(V3.len(V3.sub(cam.target, t)) < 1e-12 && cam.view === null, 'turning after a pan turns about the panned spot'); }
 

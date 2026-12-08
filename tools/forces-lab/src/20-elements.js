@@ -75,7 +75,7 @@ function frictionChoices(el) {
 class Block extends Element {
   static info = { type: 'block', name: 'Block', angle: 0 };
   static COLOURS = ['#4f86c6', '#c0574f', '#4f9d6b', '#b7863a', '#8a63b8', '#3f9fa8'];
-  static OWN = [{ key: 'mass', label: 'Mass', unit: 'kg', min: 0.05, max: 100, step: 0.1, init: 2 },
+  static OWN = [{ key: 'mass', label: 'Mass', unit: 'kg', min: 0.05, max: 100, step: 0.01, init: 2 },
     { key: 'w', label: 'Width', unit: 'm', min: 0.1, max: 2, step: 0.05, init: 0.4 }, { key: 'h', label: 'Height', unit: 'm', min: 0.1, max: 2, step: 0.05, init: 0.3 },
     { key: 'angle', label: 'Tilt', unit: '°', min: -89, max: 89, step: 1, init: 0 },
     { key: 'vx', label: 'Starting vx', unit: 'm/s', min: -20, max: 20, step: 0.1, init: 0 }, { key: 'vy', label: 'Starting vy', unit: 'm/s', min: -20, max: 20, step: 0.1, init: 0 },

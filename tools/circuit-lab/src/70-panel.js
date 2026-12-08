@@ -72,7 +72,8 @@ class Panel {
     ];
     return { menuItems, variantNote: R ? 'A task: the page around this bench checks your work' : Scope.on ? 'Probe variant: click any part to plot it' : '', showHideBtn: !this.sealed, showMenuBtn: !app.big, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((s) => ({ menuOpen: !s.menuOpen })), onCloseMenu: set({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;',
-      onToggleHide: () => { if (!this.sealed) app.setState((s) => ({ hide: !s.hide, peek: {} })); }, hideLabel: st.hide ? 'Show solution' : 'Hide solution',
+      onToggleHide: () => { if (!this.sealed) app.setState((s) => ({ hide: !s.hide, peek: {} })); }, hideLabel: R ? (st.hide ? 'Show values' : 'Hide values') : (st.hide ? 'Show solution' : 'Hide solution'),   // a task has no "solution" to show: the button only hides the readings
+     
       hideDotStyle: 'display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (st.hide ? '#7fd1a4' : 'rgba(255,255,255,0.45)') + ';',
       hideBtnStyle: 'min-width:136px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:6px 12px;border-radius:20px;cursor:pointer;border:1px solid ' + (st.hide ? '#bf8a1e' : 'rgba(255,255,255,0.25)') + ';background:' + (st.hide ? '#8a6310' : 'rgba(255,255,255,0.08)') + ';color:#fff;' }; }
 

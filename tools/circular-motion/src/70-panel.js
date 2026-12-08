@@ -31,11 +31,11 @@ class Panel {
   static WHAT = { weight: 'Force of gravity', normal: 'Normal force', static: 'Static friction', kinetic: 'Kinetic friction', tension: 'Tension', gravity: 'Gravity, G M m / r²,' };
   static NOTES = {
     puck: 'The table is frictionless, so the string is the only thing pulling sideways: the tension is the centripetal force. Cut the string and watch which way the puck goes.',
-    flat: 'Nothing but static friction from the road pulls the car toward the centre. It can give at most μs F_N, so there is a top speed for the curve, and it is lower on a wet or icy road.',
+    flat: 'Nothing but static friction from the road pulls the car toward the centre. It can give at most μₛ times the normal force, so there is a top speed for the curve, and it is lower on a wet or icy road.',
     banked: 'Tilting the road leans the normal force toward the centre. At the design speed that is all the car needs; faster, friction must help by pointing down the bank; slower, up it.',
-    conical: 'The string pulls up and in: its vertical part holds the ball up (F_T cosθ = m g), its inward part makes it go round (F_T sinθ = m v²/r). The angle sets the speed.',
-    vertical: 'Gravity speeds the object up on the way down and slows it on the way up, so the speed and the pull change all the way round. At the top, gravity alone can be enough: then F_T (or F_N) is zero.',
-    ferris: 'The gondola stays level, so the seat pushes straight up (F_N) and grips sideways (static friction). At a steady speed they and gravity must add up to m v²/r toward the centre: the rider feels lighter at the top and heavier at the bottom. Compare the car in a loop, where the track pushes toward the centre.',
+    conical: 'The string pulls up and in: its vertical part holds the ball up (it equals the weight m g), its inward part makes it go round (it equals m v²/r). The angle sets the speed.',
+    vertical: 'Gravity speeds the object up on the way down and slows it on the way up, so the speed and the pull change all the way round. At the top, gravity alone can be enough: then the tension (or the normal force) is zero.',
+    ferris: 'The gondola stays level, so the seat pushes straight up (the normal force) and grips sideways (static friction). At a steady speed they and gravity must add up to m v²/r toward the centre: the rider feels lighter at the top and heavier at the bottom. Compare the car in a loop, where the track pushes toward the centre.',
     orbit: 'Gravity is the only force, and it points at the Earth’s centre. At the circular speed it is exactly m v²/r, so the satellite keeps falling round the Earth without getting closer. Change the speed and the orbit becomes an ellipse, or crashes, or escapes.' };
 
   constructor(app) { this.app = app; }

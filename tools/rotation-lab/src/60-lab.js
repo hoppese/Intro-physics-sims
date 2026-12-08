@@ -98,7 +98,7 @@ class Lab {
 
   // ---- editing (each change starts the clock again from t = 0) ----
   edit(fn) { const before = JSON.stringify(this.setup), s = Setup.clone(this.setup); fn(s); const next = Setup.normalize(s); if (this.setup.preset && JSON.stringify({ ...next, preset: 0 }) !== JSON.stringify({ ...this.setup, preset: 0 })) delete next.preset;
-    if (JSON.stringify(next) === before) return false; if ((this.task || this.locks.size) && !this.lawful(this.setup, next)) { this.say('That is fixed for this task.'); return false; } if (!this.dragging) this.history.record(before); else this.dragChanged = true; this.setup = next; this.playing = false; this.build(); return true; }
+    if (JSON.stringify(next) === before) return false; if ((this.task || this.locks.size) && !this.lawful(this.setup, next)) { this.say('That is fixed for this task.'); return false; } if (this.dragging) this.dragChanged = true; else if (this.typing) { if (!this.typing.rec) { this.history.record(before); this.typing.rec = true; } } else this.history.record(before); this.setup = next; this.playing = false; this.build(); return true; }
   setField(id, key, v) { if (id) { const p = Setup.part(this.setup, id); if (!p || !this.canEditField(id, key)) return false; const f = Setup.fields(this.scene, p.kind).find((x) => x.key === key); if (!f) return false;
       const c = Setup.clean(f, v, this.setup); if (c === undefined) return false; return this.edit((s) => { const q = Setup.part(s, id); const same = q.kind === 'weight' && this.scene === 'turntable' && key === 'r' && Math.abs(q.to - q.r) < 1e-9; q[key] = c; if (same) q.to = c; }); }
     if (key === 'g') { if (!this.canEdit('g')) return false; return this.edit((s) => { s.g = Number(v); }); }
@@ -125,6 +125,10 @@ class Lab {
   // back to where this bench started: the task's set-up, or the preset
   restart() { const p = this.preset; if (this.task || !p) this.use(Setup.clone(this.origin), false); else this.load(this.scene, p.key); this.history.clear(); }
 
+  // ---- typing into a number box: the bench follows the number as it is typed, and the whole entry is one undo step;
+  //      Escape (cancel) puts back what was there before the typing began ----
+  typeStart() { if (!this.typing) this.typing = { rec: false }; }
+  typeEnd(cancel) { const t = this.typing; this.typing = null; if (cancel && t && t.rec && this.undo()) this.history.future.pop(); }
   // ---- dragging on the canvas: one undo step per drag ----
   beginDrag() { this.dragBefore = JSON.stringify(this.setup); this.dragging = true; this.dragChanged = false; }
   endDrag() { if (this.dragging && this.dragChanged) this.history.record(this.dragBefore); this.dragging = false; }

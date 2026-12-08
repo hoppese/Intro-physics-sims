@@ -77,7 +77,7 @@ class Component extends DCLogic {
   get overlayOpen() { const s = this.state; return s.showShare || s.showInfo || s.showBug; }
   onKeyDown = (e) => { const tag = (e.target && e.target.tagName) || '', key = e.key, s = this.lab;
     if (this.overlayOpen) { if (key === 'Escape') this.setState({ showShare: false, showInfo: false, showBug: false }); return; }
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); else if (key === 'Escape') { this.setState({ draft: null }); if (e.target.blur) e.target.blur(); } return; }
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); else if (key === 'Escape') { s.typeEnd(true); this.setState({ draft: null }); if (e.target.blur) e.target.blur(); this.refresh(); } return; }
     if (e.metaKey || e.ctrlKey) { const k = key.toLowerCase(); if (k === 'z') { e.preventDefault(); if (e.shiftKey) s.redo(); else s.undo(); this.refresh(); } else if (k === 'y') { e.preventDefault(); s.redo(); this.refresh(); } return; }
     if (e.altKey) return;
     if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); s.toggle(); this.refresh(); }
