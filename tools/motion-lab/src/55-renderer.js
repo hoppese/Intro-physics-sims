@@ -364,54 +364,57 @@ class Renderer {
 
   // ---- the status line along the bottom of the strip ----
   status(sim) { const text = Renderer.statusText(sim); if (!text) return; const toss = sim.mode === 'toss', y = toss ? 15 : sim.mode === 'launch' ? 13 : (sim.mode === 'cars' ? Renderer.ROW2 : Renderer.ROW1).status, g = this.g, x = toss ? this.sw + 10 : 10;
-    g.font = '600 11.5px ' + Renderer.SANS; let s = text.t; while (g.measureText(s).width > this.W - x - 14 && s.length > 8) s = s.slice(0, -2); if (s !== text.t) s = s.slice(0, -1) + '…';
+    g.font = '600 11.5px ' + Renderer.SANS; const room = this.W - x - 14, t0 = text.s && g.measureText(text.t).width > room ? text.s : text.t;      // (a narrow canvas: the shorter wording, if there is one)
+    let s = t0; while (g.measureText(s).width > room && s.length > 8) s = s.slice(0, -2); if (s !== t0) s = s.slice(0, -1) + '…';
     this.say([{ t: s, f: '600 11.5px ' + Renderer.SANS, col: text.col || '#cfd9e3' }], x, y, 'left'); }
+  // each line is { t, col }, with s: a shorter wording for a narrow canvas (a phone), used only when t does not fit
   static statusText(sim) { const T = sim.T;
     if (sim.mode === 'toss') return Renderer.tossText(sim);
     if (sim.mode === 'launch') return Renderer.lnText(sim);
     if (sim.driving) { const k = sim.target.kind === 'x' ? 'x–t' : 'v–t';
       if (sim.sprintNote) return sim.sprintNote;      // (a weekly sprint says what is happening: 68-sprint.js)
-      if (sim.result) return { t: 'Score ' + sim.result.pct + ' %: ' + verdict(sim.result.pct) + '. ▶ Run tries again.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
-      if (sim.playing) { const s = sim.liveScore; return { t: 'Make your green ' + k + ' line follow the gold dashed target' + (s ? ': ' + s.pct + ' % so far' : ''), col: '#f0c860' }; }
-      return sim.t > 0 ? { t: 'Paused. ▶ Run drives on from here.' } : { t: 'Press ▶ Run, then drive the cart so its ' + k + ' graph follows the gold dashed target.' }; }
+      if (sim.result) return { t: 'Score ' + sim.result.pct + ' %: ' + verdict(sim.result.pct) + '. ▶ Run tries again.', s: 'Score ' + sim.result.pct + ' %: ' + verdict(sim.result.pct) + '.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
+      if (sim.playing) { const s = sim.liveScore; return { t: 'Make your green ' + k + ' line follow the gold dashed target' + (s ? ': ' + s.pct + ' % so far' : ''), s: 'Follow the gold ' + k + ' target' + (s ? ': ' + s.pct + ' % so far' : ''), col: '#f0c860' }; }
+      return sim.t > 0 ? { t: 'Paused. ▶ Run drives on from here.' } : { t: 'Press ▶ Run, then drive the cart so its ' + k + ' graph follows the gold dashed target.', s: 'Press ▶ Run, then follow the gold ' + k + ' target.' }; }
     if (sim.sketching) { if (sim.result && sim.result.short) return { t: 'Sketch across the whole 10 s first, then Check.', col: '#f0c860' };
-      if (sim.checked) return { t: 'Your sketch: ' + sim.result.pct + ' %: ' + verdict(sim.result.pct).replace(': try again', '') + '. The gold dashed line is the real graph.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
-      return { t: 'Watch the cart (▶ Run), then sketch its ' + (sim.sketchOf === 'x' ? 'x–t' : 'v–t') + ' graph below and press Check.' }; }
+      if (sim.checked) return { t: 'Your sketch: ' + sim.result.pct + ' %: ' + verdict(sim.result.pct).replace(': try again', '') + '. The gold dashed line is the real graph.', s: 'Your sketch: ' + sim.result.pct + ' %: ' + verdict(sim.result.pct).replace(': try again', '') + '.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
+      return { t: 'Watch the cart (▶ Run), then sketch its ' + (sim.sketchOf === 'x' ? 'x–t' : 'v–t') + ' graph below and press Check.', s: '▶ Run, then sketch its ' + (sim.sketchOf === 'x' ? 'x–t' : 'v–t') + ' graph and Check.' }; }
     if (sim.mode === 'cars') { if (!sim.show.meet) return null; const m = sim.meeting; if (m.always) return { t: 'The two cars move together the whole time.' };
       const inT = m.times.filter((t) => t <= T + 1e-9), at = (t, i) => Fmt.time(t) + ' (x = ' + Fmt.m(m.xs[i]) + ')';
       if (!m.times.length) return { t: 'They never meet: closest ' + Fmt.m(m.closest.gap) + ' apart, at t = ' + Fmt.time(m.closest.t) + '.' };
       if (!inT.length) return { t: 'They meet later than shown: at t = ' + at(m.times[0], 0) + '.' };
-      return { t: (m.tangent ? 'They just touch at t = ' : inT.length > 1 ? 'They meet twice: at t = ' : 'They meet at t = ') + inT.map(at).join(' and ') + (inT.length < m.times.length ? ', and again later' : '') + '.', col: '#f0c860' }; }
-    const tp = sim.turn; if (tp && Math.abs(sim.t - tp.t) < 0.12) return { t: 'Turning round: vₓ = 0 here, but aₓ = ' + Fmt.acc(tp.a) + ', so it does not stay put.', col: '#f0c860' };
+      const head = m.tangent ? 'They just touch at t = ' : inT.length > 1 ? 'They meet twice: at t = ' : 'They meet at t = ', later = inT.length < m.times.length ? ', and again later' : '';
+      return { t: head + inT.map(at).join(' and ') + later + '.', s: head + inT.map((t) => Fmt.time(t)).join(' and ') + later + '.', col: '#f0c860' }; }
+    const tp = sim.turn; if (tp && Math.abs(sim.t - tp.t) < 0.12) return { t: 'Turning round: vₓ = 0 here, but aₓ = ' + Fmt.acc(tp.a) + ', so it does not stay put.', s: 'Turning round: vₓ = 0, but aₓ = ' + Fmt.acc(tp.a) + '.', col: '#f0c860' };
     if (sim.mode === 'program') { const m = sim.motion(), k = m.piece(Math.min(sim.t, m.T - 1e-9)), i = m.knots.indexOf(k), head = 'Piece ' + (i + 1) + ' of ' + m.knots.length + ': ';
-      if (sim.byVel) return { t: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + (m.jumps.length ? '. Between pieces vₓ jumps at once: the a–t graph marks each jump with a spike.' : '.') };
+      if (sim.byVel) return { t: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + (m.jumps.length ? '. Between pieces vₓ jumps at once: the a–t graph marks each jump with a spike.' : '.'), s: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + '.' };
       return { t: head + 'aₓ = ' + Fmt.acc(k.a) + ' for ' + Fmt.time(k.d) + (Math.abs(k.a) < 1e-9 ? ' (steady velocity)' : '') + '.' }; }
     return null; }
   static PICK = { L: 'the left one first', R: 'the right one first', same: 'together' };
   static raceSays(r) { return r.answer === 'same' ? 'They land together, after ' + Fmt.time(r.tL) + '.' : (r.answer === 'L' ? 'The left one' : 'The right one') + ' lands first, ' + Fmt.time(Math.abs(r.tL - r.tR)) + ' sooner.'; }
   static lnText(sim) { const L = sim.launch, tg = L.tgt, r = L.launch && L.launch.res, good = '#8fe0aa', warn = '#f0c860';
-    if (L.game === 'free') { const run = sim.lnRun(); if (run.still) return { t: 'It is already on the ground: give it a launch height or an upward velocity.' };
+    if (L.game === 'free') { const run = sim.lnRun(); if (run.still) return { t: 'It is already on the ground: give it a launch height or an upward velocity.', s: 'On the ground: give it height or an upward velocity.' };
       return sim.t >= run.T - 1e-9 ? { t: 'Landed ' + Fmt.m(run.bodies[0].at(run.T).x) + ' away after ' + Fmt.time(run.T) + ' in the air.' } : sim.t > 0 ? null : { t: 'Set the launch, then ▶ Launch (or ▶ Run).' }; }
     if (sim.waiting) return { t: L.game === 'race' ? (L.pick ? 'Your answer: ' + Renderer.PICK[L.pick] + '. Press ▶ Go.' : 'Which one lands first? Choose, then ▶ Go.') : 'Type the launch speed, then ▶ Launch.' };
     if (!r || !r.seen) return { t: L.game === 'race' ? 'Watch them fall…' : tg.kind === 'wall' ? 'Watch where it reaches the wall…' : 'Watch where it lands…' };
     const tag = r.scored ? '' : 'Practice: ', cm = Math.abs(r.err) < 0.995 ? Fmt.num(Math.abs(r.err) * 100, 1) + ' cm' : Fmt.m(Math.abs(r.err)), col = r.hit ? good : warn;
-    if (L.game === 'race') return { t: tag + (r.hit ? 'Right! ' : 'Not this time: ') + Renderer.raceSays(r), col };
+    if (L.game === 'race') return { t: tag + (r.hit ? 'Right! ' : 'Not this time: ') + Renderer.raceSays(r), s: tag + (r.hit ? 'Right! ' : 'No: ') + Renderer.raceSays(r), col };
     if (r.short) return { t: tag + 'Miss: it came down ' + Fmt.m(tg.D - r.x) + ' short of the wall.', col };
     if (Math.abs(r.err) < 0.005) return { t: tag + 'Hit! ' + (tg.kind === 'wall' ? 'Right into the basket.' : 'Dead centre in the bucket.'), col };
-    if (tg.kind === 'wall') return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't reached the wall ' + cm + (r.err > 0 ? ' above' : ' below') + ' the basket.', col };
-    return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't landed ' + cm + (r.err > 0 ? ' past' : ' short of') + ' the bucket’s centre.', col }; }
+    if (tg.kind === 'wall') return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't reached the wall ' + cm + (r.err > 0 ? ' above' : ' below') + ' the basket.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' above' : ' below') + ' the basket.', col };
+    return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't landed ' + cm + (r.err > 0 ? ' past' : ' short of') + ' the bucket’s centre.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' past' : ' short of') + ' the centre.', col }; }
   static tossText(sim) { const T = sim.toss, r = T.launch && T.launch.res, good = '#8fe0aa', warn = '#f0c860';
-    if (T.game === 'free') { const run = sim.tossRun(); if (run.still) return { t: 'It is already on the ground: give it a launch height or an upward velocity.' };
-      return sim.t >= run.T - 1e-9 ? { t: 'Landed after ' + Fmt.time(run.T) + ' in the air.' } : sim.t > 0 ? null : { t: 'Set the launch, then ▲ Toss (or ▶ Run).' }; }
-    if (T.game === 'planet') { const sc = T.scored; if (!sc) return { t: sim.t > 0 ? 'Drag along the graphs to read values, then type g.' : '▶ Run to watch the toss; then read the graphs and type g.' };
-      return { t: 'g here is ' + Fmt.acc(T.tgt.g) + (sc.hit ? ': your answer is within 3 %.' : ': your scored answer was ' + Fmt.num(Math.abs(sc.err) * 100, 1) + ' % off.'), col: sc.hit ? good : warn }; }
-    if (sim.waiting) return { t: T.game === 'shelf' ? 'Type the launch velocity that just reaches the shelf, then ▲ Toss.' : 'Type B’s launch velocity, then ▲ Toss: A drops at the same moment.' };
+    if (T.game === 'free') { const run = sim.tossRun(); if (run.still) return { t: 'It is already on the ground: give it a launch height or an upward velocity.', s: 'On the ground: toss it up.' };
+      return sim.t >= run.T - 1e-9 ? { t: 'Landed after ' + Fmt.time(run.T) + ' in the air.', s: 'Landed after ' + Fmt.time(run.T) + '.' } : sim.t > 0 ? null : { t: 'Set the launch, then ▲ Toss (or ▶ Run).', s: 'Set the launch, then ▲ Toss.' }; }
+    if (T.game === 'planet') { const sc = T.scored; if (!sc) return sim.t > 0 ? { t: 'Drag along the graphs to read values, then type g.', s: 'Read the graphs, then type g.' } : { t: '▶ Run to watch the toss; then read the graphs and type g.', s: '▶ Run, read the graphs, type g.' };
+      return { t: 'g here is ' + Fmt.acc(T.tgt.g) + (sc.hit ? ': your answer is within 3 %.' : ': your scored answer was ' + Fmt.num(Math.abs(sc.err) * 100, 1) + ' % off.'), s: 'g here is ' + Fmt.acc(T.tgt.g) + (sc.hit ? ': within 3 %.' : ': ' + Fmt.num(Math.abs(sc.err) * 100, 1) + ' % off.'), col: sc.hit ? good : warn }; }
+    if (sim.waiting) return T.game === 'shelf' ? { t: 'Type the launch velocity that just reaches the shelf, then ▲ Toss.', s: 'Type the velocity, then ▲ Toss.' } : { t: 'Type B’s launch velocity, then ▲ Toss: A drops at the same moment.', s: 'Type B’s velocity, then ▲ Toss.' };
     if (!r || !r.seen) return { t: T.game === 'shelf' ? 'Watch the top of its flight…' : 'Watch where they meet…' };
     const tag = r.scored ? '' : 'Practice: ';
-    if (r.never) return { t: tag + 'B never reaches A: A lands first. Toss B faster.', col: warn };
+    if (r.never) return { t: tag + 'B never reaches A: A lands first. Toss B faster.', s: tag + 'B never reaches A: toss faster.', col: warn };
     const cm = Math.abs(r.err) < 0.995 ? Fmt.num(Math.abs(r.err) * 100, 1) + ' cm' : Fmt.m(Math.abs(r.err));
-    if (T.game === 'shelf') return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'its top is ' + cm + (r.err > 0 ? ' above' : ' below') + ' the shelf.', col: r.hit ? good : warn };
-    return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'they meet ' + cm + (r.err > 0 ? ' above' : ' below') + ' the mark.', col: r.hit ? good : warn }; }
+    if (T.game === 'shelf') return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'its top is ' + cm + (r.err > 0 ? ' above' : ' below') + ' the shelf.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' above' : ' below') + ' the shelf.', col: r.hit ? good : warn };
+    return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'they meet ' + cm + (r.err > 0 ? ' above' : ' below') + ' the mark.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' above' : ' below') + ' the mark.', col: r.hit ? good : warn }; }
 }
 
 // ---- colour helpers ----

@@ -142,7 +142,8 @@ class Graphs {
   readouts(sim, row, curves) { const g = this.g; let x = this.area.x0 + 6; const y = row.y0 + 10, items = curves.filter((c) => c.now != null && isFinite(c.now));
     if (sim.veiled && row.k !== sim.sketchOf) { this.label(x, y, [{ t: 'hidden until you check your sketch', f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
     if (sim.waiting) { const say = sim.mode === 'launch' ? (sim.launch.game === 'race' ? 'Nothing yet: choose an answer, then ▶ Go' : 'Nothing yet: type the launch speed, then ▶ Launch') : 'Nothing yet: type the launch velocity, then ▲ Toss';
-      if (row === this.rows[0]) this.label(x, y, [{ t: say, f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
+      const f = 'italic 500 11px ' + Renderer.SANS; g.font = f; const fits = g.measureText(say).width <= this.area.x1 - x - 10;      // (a phone: just "Nothing yet"; the status line says what to do)
+      if (row === this.rows[0]) this.label(x, y, [{ t: fits ? say : 'Nothing yet', f, col: Graphs.C.text }]); return; }
     if (sim.hideA && row.k === 'a') { this.label(x, y, [{ t: 'a–t hidden until you answer', f: 'italic 500 11px ' + Renderer.SANS, col: Graphs.C.text }]); return; }
     if (sim.veiled) { if (sim.sketchCoverage > 0) return; this.label(x, y, [{ t: 'Sketch the ' + (row.k === 'x' ? 'x' : 'v') + '–t graph here: press and drag across', f: '600 11px ' + Renderer.SANS, col: Sim.COL.sketch }]); return; }
     for (const c of items) { const runs = [];

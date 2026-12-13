@@ -35,6 +35,19 @@ class Panel {
     diagram: 'A dot every 0.5 s: dots far apart mean fast. When vₓ and aₓ have the same sign it speeds up; opposite signs, it slows down. At a turning point vₓ = 0, but aₓ is not.',
     toss: 'Straight up and down, no air resistance: y up from the ground, so the acceleration is −g the whole time: on the way up, at the top and on the way down. In a game, your first toss at a target is the scored one; after that, practice as much as you like or take a new target.',
     launch: 'Two motions at once, no air resistance. Across: nothing pushes, so vₓ never changes (aₓ = 0). Up and down: a_y = −g the whole time, just as for a ball tossed straight up. The strobe dots are equal times apart. In a game, your first launch at a target is the scored one; after that, practice as much as you like or take a new target.' };
+  // what the line under the canvas shows: short enough for two lines on a phone (the full note above is its tooltip).
+  // On a touch screen (no keyboard to hand) the drive note leaves out the arrow keys.
+  static SHORT = {
+    match: { drive: 'Press ▶ Run, then drag the cart as if walking in front of a motion sensor, or use the throttle or the arrow keys.',
+      driveTouch: 'Press ▶ Run, then drag the cart as if walking in front of a motion sensor, or use the throttle.',
+      sketch: 'Watch the cart (▶ Run), then press and drag on the marked graph to draw it. Check shows how close you were.' },
+    cars: 'Each car keeps its acceleration, but a braking car stops and stays put. Where the x–t graphs cross, the cars meet.',
+    program: 'Build the motion from pieces of constant acceleration (vₓ changes by aₓ Δt) or constant velocity (x changes by vₓ Δt).',
+    diagram: 'A dot every 0.5 s: far apart means fast. Same signs of vₓ and aₓ: speeding up; opposite signs: slowing down.',
+    toss: 'No air resistance, y up: the acceleration is −g the whole time, on the way up, at the top and on the way down.',
+    launch: 'No air resistance. Across, vₓ never changes (aₓ = 0); up and down, a_y = −g, as for a ball tossed straight up.' };
+  // a touch screen with no mouse (a phone or tablet): the arrow-key hints are left out there
+  static touch() { try { return typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } }
   static TEX = { x: 'x', v: 'v_x', a: 'a_x' };
 
   constructor(app) { this.app = app; }
@@ -70,10 +83,11 @@ class Panel {
       btnStyle: "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer;text-align:left;border:1px solid " + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
       items: items.map((it) => ({ icon: it.icon, label: it.label, tag: it.tag || '', title: it.title || '', style: UI.pick(it.key === current).replace('border:1px solid #e4e8ec', 'border:1px solid transparent').replace('padding:7px 10px', 'padding:6px 9px'),
         onClick: () => { it.pick(); app.setState({ openMenu: null }); app.refresh(); } })) }; }
-  activities() { const app = this.app, s = this.sim, full = s.mode === 'match' ? Panel.NOTES.match[s.task] : Panel.NOTES[s.mode];
+  activities() { const app = this.app, s = this.sim, full = s.mode === 'match' ? Panel.NOTES.match[s.task] : Panel.NOTES[s.mode],
+      short = s.mode === 'match' ? Panel.SHORT.match[s.task === 'drive' && Panel.touch() ? 'driveTouch' : s.task] : Panel.SHORT[s.mode];
     return { actMenu: this.menu('act', Sim.ACTIVITIES.map(([k, label, icon]) => ({ key: k, label, icon, pick: () => s.choose(k) })), s.mode),
       isMatch: s.mode === 'match', isCars: s.mode === 'cars', isProgram: s.mode === 'program', isDiagram: s.mode === 'diagram', isToss: s.mode === 'toss', isLaunch: s.mode === 'launch',
-      note: (this.bt && this.bt.notice) || full, noteFull: full }; }
+      note: (this.bt && this.bt.notice) || short, noteFull: full }; }
 
   // a number field with its slider: spec { label, tex, unit, min, max, step }, the value, what to call on a change; `id` keeps a half-typed draft
   // (fixed: a bench task does not let it change, so it shows as a plain value, with no box or slider)
@@ -125,7 +139,8 @@ class Panel {
         onSpAgain: () => { P.start(); }, onSpClose: () => { P.close(); }, spAgainLabel: P.busy ? 'Starting\u2026' : '\u25b6 Sprint again' }); }
     return out; }
   throttleVals() { const app = this.app, s = this.sim, d = s.driver;
-    return { thrValue: String(Math.round(d.cmd * 100) / 100), thrText: Fmt.fix(d.drag != null ? d.v : d.cmd, 2) + ' m/s', onThrottle: (e) => { s.throttle(e.target.value); app.refresh(); }, onStopCart: app.run(() => s.stopCart()) }; }
+    return { thrValue: String(Math.round(d.cmd * 100) / 100), thrText: Fmt.fix(d.drag != null ? d.v : d.cmd, 2) + ' m/s', onThrottle: (e) => { s.throttle(e.target.value); app.refresh(); }, onStopCart: app.run(() => s.stopCart()),
+      thrHint: Panel.touch() ? 'or drag the cart' : 'or drag the cart · ← → ↓' }; }
 
   // ---- two cars ----
   cars() { const app = this.app, s = this.sim; if (s.mode !== 'cars') return { carsMenu: this.menu('cars', [], null), carRows: [], meetLines: [], showMeet: false, carNote: '', workLabel: '', onToggleWork: () => {}, timeField: this.field(Sim.SPECS.time, s.cars.time, () => {}, 'time') };

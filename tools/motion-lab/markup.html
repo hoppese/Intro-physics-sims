@@ -41,15 +41,15 @@
         <sc-for list="{{ showChips }}" as="sc" hint-placeholder-count="4"><button sc-camel-on-click="{{ sc.onClick }}" title="{{ sc.title }}" style="{{ sc.style }}">{{ sc.label }}</button></sc-for>
       </div>
       <sc-if value="{{ isDriving }}" hint-placeholder-val="{{ true }}">
-        <div title="Or drag the cart along the track (let go and it stops). Keys: hold → or ← to speed up toward +x or −x, ↓ to stop, Space to run or pause." style="display:flex;align-items:center;gap:9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:4px 10px;">
-          <span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">Throttle <x-formula data-tex="v_x" style="font-size:13px;color:#3a414a;"></x-formula></span>
-          <input type="range" min="-1.5" max="1.5" step="0.05" value="{{ thrValue }}" sc-camel-on-input="{{ onThrottle }}" style="flex:1;min-width:90px;accent-color:#2f8f56;">
-          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#226b40;min-width:70px;text-align:right;">{{ thrText }}</span>
-          <button sc-camel-on-click="{{ onStopCart }}" title="Stop the cart (↓)" style="font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;border:1px solid #d7a8a8;background:#fbefef;color:#93343c;">■ Stop</button>
-          <span style="font-size:10.5px;color:#9aa2ab;white-space:nowrap;">or drag the cart · ← → ↓</span>
+        <div title="Or drag the cart along the track (let go and it stops). Keys: hold → or ← to speed up toward +x or −x, ↓ to stop, Space to run or pause." style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:4px 10px;">
+          <span style="flex:1 1 220px;display:flex;align-items:center;gap:9px;min-width:0;"><span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">Throttle <x-formula data-tex="v_x" style="font-size:13px;color:#3a414a;"></x-formula></span>
+          <input type="range" min="-1.5" max="1.5" step="0.05" value="{{ thrValue }}" sc-camel-on-input="{{ onThrottle }}" style="flex:1;min-width:90px;accent-color:#2f8f56;"></span>
+          <span style="flex:none;display:flex;align-items:center;gap:9px;"><span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#226b40;min-width:70px;text-align:right;white-space:nowrap;">{{ thrText }}</span>
+          <button sc-camel-on-click="{{ onStopCart }}" title="Stop the cart (↓)" style="font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;border:1px solid #d7a8a8;background:#fbefef;color:#93343c;white-space:nowrap;">■ Stop</button></span>
+          <span style="flex:none;font-size:10.5px;color:#9aa2ab;white-space:nowrap;">{{ thrHint }}</span>
         </div>
       </sc-if>
-      <div title="{{ noteFull }}" style="font-size:11.5px;line-height:1.4;color:#8a929b;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help;">{{ note }}</div>
+      <div title="{{ noteFull }}" style="font-size:11.5px;line-height:1.4;color:#8a929b;margin-top:7px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;cursor:help;">{{ note }}</div>
     </div>
 
     <div style="flex:1;border-left:1px solid #e8ebee;padding:12px 14px;display:flex;flex-direction:column;gap:9px;min-width:294px;">
@@ -144,7 +144,7 @@
           </sc-if></sc-if>
         </div>
 
-          <div title="{{ carNote }}" style="font-size:11px;line-height:1.35;color:#8a929b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help;">{{ carNote }}</div>
+          <div style="font-size:11px;line-height:1.35;color:#8a929b;">{{ carNote }}</div>
           <div style="display:grid;grid-template-columns:auto 1fr 1fr 32px;align-items:center;gap:5px 8px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:7px 10px;">
             <span></span><span style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#3a414a;"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#e2685f;"></span>Car A</span><span style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#3a414a;"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#5aa8f0;"></span>Car B</span><span></span>
             <sc-for list="{{ carRows }}" as="cr" hint-placeholder-count="3">
