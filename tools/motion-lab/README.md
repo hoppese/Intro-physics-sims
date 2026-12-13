@@ -3,9 +3,9 @@
 One-dimensional kinematics, plus free fall and projectiles: match a graph (drive the cart or sketch the graph), two cars
 on one road, program the motion piece by piece, the motion diagram, toss a ball, launch a ball.
 
-- `src/*.js` the lab (10 numbers, 20 the motion itself, 30 the Sim state, 50/55 drawing, 66 bench tasks, 70 the panel and
+- `src/*.js` the lab (10 numbers, 20 the motion itself, 30 the Sim state, 50/55 drawing, 66 bench tasks, 68 the weekly sprint, 70 the panel and
   the share link, 80 the component); `markup.html` the page around the canvas.
-- `build.sh` runs `test/t-kin.js`, `test/t-scene.js`, `test/t-task.js` and `test/t-hold.js`, then writes the bundle `motion-lab/index.html`
+- `build.sh` runs `test/t-kin.js`, `test/t-scene.js`, `test/t-task.js`, `test/t-hold.js` and `test/t-sprint.js`, then writes the bundle `motion-lab/index.html`
   (never edit the bundle by hand). `build.sh test` runs the tests only.
 - Share links: `?activity=…` with full-word keys (see the comment above `Link` in `src/70-panel.js`).
 
@@ -125,6 +125,29 @@ By hand: 6.5 t = 30 + 0.225 t², so t = (6.5 − √(6.5² − 2 · 0.45 · 30))
 says 5.76639 and 23.1225). With Time shown at 7 s, `options.time` is 7, `late` fails, and the student reads "Your run goes on
 past the moment the runner first reaches the bus. Watch the x–t graph: where do the two lines first cross?". At 5.77
 s every check passes.
+
+## The weekly sprint (`?sprint=1`)
+
+`src/68-sprint.js`. Only with `?sprint=1` in the address does the lab call the sprint board
+(`https://board.sethhopper.com`, the course repo's `intro-physics-i/board/`); without it nothing changes and nothing is
+sent. It asks `GET /api/now?drill=motion-lab`; if the board cannot be reached or Motion Lab is not the event of the week,
+one quiet line says "No graph-matching sprint this week" and the lab is the normal lab. Otherwise a Weekly sprint panel
+shows the server-made nickname (↻ New name), the claim code and Start.
+
+- A sprint lasts the event's seconds. Its graphs are generated (`SprintGen`, deterministic from a seed drawn at Start):
+  the star targets' kinds of motion (steady, wait-walk-wait, out-wait-back, start-cruise-stop, speeding up, turn
+  around …), 10 s each, x–t and v–t in turn, one of each difficulty in every three. Every one is drivable: on the
+  track with 0.4 m to spare, |vₓ| ≤ 0.8 m/s on the throttle's 0.05 m/s steps, |aₓ| ≤ what holding an arrow key gives
+  (0.2 m/s²), no piece shorter than 1 s (`test/t-sprint.js` checks 7,200 of them and drives 180 with the throttle).
+- Each graph is shown for a moment (2.5 s for the first, 1.5 s after each, with the last one's %), then its clock runs
+  and the student drives it once with the usual drive control (drag, throttle, arrow keys; touch drags too). Run,
+  Pause, ↺, slow motion, Space and every menu choice are off until the sprint ends; the graph being driven when time
+  runs out is dropped.
+- Score: the total of the match percentages; matched = 80 % or better. The end shows the score, graphs matched, best
+  this week and the board (top 3, biggest jump, class total, players; never anyone's place outside the top 3).
+- The player's token is kept in this browser (`localStorage`, key `motionLabSprintToken`; in memory if storage is
+  blocked). `?board=http://localhost:PORT` points at a local board, only when the page itself is on localhost or
+  127.0.0.1. Never inside a bench task (`?task=1`).
 
 ## Holding a stepper
 

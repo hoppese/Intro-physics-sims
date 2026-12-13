@@ -20,7 +20,12 @@ class Component extends DCLogic {
     // Match activity's drive-or-sketch choice.) Without it the lab is exactly as it always was.
     const bp = BenchParams.read(); if (bp.on) { this.bench = new BenchTask(this.sim, bp); this.benchLink(); }
     else if (bp.setup) { const o = BenchSetup.read(bp.setup); if (o) BenchSetup.put(this.sim, o); }      // (?setup= alone opens the open lab on that set-up)
+    // the weekly sprint (?sprint=1, 68-sprint.js): only then does the lab ever call the sprint board
+    const sp = SprintParams.read(); if (sp.on && !this.bench) { this.sprint = new Sprint(this.sim, new SprintBoard(sp.board), { onChange: () => this.onSprint() }); this.sprint.open(); }
     this.publish(); this.refresh(); }
+  // (when a sprint ends the panel shows the score and the board; on a phone it is below the canvas, so bring it into view)
+  onSprint() { this.refresh(); const p = this.sprint; if (p && p.state === 'done' && this.sprintSeen !== p.out) { this.sprintSeen = p.out;
+      setTimeout(() => { try { const el = document.querySelector('[data-sprint]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 50); } }
   componentDidUpdate() { this.publish(); }
   componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn);
     if (this.onBenchMsg) window.removeEventListener('message', this.onBenchMsg); if (this.onBenchResize) window.removeEventListener('resize', this.onBenchResize); if (this.sizeObs) this.sizeObs.disconnect(); }
@@ -30,7 +35,7 @@ class Component extends DCLogic {
   // (in a bench task every change passes the catch-all first: one that breaks a lock is taken back here)
   refresh() { if (this.bench) this.bench.guard(); this.shown = this.stamp; this.forceUpdate(); }
   // everything the panel depends on: when it changes, the panel is drawn again (the clock's numbers ten times a second)
-  get stamp() { return this.sim.shownStamp + '|' + (this.bench ? this.bench.notice : ''); }
+  get stamp() { const p = this.sprint; return this.sim.shownStamp + '|' + (this.bench ? this.bench.notice : '') + (p ? '|' + [p.state, p.busy, p.msg, p.me && p.me.nick, p.live ? Math.ceil(p.left) + ',' + p.i + ',' + p.points + ',' + p.phase : ''].join(',') : ''); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; if (el.style.maxWidth) el.style.removeProperty('max-width'); this.ctx = el.getContext('2d');
     el.addEventListener('pointerdown', this.onDown); el.addEventListener('pointermove', this.onHover);
@@ -50,7 +55,7 @@ class Component extends DCLogic {
       return Math.round(clamp(h + room, 430, Math.min(680, Math.max(430, w * 1.05)))); } catch (e) { return null; } }
   frame() { const s = this.sim; if (!this.ctx) return; if (this.bench) this.bench.guard();      // (before drawing: a change that breaks a lock is never drawn)
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
-    if (this.obResize()) s.dirty = true; s.tick(Math.min(dt, 0.1));
+    if (this.obResize()) s.dirty = true; s.tick(Math.min(dt, 0.1)); if (this.sprint && this.sprint.live) { this.sprint.tick(); s.dirty = true; }
     if (s.dirty) this.draw(); if (this.stamp !== this.shown) this.refresh(); if (this.bridge) this.bridge.pump(); }
   draw() { const g = this.ctx, s = this.sim; s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.renderer.draw(g, s, this._cw, this._ch); }
 
@@ -76,7 +81,7 @@ class Component extends DCLogic {
     if (tag === 'INPUT' && e.target.dataset && e.target.dataset.lnGuess && key === 'Enter') { e.preventDefault(); s.lnGuess(e.target.value); s.lnGo(); this.refresh(); return; }       // (or launches)
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); if (this.bench && this.bench.rules.hides('clock')) return; s.toggle(); this.refresh(); }      // (a task that hides the clock keeps Space off it too)
+    if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); if ((this.bench && this.bench.rules.hides('clock')) || (this.sprint && this.sprint.live)) return; s.toggle(); this.refresh(); }      // (a task that hides the clock keeps Space off it too)
     else if (s.driving && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.driver.drag = null; s.driver.keys = key === 'ArrowRight' ? 1 : -1; }
     else if (s.driving && key === 'ArrowDown') { e.preventDefault(); s.stopCart(); this.refresh(); }
     else if (key === 'Escape' && (this.state.menuOpen || this.state.openMenu)) this.setState({ menuOpen: false, openMenu: null }); };

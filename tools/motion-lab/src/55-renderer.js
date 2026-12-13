@@ -370,6 +370,7 @@ class Renderer {
     if (sim.mode === 'toss') return Renderer.tossText(sim);
     if (sim.mode === 'launch') return Renderer.lnText(sim);
     if (sim.driving) { const k = sim.target.kind === 'x' ? 'x–t' : 'v–t';
+      if (sim.sprintNote) return sim.sprintNote;      // (a weekly sprint says what is happening: 68-sprint.js)
       if (sim.result) return { t: 'Score ' + sim.result.pct + ' %: ' + verdict(sim.result.pct) + '. ▶ Run tries again.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
       if (sim.playing) { const s = sim.liveScore; return { t: 'Make your green ' + k + ' line follow the gold dashed target' + (s ? ': ' + s.pct + ' % so far' : ''), col: '#f0c860' }; }
       return sim.t > 0 ? { t: 'Paused. ▶ Run drives on from here.' } : { t: 'Press ▶ Run, then drive the cart so its ' + k + ' graph follows the gold dashed target.' }; }

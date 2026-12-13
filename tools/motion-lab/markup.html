@@ -53,6 +53,51 @@
     </div>
 
     <div style="flex:1;border-left:1px solid #e8ebee;padding:12px 14px;display:flex;flex-direction:column;gap:9px;min-width:294px;">
+      <sc-if value="{{ spOn }}" hint-placeholder-val="{{ false }}">
+        <div data-sprint="" style="display:flex;flex-direction:column;gap:7px;flex:none;margin-bottom:4px;">
+          <div style="font-size:11.5px;color:#8a929b;">{{ spLine }}</div>
+          <sc-if value="{{ spReady }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid #e3cf98;background:#fbf6e7;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;">
+              <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8a6310;">{{ spTitle }}</div>
+              <div style="font-size:12.5px;line-height:1.45;color:#3a414a;">{{ spIntro }}</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11.5px;color:#6a727b;">Your nickname</span><b style="font-size:14px;color:#23262b;">{{ spNick }}</b><button sc-camel-on-click="{{ onSpReroll }}" title="A different made-up nickname" style="{{ spBtn2 }}">↻ New name</button></div>
+              <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;"><span style="font-size:11.5px;color:#6a727b;">Claim code</span><span style="font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;letter-spacing:0.06em;color:#23262b;">{{ spCode }}</span></div>
+              <div style="font-size:12px;color:#3a414a;">{{ spBest }}</div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button sc-camel-on-click="{{ onSpStart }}" style="{{ spBtn }}">{{ spStartLabel }}</button><span style="font-size:11.5px;color:#93343c;">{{ spMsg }}</span></div>
+              <div style="font-size:11px;line-height:1.4;color:#6a727b;">Your nickname and code live in this browser on this device. If you win, show the claim code to your instructor.</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ spRun }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid #e3cf98;background:#fbf6e7;border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;"><span style="font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8a6310;">{{ spTitle }} · {{ spGraph }}</span><span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:#23262b;">{{ spClock }}</span></div>
+              <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;"><b style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#226b40;">{{ spPoints }}</b><span style="font-size:12px;color:#525a63;">{{ spMatched }}</span></div>
+              <div style="font-size:12px;font-weight:600;color:#6b4f10;">{{ spLast }}</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ spDone }}" hint-placeholder-val="{{ false }}">
+            <div style="border:1px solid #e3cf98;background:#fbf6e7;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+              <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8a6310;">Sprint over</div>
+              <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;"><b style="font-family:'JetBrains Mono',monospace;font-size:19px;color:#23262b;">{{ spScore }}</b><sc-if value="{{ spNew }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#fff;background:#2f8f56;border-radius:999px;padding:2px 8px;">New best!</span></sc-if></div>
+              <div style="font-size:12px;color:#3a414a;">{{ spMatchedTxt }}</div>
+              <div style="font-size:12px;color:#3a414a;">{{ spBestTxt }}</div>
+              <div style="font-size:11.5px;color:#93343c;">{{ spMsg }}</div>
+              <sc-if value="{{ spRetry }}" hint-placeholder-val="{{ false }}"><div><button sc-camel-on-click="{{ onSpRetry }}" style="{{ spBtn2 }}">Send again</button></div></sc-if>
+              <sc-if value="{{ spHasBoard }}" hint-placeholder-val="{{ false }}">
+                <div style="border-top:1px solid #eadcb5;padding-top:6px;display:flex;flex-direction:column;gap:4px;">
+                  <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9aa2ab;">Top 3 this week</div>
+                  <sc-for list="{{ spTop }}" as="tp" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#23262b;"><span style="{{ tp.dot }}">{{ tp.place }}</span><span style="flex:1;font-weight:600;">{{ tp.nick }} <span style="font-size:10.5px;color:#2f8f56;font-weight:700;">{{ tp.you }}</span></span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;">{{ tp.best }}</span></div></sc-for>
+                  <div style="font-size:12px;color:#6a727b;">{{ spNoTop }}</div>
+                  <div style="font-size:12px;color:#3a414a;">{{ spJump }}</div>
+                  <div style="font-size:12px;color:#3a414a;">{{ spTotal }}</div>
+                  <div style="height:8px;background:#ece3c8;border-radius:999px;overflow:hidden;"><i style="{{ spBar }}"></i></div>
+                  <div style="font-size:11.5px;color:#6a727b;">{{ spPlayers }}</div>
+                </div>
+              </sc-if>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;"><button sc-camel-on-click="{{ onSpAgain }}" style="{{ spBtn }}">{{ spAgainLabel }}</button><button sc-camel-on-click="{{ onSpClose }}" style="{{ spBtn2 }}">Back to the lab</button></div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
         <div data-panel-head="" style="position:relative;">
           <sc-if value="{{ openLab }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ actMenu.onToggle }}" title="Choose an activity" style="{{ actMenu.btnStyle }}"><span style="width:16px;text-align:center;flex:none;color:#8a6310;font-family:'JetBrains Mono',monospace;font-size:11px;">{{ actMenu.icon }}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ actMenu.label }}</span><span style="font-size:10px;color:#c39b3a;flex:none;">{{ actMenu.tag }}</span><span style="font-size:10px;color:#8a929b;flex:none;">▾</span></button>
           <sc-if value="{{ actMenu.open }}" hint-placeholder-val="{{ false }}">
