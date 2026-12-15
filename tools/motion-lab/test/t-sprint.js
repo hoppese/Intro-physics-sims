@@ -43,12 +43,12 @@ const L = require('./load.js'), { Sim, SprintGen, SprintParams, Sprint, Driver, 
   ok(P.read('?sprint=1&board=https://evil.example', '127.0.0.1').board === 'https://board.sethhopper.com', 'the override may only point at this computer'); }
 
 // ---- a whole sprint, against a stand-in board, with a fake clock ----
-function fakeBoard(open, log) { return {
-  now: async (d) => { log.push('now ' + d); return open ? { ok: true, data: { open: true, event: { id: '2026-W51-motion-lab', drill: 'motion-lab', game: 'match', seconds: 40, target: 10 } } } : { ok: true, data: { open: false } }; },
-  join: async (e, t) => { log.push('join ' + (t || '-')); return { ok: true, data: { token: t || 'T'.repeat(22), nick: 'Quiet Heron', code: 'K7Q-2MX', best: 0, runs: 0 } }; },
-  reroll: async () => { log.push('reroll'); return { ok: true, data: { nick: 'Calm Otter' } }; },
+const EVT = { id: '2026-W51-motion-lab', drill: 'motion-lab', game: 'match', seconds: 40, target: 10, threshold: 200, closes: '2026-12-18T22:00:00.000Z' };
+function fakeBoard(open, log, practice) { return {
+  now: async (d) => { log.push('now ' + d); return open ? { ok: true, data: { open: true, event: { ...EVT, open: true } } } : practice ? { ok: true, data: { open: false, practice: true, event: { ...EVT, open: false } } } : { ok: true, data: { open: false } }; },
+  join: async (e, t, l) => { log.push('join ' + (t || '-') + (l ? ' link' : '')); return { ok: true, data: l ? { token: 'L'.repeat(22), nick: 'Quiet Heron', code: 'K7Q-2MX', best: 0, runs: 0, linked: true, bronze: false, threshold: 200 } : { token: t || 'T'.repeat(22), nick: 'Quiet Heron', code: 'K7Q-2MX', best: 0, runs: 0, linked: false, bronze: false, threshold: 200 } }; },
   start: async () => { log.push('start'); return { ok: true, data: { run: 'signed.run', seconds: 40 } }; },
-  finish: async (e, t, run, c) => { log.push('finish ' + JSON.stringify(c)); return { ok: true, data: { best: c.score, improved: true, runs: 1, total: c.right, board: { top: [{ nick: 'Quiet Heron', best: c.score }], jump: null, total: c.right, target: 10, reached: false, players: 1 } } }; },
+  finish: async (e, t, run, c) => { log.push('finish ' + JSON.stringify(c)); return { ok: true, data: { best: c.score, improved: true, runs: 1, total: c.right, bronze: c.score >= 200, threshold: 200, board: { top: [{ nick: 'Quiet Heron', best: c.score, medal: 'gold' }], improved: [], bronze: 1, threshold: 200, total: c.right, target: 10, reached: false, players: 1 } } }; },
 }; }
 const mem = () => { let v = null; return { get: () => v, set: (x) => { v = x; } }; };
 
@@ -63,7 +63,6 @@ const mem = () => { let v = null; return { get: () => v, set: (x) => { v = x; } 
   const sp = new Sprint(sim, fakeBoard(true, log), { store, clock: () => now, seed: () => 777 });
   await sp.open();
   ok(sp.state === 'ready' && sp.me.nick === 'Quiet Heron' && sp.me.code === 'K7Q-2MX' && store.get() === 'T'.repeat(22), 'open: joined, the token kept in this browser');
-  await sp.reroll(); ok(sp.me.nick === 'Calm Otter', 're-roll gives a new nickname');
   await sp.start();
   ok(sp.live && sim.mode === 'match' && sim.driving && sim.targetKey === 'custom' && !sim.playing, 'start: the first graph is shown, its clock not yet running');
   const norm = (P) => JSON.stringify(P.map((p) => [p.d, p.v == null ? null : p.v, p.a || 0]));
@@ -81,8 +80,31 @@ const mem = () => { let v = null; return { get: () => v, set: (x) => { v = x; } 
   ok(c.score >= 255 && c.score <= 300 && c.right === 3, 'careful driving scores 85 % or more a graph, each counted as matched');
   ok(c.asked <= Math.floor(40 / 8) && c.score <= 100 * c.asked && c.score >= 80 * c.right, 'the claim passes the board\'s checks');
   ok(log[log.length - 1] === 'finish ' + JSON.stringify(c), 'the score is sent once at the end: ' + log.join(' | '));
-  ok(sp.out.best === c.score && sp.out.improved && sp.out.board.players === 1, 'the end screen has the best this week and the board');
+  ok(sp.out.best === c.score && sp.out.improved && sp.out.board.players === 1 && sp.out.bronze === true && sp.me.bronze, 'the end screen has the best this week, bronze and the board');
   ok(sim.mode === 'cars' && sim.targetKey === 'there-back' && !sim.sprintNote, 'after the sprint the lab is back as it was');
   sp.close(); ok(sp.state === 'ready', 'Back to the lab: ready for another sprint');
+
+  // ---- the link token from the grade page: sent with join; the board's linked token is kept from then on ----
+  { const log2 = [], st2 = mem(); st2.set('A'.repeat(22));
+    const p2 = new Sprint(new Sim(), fakeBoard(true, log2), { store: st2, link: 'eyJ2IjoxfQ.' + 'S'.repeat(43) }); await p2.open();
+    ok(log2[1] === 'join ' + 'A'.repeat(22) + ' link' && p2.me.linked && st2.get() === 'L'.repeat(22) && p2.link === '', 'a link goes with join; the linked token replaces the kept one: ' + log2.join(' | '));
+    const P = SprintParams, T = 'eyJ2IjoxfQ.' + 'S'.repeat(43);
+    ok(P.read('?sprint=1&link=' + T, 'hoppese.github.io').link === T && P.read('?sprint=1&link=nope', 'x').link === '', '?link= is read only when it looks like a link token');
+    const hs = [], parent = {}, win = { parent, location: { hostname: 'hoppese.github.io' }, addEventListener: (t, h) => hs.push(h), removeEventListener: (t, h) => hs.splice(hs.indexOf(h), 1) }, got = [];
+    P.listen((t) => got.push(t), win);
+    hs[0]({ source: parent, origin: 'https://evil.example', data: { type: 'init', boardLink: T } });
+    hs[0]({ source: {}, origin: 'https://moodle.earlham.edu', data: { type: 'init', boardLink: T } });
+    ok(got.length === 0, 'a link by message: not from another origin, not from a window other than the parent');
+    hs[0]({ source: parent, origin: 'https://moodle.earlham.edu', data: { type: 'init', boardLink: T } });
+    ok(got.join() === T && hs.length === 0, 'the shell\'s init message (Moodle, the parent) passes it, once'); }
+
+  // ---- after the Friday 5 p.m. close: practice only; nothing is joined, started or sent ----
+  { const log3 = [], sim3 = new Sim(); let t3 = 2e9;
+    const p3 = new Sprint(sim3, fakeBoard(false, log3, true), { store: mem(), clock: () => t3, seed: () => 99 }); await p3.open();
+    ok(p3.state === 'ready' && p3.practice && !p3.me && log3.join() === 'now motion-lab', 'practice: ready, no join');
+    await p3.start(); ok(p3.live, 'practice runs the same sprint');
+    t3 += 41000; p3.tick(); await new Promise((r) => setTimeout(r, 0));
+    ok(p3.state === 'done' && p3.out.practice && p3.out.board === null && p3.out.goal === 200 && log3.join() === 'now motion-lab', 'practice: done, nothing sent: ' + log3.join(' | '));
+    ok(Sprint.closeWords('2026-12-18T22:00:00Z', Date.parse('2026-12-16T15:30:00Z')) === 'Closes Friday 5 p.m. (2 days 6 h left)' && Sprint.closeWords('2026-12-18T22:00:00Z', Date.parse('2026-12-18T22:00:00Z')) === 'Closed Friday 5 p.m.', 'the close in words'); }
   done('t-sprint');
 })();

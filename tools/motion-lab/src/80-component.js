@@ -21,7 +21,8 @@ class Component extends DCLogic {
     const bp = BenchParams.read(); if (bp.on) { this.bench = new BenchTask(this.sim, bp); this.benchLink(); }
     else if (bp.setup) { const o = BenchSetup.read(bp.setup); if (o) BenchSetup.put(this.sim, o); }      // (?setup= alone opens the open lab on that set-up)
     // the weekly sprint (?sprint=1, 68-sprint.js): only then does the lab ever call the sprint board
-    const sp = SprintParams.read(); if (sp.on && !this.bench) { this.sprint = new Sprint(this.sim, new SprintBoard(sp.board), { onChange: () => this.onSprint() }); this.sprint.open(); }
+    const sp = SprintParams.read(); if (sp.on && !this.bench) { if (sp.link) SprintParams.stripLink();
+      this.sprint = new Sprint(this.sim, new SprintBoard(sp.board), { link: sp.link, onChange: () => this.onSprint() }); SprintParams.listen((t) => { this.sprint.linkLater(t); }); this.sprint.open(); }
     this.publish(); this.refresh(); }
   // (when a sprint ends the panel shows the score and the board; on a phone it is below the canvas, so bring it into view)
   onSprint() { this.refresh(); const p = this.sprint; if (p && p.state === 'done' && this.sprintSeen !== p.out) { this.sprintSeen = p.out;
@@ -35,7 +36,7 @@ class Component extends DCLogic {
   // (in a bench task every change passes the catch-all first: one that breaks a lock is taken back here)
   refresh() { if (this.bench) this.bench.guard(); this.shown = this.stamp; this.forceUpdate(); }
   // everything the panel depends on: when it changes, the panel is drawn again (the clock's numbers ten times a second)
-  get stamp() { const p = this.sprint; return this.sim.shownStamp + '|' + (this.bench ? this.bench.notice : '') + (p ? '|' + [p.state, p.busy, p.msg, p.me && p.me.nick, p.live ? Math.ceil(p.left) + ',' + p.i + ',' + p.points + ',' + p.phase : ''].join(',') : ''); }
+  get stamp() { const p = this.sprint; return this.sim.shownStamp + '|' + (this.bench ? this.bench.notice : '') + (p ? '|' + [p.state, p.busy, p.msg, p.me && p.me.nick, p.live ? Math.ceil(p.left) + ',' + p.i + ',' + p.points + ',' + p.phase : '', p.state === 'ready' ? Math.floor(p.clock() / 60000) : '', p.me && p.me.linked, p.me && p.me.bronze].join(',') : ''); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; if (el.style.maxWidth) el.style.removeProperty('max-width'); this.ctx = el.getContext('2d');
     el.addEventListener('pointerdown', this.onDown); el.addEventListener('pointermove', this.onHover);

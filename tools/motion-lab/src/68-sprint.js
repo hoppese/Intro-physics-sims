@@ -1,16 +1,21 @@
 // =====================================================================
-// The weekly sprint (only with ?sprint=1 in the address; otherwise none of this runs and nothing is sent anywhere).
+// The Weekly Sprint (only with ?sprint=1 in the address; otherwise none of this runs and nothing is sent anywhere).
 // When Seth makes Motion Lab "the event of the week" on the sprint board (intro-physics-i/board/, event id
 // motion-lab, game 'match'), a sprint is a row of GENERATED graphs to drive, each once, in real time, for the
 // event's seconds. Score: the total of the match percentages; a graph matched at 80 % or better counts as matched.
 //
 //   SprintGen     the generated targets: deterministic from a seed, of the same character as the star targets,
 //                 alternating x–t and v–t, mixed difficulty, always on the track and drivable with the drive control
-//   SprintParams  reading ?sprint=1 and the ?board= override (only on localhost or 127.0.0.1)
-//   SprintBoard   the board's API: every call answers { ok, data } or { ok: false, why, network? }; it never throws
+//   SprintParams  reading ?sprint=1, the ?board= override (only on localhost or 127.0.0.1) and a ?link= token
+//   SprintBoard   the board's API (board/README.md): every call answers { ok, data } or { ok: false, why, network? };
+//                 it never throws
 //   SprintStore   the player's token, kept in this browser (localStorage, guarded; in memory if storage is blocked)
-//   Sprint        the sprint itself: checking, closed, ready, running (look / drive), sending, done
-// No name, id or anything personal is sent: only the server-made token, the event and the score.
+//   Sprint        the sprint itself: checking, closed, ready, running (look / drive), sending, done. Open Monday to
+//                 Friday 5 p.m. (New York time); after the close, or for an earlier week, PRACTICE: the same sprint,
+//                 nothing sent.
+// No name, id or anything personal is sent: only the server-made token, the event and the score, and, when the grade
+// page gave one (?link= or the thin shell's init message `boardLink`), its signed link token, so the badges reach the
+// student's My grade page.
 // =====================================================================
 const SprintGen = {
   T: 10,                       // s: every graph lasts 10 s, as the star targets do
@@ -64,12 +69,25 @@ const SprintGen = {
 
 const SprintParams = {
   BOARD: 'https://board.sethhopper.com',
+  LINK_RE: /^[A-Za-z0-9_-]{10,300}\.[A-Za-z0-9_-]{20,100}$/,          // a link token: <payload>.<signature> (the board checks it)
+  LINK_ORIGINS: ['https://moodle.earlham.edu'],                         // the only parents that may pass one by message
   read(search, hostname) { let q; try { q = new URLSearchParams(search == null ? (typeof location !== 'undefined' ? location.search : '') : search); } catch (e) { q = new URLSearchParams(''); }
     let host = hostname; if (host == null) { try { host = location.hostname; } catch (e) { host = ''; } }
     const on = q.get('sprint') === '1' && q.get('task') !== '1';        // (never inside a bench task)
     let board = SprintParams.BOARD; const o = q.get('board');
     if (o && /^(localhost|127\.0\.0\.1)$/.test(host || '') && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/?$/.test(o)) board = o.replace(/\/$/, '');
-    return { on, board }; },
+    const l = q.get('link'), link = l && SprintParams.LINK_RE.test(l) ? l : '';
+    return { on, board, link }; },
+  // take ?link= out of the address (so it is not kept in the history or copied with the link)
+  stripLink() { try { const u = new URL(location.href); if (!u.searchParams.has('link')) return; u.searchParams.delete('link'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {} },
+  // a link token from the thin shell's init message: from the parent window and a Moodle origin only; onLink once
+  listen(onLink, win) { win = win || (typeof window !== 'undefined' ? window : null); if (!win || !win.addEventListener || win.parent === win) return;
+    const local = /^(localhost|127\.0\.0\.1)$/.test((win.location && win.location.hostname) || '');
+    const h = (e) => { if (!e || e.source !== win.parent) return;
+      if (SprintParams.LINK_ORIGINS.indexOf(e.origin) < 0 && !(local && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(e.origin))) return;
+      const d = e.data; if (!d || d.type !== 'init' || typeof d.boardLink !== 'string' || !SprintParams.LINK_RE.test(d.boardLink)) return;
+      win.removeEventListener('message', h); onLink(d.boardLink); };
+    win.addEventListener('message', h); },
 };
 
 class SprintBoard {
@@ -87,8 +105,7 @@ class SprintBoard {
     } catch (e) { return { ok: false, network: true, why: timedOut ? 'The board did not answer in time.' : 'The board could not be reached.' }; }
     finally { clearTimeout(t); } }
   now(drill) { return this.call('GET', '/api/now?drill=' + encodeURIComponent(drill)); }
-  join(event, token) { return this.call('POST', '/api/join', token ? { event, token } : { event }); }
-  reroll(event, token) { return this.call('POST', '/api/reroll', { event, token }); }
+  join(event, token, link) { const b = { event }; if (token) b.token = token; if (link) b.link = link; return this.call('POST', '/api/join', b); }
   start(event, token) { return this.call('POST', '/api/start', { event, token }); }
   finish(event, token, run, c) { return this.call('POST', '/api/finish', { event, token, run, score: c.score, right: c.right, asked: c.asked }); }
 }
@@ -105,25 +122,42 @@ class Sprint {
   static GOOD = 80;             // %: a graph matched at least this well counts as matched
   static LOOK_FIRST = 2.5;      // s: a look at the first graph before its clock starts
   static LOOK = 1.5;            // s: the last graph's score and a look at the next one
-  // sim: the lab's Sim; board: a SprintBoard; opts: { clock () => ms, store, seed () => number, onChange () }
+  // sim: the lab's Sim; board: a SprintBoard; opts: { clock () => ms, store, seed () => number, onChange (), link }
   constructor(sim, board, opts) { opts = opts || {}; this.sim = sim; this.board = board; this.clock = opts.clock || (() => Date.now()); this.store = opts.store || SprintStore;
     this.newSeed = opts.seed || (() => 1 + Math.floor(Math.random() * 2147483646)); this.onChange = opts.onChange || (() => {});
+    this.link = opts.link || ''; this.practice = false;
     this.state = 'checking'; this.event = null; this.me = null; this.msg = ''; this.busy = false; this.run = null; this.out = null; }
   get live() { return this.state === 'running'; }
+  // "Closes Friday 5 p.m. (2 days 4 h left)", "Closes today at 5 p.m. (3 h 20 min left)", "Closed Friday 5 p.m."
+  static closeWords(closes, now) { const c = Date.parse(closes); if (!isFinite(c)) return 'Closes Friday 5 p.m.'; const ms = c - now; if (ms <= 0) return 'Closed Friday 5 p.m.';
+    const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
+    const left = d ? d + (d === 1 ? ' day ' : ' days ') + h + ' h left' : h ? h + ' h ' + mi + ' min left' : Math.max(1, mi) + ' min left';
+    let today = false; try { const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }); today = f.format(new Date(c)) === f.format(new Date(now)); } catch (e) { today = ms < 8 * 3600000; }
+    return 'Closes ' + (today ? 'today at 5 p.m.' : 'Friday 5 p.m.') + ' (' + left + ')'; }
   changed() { try { this.onChange(); } catch (e) {} }
-  async open() { const r = await this.board.now(Sprint.DRILL);
-    if (!r.ok || !r.data.open || !r.data.event || typeof r.data.event.id !== 'string') { this.state = 'closed'; this.changed(); return; }
-    this.event = r.data.event; const j = await this.board.join(this.event.id, this.store.get());
-    if (!j.ok || typeof j.data.token !== 'string') { this.state = 'closed'; this.changed(); return; }
-    this.store.set(j.data.token); this.me = { token: j.data.token, nick: String(j.data.nick || ''), code: String(j.data.code || ''), best: Number(j.data.best) || 0, runs: Number(j.data.runs) || 0 };
+  // the board says: open (counts), practice (closed: this week after Friday 5 p.m., or an earlier week), or nothing
+  async open() { const r = await this.board.now(Sprint.DRILL), d = r.ok && r.data, ev = d && d.event;
+    if (!ev || typeof ev.id !== 'string' || (d.open !== true && d.practice !== true)) { this.state = 'closed'; this.changed(); return; }
+    this.event = ev; this.practice = d.open !== true;
+    if (this.practice) { this.me = null; this.state = 'ready'; this.changed(); return; }
+    if (!(await this.join())) { this.state = 'closed'; this.changed(); return; }
     this.state = 'ready'; this.changed(); }
-  async reroll() { if (this.busy || !this.me || this.live) return; this.busy = true; const r = await this.board.reroll(this.event.id, this.me.token); this.busy = false;
-    if (r.ok && typeof r.data.nick === 'string') { this.me.nick = r.data.nick; this.msg = ''; } else this.msg = r.why || 'That did not work. Please try again.'; this.changed(); }
-  async start() { if (this.busy || !this.me || this.live || this.state === 'sending') return; this.busy = true; this.msg = ''; this.changed();
-    const r = await this.board.start(this.event.id, this.me.token); this.busy = false;
-    if (!r.ok || typeof r.data.run !== 'string') { this.msg = r.why || 'The sprint could not start. Please try again.'; this.changed(); return; }
+  // join (again): with the kept token, and the grade page's link token when there is one
+  async join() { const j = await this.board.join(this.event.id, this.store.get(), this.link || undefined);
+    if (!j.ok || typeof j.data.token !== 'string') return false;
+    this.store.set(j.data.token); if (j.data.linked) this.link = '';
+    this.me = { token: j.data.token, nick: String(j.data.nick || ''), code: String(j.data.code || ''), best: Number(j.data.best) || 0, runs: Number(j.data.runs) || 0, bronze: j.data.bronze === true, linked: j.data.linked === true };
+    return true; }
+  // a link token that arrives after opening (the shell's init message)
+  async linkLater(t) { this.link = t; if (this.event && !this.practice && this.me && !this.live) { await this.join(); this.changed(); } }
+  async start() { if (this.busy || this.live || this.state === 'sending' || !this.event || (!this.me && !this.practice)) return; this.busy = true; this.msg = ''; this.changed();
+    let run = null, secs = Number(this.event.seconds) || 180;
+    if (!this.practice) { const r = await this.board.start(this.event.id, this.me.token);
+      if (!r.ok || typeof r.data.run !== 'string') { this.busy = false; this.msg = r.why || 'The sprint could not start. Please try again.'; this.changed(); return; }
+      run = r.data.run; secs = Number(r.data.seconds) || secs; }
+    this.busy = false;
     const s = this.sim; this.keep = { targetKey: s.targetKey, custom: s.custom, task: s.task, mode: s.mode, speed: s.speed };
-    this.run = r.data.run; this.seconds = Number(r.data.seconds) || Number(this.event.seconds) || 180; this.seed = this.newSeed();
+    this.run = run; this.seconds = secs; this.seed = this.newSeed();
     this.t0 = this.clock(); this.i = -1; this.points = 0; this.matched = 0; this.driven = 0; this.last = null; this.state = 'running'; this.out = null;
     s.choose('match'); s.setTask('drive'); s.speed = 1; this.next(Sprint.LOOK_FIRST); this.changed(); }
   // the next graph: shown at once, its clock starts after `look` seconds
@@ -150,8 +184,10 @@ class Sprint {
   // time is up: the graph being driven is dropped; the score goes to the board
   end() { const s = this.sim; s.pause(); s.sprintNote = null; this.state = 'sending'; this.phase = null; this.restore(); this.changed(); this.send(); }
   restore() { const s = this.sim, k = this.keep; if (!k) return; s.custom = k.custom; s.targetKey = k.targetKey === 'custom' && !k.custom ? TARGETS[0].key : k.targetKey; s.speed = k.speed; s.task = k.task; s.choose(k.mode); }
-  async send() { this.state = 'sending'; this.msg = ''; this.changed(); const c = this.claim(), r = await this.board.finish(this.event.id, this.me.token, this.run, c);
-    if (r.ok) { const d = r.data; this.me.best = Number(d.best) || 0; this.me.runs = Number(d.runs) || this.me.runs + 1; this.out = { ...c, best: this.me.best, improved: !!d.improved, board: d.board || null }; this.state = 'done'; }
+  async send() { this.state = 'sending'; this.msg = ''; this.changed(); const c = this.claim();
+    if (this.practice) { const th = Number(this.event.threshold) || 0; this.out = { ...c, practice: true, goal: th, reached: th > 0 && c.score >= th, board: null }; this.state = 'done'; this.changed(); return; }
+    const r = await this.board.finish(this.event.id, this.me.token, this.run, c);
+    if (r.ok) { const d = r.data; this.me.best = Number(d.best) || 0; this.me.runs = Number(d.runs) || this.me.runs + 1; if (d.bronze === true) this.me.bronze = true; this.out = { ...c, best: this.me.best, improved: !!d.improved, bronze: !!this.me.bronze, board: d.board || null }; this.state = 'done'; }
     else { this.out = { ...c, best: this.me.best, improved: false, board: null, failed: true, retry: !!r.network }; this.msg = r.why || 'Your score could not be sent.'; this.state = 'done'; }
     this.changed(); }
   close() { if (this.live || this.state === 'sending') return; this.state = 'ready'; this.out = null; this.msg = ''; this.changed(); }

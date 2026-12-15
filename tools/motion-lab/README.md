@@ -126,13 +126,20 @@ says 5.76639 and 23.1225). With Time shown at 7 s, `options.time` is 7, `late` f
 past the moment the runner first reaches the bus. Watch the x–t graph: where do the two lines first cross?". At 5.77
 s every check passes.
 
-## The weekly sprint (`?sprint=1`)
+## The Weekly Sprint (`?sprint=1`)
 
 `src/68-sprint.js`. Only with `?sprint=1` in the address does the lab call the sprint board
 (`https://board.sethhopper.com`, the course repo's `intro-physics-i/board/`); without it nothing changes and nothing is
-sent. It asks `GET /api/now?drill=motion-lab`; if the board cannot be reached or Motion Lab is not the event of the week,
-one quiet line says "No graph-matching sprint this week" and the lab is the normal lab. Otherwise a Weekly sprint panel
-shows the server-made nickname (↻ New name), the claim code and Start.
+sent. It asks `GET /api/now?drill=motion-lab`; if the board cannot be reached or Motion Lab never was a Weekly Sprint,
+one quiet line says "No graph-matching sprint this week" and the lab is the normal lab. Otherwise a Weekly Sprint panel
+shows when it closes (Friday 5 p.m. New York time, with the time left), this week's nickname (made by the board, new
+each week, cannot be changed), the claim code, the bronze goal (or "Bronze earned this week") and Start.
+
+- **Practice only**: after the Friday 5 p.m. close (until Monday), or when Motion Lab was an earlier week's sprint,
+  the panel says so; the sprint runs the same way and nothing is joined, started or sent.
+- **Link to My grade**: a signed link token from the grade service (`?link=` in the address, taken out of the address
+  at once; or the thin shell's `init` message field `boardLink`, from a Moodle parent only) is sent with join; the
+  board then hands back the student's linked token, which is kept instead. Without one the sprint is anonymous.
 
 - A sprint lasts the event's seconds. Its graphs are generated (`SprintGen`, deterministic from a seed drawn at Start):
   the star targets' kinds of motion (steady, wait-walk-wait, out-wait-back, start-cruise-stop, speeding up, turn
@@ -144,7 +151,8 @@ shows the server-made nickname (↻ New name), the claim code and Start.
   Pause, ↺, slow motion, Space and every menu choice are off until the sprint ends; the graph being driven when time
   runs out is dropped.
 - Score: the total of the match percentages; matched = 80 % or better. The end shows the score, graphs matched, best
-  this week and the board (top 3, biggest jump, class total, players; never anyone's place outside the top 3).
+  this week, bronze, and the board (Top score gold and silver, Most improved gold and silver, how many earned bronze,
+  class total, players; never anyone's place outside the medals).
 - The player's token is kept in this browser (`localStorage`, key `motionLabSprintToken`; in memory if storage is
   blocked). `?board=http://localhost:PORT` points at a local board, only when the page itself is on localhost or
   127.0.0.1. Never inside a bench task (`?task=1`).

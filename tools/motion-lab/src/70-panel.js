@@ -111,32 +111,38 @@ class Panel {
       matchScore: this.hides('score') ? '–' : has ? r.pct + ' %' : s.driving && s.liveScore ? s.liveScore.pct + ' %' : '–', matchVerdict: this.hides('score') ? 'Hidden for this task' : has ? verdict(r.pct) : s.driving ? (s.playing ? 'so far' : 'Run to score a try') : (r && r.short ? 'Sketch across the whole 10 s first' : 'Draw, then Check'),
       scoreStyle: "font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;color:" + (has ? (r.pct >= 75 ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
       ...this.throttleVals() }; }
-  // ---- the weekly sprint panel (only with ?sprint=1): the quiet line, Ready (nickname, claim code, Start), the
-  // running sprint, and the end (score, best this week, and the board: top 3, biggest jump, class total, players;
-  // never anyone's place outside the top 3) ----
+  // ---- the Weekly Sprint panel (only with ?sprint=1): the quiet line, Ready (nickname, claim code, bronze goal, Start),
+  // the running sprint, and the end (score, best this week, bronze, and the board: Top score, Most improved, how many
+  // earned bronze, class total, players; never anyone's place outside the medals). After the Friday 5 p.m. close, or
+  // for an earlier week: practice only, nothing sent ----
   sprint() { const app = this.app, P = this.sp, off = { spOn: false, spLine: '', spReady: false, spRun: false, spDone: false };
     if (!P) return off;
     const st = P.state, me = P.me || {}, ev = P.event || {}, n = (x) => Number(x || 0).toLocaleString('en-US'), pts = (x) => n(x) + (x === 1 ? ' point' : ' points');
-    const secs = Number(ev.seconds) || 180, len = secs % 60 === 0 ? secs / 60 + (secs === 60 ? ' minute' : ' minutes') : secs + ' seconds';
-    const out = { ...off, spOn: true, spLine: st === 'checking' ? 'Looking for this week\u2019s graph-matching sprint\u2026' : st === 'closed' ? 'No graph-matching sprint this week' : '',
-      spReady: st === 'ready', spRun: st === 'running' || st === 'sending', spDone: st === 'done', spMsg: P.msg || '',
-      spBtn: UI.act('go').replace('font-size:12px', 'font-size:13px').replace('padding:4px 11px', 'padding:6px 14px'), spBtn2: UI.act(), spTitle: 'Weekly sprint' };
-    if (st === 'ready') Object.assign(out, { spNick: me.nick || '', spCode: me.code || '', spIntro: 'Drive as many graphs as you can in ' + len + ', each once. Each one scores up to 100 points; your score is the total.',
-      spBest: me.runs > 0 ? 'Your best this week: ' + pts(me.best) + '.' : 'Your best this week: not played yet.', spStartLabel: P.busy ? 'Starting\u2026' : '\u25b6 Start the sprint',
-      onSpStart: () => { P.start(); }, onSpReroll: () => { P.reroll(); } });
+    const secs = Number(ev.seconds) || 180, len = secs % 60 === 0 ? secs / 60 + (secs === 60 ? ' minute' : ' minutes') : secs + ' seconds', th = Number(ev.threshold) || 0, pr = !!P.practice;
+    const out = { ...off, spOn: true, spLine: st === 'checking' ? 'Looking for this week\u2019s Weekly Sprint\u2026' : st === 'closed' ? 'No graph-matching sprint this week' : '',
+      spReady: st === 'ready', spRun: st === 'running' || st === 'sending', spDone: st === 'done', spMsg: P.msg || '', spHasMe: !pr, spAnon: !pr && !me.linked,
+      spBtn: UI.act('go').replace('font-size:12px', 'font-size:13px').replace('padding:4px 11px', 'padding:6px 14px'), spBtn2: UI.act(), spTitle: pr ? 'Weekly Sprint \u00b7 practice only' : 'Weekly Sprint' };
+    if (st === 'ready') Object.assign(out, { spNick: me.nick || '', spCode: me.code || '', spLinked: me.linked ? 'linked to My grade' : '',
+      spIntro: (pr ? 'This sprint is closed, so nothing is sent. ' : '') + 'Drive as many graphs as you can in ' + len + ', each once. Each one scores up to 100 points; your score is the total.',
+      spClose: pr ? 'Closed Friday 5 p.m. The Weekly Sprint is open Monday to Friday 5 p.m.' : Sprint.closeWords(ev.closes, P.clock()) + '.',
+      spGoal: !th ? '' : pr ? 'This week\u2019s bronze goal was ' + pts(th) + ' in one sprint.' : me.bronze ? 'Bronze earned this week (1 point).' : 'Bronze: ' + pts(th) + ' in one sprint earns 1 point.',
+      spBest: pr ? '' : me.runs > 0 ? 'Your best this week: ' + pts(me.best) + '.' : 'Your best this week: not played yet.', spStartLabel: P.busy ? 'Starting\u2026' : pr ? '\u25b6 Practice' : '\u25b6 Start the sprint',
+      onSpStart: () => { P.start(); } });
     if (out.spRun) { const L = Math.ceil(P.left), m = Math.floor(L / 60), sec = L % 60;
       Object.assign(out, { spClock: st === 'sending' ? '0:00' : m + ':' + String(sec).padStart(2, '0'), spGraph: st === 'sending' ? 'Time!' : 'Graph ' + (P.i + 1),
-        spPoints: pts(P.points), spMatched: P.matched + ' of ' + P.driven + ' matched', spLast: st === 'sending' ? 'Sending your score\u2026' : P.last ? 'Graph ' + P.last.n + ': ' + P.last.pct + ' %' : 'Match each graph as closely as you can.' }); }
-    if (st === 'done') { const o = P.out || {}, b = o.board || null, top = b && Array.isArray(b.top) ? b.top.slice(0, 3) : [], col = ['#c99a1c', '#8d96a3', '#b06a3a'];
+        spPoints: pts(P.points), spMatched: P.matched + ' of ' + P.driven + ' matched', spLast: st === 'sending' ? (pr ? 'Practice: nothing is sent.' : 'Sending your score\u2026') : P.last ? 'Graph ' + P.last.n + ': ' + P.last.pct + ' %' : 'Match each graph as closely as you can.' }); }
+    if (st === 'done') { const o = P.out || {}, b = o.board || null, top = b && Array.isArray(b.top) ? b.top.slice(0, 2) : [], imp = b && Array.isArray(b.improved) ? b.improved.slice(0, 2) : [], col = { gold: '#c99a1c', silver: '#8d96a3' };
       const tgt = b ? Number(b.target) || 0 : 0, tot = b ? Number(b.total) || 0 : 0, pct = tgt ? Math.min(100, Math.round(100 * tot / tgt)) : 0;
       Object.assign(out, { spScore: pts(o.score), spMatchedTxt: o.right + ' of ' + o.asked + (o.asked === 1 ? ' graph' : ' graphs') + ' matched at 80 % or better', spNew: !!o.improved && !o.failed,
-        spBestTxt: 'Your best this week: ' + pts(o.best) + '.', spHasBoard: !!b, spRetry: !!o.failed && !!o.retry, onSpRetry: () => { P.send(); },
-        spTop: top.map((t, i) => ({ place: String(i + 1), nick: String(t.nick || ''), best: n(t.best), you: t.nick === me.nick ? 'you' : '', dot: 'display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;flex:none;font-size:10.5px;font-weight:800;color:#fff;background:' + col[i] + ';' })),
-        spNoTop: b && !top.length ? 'Nobody on the board yet.' : '', spJump: b && b.jump ? 'Biggest jump: ' + b.jump.nick + ', +' + n(b.jump.by) : '',
+        spBestTxt: o.practice ? 'Practice only: not sent.' + (o.goal ? (o.reached ? ' That reaches the bronze goal (' + pts(o.goal) + ').' : ' The bronze goal was ' + pts(o.goal) + '.') : '') : 'Your best this week: ' + pts(o.best) + '.' + (o.bronze ? ' Bronze earned (1 point).' : th ? ' Bronze: ' + pts(th) + ' in one sprint.' : ''),
+        spHasBoard: !!b, spRetry: !!o.failed && !!o.retry, onSpRetry: () => { P.send(); },
+        spTop: top.map((t, i) => ({ place: String(i + 1), nick: String(t.nick || ''), best: n(t.best), you: t.nick === me.nick ? 'you' : '', dot: 'display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;flex:none;font-size:10.5px;font-weight:800;color:#fff;background:' + (col[t.medal] || col.silver) + ';' })),
+        spNoTop: b && !top.length ? 'Nobody on the board yet.' : '', spJump: imp.length ? 'Most improved: ' + imp.map((t) => t.nick + (t.nick === me.nick ? ' (you)' : '') + ' +' + n(t.by)).join(', ') : '',
+        spBronzeTxt: b && th ? n(b.bronze) + (b.bronze === 1 ? ' player has' : ' players have') + ' earned bronze this week.' : '',
         spTotal: b ? 'Class total: ' + n(tot) + (tgt ? ' of ' + n(tgt) : '') + ' graphs matched' + (b.reached ? '. Target reached!' : '') : '',
         spBar: 'display:block;height:100%;border-radius:999px;background:' + (b && b.reached ? '#2f8f56' : '#bf8a1e') + ';width:' + pct + '%;',
         spPlayers: b ? (b.players === 1 ? '1 player this week' : n(b.players) + ' players this week') : '',
-        onSpAgain: () => { P.start(); }, onSpClose: () => { P.close(); }, spAgainLabel: P.busy ? 'Starting\u2026' : '\u25b6 Sprint again' }); }
+        onSpAgain: () => { P.start(); }, onSpClose: () => { P.close(); }, spAgainLabel: P.busy ? 'Starting\u2026' : pr ? '\u25b6 Practice again' : '\u25b6 Sprint again' }); }
     return out; }
   throttleVals() { const app = this.app, s = this.sim, d = s.driver;
     return { thrValue: String(Math.round(d.cmd * 100) / 100), thrText: Fmt.fix(d.drag != null ? d.v : d.cmd, 2) + ' m/s', onThrottle: (e) => { s.throttle(e.target.value); app.refresh(); }, onStopCart: app.run(() => s.stopCart()),
