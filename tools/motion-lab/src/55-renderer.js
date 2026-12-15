@@ -67,7 +67,7 @@ class Renderer {
     // (a checked sketch: its ghost goes first, behind the real cart; its label last, above it, clear of the real cart's)
     const gx = sim.mode === 'match' ? sim.ghostAt(sim.t) : null, ghost = gx == null ? null : this.ghostCart(gx, Renderer.ROW1.lane);
     B.forEach((b) => { const s = b.at(sim.t), rows = two ? Renderer.ROW2[b.key] : Renderer.ROW1, x = this.px(s.x);
-      if (sim.mode === 'match') this.cart(x, rows.lane, b.col); else if (sim.mode === 'diagram') this.cart(x, rows.lane, '#6fb8a0'); else this.car(x, rows.lane, b.col, Math.abs(s.v) > 1e-9 ? Math.sign(s.v) : this.facing(b));
+      if (sim.mode === 'match') this.cart(x, rows.lane, b.col); else if (sim.mode === 'diagram') this.cart(x, rows.lane, '#6fb8a0'); else this.car(x, rows.lane, b.col, this.facing(b));   // the car keeps the way it faced at the start: when v changes sign it backs up, it does not turn around (Seth, 2026-12-15)
       const tag = [...(two ? [{ t: b.key + (sim.show.nums ? '  ' : ''), f: '700 12px ' + Renderer.SANS, col: b.col }] : []), ...(sim.show.nums ? Renderer.sym('x', '', '#cfd9e3', ' = ' + Fmt.short(s.x) + ' m') : [])];
       if (tag.length) this.say(tag, x, rows.label);      // (Values off: no x read-out; two cars keep their letters)
       if (!hideVec) this.vectors(sim, s, x, rows); });
