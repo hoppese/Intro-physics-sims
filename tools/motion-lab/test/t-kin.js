@@ -45,6 +45,17 @@ for (const T of TARGETS) { const k = T.kind, perfect = []; for (let i = 0; i <= 
 { const s = new Sim(); s.setTask('sketch'); s.setTarget('turn-v'); s.setSketchOf('v'); const T = s.target;
   for (let i = 0; i < Sim.N; i++) { const t = i / (Sim.N - 1) * T.T; s.pen(t, T.motion.at(Math.min(t, T.T - 1e-9)).v, i === 0); } s.penUp(); ok(s.check() && s.result.pct === 100, 'a perfect sketch scores 100 %');
   const u = new Sim(); u.setTask('sketch'); u.pen(0, 0, true); u.pen(3, 0.2); ok(!u.check() && u.result.short, 'a sketch across less than 80 % of the time is not checked'); }
+// the ghost of a checked sketch: none before Check or after Clear; a right v–t sketch carries it to where the real cart ends,
+// a wrong one (0.2 m/s the whole time) to x0 + 0.2 T; an x–t sketch is followed as drawn; an un-drawn stretch holds it still
+{ const s = new Sim(); s.setTask('sketch'); s.setTarget('there-back'); s.setSketchOf('v'); const T = s.target, x0 = T.motion.at(0).x;
+  for (let i = 0; i < Sim.N; i++) { const t = i / (Sim.N - 1) * T.T; s.pen(t, T.motion.at(Math.min(t, T.T - 1e-9)).v, i === 0); } s.penUp();
+  ok(s.ghostAt(5) === null, 'no ghost before Check'); s.check(); near(s.ghostAt(T.T), T.motion.at(T.T - 1e-9).x, 0.05, 'a right v–t sketch: the ghost ends with the real cart');
+  near(s.ghostAt(0), x0, 1e-9, 'the ghost starts where the real cart does'); s.clearSketch(); ok(s.ghostAt(5) === null, 'Clear takes the ghost away');
+  s.pen(0, 0.2, true); s.pen(T.T, 0.2); s.penUp(); s.check(); near(s.ghostAt(T.T), x0 + 0.2 * T.T, 1e-6, 'a steady 0.2 m/s sketch: the ghost ends 0.2 T further on');
+  s.reset(); ok(s.ghostAt(5) === null, 'Reset takes the ghost away');
+  s.pen(0, 0.2, true); s.pen(T.T / 2, 0.2); s.penUp(); s.pen(T.T * 0.6, 0.2, true); s.pen(T.T, 0.2); s.penUp(); s.check();
+  near(s.ghostAt(T.T * 0.55), s.ghostAt(T.T / 2 + T.T / (Sim.N - 1)), 1e-9, 'an un-drawn stretch of a v–t sketch: the ghost stands still');
+  const u = new Sim(); u.setTask('sketch'); u.setSketchOf('x'); u.pen(0, 1, true); u.pen(u.T, 4); u.penUp(); u.check(); near(u.ghostAt(u.T / 2), 2.5, 1e-6, 'an x–t sketch: the ghost is where it says'); }
 // a sketch drawn in two strokes, backwards: filled in between the pointer's positions
 { const s = new Sim(); s.setTask('sketch'); s.pen(10, 0.4, true); s.pen(0, 0, false); s.penUp(); ok(s.sketchCoverage === 1, 'one stroke right to left covers the run'); near(s.sketch[100], 0.2, 1e-9, 'and is filled in straight between'); }
 

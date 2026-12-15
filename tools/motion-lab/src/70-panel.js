@@ -29,7 +29,7 @@ function typedBox(app, p, slot, draft, set) {
 class Panel {
   static NOTES = {
     match: { drive: 'Drive the cart so its graph follows the gold target: press ▶ Run, then drag the cart along the track (as if walking in front of a motion sensor; let go and it stops), or use the throttle and the arrow keys. The score compares your graph with the target over the 10 s.',
-      sketch: 'Watch the cart move (▶ Run; drag along the graphs to replay any moment), then draw its graph by pressing and dragging on the graph marked for it. Check shows the real graph and how close you were.' },
+      sketch: 'Watch the cart move (▶ Run; drag along the graphs to replay any moment), then draw its graph by pressing and dragging on the graph marked for it. Check shows the real graph, how close you were, and a pale cart that moves as your sketch says (▶ Run plays them both).' },
     cars: 'Each car keeps its acceleration, except that a braking car (aₓ opposite to vₓ) slows to a stop and stays there: nothing pushes it backward. A car starting from rest with aₓ ≠ 0 speeds up. Where the x–t graphs cross, the cars meet.',
     program: 'Build the motion from pieces: of constant acceleration (in each, vₓ changes by aₓ Δt, the area under a–t), or of constant velocity (in each, x changes by vₓ Δt, the area under v–t). The other graphs follow.',
     diagram: 'A dot every 0.5 s: dots far apart mean fast. When vₓ and aₓ have the same sign it speeds up; opposite signs, it slows down. At a turning point vₓ = 0, but aₓ is not.',

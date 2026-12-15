@@ -108,7 +108,7 @@ class Sim {
     const m = this.motion(); return [{ key: this.mode === 'match' ? 'cart' : 'car', name: '', col: C.one, at: (t) => m.at(t), motion: m }]; }
 
   // ---- the clock ----
-  reset() { this.playing = false; this.t = 0; this.reached = 0; this.rec = []; this.result = null; this.sketch = new Float64Array(Sim.N).fill(NaN); this.checked = false; this.lastPen = null;
+  reset() { this.playing = false; this.t = 0; this.reached = 0; this.rec = []; this.result = null; this.sketch = new Float64Array(Sim.N).fill(NaN); this.checked = false; this.ghost = null; this.lastPen = null;
     if (this.driving) this.driver.place(this.target.motion.at(0).x); this.bump(); }
   play() { if (this.t >= this.T - 1e-9) { if (this.driving) this.reset(); else this.t = 0; }
     // (driving on from a moment scrubbed back to: the rest of that run is dropped, and the cart carries on from there)
@@ -150,11 +150,22 @@ class Sim {
     if (last) { const [i0, v0] = last, n = Math.abs(i - i0); for (let k = 0; k <= n; k++) { const j = i0 + Math.sign(i - i0) * k; this.sketch[j] = n ? v0 + (val - v0) * k / n : val; } } else this.sketch[i] = val;
     this.lastPen = [i, val]; this.dirty = true; }
   penUp() { this.lastPen = null; }
-  clearSketch() { this.sketch.fill(NaN); this.checked = false; this.result = null; this.bump(); }
+  clearSketch() { this.sketch.fill(NaN); this.checked = false; this.ghost = null; this.result = null; this.bump(); }
   get sketchSamples() { const out = []; for (let i = 0; i < Sim.N; i++) if (isFinite(this.sketch[i])) out.push({ t: i / (Sim.N - 1) * this.T, val: this.sketch[i] }); return out; }
   get sketchCoverage() { let n = 0; for (const v of this.sketch) if (isFinite(v)) n++; return n / Sim.N; }
   check() { if (!this.sketching) return false; if (this.sketchCoverage < 0.8) { this.result = { short: true }; this.bump(); return false; }
     this.checked = true; this.result = score(this.sketchSamples, this.target, this.sketchOf); this.t = this.T; this.reached = this.T; this.playing = false; this.bump(); return true; }
+  // the ghost: once a sketch is checked (its score already recorded), a pale cart moves as the sketch says. x–t: the sketch's
+  // x itself; v–t: its vₓ added up (trapezoids) from where the real cart starts. Where nothing was drawn the ghost stands
+  // still: an x–t sketch keeps its last drawn x (before the first drawn point, that first x); a v–t sketch counts vₓ = 0.
+  // Only the picture uses it: the score, the summary and a bench task's checks never see it.
+  ghostPath() { const N = Sim.N, S = this.sketch, X = new Float64Array(N), dt = this.T / (N - 1);
+    if (this.sketchOf === 'x') { let last = NaN; for (const v of S) if (isFinite(v)) { last = v; break; } for (let i = 0; i < N; i++) { if (isFinite(S[i])) last = S[i]; X[i] = last; } }
+    else { X[0] = this.target.motion.at(0).x; for (let i = 1; i < N; i++) X[i] = X[i - 1] + (isFinite(S[i - 1]) && isFinite(S[i]) ? (S[i - 1] + S[i]) / 2 * dt : 0); }
+    return X; }
+  // where the ghost is at time t (null: no ghost)
+  ghostAt(t) { if (!this.sketching || !this.checked) return null; const X = this.ghost || (this.ghost = this.ghostPath()), f = clamp(t / this.T, 0, 1) * (Sim.N - 1), i = Math.min(Sim.N - 2, Math.floor(f)), k = f - i;
+    return X[i] + (X[i + 1] - X[i]) * k; }
 
   // ---- two cars ----
   get meeting() { return this.mode === 'cars' ? meet(this.cars.A, this.cars.B, this.cars.time) : null; }

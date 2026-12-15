@@ -63,11 +63,14 @@ class Renderer {
     if (sim.show.dots && !sim.veiled) this.diagram(sim);
     if (two) this.meetings(sim);
     const B = sim.bodies(), hideVec = sim.veiled || !sim.show.arrows;
+    // (a checked sketch: its ghost goes first, behind the real cart; its label last, above it, clear of the real cart's)
+    const gx = sim.mode === 'match' ? sim.ghostAt(sim.t) : null, ghost = gx == null ? null : this.ghostCart(gx, Renderer.ROW1.lane);
     B.forEach((b) => { const s = b.at(sim.t), rows = two ? Renderer.ROW2[b.key] : Renderer.ROW1, x = this.px(s.x);
       if (sim.mode === 'match') this.cart(x, rows.lane, b.col); else if (sim.mode === 'diagram') this.cart(x, rows.lane, '#6fb8a0'); else this.car(x, rows.lane, b.col, Math.abs(s.v) > 1e-9 ? Math.sign(s.v) : this.facing(b));
       const tag = [...(two ? [{ t: b.key + (sim.show.nums ? '  ' : ''), f: '700 12px ' + Renderer.SANS, col: b.col }] : []), ...(sim.show.nums ? Renderer.sym('x', '', '#cfd9e3', ' = ' + Fmt.short(s.x) + ' m') : [])];
       if (tag.length) this.say(tag, x, rows.label);      // (Values off: no x read-out; two cars keep their letters)
       if (!hideVec) this.vectors(sim, s, x, rows); });
+    if (ghost) this.say([{ t: 'your sketch', f: 'italic 600 11px ' + Renderer.SANS, col: Sim.COL.sketch }], ghost.x, Renderer.ROW1.lane - 20);
     this.status(sim); }
   facing(b) { const m = b.motion; if (!m) return 1; const v = m.v0, a = m.knots.length ? m.knots[0].a : 0; return v > 1e-9 ? 1 : v < -1e-9 ? -1 : a < 0 ? -1 : 1; }
   // ---- shading (as in Forces Lab): a flat shape given depth along DV, lit from the upper left ----
@@ -131,10 +134,18 @@ class Renderer {
       g.strokeStyle = major ? 'rgba(220,230,240,0.75)' : 'rgba(200,212,224,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(p, y); g.lineTo(p, y + (major ? 6 : 4)); g.stroke(); if (major && p < this.W - 46) { g.fillStyle = '#a9b8c6'; g.fillText(Fmt.num(Math.abs(x) < 1e-9 ? 0 : x, step < 1 ? 1 : 0), p, y + 8); } }
     g.textAlign = 'right'; g.fillStyle = '#8fa1b3'; g.font = 'italic 500 10px ' + Renderer.SANS; g.fillText('x (m)', this.W - 6, y + 8); }
   // a cart (the same both ways round), its middle at px x: a lit block on two wheels, with a shadow on the track
+  static cartBody(x, y) { return [{ x: x - 22, y: y - 5 }, { x: x - 19, y: y - 8 }, { x: x + 19, y: y - 8 }, { x: x + 22, y: y - 5 }, { x: x + 22, y: y + 6 }, { x: x - 22, y: y + 6 }]; }
   cart(x, y, col, ghost) { const c = Renderer.rgb(col); if (!ghost) this.shade(x + 3, y + 12, 26, 4);
-    this.solid([{ x: x - 22, y: y - 5 }, { x: x - 19, y: y - 8 }, { x: x + 19, y: y - 8 }, { x: x + 22, y: y - 5 }, { x: x + 22, y: y + 6 }, { x: x - 22, y: y + 6 }], c, { dv: { x: 4, y: -3.4 }, alpha: ghost });
+    this.solid(Renderer.cartBody(x, y), c, { dv: { x: 4, y: -3.4 }, alpha: ghost });
     const g = this.g; g.save(); if (ghost) g.globalAlpha = ghost; g.fillStyle = 'rgba(5,9,14,0.35)'; g.fillRect(x - 1, y - 7, 2, 12); g.restore();
     if (!ghost) for (const dx of [-13, 13]) this.wheel(x + dx, y + 8.5, 4.6); }
+  // the ghost of a checked sketch at world x: the same cart in the sketch's violet, at 40 %, with a dashed outline and no shadow.
+  // Off the track it waits at the end, with a small arrow pointing the way it went (the view is not rescaled).
+  ghostCart(xw, y) { const g = this.g, col = Sim.COL.sketch, out = xw < TRACK.lo - 1e-6 ? -1 : xw > TRACK.hi + 1e-6 ? 1 : 0, x = this.px(clamp(xw, TRACK.lo, TRACK.hi)), pts = Renderer.cartBody(x, y);
+    g.save(); g.globalAlpha = 0.4; this.solid(pts, Renderer.rgb(col), { dv: { x: 4, y: -3.4 }, bevel: false }); for (const dx of [-13, 13]) this.wheel(x + dx, y + 8.5, 4.6); g.restore();
+    g.save(); g.strokeStyle = G.alpha(col, 0.95); g.lineWidth = 1.3; g.setLineDash([4, 3]); g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); g.stroke();
+    if (out) { const tx = x + out * 27, ty = y; g.setLineDash([]); g.fillStyle = col; g.strokeStyle = 'rgba(6,10,16,0.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo(tx + out * 7, ty); g.lineTo(tx, ty - 5.5); g.lineTo(tx, ty + 5.5); g.closePath(); g.fill(); g.stroke(); }
+    g.restore(); return { x, out }; }
   // a car facing dir (+1 toward +x), drawn larger than life on a long road: a lit body with some depth, windows, wheels, a shadow
   car(x, y, col, dir) { const g = this.g, c = Renderer.rgb(col), P = (px, py) => ({ x: x + px * dir, y: y + py }); this.shade(x + 3, y + 12, 30, 4.5);
     let body = [P(-24, 5), P(24, 5), P(24, -2), P(12, -4), P(6, -12), P(-14, -12), P(-22, -4), P(-24, -3)]; if (dir < 0) body = body.reverse();
@@ -377,7 +388,7 @@ class Renderer {
       if (sim.playing) { const s = sim.liveScore; return { t: 'Make your green ' + k + ' line follow the gold dashed target' + (s ? ': ' + s.pct + ' % so far' : ''), s: 'Follow the gold ' + k + ' target' + (s ? ': ' + s.pct + ' % so far' : ''), col: '#f0c860' }; }
       return sim.t > 0 ? { t: 'Paused. ▶ Run drives on from here.' } : { t: 'Press ▶ Run, then drive the cart so its ' + k + ' graph follows the gold dashed target.', s: 'Press ▶ Run, then follow the gold ' + k + ' target.' }; }
     if (sim.sketching) { if (sim.result && sim.result.short) return { t: 'Sketch across the whole 10 s first, then Check.', col: '#f0c860' };
-      if (sim.checked) return { t: 'Your sketch: ' + sim.result.pct + ' %: ' + verdict(sim.result.pct).replace(': try again', '') + '. The gold dashed line is the real graph.', s: 'Your sketch: ' + sim.result.pct + ' %: ' + verdict(sim.result.pct).replace(': try again', '') + '.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
+      if (sim.checked) return { t: 'Your sketch: ' + sim.result.pct + ' %: ' + verdict(sim.result.pct).replace(': try again', '') + '. Gold dashed: the real graph. The pale cart moves as your sketch says (▶ Run).', s: 'Your sketch: ' + sim.result.pct + ' %. The pale cart moves as your sketch says.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
       return { t: 'Watch the cart (▶ Run), then sketch its ' + (sim.sketchOf === 'x' ? 'x–t' : 'v–t') + ' graph below and press Check.', s: '▶ Run, then sketch its ' + (sim.sketchOf === 'x' ? 'x–t' : 'v–t') + ' graph and Check.' }; }
     if (sim.mode === 'cars') { if (!sim.show.meet) return null; const m = sim.meeting; if (m.always) return { t: 'The two cars move together the whole time.' };
       const inT = m.times.filter((t) => t <= T + 1e-9), at = (t, i) => Fmt.time(t) + ' (x = ' + Fmt.m(m.xs[i]) + ')';
