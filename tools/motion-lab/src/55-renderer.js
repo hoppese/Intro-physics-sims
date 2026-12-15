@@ -18,6 +18,7 @@ class Renderer {
   constructor() { this.graphs = new Graphs(); this.boxes = []; }
 
   draw(g, sim, W, H) { this.g = g; this.sim = sim; this.W = W; this.H = H; this.boxes = []; this.keep = [];
+    if (!(W >= 1 && H >= 1)) return;      // (a canvas with no area, a frame squeezed to nothing: nothing to draw)
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, Renderer.C.bg0); bg.addColorStop(1, Renderer.C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     if (sim.mode === 'toss') { const sw = this.sw = this.sceneW(W); this.tossScene(sim); g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sw + 0.5, 0); g.lineTo(sw + 0.5, H); g.stroke();
       this.status(sim); this.graphs.draw(g, sim, { x0: sw, x1: W, y0: 40, y1: H }, this); return; }
@@ -35,7 +36,7 @@ class Renderer {
     g.save(); g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,16,24,0.9)'; let xx = x0; g.textAlign = 'left'; g.textBaseline = 'middle'; for (const r of runs) { g.font = r.f; g.strokeText(r.t, xx, y + (r.dy || 0)); xx += g.measureText(r.t).width; } g.restore();
     this.runs(runs, x0, y); this.boxes.push({ x0: x0 - 2, y0: y - 8, x1: x0 + w + 2, y1: y + 8, what: 'track' }); return { x0, x1: x0 + w }; }
   static sym(l, s, col, rest) { const out = [{ t: l, f: 'italic 600 14px ' + Renderer.SERIF, col }]; if (s) out.push({ t: s, f: 'italic 600 10px ' + Renderer.SERIF, col, dy: 4 }); if (rest) out.push({ t: rest, f: '600 11.5px ' + Renderer.MONO, col }); return out; }
-  dot(p, r, fill, stroke) { const g = this.g; g.beginPath(); g.arc(p.x, p.y, r, 0, 2 * Math.PI); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = 1.2; g.strokeStyle = stroke; g.stroke(); } }
+  dot(p, r, fill, stroke) { if (!(r > 0)) return; const g = this.g; g.beginPath(); g.arc(p.x, p.y, r, 0, 2 * Math.PI); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = 1.2; g.strokeStyle = stroke; g.stroke(); } }
   // a thin arrow along the strip, with a dark edge so it reads on anything (motion-diagram arrows)
   arrow(x0, y, x1, col, lw, alpha) { const g = this.g, d = x1 - x0, s = Math.sign(d), head = Math.min(8, Math.abs(d) * 0.55); if (Math.abs(d) < 2) return; g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.lineCap = 'round';
     for (const [c, w] of [['rgba(6,10,16,0.7)', lw + 2.2], [col, lw]]) { g.strokeStyle = c; g.fillStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1 - s * head * 0.8, y); g.stroke(); g.beginPath(); g.moveTo(x1 + s * (w - lw) * 0.5, y); g.lineTo(x1 - s * head, y - head * 0.55 - (w - lw) * 0.4); g.lineTo(x1 - s * head, y + head * 0.55 + (w - lw) * 0.4); g.closePath(); g.fill(); }
@@ -99,8 +100,9 @@ class Renderer {
     g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y + 0.5); g.lineTo(x1, y + 0.5); g.stroke();
     g.strokeStyle = 'rgba(5,9,14,0.6)'; g.beginPath(); g.moveTo(x0, y + h - 0.5); g.lineTo(x1, y + h - 0.5); g.stroke(); g.restore(); }
   // a soft shadow on the ground under something
-  shade(x, y, w, h) { const g = this.g; h = h || w * 0.2; g.save(); g.translate(x, y); g.scale(1, h / w); const gr = g.createRadialGradient(0, 0, 0, 0, 0, w); gr.addColorStop(0, 'rgba(0,0,0,0.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w, 0, 2 * Math.PI); g.fill(); g.restore(); }
-  wheel(x, y, r) { const g = this.g, gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r); gr.addColorStop(0, '#4a525c'); gr.addColorStop(1, '#14181d'); this.dot({ x, y }, r, gr, 'rgba(0,0,0,0.7)'); this.dot({ x, y }, r * 0.42, '#9aa6b2', 'rgba(0,0,0,0.5)'); }
+  shade(x, y, w, h) { const g = this.g; h = h || w * 0.2; if (!(w > 0 && h > 0)) return;      // (a canvas too small for the track: no shadow)
+    g.save(); g.translate(x, y); g.scale(1, h / w); const gr = g.createRadialGradient(0, 0, 0, 0, 0, w); gr.addColorStop(0, 'rgba(0,0,0,0.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w, 0, 2 * Math.PI); g.fill(); g.restore(); }
+  wheel(x, y, r) { if (!(r > 0)) return; const g = this.g, gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r); gr.addColorStop(0, '#4a525c'); gr.addColorStop(1, '#14181d'); this.dot({ x, y }, r, gr, 'rgba(0,0,0,0.7)'); this.dot({ x, y }, r * 0.42, '#9aa6b2', 'rgba(0,0,0,0.5)'); }
 
   // the lab track (an air track: a slab with a top face, end stops and feet), and the motion sensor at x = 0 looking along it
   bench() { const g = this.g, R = Renderer.ROW1, x0 = this.px(TRACK.x0), x1 = this.px(TRACK.x1), y = R.ground, dv = Renderer.DV;

@@ -169,4 +169,19 @@ const round = (a) => { const url = Link.url(a), b = new Sim(); Link.apply(b, url
     for (let i = 0; i < 400 && s.playing; i++) { s.tick(1 / 60); if (i % 6) continue; for (const [W, H] of [[600, 600], [560, 430], [360, 540]]) { r.draw(g, s, W, H); frames++;
         for (const a of r.keep) for (const b of r.boxes.slice(r.ballFrom)) if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.5 && !worst) worst = game + ' ' + W + 'x' + H + ' t=' + s.t.toFixed(2); } } }
   ok(frames > 100 && !worst, 'toss: no label on an arrow (' + (worst || frames + ' frames') + ')'); }
+// a tiny or empty canvas (a frame squeezed to a sliver, a hidden tab) never throws: a context that fails like a real
+// canvas does (a negative radius, a non-finite number) draws every activity at sizes down to nothing
+{ const bad = (a) => a.some((x) => typeof x === 'number' && !isFinite(x));
+  const strict = new Proxy({}, { get: (t, k) => k === 'measureText' ? (s) => ({ width: String(s).length * 7 })
+    : k === 'createRadialGradient' ? (...a) => { if (bad(a) || a[2] < 0 || a[5] < 0) throw new Error('IndexSizeError: radius < 0 ' + a); return grad; }
+    : k === 'arc' ? (...a) => { if (bad(a.slice(0, 5)) || a[2] < 0) throw new Error('IndexSizeError: arc radius < 0 ' + a); }
+    : k === 'ellipse' ? (...a) => { if (a[2] < 0 || a[3] < 0) throw new Error('IndexSizeError: ellipse radius < 0'); }
+    : k === 'createLinearGradient' ? (...a) => { if (bad(a)) throw new Error('non-finite gradient ' + a); return grad; }
+    : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]), set: (t, k, v) => { t[k] = v; return true; } });
+  const sims = []; for (const m of ['match', 'cars', 'program', 'diagram', 'toss', 'launch']) { const s = new Sim(); s.choose(m); s.play(); for (let i = 0; i < 40; i++) s.tick(1 / 60); sims.push([m, s]); }
+  { const s = new Sim(); s.setTask('sketch'); sims.push(['sketch', s]); }
+  let fine = true, why = '';
+  for (const [m, s] of sims) for (const [W, H] of [[0, 0], [1, 1], [2, 1344], [0, 600], [600, 0], [10, 10], [40, 300], [120, 80], [300, 40]]) {
+    try { r.draw(strict, s, W, H); } catch (e) { if (fine) why = m + ' ' + W + 'x' + H + ': ' + e.message.slice(0, 120); fine = false; } }
+  ok(fine, 'a tiny or empty canvas draws without throwing ' + why); }
 done('scene');
