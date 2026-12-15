@@ -79,9 +79,9 @@ class Panel {
 
   // a drop-down: a button showing the current choice ▾, opening a list (Esc or a click elsewhere closes it). items: [{ key, icon, label, tag, title, pick }]
   menu(id, items, current) { const app = this.app, open = this.ui.openMenu === id, cur = items.find((it) => it.key === current) || { icon: '', label: 'Your own setup', tag: '' };
-    return { open, icon: cur.icon, label: cur.label, tag: cur.tag || '', onToggle: () => app.setState((x) => ({ openMenu: x.openMenu === id ? null : id, menuOpen: false })), onClose: () => app.setState({ openMenu: null }),
+    return { open, icon: cur.icon, artStyle: Sim.art(cur.key, 24), label: cur.label, tag: cur.tag || '', onToggle: () => app.setState((x) => ({ openMenu: x.openMenu === id ? null : id, menuOpen: false })), onClose: () => app.setState({ openMenu: null }),
       btnStyle: "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer;text-align:left;border:1px solid " + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
-      items: items.map((it) => ({ icon: it.icon, label: it.label, tag: it.tag || '', title: it.title || '', style: UI.pick(it.key === current).replace('border:1px solid #e4e8ec', 'border:1px solid transparent').replace('padding:7px 10px', 'padding:6px 9px'),
+      items: items.map((it) => ({ icon: it.icon, artStyle: Sim.art(it.key, 30) + 'margin-right:8px;', label: it.label, tag: it.tag || '', title: it.title || '', style: UI.pick(it.key === current).replace('border:1px solid #e4e8ec', 'border:1px solid transparent').replace('padding:7px 10px', 'padding:6px 9px'),
         onClick: () => { it.pick(); app.setState({ openMenu: null }); app.refresh(); } })) }; }
   activities() { const app = this.app, s = this.sim, full = s.mode === 'match' ? Panel.NOTES.match[s.task] : Panel.NOTES[s.mode],
       short = s.mode === 'match' ? Panel.SHORT.match[s.task === 'drive' && Panel.touch() ? 'driveTouch' : s.task] : Panel.SHORT[s.mode];

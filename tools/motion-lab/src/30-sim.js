@@ -16,6 +16,17 @@
 // =====================================================================
 class Sim {
   static ACTIVITIES = [['match', 'Match the graph', '≈'], ['cars', 'Two cars, one road', '⇄'], ['program', 'Program the motion', '▤'], ['diagram', 'Motion diagram', '⋯'], ['toss', 'Toss a ball (free fall)', '↥'], ['launch', 'Launch a ball (projectiles)', '⤴']];
+  // a small picture for each activity in the menu (the old one-character symbols were too small to read: Seth, 2026-12-15).
+  // 28 by 20, drawn in the menu's brown; the two cars keep their own red and blue.
+  static ART = (() => { const c = '#8a6310', w = (b) => "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' fill='none' stroke='" + c + "' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" + b + '</svg>';
+    return {
+      match: w("<path d='M4 2v15h21' stroke-width='1.4'/><path d='M5 15l6-8h6l7-4'/>"),
+      cars: w("<path d='M2 17h24' stroke-width='1.2'/><rect x='3' y='9' width='9' height='5' rx='1.5' fill='#e2685f' stroke='none'/><rect x='16' y='9' width='9' height='5' rx='1.5' fill='#5aa8f0' stroke='none'/><circle cx='5.5' cy='15' r='1.5' fill='" + c + "' stroke='none'/><circle cx='9.5' cy='15' r='1.5' fill='" + c + "' stroke='none'/><circle cx='18.5' cy='15' r='1.5' fill='" + c + "' stroke='none'/><circle cx='22.5' cy='15' r='1.5' fill='" + c + "' stroke='none'/><path d='M4 5h6m-2-2l2 2-2 2M24 5h-6m2-2l-2 2 2 2' stroke-width='1.3'/>"),
+      program: w("<path d='M4 2v15h21' stroke-width='1.4'/><path d='M5 13h6V6h7v5h6'/>"),
+      diagram: w("<path d='M2 14h24' stroke-width='1.2'/><circle cx='4' cy='9' r='1.9' fill='" + c + "' stroke='none'/><circle cx='8.5' cy='9' r='1.9' fill='" + c + "' stroke='none'/><circle cx='15' cy='9' r='1.9' fill='" + c + "' stroke='none'/><circle cx='24' cy='9' r='1.9' fill='" + c + "' stroke='none'/>"),
+      toss: w("<path d='M3 18h22' stroke-width='1.2'/><circle cx='10' cy='14' r='2.6' fill='" + c + "' stroke='none'/><path d='M10 9V2m-2.5 2.5L10 2l2.5 2.5'/><path d='M19 3v8m-2.5-2.5L19 11l2.5-2.5' stroke-width='1.3' stroke-dasharray='2 2'/>"),
+      launch: w("<path d='M2 18h24' stroke-width='1.2'/><path d='M3 17C8 2 17 2 23 14' stroke-dasharray='2.4 2.4' stroke-width='1.4'/><circle cx='23.5' cy='14.5' r='2.6' fill='" + c + "' stroke='none'/>") }; })();
+  static art(key, wpx) { const a = Sim.ART[key]; return a ? 'flex:none;width:' + wpx + 'px;height:' + Math.round(wpx * 20 / 28) + 'px;background:url("data:image/svg+xml,' + encodeURIComponent(a) + '") center/contain no-repeat;' : 'display:none;'; }
   static SPEEDS = [0.25, 0.5, 1];
   static COL = { A: '#e2685f', B: '#5aa8f0', one: '#9fe6b8', target: '#f0c860', sketch: '#c9a3ff', ball: '#f2a65a' };
   static GAMES = [['free', 'Free toss'], ['shelf', 'Reach the shelf'], ['meet', 'Meet in the air'], ['planet', 'Mystery planet']];
