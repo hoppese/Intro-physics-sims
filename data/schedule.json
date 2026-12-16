@@ -2305,7 +2305,7 @@
       "own": false
      },
      "plan": {
-      "lec": "Thin-lens equation 1/f=1/dₒ+1/dᵢ; converging vs diverging; magnification.",
+      "lec": "Thin-lens equation 1/f=1/s+1/s′; converging vs diverging; magnification.",
       "exp": "Lens ray-tracer — move the object, watch the image form.",
       "prac": "Locate, size and orient images."
      },
