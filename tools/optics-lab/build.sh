@@ -13,7 +13,7 @@ for t in tracer scene presets bench baseline waves pol protocol render film view
 done
 [ "$1" = "test" ] && exit 0
 python3 "$here/markup.py"
-out="$(mktemp -t optics-lab-build).js"
+out="$(mktemp -t optics-lab-build.XXXXXX).js"
 cat "$here"/src/*.js > "$out"
 python3 "$root/tools/sim-script.py" apply optics-lab "$out"
 rm -f "$out"

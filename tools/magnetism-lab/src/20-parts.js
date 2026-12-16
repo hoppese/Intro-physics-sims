@@ -108,7 +108,7 @@ class Loop extends Part {
   ring(n) { const [e1, e2] = this.basis, c = this.pos, out = []; if (this.shape === 'square') { const k = this.corners; for (let s = 0; s < 4; s++) for (let i = 0; i < n / 4; i++) out.push(V.add(k[s], V.mul(V.sub(k[(s + 1) % 4], k[s]), i / (n / 4)))); return out; }
     for (let i = 0; i < n; i++) { const t = i / n * 2 * Math.PI; out.push(V.add(c, V.add(V.mul(e1, this.R * Math.cos(t)), V.mul(e2, this.R * Math.sin(t))))); } return out; }
   fieldSpecs(d3) { return [{ key: 'I', label: 'current I', unit: 'A', scale: 1, min: -50, max: 50, step: 0.5 }, { key: 'N', label: 'turns N', unit: '', scale: 1, min: 1, max: 500, step: 1 },
-    { key: 'R', label: this.shape === 'square' ? 'half-side' : 'radius R', unit: 'cm', scale: 100, min: 0.5, max: 30, step: 0.5 }, ...Part.dirSpecs('axis'), ...Part.xyz(d3 || this.z, 'centre ')]; }
+    { key: 'R', label: this.shape === 'square' ? 'half-side' : 'radius R', unit: 'cm', scale: 100, min: 0.5, max: 30, step: 0.5 }, ...Part.dirSpecs('axis'), ...Part.xyz(d3 || this.z, 'center ')]; }
   choices() { return [{ label: 'Shape', items: [{ label: 'Circle', on: this.shape === 'circle', set: { shape: 'circle' } }, { label: 'Square', on: this.shape === 'square', set: { shape: 'square' } }] }, this.dirChoice('Axis')]; }
 }
 Part.reg(Loop);
@@ -122,7 +122,7 @@ class Solenoid extends Part {
   get K() { return this.n * this.I; }                 // current per unit length (A/m)
   get moment() { return V.mul(this.axis, this.N * this.I * Math.PI * this.R * this.R); }
   fieldSpecs(d3) { return [{ key: 'I', label: 'current I', unit: 'A', scale: 1, min: -20, max: 20, step: 0.1 }, { key: 'N', label: 'turns N', unit: '', scale: 1, min: 1, max: 3000, step: 10 },
-    { key: 'L', label: 'length L', unit: 'cm', scale: 100, min: 1, max: 60, step: 0.5 }, { key: 'R', label: 'radius R', unit: 'cm', scale: 100, min: 0.5, max: 15, step: 0.5 }, ...Part.dirSpecs('axis'), ...Part.xyz(d3 || this.z, 'centre ')]; }
+    { key: 'L', label: 'length L', unit: 'cm', scale: 100, min: 1, max: 60, step: 0.5 }, { key: 'R', label: 'radius R', unit: 'cm', scale: 100, min: 0.5, max: 15, step: 0.5 }, ...Part.dirSpecs('axis'), ...Part.xyz(d3 || this.z, 'center ')]; }
   choices() { return [this.dirChoice('Axis')]; }
 }
 Part.reg(Solenoid);
@@ -138,7 +138,7 @@ class Magnet extends Part {
   get M() { return this.m / (Math.PI * this.R * this.R * this.L); }
   fieldSpecs(d3) { const f = [{ key: 'm', label: 'moment μ', unit: 'A·m²', scale: 1, min: 0, max: 50, step: 0.1 }];
     if (this.shape === 'bar') f.push({ key: 'L', label: 'length', unit: 'cm', scale: 100, min: 1, max: 30, step: 0.5 }, { key: 'R', label: 'radius', unit: 'cm', scale: 100, min: 0.3, max: 5, step: 0.1 });
-    return [...f, ...Part.dirSpecs('S → N'), ...Part.xyz(d3 || this.z, 'centre ')]; }
+    return [...f, ...Part.dirSpecs('S → N'), ...Part.xyz(d3 || this.z, 'center ')]; }
   choices() { return [{ label: 'Kind', items: [{ label: 'Bar magnet', on: this.shape === 'bar', set: { shape: 'bar' } }, { label: 'Point dipole', on: this.shape === 'dipole', set: { shape: 'dipole' } }] }, this.dirChoice('N end toward')]; }
 }
 Part.reg(Magnet);
@@ -183,7 +183,7 @@ class Amperian extends Part {
   // in-plane directions: with the normal out of the page, u = +x and v = +y
   get basis() { const n = this.normal; if (n.z > 0.999) return [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }]; if (n.z < -0.999) return [{ x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }]; return V.basis(n); }
   fieldSpecs(d3) { const f = this.shape === 'rect' ? [{ key: 'w', label: 'width', unit: 'cm', scale: 100, min: 0.5, max: 60, step: 0.5 }, { key: 'h', label: 'height', unit: 'cm', scale: 100, min: 0.5, max: 60, step: 0.5 }]
-    : [{ key: 'R', label: 'radius', unit: 'cm', scale: 100, min: 0.5, max: 40, step: 0.5 }]; return [...f, ...Part.dirSpecs('normal n̂'), ...Part.xyz(d3 || this.z, 'centre ')]; }
+    : [{ key: 'R', label: 'radius', unit: 'cm', scale: 100, min: 0.5, max: 40, step: 0.5 }]; return [...f, ...Part.dirSpecs('normal n̂'), ...Part.xyz(d3 || this.z, 'center ')]; }
   choices() { return [{ label: 'Shape', items: [{ label: 'Circle', on: this.shape === 'circle', set: { shape: 'circle' } }, { label: 'Rectangle', on: this.shape === 'rect', set: { shape: 'rect' } }] }, this.dirChoice('Normal n̂')]; }
 }
 Part.reg(Amperian);

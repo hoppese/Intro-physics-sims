@@ -12,7 +12,7 @@ done
 [ "$1" = "test" ] && exit 0
 [ -f "$root/magnetism-lab/index.html" ] || python3 "$here/markup.py" --create
 python3 "$here/markup.py"
-out="$(mktemp -t magnetism-lab-build).js"
+out="$(mktemp -t magnetism-lab-build.XXXXXX).js"
 cat "$here"/src/*.js > "$out"
 python3 "$root/tools/sim-script.py" apply magnetism-lab "$out"
 rm -f "$out"
