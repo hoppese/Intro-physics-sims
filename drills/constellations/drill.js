@@ -79,7 +79,7 @@ function makeLevel(id, title, intro, { pool, weightNew = null, turned = false })
       let cid;
       for (let tryNo = 0; tryNo < 20; tryNo++) {
         // a level that adds new patterns asks about the new ones two times in three
-        cid = weightNew && rng() < 2 / 3 ? pick(rng, weightNew) : pick(rng, pool);
+        cid = ctx.deal ? ctx.deal(weightNew ? [...pool, ...weightNew, ...weightNew] : pool) : weightNew && rng() < 2 / 3 ? pick(rng, weightNew) : pick(rng, pool);
         if (cid !== prevId) break;
       }
       const rot = tilt(rng, turned);

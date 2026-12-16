@@ -80,7 +80,7 @@ function makeLevel(lvId, title, intro, { hops, weightNew = null, turned = false 
     gen(rng, ctx) {
       const prev = String(ctx.prevKey || '').split('|')[0];
       let hop;
-      for (let tryNo = 0; tryNo < 20; tryNo++) { hop = weightNew && rng() < 2 / 3 ? pick(rng, weightNew) : pick(rng, hops); if (hop !== prev) break; }
+      for (let tryNo = 0; tryNo < 20; tryNo++) { hop = ctx.deal ? ctx.deal(weightNew ? [...hops, ...weightNew, ...weightNew] : hops) : weightNew && rng() < 2 / 3 ? pick(rng, weightNew) : pick(rng, hops); if (hop !== prev) break; }
       // the Polaris hops turn at random even on level 1: the Big Dipper and Cassiopeia circle Polaris every night
       const any = turned || HOPS[hop].target === 'Polaris';
       const rot = any ? Math.round(rng() * 360) : Math.round((rng() * 2 - 1) * 15);

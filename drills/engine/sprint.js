@@ -8,7 +8,7 @@
 // random seed, not the learner-seeded sequence of the ordinary drill, so a sprint never touches the ordinary progress.
 // The score is the longest run of right answers; right and asked are counted too (the board breaks ties with right).
 // The clock is wall-clock time (Date.now), so a hidden tab or a computer that slept cannot stretch a sprint.
-import { seeded } from './rand.js';
+import { seeded, dealer } from './rand.js';
 
 /** A random generator with a fresh seed (crypto when there is one). */
 export function freshRng() {
@@ -70,6 +70,7 @@ export function makeSprint(drill, { seconds = 180, rng = freshRng(), now = () =>
   const pickLevel = () => { let r = rng() * Wsum; for (let i = 0; i < L; i++) { r -= W[i]; if (r < 0) return i; } return L - 1; };
   // per level: how many it has asked (its gen alternates kinds with ctx.n; start anywhere) and its last key
   const n = drill.levels.map(() => Math.floor(rng() * 1000)), prev = drill.levels.map(() => '');
+  const deckSeed = String(rng());   // this sprint's own shuffle of each level's subjects
   let lastKey = null, startAt = null, stoppedAt = null;
   const sp = {
     seconds, run: 0, longest: 0, right: 0, asked: 0,
@@ -86,7 +87,7 @@ export function makeSprint(drill, { seconds = 180, rng = freshRng(), now = () =>
       const i = pickLevel(), lv = drill.levels[i];
       let q = null;
       for (let tryNo = 0; tryNo < 50; tryNo++) {
-        q = lv.gen(rng, { n: n[i], prevKey: prev[i] });
+        q = lv.gen(rng, { n: n[i], prevKey: prev[i], deal: dealer(`${deckSeed}|${lv.id}`, n[i]) });
         if (q.key !== lastKey) break;
       }
       n[i] += 1; prev[i] = q.key; lastKey = q.key;

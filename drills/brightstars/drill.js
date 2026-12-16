@@ -9,6 +9,7 @@
 // On levels 1 and 2 the constellations' lines are drawn faintly as signposts; on level 3 they are hidden. After any
 // answer the lines, the asked star (circled in green) and the names are drawn.
 import { pick, shuffle } from '../engine/rand.js';
+import { camera } from '../engine/sky.js';
 import { VIEW, WIDE, skyOf, starNamed, frame, starsIn, starsAround, figure, inView, tappedStar, dirWords, skyShapes, figShapes, placeNames } from '../engine/sky.js';
 import * as DATA from './skydata.js';
 
@@ -37,7 +38,27 @@ export const STARS = {
   Deneb: { con: 'Cyg', how: 'the tail of Cygnus, at the end of the Northern Cross\'s long line; a corner of the Summer Triangle.' },
   Altair: { con: 'Aql', how: 'the corner of the Summer Triangle farthest from the other two, between two fainter stars in a short line.' },
   Polaris: { con: 'UMi', how: 'the end of the Little Dipper\'s handle; the Big Dipper\'s pointer stars point to it. It is not especially bright.' },
+  // the stars added once a learner is going for gold (and the fall stars, on the last level only)
+  Bellatrix: { con: 'Ori', how: 'Orion\'s other shoulder, across from Betelgeuse and fainter than it.' },
+  Elnath: { con: 'Tau', how: 'the tip of one horn of Taurus, far out from Aldebaran; it also closes Auriga\'s ring.' },
+  Alhena: { con: 'Gem', how: 'the foot of Gemini, at the end of the twins away from Castor and Pollux, toward Orion.' },
+  Adhara: { con: 'CMa', how: 'the bright star at the bottom of Canis Major, well below Sirius.' },
+  Denebola: { con: 'Leo', how: 'the tail of Leo, at the far end of the lion from Regulus and the Sickle.' },
+  Antares: { con: 'Sco', how: 'the red heart of Scorpius, between the claws and the long curved tail.' },
+  Dubhe: { con: 'UMa', how: 'the lip of the Big Dipper\'s bowl: the pointer star nearer Polaris.' },
+  Alkaid: { con: 'UMa', how: 'the end of the Big Dipper\'s handle.' },
+  Alphecca: { con: 'CrB', how: 'the one bright star in the small half-circle of Corona Borealis, beside Boötes.' },
+  Albireo: { con: 'Cyg', how: 'the head of Cygnus, at the foot of the Northern Cross, the far end from Deneb.' },
+  Fomalhaut: { con: 'PsA', how: 'the lonely bright star of the fall sky, low in the south, in Piscis Austrinus.' },
+  Alpheratz: { con: 'And', how: 'the corner of the Great Square of Pegasus where Andromeda\'s line of stars begins.' },
+  Hamal: { con: 'Ari', how: 'the brightest star of the small bent line of Aries.' },
+  Schedar: { con: 'Cas', how: 'the brightest star in the W of Cassiopeia, at one of its lower points.' },
+  Mirfak: { con: 'Per', how: 'the brightest star of Perseus, between Cassiopeia and Capella.' },
 };
+export const WINTER_MORE = ['Bellatrix', 'Elnath', 'Alhena', 'Adhara'];
+export const SPRING_SUMMER_MORE = ['Denebola', 'Antares', 'Dubhe', 'Alkaid', 'Alphecca', 'Albireo'];
+export const FALL = ['Fomalhaut', 'Alpheratz', 'Hamal', 'Schedar', 'Mirfak'];
+export const GOING_FOR_GOLD = 4;   // a best streak of 4 (silver) adds the extra stars
 export const WINTER = ['Sirius', 'Betelgeuse', 'Rigel', 'Aldebaran', 'Capella', 'Procyon', 'Castor', 'Pollux'];
 export const SPRING_SUMMER = ['Regulus', 'Arcturus', 'Spica', 'Vega', 'Deneb', 'Altair', 'Polaris'];
 const idx = (name) => starNamed(sky, name);
@@ -45,7 +66,19 @@ const idx = (name) => starNamed(sky, name);
 /** One question's view: the star and its constellation's stars in the picture, slid so the star is not in the middle. */
 export function makeView(rng, name, rot) {
   const con = STARS[name].con, need = [...new Set([idx(name), ...sky.figStars[con]])];
-  const cam = frame(sky, rng, need, { rot, maxSc: 11, minSc: 7, m: 1.2 });
+  const cam0 = frame(sky, rng, need, { rot, maxSc: 10, minSc: 6.5, m: 1.2 });
+  // The star must not sit in the middle (its place would give it away): put it at a spot drawn at random from the
+  // whole picture, at least 2.4 units from the center, keeping as much of its constellation in the picture as can be.
+  const raw = cam0.raw(sky.vecs[idx(name)]);
+  let cam = cam0, best = -1;
+  for (let k = 0; k < 16; k++) {
+    const T = [(rng() * 2 - 1) * (VIEW[2] - 1.7), (rng() * 2 - 1) * (VIEW[3] - 1.5)];
+    if (Math.hypot(T[0], T[1]) < 2.4) continue;
+    const c = camera(cam0.c, rot, cam0.sc, [T[0] - raw[0] * cam0.sc, T[1] - raw[1] * cam0.sc]);
+    const seen = need.filter((i) => { const p = c.proj(sky.vecs[i]); return p && inView(p, 0.3); }).length / need.length;
+    if (seen > best) { best = seen; cam = c; }
+    if (seen >= 0.8) break;
+  }
   const stars = starsIn(sky, cam);
   const figs = sky.CONS.map((c) => figure(sky, cam, c.id)).filter((f) => f.pts.some((p) => inView(p, -1)));
   const at = (n) => cam.proj(sky.vecs[idx(n)]);
@@ -63,15 +96,18 @@ function starWords(i) {
   return c ? `a fainter star of ${c.name}` : 'a faint star';
 }
 
-function makeLevel(id, title, intro, { pool, lines = true }) {
+function makeLevel(id, title, intro, { pool: basePool, more = [], lines = true }) {
   return {
     id, title, intro,
     gen(rng, ctx) {
       const kind = ctx.n % 2 === 0 ? 'tap' : 'name';
+      const pool = (ctx.best || 0) >= GOING_FOR_GOLD ? [...basePool, ...more] : basePool;
       const prevName = String(ctx.prevKey || '').split('|')[1];
       let name;
-      for (let tryNo = 0; tryNo < 20; tryNo++) { name = pick(rng, pool); if (name !== prevName) break; }
-      const rot = Math.round((rng() * 2 - 1) * 15);
+      if (ctx.deal) name = ctx.deal(pool);   // dealt like cards: every star once before any comes round again
+      else for (let tryNo = 0; tryNo < 20; tryNo++) { name = pick(rng, pool); if (name !== prevName) break; }
+      // the sky turns through the night: a pattern leans one way rising and the other way setting (any way at all near Polaris)
+      const rot = Math.round((rng() * 2 - 1) * (name === 'Polaris' ? 180 : 80));
       const { around, ...v } = makeView(rng, name, rot); // (the stars outside the picture are only drawn)
       const xy = v.named.find((s) => s.n === name)?.xy;
       const scene = [...skyShapes(v.stars, VIEW, { sky, around }), ...(lines ? v.figs.flatMap((f) => figShapes(f, 'conline faint')) : [])];
@@ -118,10 +154,10 @@ function makeLevel(id, title, intro, { pool, lines = true }) {
 }
 
 const L1 = makeLevel('winter', 'Winter stars',
-  'Sirius, Betelgeuse, Rigel, Aldebaran, Capella, Procyon, Castor and Pollux. North is up.', { pool: WINTER });
+  'Sirius, Betelgeuse, Rigel, Aldebaran, Capella, Procyon, Castor and Pollux. The picture is turned a different way each time, as the sky turns through the night. Going for gold adds four more stars.', { pool: WINTER, more: WINTER_MORE });
 const L2 = makeLevel('springsummer', 'Spring and summer stars',
-  'Regulus, Arcturus, Spica, Vega, Deneb, Altair and Polaris. North is up.', { pool: SPRING_SUMMER });
+  'Regulus, Arcturus, Spica, Vega, Deneb, Altair and Polaris, turned a different way each time. Going for gold adds six more stars.', { pool: SPRING_SUMMER, more: SPRING_SUMMER_MORE });
 const L3 = makeLevel('all', 'All fifteen, no lines',
-  'All fifteen, with the constellation lines hidden: find them from the star patterns alone.', { pool: [...WINTER, ...SPRING_SUMMER], lines: false });
+  'All fifteen, with the constellation lines hidden: find them from the star patterns alone. Going for gold brings in fifteen more, with the fall stars.', { pool: [...WINTER, ...SPRING_SUMMER], more: [...WINTER_MORE, ...SPRING_SUMMER_MORE, ...FALL], lines: false });
 
 export default { id: 'brightstars', title: TITLE, medals: MEDALS, base: 0, levels: [L1, L2, L3] };

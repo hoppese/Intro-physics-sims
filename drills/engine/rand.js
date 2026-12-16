@@ -18,6 +18,36 @@ export function shuffle(rng, list) {
   return a;
 }
 
+/**
+ * Dealing instead of drawing: deal(list) hands out the items of `list` like cards from a shuffled deck, so every item
+ * comes up once before any comes up again, and never the same one twice in a row (also not across two decks, and not
+ * when the list holds an item several times to make it more common). Question n of a level always gets the same card
+ * for the same seedBase, so a reloaded page shows the same question.
+ */
+export function dealer(seedBase, n) {
+  const clash = (a) => a.some((x, i) => i > 0 && x === a[i - 1]);
+  // one deck: shuffled until no two neighbors are alike (a list with repeats may need a few tries)
+  const deck = (list, b) => {
+    const rng = seeded(`${seedBase}|deck|${list.length}|${b}`);
+    let a = shuffle(rng, list);
+    for (let t = 0; t < 80 && clash(a); t++) a = shuffle(rng, list);
+    return a;
+  };
+  return (list) => {
+    const L = list.length; if (L < 2) return list[0];
+    const b = Math.floor(n / L), k = n % L, d = deck(list, b);
+    // the first card of a deck must differ from the last card of the deck before: swap it with a later card (never
+    // the last one, so that the next deck's check still sees this deck's true last card)
+    if (b > 0 && d[0] === deck(list, b - 1)[L - 1]) {
+      for (let j = 1; j < L - 1; j++) {
+        if (d[j] === d[0] || d[j - 1] === d[0] || d[j + 1] === d[0] || (j > 1 && d[1] === d[j])) continue;
+        [d[0], d[j]] = [d[j], d[0]]; break;
+      }
+    }
+    return d[k];
+  };
+}
+
 export const rad = (d) => (d * Math.PI) / 180;
 export const deg = (r) => (r * 180) / Math.PI;
 /** An angle folded into 0 ≤ a < 360. */

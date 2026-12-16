@@ -16,7 +16,7 @@
 // One counter, each medal a step beyond the last. A drill may set its own `medals` (same shape, lowest first), and
 // `base`: credit a level is worth before any medal (0 by default; an optional, play-if-you-like drill can use it).
 // The next level opens at the first medal, so nobody is stuck behind a gold.
-import { seeded } from './rand.js';
+import { seeded, dealer } from './rand.js';
 
 export const NEED = 5;
 export const MEDALS = [{ id: 'bronze', name: 'Bronze', streak: 3, credit: 0.8 }, { id: 'silver', name: 'Silver', streak: 4, credit: 0.9 }, { id: 'gold', name: 'Gold', streak: 5, credit: 1 }];
@@ -86,7 +86,7 @@ export function questionFor(drill, st, i, learnerId) {
   const base = `${drill.id}|${learnerId}|${lv.id}|${asked}`;
   let q;
   for (let tryNo = 0; tryNo < 50; tryNo++) {
-    q = lv.gen(seeded(base + '|' + tryNo), { n: asked, prevKey });
+    q = lv.gen(seeded(base + '|' + tryNo), { n: asked, prevKey, best: st.lv[i][1], deal: dealer(`${drill.id}|${learnerId}|${lv.id}`, asked) });
     if (q.key !== prevKey) return q;
   }
   return q;
