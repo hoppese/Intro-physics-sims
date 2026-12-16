@@ -11,14 +11,66 @@ const px = ([x, y]) => [x * S, -y * S];
 const f = (n) => Math.round(n * 10) / 10;
 const el = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
 
-export function makeScene(svg, view) {
-  const [x0, y0, x1, y1] = view;
-  svg.setAttribute('viewBox', `${f(x0 * S)} ${f(-y1 * S)} ${f((x1 - x0) * S)} ${f((y1 - y0) * S)}`);
+/** The view after zooming by `k` (k > 1 shows less) about the math point `at`, kept inside `limit` and no closer than
+ *  `maxIn` times the first view. Pure, so the tests can run it. Views are [x0, y0, x1, y1]. */
+export function zoomedView(cur, home, limit, at, k, maxIn = 4) {
+  const hw = home[2] - home[0], hh = home[3] - home[1], lw = limit[2] - limit[0];
+  const w = Math.max(hw / maxIn, Math.min(lw, (cur[2] - cur[0]) / k)), h = w * hh / hw;
+  const tx = (at[0] - cur[0]) / (cur[2] - cur[0]), ty = (at[1] - cur[1]) / (cur[3] - cur[1]);
+  return clampView([at[0] - tx * w, at[1] - ty * h, at[0] - tx * w + w, at[1] - ty * h + h], limit);
+}
+/** A view slid back inside `limit` (its size unchanged; centered if it is bigger than the limit). */
+export function clampView(v, limit) {
+  const w = v[2] - v[0], h = v[3] - v[1];
+  const x = w >= limit[2] - limit[0] ? (limit[0] + limit[2] - w) / 2 : Math.max(limit[0], Math.min(limit[2] - w, v[0]));
+  const y = h >= limit[3] - limit[1] ? (limit[1] + limit[3] - h) / 2 : Math.max(limit[1], Math.min(limit[3] - h, v[1]));
+  return [x, y, x + w, y + h];
+}
+
+/** opts.zoom: a bigger view the student may zoom out to and slide around in (the wheel, a pinch, a drag, or the
+ *  scene's zoomBy / resetView, which the page's + and - buttons call). A press that turned into a drag or a pinch is
+ *  reported by wasGesture(), so an input that takes taps can ignore it. */
+export function makeScene(svg, view, opts = {}) {
+  let cur = view.slice();
+  const show = () => svg.setAttribute('viewBox', `${f(cur[0] * S)} ${f(-cur[3] * S)} ${f((cur[2] - cur[0]) * S)} ${f((cur[3] - cur[1]) * S)}`);
+  show();
   svg.replaceChildren();
   const layers = {};
   for (const name of ['base', 'reveal', 'input', 'keys']) svg.append(layers[name] = el('g', { class: 'ly-' + name }));
+  const limit = opts.zoom || null;
+  let gesture = false;
+  const api = {};
+  if (limit) {
+    const fromXY = (x, y) => { const pt = svg.createSVGPoint(); pt.x = x; pt.y = y; const m = svg.getScreenCTM(); if (!m) return [0, 0]; const p = pt.matrixTransform(m.inverse()); return [p.x / S, -p.y / S]; };
+    const set = (v) => { cur = v; show(); opts.onView?.(cur); };
+    api.zoomBy = (k, at = [(cur[0] + cur[2]) / 2, (cur[1] + cur[3]) / 2]) => set(zoomedView(cur, view, limit, at, k));
+    api.resetView = () => set(view.slice());
+    api.viewNow = () => cur.slice();
+    svg.addEventListener('wheel', (ev) => { ev.preventDefault(); api.zoomBy(Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.012 : 0.0022)), fromXY(ev.clientX, ev.clientY)); }, { passive: false });
+    const ptrs = new Map(); let grab = null, pinch = null;
+    svg.addEventListener('pointerdown', (ev) => {
+      if (ev.button > 0) return;
+      ptrs.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      if (ptrs.size === 1) { gesture = false; grab = { x: ev.clientX, y: ev.clientY, at: fromXY(ev.clientX, ev.clientY), on: false }; pinch = null; }
+      else if (ptrs.size === 2) { gesture = true; grab = null; const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 }; }
+      try { svg.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
+    }, true);
+    svg.addEventListener('pointermove', (ev) => {
+      if (!ptrs.has(ev.pointerId)) return;
+      ptrs.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      if (pinch && ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+        api.zoomBy(d / pinch.d, fromXY((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); pinch.d = d;
+      } else if (grab) {
+        if (!grab.on && Math.hypot(ev.clientX - grab.x, ev.clientY - grab.y) > 7) { grab.on = true; gesture = true; svg.classList.add('panning'); }
+        if (grab.on) { const p = fromXY(ev.clientX, ev.clientY); set(clampView([cur[0] + grab.at[0] - p[0], cur[1] + grab.at[1] - p[1], cur[2] + grab.at[0] - p[0], cur[3] + grab.at[1] - p[1]], limit)); }
+      }
+    }, true);
+    const up = (ev) => { ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) { grab = null; svg.classList.remove('panning'); } };
+    svg.addEventListener('pointerup', up, true); svg.addEventListener('pointercancel', up, true);
+  }
   return {
-    svg, layers,
+    svg, layers, ...api, zoomable: !!limit, wasGesture: () => gesture,
     /** pointer event -> math coordinates */
     fromEvent(ev) {
       const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
@@ -173,7 +225,7 @@ function draw(g, s) {
       break;
     }
     case 'curve': g.append(el('polyline', { points: s.pts.map(pt).join(' '), class: 'ln ' + (s.c || ''), 'stroke-dasharray': s.dash ? '5 4' : null })); break;
-    case 'circle': g.append(el('circle', { cx: px(s.at)[0], cy: px(s.at)[1], r: f(s.r * S), class: 'shape ' + (s.c || ''), 'stroke-dasharray': s.dash ? '6 6' : null })); break;
+    case 'circle': g.append(el('circle', { cx: px(s.at)[0], cy: px(s.at)[1], r: f(s.r * S), class: 'shape ' + (s.c || ''), 'stroke-dasharray': s.dash ? '6 6' : null, style: s.fill ? 'fill:' + s.fill : null })); break;
     case 'poly': g.append(el('polygon', { points: s.pts.map(pt).join(' '), class: 'shape ' + (s.c || '') })); break;
     case 'label': g.append(labelEl(s.at, s.s, s.c, s.anchor)); break;
     case 'frac': {

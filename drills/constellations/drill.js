@@ -5,12 +5,14 @@
 // the sources), drawn as a flat picture of a piece of sky about 60° across (engine/sky.js). No lines are drawn until
 // the student answers. Questions alternate:
 //   tap   "Tap the stars of Orion": a tap anywhere inside the pattern (its outline, grown by about 25 screen pixels)
-//         counts. A miss names what was tapped and where the right one is from it.
-//   name  One or two patterns are outlined and lettered; the student drags the right name card into each letter's box
-//         (one or two cards are spare).
+//         counts. A dashed ring about twice the pattern's size says roughly where to look (other patterns are inside
+//         it too). A miss names what was tapped and where the right one is from it.
+//   name  One pattern is outlined; the student picks its name from four (plain buttons: nothing to drag).
+// The sky is dark with the stars in their own colors, as in the planetarium, and the student can zoom and slide it
+// (Seth, 2026-12-16).
 // After any answer every stick figure in the picture is drawn faintly with its name, the one asked about in green.
 import { pick, shuffle } from '../engine/rand.js';
-import { VIEW, skyOf, frame, starsIn, figure, figureInView, tappedFigures, dirWords, skyShapes, figShapes, placeNames, inView, tagAt } from '../engine/sky.js';
+import { VIEW, WIDE, skyOf, frame, starsIn, starsAround, figure, figureInView, tappedFigures, dirWords, skyShapes, figShapes, placeNames, inView, hintRing } from '../engine/sky.js';
 import * as DATA from './skydata.js';
 
 export const TITLE = 'Sky quiz: constellations';
@@ -48,11 +50,11 @@ const sayOf = (id) => KNOW[id]?.say || sky.byId[id].name;
  *  figures in the picture. rot: degrees the sky is turned. */
 export function makeView(rng, id, rot) {
   for (let tryNo = 0; ; tryNo++) {
-    const cam = frame(sky, rng, sky.figStars[id], { rot, maxSc: 11, minSc: 6.5, m: 0.8 });
+    const cam = frame(sky, rng, sky.figStars[id], { rot, maxSc: 8, minSc: 5.5, m: 1.7, slide: [2.2, 1.2] })   // room around the pattern: it is one of several in the picture;
     const stars = starsIn(sky, cam);
     const figs = sky.CONS.map((c) => figure(sky, cam, c.id)).filter((f) => f.pts.some((p) => p[0] > VIEW[0] - 1 && p[0] < VIEW[2] + 1 && p[1] > VIEW[1] - 1 && p[1] < VIEW[3] + 1));
     const target = figs.find((f) => f.id === id);
-    if (figureInView(target, 0.25) || tryNo > 20) return { cam, stars, figs, target };
+    if (figureInView(target, 0.25) || tryNo > 20) return { cam, stars, figs, target, around: starsAround(sky, cam) };
   }
 }
 
@@ -68,9 +70,7 @@ const afterShapes = (v, hi = [], tags = []) => {
       ...v.figs.filter((f) => !lit.has(f.id) && f.pts.length >= 3 && f.pts.filter((p) => inView(p)).length >= f.pts.length * 0.6).map((f) => ({ f, text: f.name, c: 'conname faint', size: 0.23 }))], VIEW, hi.flatMap(([f]) => f.segs), tags.map(([x, y]) => [x - 0.4, y - 0.3, x + 0.4, y + 0.7])),
   ];
 };
-const LETTERS = ['A', 'B', 'C'];
-
-function makeLevel(id, title, intro, { pool, weightNew = null, turned = false, outlined = 1, spare = 2 }) {
+function makeLevel(id, title, intro, { pool, weightNew = null, turned = false }) {
   return {
     id, title, intro,
     gen(rng, ctx) {
@@ -83,27 +83,21 @@ function makeLevel(id, title, intro, { pool, weightNew = null, turned = false, o
         if (cid !== prevId) break;
       }
       const rot = tilt(rng, turned);
-      const { stars, figs: allFigs, target } = makeView(rng, cid, rot);
+      const { stars, figs: allFigs, target, around } = makeView(rng, cid, rot);
       const v = { figs: allFigs, target }; // plain data only (no camera functions), so a question can be compared and kept
-      const base = { cid, rot, view: VIEW, alt: `A piece of the night sky${turned ? ', turned' : ''}, with stars drawn bigger the brighter they are.` };
-      const scene = skyShapes(stars);
+      const base = { cid, rot, view: VIEW, zoom: WIDE, alt: `A piece of the night sky${turned ? ', turned' : ''}, with stars drawn bigger the brighter they are.` };
+      const scene = skyShapes(stars, VIEW, { sky, around });
       if (kind === 'tap') {
-        return { ...base, kind, key: `tap|${cid}|${rot}`, v, prompt: `Tap the stars of <b>${sayOf(cid)}</b>.`, scene,
-          input: { type: 'point', box: VIEW, step: 0.05, start: [VIEW[0] + 0.6, VIEW[1] + 0.6], aria: 'Your tap', hint: 'Tap anywhere in the pattern. Tap again to change it.' } };
+        const ring = hintRing(rng, target);
+        return { ...base, kind, key: `tap|${cid}|${rot}`, v, ring, prompt: `Tap the stars of <b>${sayOf(cid)}</b>. It is somewhere inside the dashed circle.`, scene: [...scene, ring],
+          input: { type: 'point', tapOnly: true, box: WIDE, step: 0.05, start: [VIEW[0] + 0.6, VIEW[1] + 0.6], aria: 'Your tap', hint: 'Tap anywhere in the pattern. Tap again to change it.' } };
       }
-      // name: the target outlined (A), and on levels 2 and 3 a second pattern of the level in the picture (B)
-      const others = shuffle(rng, pool.filter((x) => x !== cid && v.figs.some((f) => f.id === x && figureInView(f, 0.3) && Math.hypot(f.center[0] - v.target.center[0], f.center[1] - v.target.center[1]) > 2.5)));
-      const out = shuffle(rng, [cid, ...others.slice(0, outlined - 1)]);
-      const figs = out.map((x) => v.figs.find((f) => f.id === x));
-      const spares = shuffle(rng, pool.filter((x) => !out.includes(x))).slice(0, spare + (outlined - out.length));
-      const cards = shuffle(rng, [...out, ...spares]).map((x) => ({ id: x, html: sky.byId[x].name, short: sky.byId[x].name })); // the plain names: short cards
-      const targets = out.map((x, k) => ({ id: LETTERS[k], html: LETTERS[k] }));
-      const solution = Object.fromEntries(out.map((x, k) => [LETTERS[k], x]));
-      const tags = figs.map((f, k) => ({ t: 'label', at: tagAt(f, figs), s: LETTERS[k], c: 'tag' }));
-      return { ...base, kind, key: `name|${cid}|${out.join(',')}|${rot}`, v, out, figs: out, tags: tags.map((t) => t.at),
-        prompt: out.length > 1 ? 'Which constellations are outlined? Drag each name into its letter\'s box.' : 'Which constellation is outlined? Drag its name into the box.',
-        scene: [...scene, ...figs.flatMap((f) => figShapes(f, 'conline ask')), ...tags],
-        input: { type: 'sort', cards, targets, solution, layout: 'bins', hint: 'Or tap a name, then the box. Keyboard: Tab, then the arrow keys.' } };
+      // name: the target outlined, and four names to pick from
+      const names = shuffle(rng, [cid, ...shuffle(rng, pool.filter((x) => x !== cid)).slice(0, 3)]);
+      return { ...base, kind, key: `name|${cid}|${names.join(',')}|${rot}`, v, names, answer: names.indexOf(cid),
+        prompt: 'Which constellation is outlined?',
+        scene: [...scene, ...figShapes(target, 'conline ask')],
+        input: { type: 'choice', options: names.map((x) => sky.byId[x].name) } };
     },
     check(q, a) {
       const v = q.v;
@@ -119,14 +113,9 @@ function makeLevel(id, title, intro, { pool, weightNew = null, turned = false, o
         // the green figure is the "right answer" of the color key; everything is drawn in `after`
         return { right: false, reason: lead + why, reveal: [], after: afterShapes(v, [[tgt, 'ans'], ...(got ? [[got, 'me']] : [])]) };
       }
-      const got = a || {};
-      if (q.out.some((x, k) => !got[LETTERS[k]])) return { incomplete: q.out.length > 1 ? 'Put a name in every box first.' : 'Drag a name into the box first.' };
-      const right = q.out.every((x, k) => got[LETTERS[k]] === x);
-      const figs = q.out.map((x) => v.figs.find((f) => f.id === x));
-      // kept short (the page must fit a laptop screen): how to know the first one missed (or A)
-      const miss = q.out.find((x, k) => got[LETTERS[k]] !== x) || q.out[0];
-      const why = `${sayOf(miss)}: ${KNOW[miss].how}`; // (the boxes and the picture already show which is which)
-      return { right, reason: why, after: afterShapes(v, figs.map((f) => [f, 'ans']), q.tags) };
+      if (a == null) return { incomplete: 'Pick a name first.' };
+      const why = `${sayOf(q.cid)}: ${KNOW[q.cid].how}`;
+      return { right: a === q.answer, reason: why, after: afterShapes(v, [[v.target, 'ans']]) };
     },
   };
 }
@@ -136,9 +125,9 @@ const L1 = makeLevel('winter', 'Eight to start',
   { pool: LIST1 });
 const L2 = makeLevel('eightmore', 'Eight more',
   'Add the Little Dipper, Boötes, Virgo, Cygnus, Lyra, Perseus, Andromeda, Pegasus.',
-  { pool: [...LIST1, ...LIST2], weightNew: LIST2, outlined: 2, spare: 1 });
+  { pool: [...LIST1, ...LIST2], weightNew: LIST2 });
 const L3 = makeLevel('turned', 'All sixteen, any way up',
   'All sixteen, turned any way: as the night goes on, a pattern is not always upright.',
-  { pool: [...LIST1, ...LIST2], turned: true, outlined: 2, spare: 1 });
+  { pool: [...LIST1, ...LIST2], turned: true });
 
 export default { id: 'constellations', title: TITLE, medals: MEDALS, base: 0, levels: [L1, L2, L3] };

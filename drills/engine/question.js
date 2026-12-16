@@ -38,7 +38,13 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
 
   // the picture and the input need the svg on the page (sizes), so they are drawn once the form is placed
   view.paint = () => {
-    const scene = q.scene ? makeScene(svg, q.view) : null; // a question may have no picture
+    const scene = q.scene ? makeScene(svg, q.view, { zoom: q.zoom }) : null; // a question may have no picture
+    if (scene?.zoomable) {
+      // a picture to zoom and slide: + and - and "whole view" buttons in its corner (the wheel, a pinch and a drag also work)
+      fig.classList.add('zoomable');
+      const zb = (label, title, fn) => h('button', { type: 'button', class: 'zbtn', title, 'aria-label': title, onclick: fn }, label);
+      fig.append(h('div', { class: 'zoombox' }, zb('+', 'Zoom in', () => scene.zoomBy(1.4)), zb('−', 'Zoom out', () => scene.zoomBy(1 / 1.4)), zb('⟲', 'Back to the first view', () => scene.resetView())));
+    }
     scene?.draw(q.scene);
     let input = null;
     if (q.input.type === 'arrows') {
@@ -91,7 +97,7 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
       input = mountPoint(scene, q.input, { live, onSubmit: () => form.requestSubmit() });
       fig.classList.add('drawable');
       ans.append(h('p', { class: 'hint' }, q.input.hint || 'Tap or drag to put the dot on the graph.'),
-        h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, then use the arrow keys (Shift for bigger steps); Enter checks.'));
+        h('p', { class: 'hint small' }, (scene.zoomable ? 'Drag to slide the sky; scroll, pinch or use + and − to zoom. ' : '') + 'Keyboard: Tab to the dot, then use the arrow keys (Shift for bigger steps); Enter checks.'));
     } else if (q.input.type === 'track') {
       // slide a marker along a row of stops; the side shows the answer in words as it moves
       const said = h('p', { class: 'readout', 'aria-hidden': 'true', html: q.input.idle || 'Drag the marker.' });
@@ -113,6 +119,7 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
       const fs = h('fieldset', { class: 'choices' + (q.input.tiles ? ' tiles' : '') }, h('legend', { class: 'sr' }, 'Choose one'));
       q.input.options.forEach((o, k) => fs.append(h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'pick', value: k }), h('span', { html: o }))));
       ans.append(fs);
+      if (scene?.zoomable) ans.append(h('p', { class: 'hint small' }, 'Drag to slide the sky; scroll, pinch or use + and − to zoom.'));
       input = { value: () => { const r = fs.querySelector('input:checked'); return r ? +r.value : null; }, lock() { fs.querySelectorAll('input').forEach((x) => { x.disabled = true; }); }, focus() { fs.querySelector('input')?.focus(); } };
     } else if (q.input.type === 'numbers') {
       const box = h('div', { class: 'nums' });

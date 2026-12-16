@@ -6,25 +6,30 @@
 <title>Streak drill</title>
 <link rel="stylesheet" href="../engine/drill.css">
 <style>
-/* the night sky (the sky-quiz drills; the same colors as skymotion: light by default, dark when the computer asks) */
-:root { --skyfill: #dfe8f6; --star: #18202a; --conline: #6c7a90; }
-@media (prefers-color-scheme: dark) { :root { --skyfill: #162033; --star: #eef2f8; --conline: #8796ad; } }
+/* the night sky (the sky-quiz drills): always dark, with the stars in their own colors, as in the planetarium */
+:root { --skyfill: #04060c; --conline: #6f86b8; --skyink: #e9eefb; --skymute: #9fb0d0; --skyhi: #ffbe55; --skygood: #5be0a0; --skyme: #7fb6ff; }
+.fig:has(.skyfill) { background: var(--skyfill); border-color: #1b2540; padding: 0; overflow: hidden; }
 .pic .shape.skyfill { fill: var(--skyfill); stroke: none; }
-.pic .shape.sstar { fill: var(--star); stroke: none; }
-.pic .ln.conline { stroke: var(--conline); stroke-width: 1.3; opacity: .75; stroke-linecap: round; }
+.pic .shape.sstar { fill: #fff; stroke: none; } .pic .shape.sstar.d1 { opacity: .78; } .pic .shape.sstar.d2 { opacity: .55; }
+.pic .shape.hintring { fill: none; stroke: var(--skymute); stroke-width: 1.6; opacity: .8; }
+.pic .ln.conline { stroke: var(--conline); stroke-width: 1.3; opacity: .8; stroke-linecap: round; }
 .pic .ln.conline.faint { stroke-width: 1.1; opacity: .5; }
-.pic .ln.conline.ask { stroke: var(--hi); stroke-width: 2.2; opacity: .9; }
-.pic .ln.conline.ans { stroke: var(--good); stroke-width: 2.6; opacity: 1; }
-.pic .ln.conline.me { stroke: var(--acc); stroke-width: 2.2; opacity: .9; }
-.pic .ln.hop { stroke: var(--good); stroke-width: 2.2; stroke-dasharray: 7 6; }
-.pic .shape.starring { fill: none; stroke: var(--hi); stroke-width: 2.4; }
-.pic .shape.starring.ans { stroke: var(--good); } .pic .shape.starring.me { stroke: var(--acc); }
-.pic text.lbl.conname { font-size: 15px; font-weight: 600; fill: var(--ink); }
-.pic text.lbl.conname.faint { font-size: 13px; font-weight: 500; fill: var(--mute); }
-.pic text.lbl.conname.ans { fill: var(--good); font-size: 17px; font-weight: 700; }
-.pic text.lbl.conname.me { fill: var(--acc); font-size: 16px; }
-.pic text.lbl.tag { fill: var(--hi); font-size: 22px; font-weight: 800; }
+.pic .ln.conline.ask { stroke: var(--skyhi); stroke-width: 2.2; opacity: .95; }
+.pic .ln.conline.ans { stroke: var(--skygood); stroke-width: 2.6; opacity: 1; }
+.pic .ln.conline.me { stroke: var(--skyme); stroke-width: 2.2; opacity: .95; }
+.pic .ln.hop { stroke: var(--skygood); stroke-width: 2.2; stroke-dasharray: 7 6; }
+.pic .shape.starring { fill: none; stroke: var(--skyhi); stroke-width: 2.4; }
+.pic .shape.starring.ans { stroke: var(--skygood); } .pic .shape.starring.me { stroke: var(--skyme); }
+.pic text.lbl { fill: var(--skyink); }
+.pic text.lbl.conname { font-size: 15px; font-weight: 600; fill: var(--skyink); }
+.pic text.lbl.conname.faint { font-size: 13px; font-weight: 500; fill: var(--skymute); }
+.pic text.lbl.conname.ans { fill: var(--skygood); font-size: 17px; font-weight: 700; }
+.pic text.lbl.conname.me { fill: var(--skyme); font-size: 16px; }
+.pic text.lbl.tag { fill: var(--skyhi); font-size: 22px; font-weight: 800; }
 .pic text.lbl:not(.onfill):not(.halo) { stroke: var(--skyfill); }
+.pic .pin .ring { fill: var(--skyme); fill-opacity: .16; stroke: var(--skyme); } .pic .pin .core { fill: var(--skyme); stroke: var(--skyfill); }
+.pic .keystop:focus-visible { stroke: var(--skyme); }
+.sw.ans { background: var(--skygood); } .sw.me { background: var(--skyme); }
 /* name boxes: the letter beside its card, so the whole question fits a laptop screen */
 .bin { grid-template-columns: auto minmax(0, 1fr); align-items: center; min-height: 0; }
 .bin .binlbl { font-size: 20px; font-weight: 800; color: var(--hi); }

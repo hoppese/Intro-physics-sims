@@ -140,7 +140,17 @@ export function mountPoint(scene, spec, opts = {}) {
     set(snap(at ? [p[0] + d[0] * k, p[1] + d[1] * k] : p));
     say(`Dot at ${at[0]}, ${at[1]} on the grid.`);
   });
-  pointerDrag(scene, () => locked, (p) => set(snap(p)), (p) => set(snap(p)), () => say(at ? `Dot at ${at[0]}, ${at[1]} on the grid.` : ''));
+  if (spec.tapOnly) {
+    // a picture the student can also drag and pinch (scene zoom): only a press let go without moving places the dot
+    let down = null;
+    scene.svg.addEventListener('pointerdown', (ev) => { if (!locked && !(ev.button > 0)) down = ev.pointerId; });
+    scene.svg.addEventListener('pointerup', (ev) => {
+      if (down !== ev.pointerId) return;
+      down = null;
+      if (locked || scene.wasGesture?.()) return;
+      set(snap(scene.fromEvent(ev))); say('Dot placed.');
+    });
+  } else pointerDrag(scene, () => locked, (p) => set(snap(p)), (p) => set(snap(p)), () => say(at ? `Dot at ${at[0]}, ${at[1]} on the grid.` : ''));
   paint();
   return {
     value: () => (at ? at.slice() : null),

@@ -9,6 +9,8 @@
 // pattern asked about is not always in the middle.
 
 export const VIEW = [-7.4, -5, 7.4, 5]; // picture units (one unit is 34 SVG pixels; about 35 screen pixels on a laptop)
+// The sky that is drawn reaches past the picture, so the student can zoom out and slide around (engine/scene.js zoom).
+export const WIDE = [-11.84, -8, 11.84, 8];
 const R = Math.PI / 180;
 const r4 = (n) => Math.round(n * 1e4) / 1e4;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -71,6 +73,20 @@ export function starsIn(sky, cam, view = VIEW) {
   const out = [];
   sky.STARS.forEach((s, i) => { const xy = cam.proj(sky.vecs[i]); if (xy && inView(xy, -0.2, view)) out.push({ i, xy, mag: s[2] }); });
   return out;
+}
+/** The stars around the picture (inside WIDE but outside `view`), only to be drawn: [{ xy, mag, bv }]. */
+export function starsAround(sky, cam, view = VIEW, wide = WIDE) {
+  const out = [];
+  sky.STARS.forEach((s, i) => { const xy = cam.proj(sky.vecs[i]); if (xy && inView(xy, -0.2, wide) && !inView(xy, -0.2, view)) out.push({ xy, mag: s[2], bv: s[3] }); });
+  return out;
+}
+/** A star's color from its B-V color index: blue-white (hot) through white and yellow to orange-red (cool), a little
+ *  stronger than the eye sees so that Betelgeuse and Rigel look different in a small picture. */
+const TINTS = [[-0.4, [150, 180, 255]], [0, [200, 216, 255]], [0.3, [240, 243, 255]], [0.6, [255, 243, 222]], [1, [255, 214, 160]], [1.5, [255, 172, 104]], [2, [255, 146, 84]]];
+export function starColor(bv = 0.6) {
+  const b = Math.max(-0.4, Math.min(2, Number.isFinite(bv) ? bv : 0.6));
+  const k = Math.max(1, TINTS.findIndex(([x]) => x >= b)), [x0, c0] = TINTS[k - 1], [x1, c1] = TINTS[k], t = (b - x0) / (x1 - x0);
+  return '#' + c0.map((v, j) => Math.round(v + (c1[j] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 /** A star's dot radius (picture units) from its magnitude: Sirius about 0.3, a magnitude-5 star about 0.035. */
 export const starR = (mag) => r4(Math.max(0.035, 0.05 + 0.042 * (4.6 - Math.max(-1.5, mag))));
@@ -147,10 +163,24 @@ export function tappedStar(stars, q) {
 }
 
 // ------------------------------------------------------------------ shapes for the scene (engine/scene.js)
-export function skyShapes(stars, view = VIEW) {
-  const [x0, y0, x1, y1] = view;
+/** The sky: a dark ground reaching to WIDE, and every star as a dot in its own color. sky: the data (for the colors of
+ *  the stars given by index); around: the stars outside the picture (starsAround), seen only after zooming out. */
+const dim = (mag) => (mag > 4.2 ? ' d2' : mag > 3.2 ? ' d1' : ''); // fainter stars are also dimmer, as in the real sky
+export function skyShapes(stars, view = VIEW, { sky = null, around = [] } = {}) {
+  const [x0, y0, x1, y1] = [Math.min(view[0], WIDE[0]), Math.min(view[1], WIDE[1]), Math.max(view[2], WIDE[2]), Math.max(view[3], WIDE[3])];
+  const col = (s) => starColor(s.bv ?? (sky && s.i != null ? sky.STARS[s.i][3] : undefined));
   return [{ t: 'poly', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], c: 'skyfill' },
-    ...stars.slice().reverse().map((s) => ({ t: 'circle', at: s.xy, r: starR(s.mag), c: 'sstar' }))];
+    ...around.map((s) => ({ t: 'circle', at: s.xy, r: starR(s.mag), c: 'sstar' + dim(s.mag), fill: col(s) })),
+    ...stars.slice().reverse().map((s) => ({ t: 'circle', at: s.xy, r: starR(s.mag), c: 'sstar' + dim(s.mag), fill: col(s) }))];
+}
+/** A dashed ring that holds a pattern without giving it away: a good deal bigger than the pattern (but no bigger than
+ *  most of the picture), and off-center (the pattern is somewhere inside, not in the middle). f: a figure (or { pts }). */
+export function hintRing(rng, f, view = VIEW) {
+  const xs = f.pts.map((p) => p[0]), ys = f.pts.map((p) => p[1]);
+  const c = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  const rf = Math.max(...f.pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])));
+  const r = r4(Math.max(rf + 0.6, Math.min(4.6, Math.max(2.5, rf * 1.35 + 0.7)))), slack = r - rf - 0.45, a = rng() * 2 * Math.PI, d = slack * (0.45 + 0.55 * rng());
+  return { t: 'circle', at: [r4(c[0] + d * Math.cos(a)), r4(c[1] + d * Math.sin(a))], r, c: 'hintring', dash: true };
 }
 /** A stick figure's lines (c: 'conline', 'conline ans', 'conline me', 'conline faint'). */
 export const figShapes = (f, c = 'conline') => f.segs.map(([a, b]) => ({ t: 'line', from: a, to: b, c }));

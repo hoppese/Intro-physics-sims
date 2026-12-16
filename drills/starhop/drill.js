@@ -86,7 +86,7 @@ function makeLevel(lvId, title, intro, { hops, weightNew = null, turned = false 
       const rot = any ? Math.round(rng() * 360) : Math.round((rng() * 2 - 1) * 15);
       const v = makeView(rng, hop, rot), h = HOPS[hop];
       const T = v.goal[0].xy;
-      const scene = [...skyShapes(v.stars),
+      const scene = [...skyShapes(v.stars, VIEW, { sky }),
         ...v.pats.flatMap((p) => p.segs.map(([a, b]) => ({ t: 'line', from: a, to: b, c: 'conline' }))),
         ...placeNames([...v.pats.map((p) => ({ f: p, text: p.name, c: 'conname', size: 0.26, must: true })),
           ...v.labels.map((l) => ({ f: { pts: [[l.xy[0] - 0.25, l.xy[1] - 0.25], [l.xy[0] + 0.25, l.xy[1] + 0.25]] }, text: l.n, c: 'conname', size: 0.26, must: true }))],

@@ -288,3 +288,9 @@ main[inert] { opacity: .6; }
 .pic .ubartop { stroke: var(--acc); stroke-width: 5; stroke-linecap: round; } .pic .ubartop.focus { stroke-width: 7; } .pic .ubartop.done { stroke-width: 3; }
 .pic .ubargrip { stroke: var(--bg); stroke-width: 1.6; }
 .pic .lbl.ubarval { fill: var(--acc); font-size: 15px; font-weight: 700; }
+/* a picture to zoom and slide (the sky quizzes): buttons in its corner; a drag slides it */
+.fig.zoomable { position: relative; } .fig.zoomable .pic { touch-action: none; cursor: grab; } .fig.zoomable .pic.panning { cursor: grabbing; }
+.fig.zoomable.drawable .pic { cursor: crosshair; } .fig.zoomable.drawable .pic.panning { cursor: grabbing; }
+.zoombox { position: absolute; top: 12px; right: 12px; display: grid; gap: 4px; }
+.zbtn { width: 34px; height: 34px; padding: 0; font: 700 19px/1 system-ui, sans-serif; color: #e8eefb; background: rgba(20, 28, 46, .82); border: 1px solid rgba(232, 238, 251, .35); border-radius: 8px; cursor: pointer; }
+.zbtn:hover { background: rgba(44, 60, 96, .95); } .zbtn:focus-visible { outline: 2px solid #8fb8ff; outline-offset: 2px; }
