@@ -169,23 +169,90 @@ function checkChoice(q, a) {
   return { right, reason: lead + q.why };
 }
 
+// ------------------------------------------------------------------ the factor ladder (levels 1–3, every other question)
+// A row of evenly spaced stops: 1 (no change) in the middle, each step to the right B times as much, each step to the left
+// 1/B as much, where B is the changing factor (or its square or cube root for Kepler's law, so every answer sits on a
+// stop). The student slides a marker to the answer (engine/shape.js, input 'track'). The row is the same length whatever
+// the answer, so its ends give nothing away: LADDER[level] stops on each side.
+export const LADDER = { 1: 3, 2: 4, 3: 5 };
+/** The step of the ladder for factor k and power p: the smallest B > 1 with k = B^m and k^p = B^j, m and j whole. */
+export function ladderBase(k, p) {
+  const K = Math.max(k, 1 / k);
+  for (const m of [1, 2, 3]) if (Number.isInteger(Math.round(p * m * 1e9) / 1e9)) return Math.round(K ** (1 / m) * 1e9) / 1e9;
+  return null;
+}
+const WIDE = 11; // squares from one end of the ladder to the other
+/** A number for a picture label: plain up to 9999, then as a power (10{p:5}). */
+const big = (B, j) => (B ** j <= 9999 ? String(Math.round(B ** j)) : `${B}{p:${j}}`);
+export function ladderStops(B, J) {
+  const dx = WIDE / (2 * J), out = [];
+  for (let j = -J; j <= J; j++) out.push({ j, x: (j + J) * dx, v: B ** j });
+  return out;
+}
+function ladderScene(B, J) {
+  const st = ladderStops(B, J), x1 = st[st.length - 1].x, mid = st[J].x, sc = [];
+  sc.push({ t: 'line', from: [-0.4, 0], to: [x1 + 0.4, 0], c: 'track' });
+  for (const s of st) {
+    sc.push({ t: 'line', from: [s.x, -0.22], to: [s.x, 0.22], c: s.j === 0 ? 'tick one' : 'tick' });
+    if (s.j === 0) sc.push({ t: 'label', at: [s.x, -0.85], s: '1', c: 'axt' });
+    else if (s.j > 0) sc.push({ t: 'label', at: [s.x, -0.85], s: big(B, s.j), c: 'tickl' });
+    else sc.push({ t: 'frac', at: [s.x, -0.95], top: '1', bot: big(B, -s.j), c: 'tickl' });
+  }
+  sc.push({ t: 'label', at: [mid, -1.75], s: 'no change', c: 'small' });
+  sc.push({ t: 'label', at: [0, 1.55], s: '← smaller', c: 'small', anchor: 'start' });
+  sc.push({ t: 'label', at: [x1, 1.55], s: 'bigger →', c: 'small', anchor: 'end' });
+  // one hop drawn, so the size of a step is plain: from 1 to B, "× B"
+  const a = mid, b = st[J + 1].x, pts = [];
+  for (let k = 0; k <= 16; k++) { const t = k / 16; pts.push([a + (b - a) * t, 0.35 + 0.75 * Math.sin(Math.PI * t)]); }
+  sc.push({ t: 'curve', pts, c: 'hop' }, { t: 'arrow', from: pts[14], to: [b, 0.38], c: 'hop', w: 1.6 }, { t: 'label', at: [(a + b) / 2, 1.5], s: `× ${B}`, c: 'hopl' });
+  return sc;
+}
+function ladderQuestion(rng, ctx, rels, level) {
+  let rel, k;
+  do { rel = pick(rng, rels); k = pick(rng, rel.ks); } while (`${rel.id}|${k}|slide` === ctx.prevKey);
+  const ans = k ** rel.p, B = ladderBase(k, rel.p), J = LADDER[level];
+  const st = ladderStops(B, J);
+  return {
+    key: `${rel.id}|${k}|slide`, kind: 'slide', rel: rel.id, k, ans, B, J,
+    prompt: `${rel.prompt(k)} <span class="hint">(${rel.eq})</span>`,
+    view: [-0.9, -2.3, WIDE + 0.9, 2.1], scene: ladderScene(B, J),
+    input: { type: 'track', start: J, stops: st.map((s) => ({ at: [s.x, 0], v: s.v, say: `The ${rel.qty} is ${asMuch(s.v, rel.word)}` })),
+      aria: 'Factor marker', idle: `Slide the marker to the new ${rel.qty}, compared with the old.`,
+      hint: `Each step to the right is ${B} times as much; each step to the left is ${PART[B] || frac(1, B)} as much.` },
+    why: whyOf(rel, k, ans), right: `The ${rel.qty} is ${asMuch(ans, rel.word)}.`,
+  };
+}
+function checkLadder(q, a) {
+  if (a == null) return { incomplete: 'Slide the marker to your answer first.' };
+  const right = same(a, q.ans);
+  if (right) return { right, reason: q.right };
+  let lead = '';
+  if (same(a, 1)) lead = 'It does change. ';
+  else if (same(a, 1 / q.ans)) lead = 'That one is upside down. ';
+  else if (same(a, q.k) || same(a, 1 / q.k)) lead = 'Remember the power. ';
+  const at = ladderStops(q.B, q.J).find((s) => same(s.v, q.ans)).x;
+  const reveal = [{ t: 'line', from: [at, -0.3], to: [at, 0.95], c: 'ans thick' }, { t: 'circle', at: [at, 0], r: 0.24, c: 'dot ans' }];
+  return { right, reveal, reason: lead + q.why };
+}
+const both = (rels, level) => ({
+  gen: (rng, ctx) => (ctx.n % 2 === 0 ? ladderQuestion(rng, ctx, rels, level) : choiceQuestion(rng, ctx, rels, level)),
+  check: (q, a) => (q.kind === 'slide' ? checkLadder(q, a) : checkChoice(q, a)),
+});
+
 const L1 = {
   id: 'direct', title: 'Times as much, or a fraction?',
-  intro: `When one thing in a law is multiplied by a factor, how does the answer change? You never need the constants: if the quantity is <b>on top</b>, the answer changes by the same factor; if it is <b>on the bottom</b>, the answer changes by 1 over that factor. The law is given in brackets.`,
-  gen: (rng, ctx) => choiceQuestion(rng, ctx, LEVEL1, 1),
-  check: checkChoice,
+  intro: `When one thing in a law is multiplied by a factor, how does the answer change? You never need the constants: if the quantity is <b>on top</b>, the answer changes by the same factor; if it is <b>on the bottom</b>, the answer changes by 1 over that factor. The law is given in brackets. Sometimes you pick the answer, sometimes you slide a marker to it.`,
+  ...both(LEVEL1, 1),
 };
 const L2 = {
   id: 'invsq', title: 'Inverse square',
   intro: `Gravity and brightness both have the distance <b>squared on the bottom</b>. So 2 times the distance gives ${frac(1, '2<sup>2</sup>')} = ${frac(1, 4)} as much, and half the distance gives 4 times as much.`,
-  gen: (rng, ctx) => choiceQuestion(rng, ctx, LEVEL2, 2),
-  check: checkChoice,
+  ...both(LEVEL2, 2),
 };
 const L3 = {
   id: 'powers', title: 'Squared, cubed, and more',
   intro: `Some laws have a power: area goes with radius squared, volume with radius cubed, a star's flux with temperature to the 4th power. Raise the factor to the same power. Kepler's third law, ${EQ.kepler}, has a power on both sides.`,
-  gen: (rng, ctx) => choiceQuestion(rng, ctx, LEVEL3, 3),
-  check: checkChoice,
+  ...both(LEVEL3, 3),
 };
 
 // ------------------------------------------------------------------ level 4: two things change at once, typed answer

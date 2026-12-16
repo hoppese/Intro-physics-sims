@@ -24,13 +24,13 @@ export const unit = (d) => [Math.cos(rad(d)), Math.sin(rad(d))];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
 
-/** The direction of a ray after it reflects from a surface whose normal is `normal` (either way round). */
+/** The direction of a ray after it reflects from a surface whose normal is `normal` (either way around). */
 export function reflect(dir, normal) {
   const d = unit(dir), n = unit(normal), k = 2 * dot(d, n);
   return dirOf(d[0] - k * n[0], d[1] - k * n[1]);
 }
 /** Snell's law: the direction of a ray going from index n1 into index n2 across a surface with this normal (either way
- *  round). null when it cannot get through (total internal reflection). */
+ *  around). null when it cannot get through (total internal reflection). */
 export function refract(dir, normal, n1, n2) {
   const d = unit(dir);
   let n = unit(normal);
@@ -47,7 +47,7 @@ export const fromNormal = (dir, normal) => Math.min(angleDiff(dir, normal), angl
 /** The critical angle going from n1 into a smaller n2 (null when n2 is not smaller). */
 export const critical = (n1, n2) => (n1 > n2 ? deg(Math.asin(n2 / n1)) : null);
 
-// A thin lens or an ideal curved mirror stands at x = 0 with its axis along y = 0, and the light arrives travelling to
+// A thin lens or an ideal curved mirror stands at x = 0 with its axis along y = 0, and the light arrives traveling to
 // the right. f > 0 is a converging lens or a concave mirror, f < 0 a diverging lens or a convex mirror (the mirror's
 // focal point is then behind it, at x = -f). Every ray obeys the lens or mirror equation, however far from the axis.
 /** The direction a ray leaves in, given the direction it arrives in (going right) and the height y where it hits. */

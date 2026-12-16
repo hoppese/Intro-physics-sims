@@ -1,0 +1,155 @@
+// drills/engine/question.js: one question on the page (the prompt, the picture, the answer input, the Check and Next
+// buttons, the feedback box) and the marking after an answer. Shared by the ordinary drill (ui.js) and the weekly
+// sprint (sprintui.js), so both show and check questions exactly the same way.
+import { makeScene } from './scene.js';
+import { mountArrows } from './arrow.js';
+import { mountRays } from './ray.js';
+import { mountSketch, mountPoint, mountTrack } from './shape.js';
+import { mountSort } from './sort.js';
+import { mountPlot } from './plot.js';
+import { mountBars } from './bars.js';
+
+/** A small element maker: h('p', { class: 'x', onclick: f }, 'text', child, ...). */
+export const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'html') e.innerHTML = v; else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+};
+
+/** Build question q of level lv. opts: { onSubmit() (Check pressed, or Enter), ids (true: the ids the ordinary drill
+ *  uses: #answer, #check, #next, #fb) }. Returns { form, input, scene, fb, live, checkBtn, nextBtn }. Nothing is
+ *  put on the page: the caller places `form`, then calls view.paint() to draw the picture and the input. */
+export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
+  const id = (s) => (ids ? s : null);
+  const form = h('form', { class: 'qform', novalidate: true, onsubmit: (e) => { e.preventDefault(); onSubmit?.(); } });
+  const fb = h('div', { class: 'fb', id: id('fb'), 'aria-live': 'polite' });
+  const live = h('p', { class: 'sr', 'aria-live': 'polite' });
+  form.append(h('p', { class: 'prompt', html: q.prompt }));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'pic'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', q.alt || 'The picture for this question');
+  const fig = h('figure', { class: 'fig' }, svg);
+  const checkBtn = h('button', { type: 'submit', class: 'btn primary', id: id('check') }, 'Check');
+  const nextBtn = h('button', { type: 'button', class: 'btn', id: id('next'), hidden: true }, 'Next question');
+  const ans = h('div', { class: 'answer', id: id('answer') });
+  const side = h('div', { class: 'side' }, ans, h('div', { class: 'actions' }, checkBtn, nextBtn), fb, live);
+  form.append(h('div', { class: 'qbody' + (q.scene ? '' : ' nofig') }, q.scene ? fig : null, side));
+  const view = { form, fb, live, checkBtn, nextBtn, input: null, scene: null };
+
+  // the picture and the input need the svg on the page (sizes), so they are drawn once the form is placed
+  view.paint = () => {
+    const scene = q.scene ? makeScene(svg, q.view) : null; // a question may have no picture
+    scene?.draw(q.scene);
+    let input = null;
+    if (q.input.type === 'arrows') {
+      // q.input.zero (optional): a toggle button for "the answer is zero"; pressing it removes any arrow, drawing an arrow
+      // releases it, and nothing counts as zero unless it is pressed. q.input.exclusive: one arrow among the slots.
+      let zero = null;
+      const arrows = mountArrows(scene, q.input.slots, { live, exclusive: q.input.exclusive, onSubmit: () => form.requestSubmit(),
+        onChange: () => { if (zero?.on && Object.values(arrows.value()).some(Boolean)) zero.set(false); },
+        describe: (s, v) => (v ? `${s.aria || 'Arrow'} drawn.` : `${s.aria || 'Arrow'} removed.`) });
+      input = arrows;
+      fig.classList.add('drawable');
+      ans.append(h('p', { class: 'hint' }, q.input.hint || (q.input.slots.length > 1
+        ? 'Drag from the dot along one axis, then along the other, to draw each arrow. Drag an arrow\'s tip to change it.'
+        : 'Drag from the dot to draw the arrow. Drag again to change it.')),
+      h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, then use the arrow keys (Shift for bigger steps); Enter checks.'));
+      if (q.input.zero) {
+        const btn = h('button', { type: 'button', class: 'btn zero', 'aria-pressed': 'false' }, q.input.zero);
+        const note = h('p', { class: 'hint small zeronote' });
+        zero = { on: false, set(on) {
+          zero.on = on; btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('on', on);
+          note.textContent = on ? 'Your answer: zero. Draw an arrow instead if you change your mind.' : '';
+          if (on) arrows.clear();
+          live.textContent = on ? 'Answer set to zero.' : '';
+        } };
+        btn.addEventListener('click', () => zero.set(!zero.on));
+        ans.append(h('div', { class: 'zerobox' }, h('span', { class: 'hint small' }, 'Or, if there is no arrow to draw:'), btn), note);
+        input = { ...arrows, value: () => ({ ...arrows.value(), zero: zero.on }), lock() { arrows.lock(); btn.disabled = true; } };
+      }
+    } else if (q.input.type === 'rays') {
+      // light rays drawn from dots (engine/ray.js); q.input.marker adds a marker for "where is the image?", and the
+      // level's extras(q, answer) draws helper shapes (dashed back-extensions) as the student draws
+      input = mountRays(scene, q.input.slots, { view: q.view, live, marker: q.input.marker, onSubmit: () => form.requestSubmit(),
+        extras: lv.extras ? (a) => lv.extras(q, a) : null });
+      fig.classList.add('drawable');
+      ans.append(h('p', { class: 'hint' }, q.input.hint || 'Drag from the dot: the ray follows your finger. Drag again to change it.'),
+        h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, press an arrow key, then Left and Right turn the ray (Shift for 10°); Enter checks.'));
+    } else if (q.input.type === 'sketch') {
+      // shape a graph by moving its points (engine/shape.js)
+      input = mountSketch(scene, q.input, { live, onSubmit: () => form.requestSubmit() });
+      fig.classList.add('drawable');
+      ans.append(h('p', { class: 'hint' }, q.input.hint || 'Drag across the graph to sketch it: each dot follows your finger. Drag again to change it.'),
+        h('p', { class: 'hint small' }, 'Keyboard: Tab to a dot; Up and Down move it (Shift for bigger steps), Left and Right go to the next dot; Enter checks.'));
+    } else if (q.input.type === 'plot') {
+      // draw a graph against time in pieces (engine/plot.js): motion graphs
+      input = mountPlot(scene, q.input, { live, onSubmit: () => form.requestSubmit() });
+      fig.classList.add('drawable');
+      ans.append(h('p', { class: 'hint' }, q.input.hint || 'Drag across the graph to draw it: each dot follows your finger. Drag again to change it.'),
+        h('p', { class: 'hint small' }, 'Keyboard: Tab to a dot; Up and Down move it (Shift for bigger steps), Left and Right go to the next dot; Enter checks.'));
+    } else if (q.input.type === 'point') {
+      input = mountPoint(scene, q.input, { live, onSubmit: () => form.requestSubmit() });
+      fig.classList.add('drawable');
+      ans.append(h('p', { class: 'hint' }, q.input.hint || 'Tap or drag to put the dot on the graph.'),
+        h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, then use the arrow keys (Shift for bigger steps); Enter checks.'));
+    } else if (q.input.type === 'track') {
+      // slide a marker along a row of stops; the side shows the answer in words as it moves
+      const said = h('p', { class: 'readout', 'aria-hidden': 'true', html: q.input.idle || 'Drag the marker.' });
+      input = mountTrack(scene, q.input, { live, onSubmit: () => form.requestSubmit(), onChange: (st) => { said.innerHTML = st.say || String(st.v); said.classList.add('on'); } });
+      fig.classList.add('drawable');
+      ans.append(said, h('p', { class: 'hint' }, q.input.hint || 'Drag the marker along the line.'),
+        h('p', { class: 'hint small' }, 'Keyboard: Tab to the marker, then Left and Right; Enter checks.'));
+    } else if (q.input.type === 'bars') {
+      // drag bars up or down to their heights (engine/bars.js): energy bar charts, a new bar beside an old one
+      input = mountBars(scene, q.input, { live, onSubmit: () => form.requestSubmit() });
+      fig.classList.add('drawable');
+      ans.append(h('p', { class: 'hint' }, q.input.hint || 'Drag each bar up or down to its height.'),
+        h('p', { class: 'hint small' }, 'Keyboard: Tab to a bar; Up and Down change it (Shift for bigger steps), Left and Right go to the next bar; Enter checks.'));
+    } else if (q.input.type === 'sort') {
+      // drag a card into a box (engine/sort.js): plain HTML, so it also works on questions with no picture
+      input = mountSort(ans, q.input, { live, onSubmit: () => form.requestSubmit() });
+      ans.append(h('p', { class: 'hint small' }, q.input.hint || 'Drag a card into a box, or tap the card and then the box. Keyboard: Tab to a card, then the arrow keys; Enter checks.'));
+    } else if (q.input.type === 'choice') {
+      const fs = h('fieldset', { class: 'choices' + (q.input.tiles ? ' tiles' : '') }, h('legend', { class: 'sr' }, 'Choose one'));
+      q.input.options.forEach((o, k) => fs.append(h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'pick', value: k }), h('span', { html: o }))));
+      ans.append(fs);
+      input = { value: () => { const r = fs.querySelector('input:checked'); return r ? +r.value : null; }, lock() { fs.querySelectorAll('input').forEach((x) => { x.disabled = true; }); }, focus() { fs.querySelector('input')?.focus(); } };
+    } else if (q.input.type === 'numbers') {
+      const box = h('div', { class: 'nums' });
+      for (const f of q.input.fields) {
+        box.append(h('label', { class: 'num' }, h('span', { class: 'nl', html: f.label }),
+          h('input', { type: 'text', name: f.id, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 8, 'aria-label': f.aria || (f.id === 'x' ? 'x-component' : 'y-component') }),
+          h('span', { class: 'nu' }, f.unit)));
+      }
+      ans.append(box, h('p', { class: 'hint small' }, q.input.hint || 'Type - for a minus sign.'));
+      input = { value: () => Object.fromEntries(q.input.fields.map((f) => [f.id, box.querySelector(`input[name="${f.id}"]`).value])),
+        lock() { box.querySelectorAll('input').forEach((x) => { x.readOnly = true; }); }, focus() { box.querySelector('input')?.focus(); } };
+    }
+    input.scene = scene;
+    view.input = input; view.scene = scene;
+    return view;
+  };
+  return view;
+}
+
+/** After an answer: mark the right (and the picked) option or the typed boxes, and draw the right answer on the picture. */
+export function markAnswer(view, q, res, a) {
+  if (q.input.type === 'choice') {
+    const labels = view.form.querySelectorAll('.choices .opt');
+    labels[q.answer]?.classList.add('right');
+    if (!res.right && a != null) labels[a]?.classList.add('wrong');
+  } else if (q.input.type === 'numbers') {
+    view.form.querySelectorAll('.nums input').forEach((x) => x.classList.add(res.right ? 'right' : 'wrong'));
+  } else if (q.input.type === 'sort') {
+    view.input?.mark?.(q.input.solution || {});
+  }
+  const scene = view.input?.scene;
+  if (!res.right && res.reveal && scene) scene.draw(res.reveal, 'reveal');
+  if (res.after && scene) scene.draw(res.after, 'reveal'); // shown after any answer, e.g. a dashed back-extension
+}
+
+const DRAWN_ON_PICTURE = new Set(['arrows', 'rays', 'sketch', 'point', 'track', 'plot', 'bars']);
+/** The color key under a miss ("the right answer / your answer"), or null when nothing was drawn. */
+export const revealKey = (q, res) => (res.reveal
+  ? h('p', { class: 'key' }, h('i', { class: 'sw ans' }), ' the right answer', DRAWN_ON_PICTURE.has(q.input.type) ? [h('i', { class: 'sw me' }), ' your answer'] : null)
+  : null);

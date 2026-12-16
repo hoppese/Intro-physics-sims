@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streak drill</title>
+<link rel="stylesheet" href="../engine/drill.css">
+<style>
+/* the sky dome and the Sun's paths (this drill only; light by default, dark when the computer asks) */
+:root { --sunc: #e89a0c; --domeln: #b9c2cd; }
+@media (prefers-color-scheme: dark) { :root { --sunc: #f5bd3a; --domeln: #3f4955; } }
+.pic .ln.domeln { stroke: var(--domeln); stroke-width: 1.4; stroke-dasharray: 5 5; }
+.pic .ln.sunpath { stroke-width: 3; stroke-linecap: round; } .pic .ln.sunpath.me { stroke: var(--acc); } .pic .ln.sunpath.given { stroke: var(--sunc); }
+.pic .ln.sunpath.ans { stroke: var(--good); stroke-dasharray: 7 5; }
+.pic .ln.trail.suntrail { stroke: var(--sunc); stroke-width: 3.4; stroke-linecap: round; }
+.pic .shape.trailhead.suntrail { fill: var(--sunc); stroke: var(--bg); stroke-width: 1.5; }
+.pic .shape.sundot.ans { fill: var(--sunc); stroke: none; opacity: .5; }
+.pic .ln.aim { stroke: var(--acc); stroke-width: 2.2; stroke-dasharray: 4 4; }
+.pic .ln.person { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+.pic .shape.ansring { fill: none; stroke: var(--good); stroke-width: 3; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Streak drill</h1>
+  <div class="scorebox"><div id="scorebar" class="bar"><i></i></div><span id="score"></span></div>
+  <p class="note">Each level gives medals for your best streak: 3 right in a row is bronze (50% of the level's credit), 4 is silver (75%), 5 is gold (100%). A miss only starts the count again, and you keep any medal you have earned.</p>
+  <p class="note" id="lmsnote"></p>
+</header>
+<main>
+  <nav id="levels" class="levels" aria-label="Levels"></nav>
+  <section id="card" class="card"></section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

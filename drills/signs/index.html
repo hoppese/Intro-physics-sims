@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streak drill</title>
+<link rel="stylesheet" href="../engine/drill.css">
+<style>
+/* this drill: motion-diagram dots, and three large sign buttons side by side */
+.pic .shape.mdot { fill: var(--ink); stroke: none; }
+.pic .arc.ans .arrow { color: var(--good); } .pic .arc.ang .arrow { color: var(--hi); } .pic .arc.ans.sense path { stroke-width: 3; }
+.choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choices .opt { flex-direction: column; justify-content: center; gap: 2px; min-height: 76px; font-size: 17px; text-align: center; position: relative; }
+.choices .opt input { position: absolute; opacity: 0; pointer-events: none; }
+.choices .opt .sgn { display: block; font-size: 30px; line-height: 1; }
+.choices .opt:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Streak drill</h1>
+  <div class="scorebox"><div id="scorebar" class="bar"><i></i></div><span id="score"></span></div>
+  <p class="note">Each level gives medals for your best streak: 3 right in a row is bronze (80% of the credit), 4 is silver (90%), 5 is gold (100%). A miss only starts the count again, and you keep any medal you have earned.</p>
+  <p class="note" id="lmsnote"></p>
+</header>
+<main>
+  <nav id="levels" class="levels" aria-label="Levels"></nav>
+  <section id="card" class="card"></section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

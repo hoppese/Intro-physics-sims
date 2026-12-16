@@ -54,7 +54,7 @@ function wallRight(x0, y0 = GY, y1 = 6) {
 }
 const mute = (from, to, label, side = 1) => ({ t: 'arrow', from, to, c: 'mute', w: 2, label, side, off: 0.5 });
 const note = (at, s, anchor) => ({ t: 'label', at, s, c: 'mute', anchor });
-/** A velocity arrow (grey, labelled v) with words just past its tip, such as "speeding up". */
+/** A velocity arrow (gray, labeled v) with words just past its tip, such as "speeding up". */
 function vNote(at, d, len, text, side = 1) {
   const tip = add(at, dirv(d), len), u = dirv(d), horiz = Math.abs(u[0]) > 0.7;
   const words = horiz ? note(add(tip, [u[0] > 0 ? 0.45 : -0.45, -0.05]), text, u[0] > 0 ? 'start' : 'end') : note(add(tip, [0, u[1] > 0 ? 0.55 : -0.75]), text);
@@ -477,7 +477,7 @@ export const PAIRS = {
     },
   },
   apple: {
-    names: ['apple', 'Earth'], why: `Gravity pulls each toward the other with the same size force; the Earth barely moves only because its mass is enormous.`,
+    names: ['apple', 'Earth'], why: `Gravity pulls each toward the other with a force of the same magnitude; the Earth barely moves only because its mass is enormous.`,
     build(rng) {
       const moon = pick(rng, [false, true]), E = [-3.6, -1.3], A = [3.4, 2.4], d = dirOf(E[0] - A[0], E[1] - A[1]);
       return { k: moon, names: moon ? ['Moon', 'Earth'] : ['apple', 'Earth'], dots: { [moon ? 'Moon' : 'apple']: A, Earth: E }, dirs: { [moon ? 'Moon' : 'apple']: d, Earth: d + 180 },
@@ -514,7 +514,7 @@ const fon = (on, by) => `${v('F')}<sub>${by} on ${on}</sub>`;
 const flbl = (on, by) => `{v:F}{s:${by} on ${on}}`;
 const L4 = {
   id: 'pairs', title: 'Pairs: Newton\'s third law',
-  intro: `When A pushes or pulls on B, B pushes or pulls back on A: the same size, the opposite direction, and on the <b>other</b> object. There is a dot on each object. Draw the partner force from the dot on the object it acts on; this time its <b>length</b> matters too.`,
+  intro: `When A pushes or pulls on B, B pushes or pulls back on A: the same magnitude, the opposite direction, and on the <b>other</b> object. There is a dot on each object. Draw the partner force from the dot on the object it acts on; this time its <b>length</b> matters too.`,
   gen(rng, ctx) {
     const prevId = (ctx.prevKey || '').split('|')[0];
     const id = pick(rng, Object.keys(PAIRS).filter((k) => k !== prevId)), C = PAIRS[id];
@@ -545,8 +545,8 @@ const L4 = {
     else if (!dirOK && angleDiff(onB.dir, q.given) <= 45) lead = `Right object, but the partner points the opposite way to the given force.`;
     else if (!dirOK) lead = `Right object, but the partner points exactly opposite the given force.`;
     else lead = onB.len < q.L
-      ? `Right object and direction, but too short: the two forces are exactly the same size${q.id === 'apple' || q.id === 'crash' ? ', even though one object is much bigger' : ''}.`
-      : `Right object and direction, but too long: the two forces are exactly the same size.`;
+      ? `Right object and direction, but too short: the two forces are exactly the same magnitude${q.id === 'apple' || q.id === 'crash' ? ', even though one object is much bigger' : ''}.`
+      : `Right object and direction, but too long: the two forces are exactly the same magnitude.`;
     return { right: false, reason: `${lead} ${q.why}`, reveal, trap: onA ? 'same-object' : !dirOK ? 'direction' : 'length' };
   },
 };

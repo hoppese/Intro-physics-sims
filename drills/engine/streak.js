@@ -6,7 +6,9 @@
 // A question has a `key` (two questions with the same key are the same question) and everything the page needs to show it.
 //
 // Progress, saved after every answer:
-//   { v: 1, cur: level index on screen, lv: [[streak, best, mastered 0/1, asked, lastKey], ...] }
+//   { v: 1, cur: level index on screen, lv: [[streak, best, mastered 0/1, asked, lastKey], ...], bd?: { t: token } }
+// bd (only once the student has played a weekly sprint): the player token the sprint board gave (sprintui.js). It is
+// not part of the score, and a fresh state has none, so progress of anyone who never plays is saved exactly as before.
 // A level is mastered by `need` right in a row; a miss sets the streak back to 0 and never takes mastery away.
 //
 // Medals (Seth, 2026-11-30): credit comes from the BEST streak a learner has ever reached on a level, so it is never lost:
@@ -30,6 +32,9 @@ export function freshState(drill) {
   return { v: 1, cur: 0, lv: drill.levels.map(() => [0, 0, 0, 0, '']) };
 }
 
+/** A sprint-board player token as saved, or '' when it is missing or not one (a short run of URL-safe characters). */
+export const boardToken = (bd) => (bd && typeof bd.t === 'string' && /^[A-Za-z0-9._~-]{8,128}$/.test(bd.t) ? bd.t : '');
+
 /** Rebuild progress from whatever was saved, ignoring anything that does not fit this drill. */
 export function restore(saved, drill) {
   const st = freshState(drill);
@@ -40,6 +45,8 @@ export function restore(saved, drill) {
     const n = (x) => (Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     return [n(r[0]), n(r[1]), r[2] ? 1 : 0, n(r[3]), typeof r[4] === 'string' ? r[4].slice(0, 80) : ''];
   });
+  const t = boardToken(saved.bd);
+  if (t) st.bd = { t };
   st.cur = Number.isInteger(saved.cur) && saved.cur >= 0 && saved.cur < st.lv.length && isUnlocked(st, saved.cur, drill) ? saved.cur : firstOpen(st);
   return st;
 }

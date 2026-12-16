@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streak drill</title>
+<link rel="stylesheet" href="../engine/drill.css">
+<style>
+/* fists, the sky, the Moon and Polaris (this drill only; light by default, dark when the computer asks) */
+:root { --skin: #f1d3b3; --skinln: #a57a52; --moonc: #e9dfb8; --sunc: #f2b21b; --tree: #6d8f5a; }
+@media (prefers-color-scheme: dark) { :root { --skin: #6d5640; --skinln: #c9a27c; --moonc: #d8cf9f; --sunc: #f5bd3a; --tree: #4d6b3f; } }
+.pic .shape.fist { fill: var(--skin); stroke: var(--skinln); stroke-width: 1.4; }
+.pic .shape.fist.me { fill: var(--acc); fill-opacity: .35; stroke: var(--acc); stroke-width: 2; }
+.pic .shape.fist.ans { fill: var(--good); fill-opacity: .18; stroke: var(--good); stroke-width: 2.4; stroke-dasharray: 6 4; }
+.pic .ln.knuckle { stroke: var(--skinln); stroke-width: 1.2; }
+.pic .shape.tree { fill: var(--tree); stroke: none; }
+.pic .shape.moonb { fill: var(--moonc); stroke: var(--mute); stroke-width: 1; } .pic .shape.sunb { fill: var(--sunc); stroke: none; }
+.pic .shape.moonb.ans, .pic .shape.sunb.ans { stroke: var(--good); stroke-width: 1.6; }
+.pic .shape.planet { fill: var(--ink); stroke: none; } .pic .shape.bgstar { fill: var(--mute); stroke: none; opacity: .6; }
+.pic .shape.polaris { fill: var(--ink); stroke: none; } .pic .shape.polaris.ans { fill: var(--good); }
+.pic .shape.starring { fill: none; stroke: var(--hi); stroke-width: 2.4; }
+.pic .shape.ansring { fill: none; stroke: var(--good); stroke-width: 3; }
+.pic .ln.sight { stroke: var(--mute); stroke-width: 1.2; stroke-dasharray: 4 4; } .pic .ln.sight.me { stroke: var(--acc); } .pic .ln.sight.ans { stroke: var(--good); }
+.pic .shape.eye { fill: var(--ink); stroke: none; }
+.pic .shape.ball { fill: var(--hi); stroke: none; } .pic .shape.ball.old { fill: var(--mute); } .pic .shape.ball.dashed { fill: none; stroke: var(--hi); stroke-width: 2; stroke-dasharray: 4 3; }
+.pic .shape.ball.me { fill: var(--acc); } .pic .shape.ball.ans { fill: none; stroke: var(--good); stroke-width: 2.4; }
+.pic .shape.look.old { fill: var(--line); stroke: var(--mute); stroke-width: 1.4; } .pic .shape.look.me { fill: var(--acc); fill-opacity: .8; stroke: none; }
+.pic .shape.look.target { fill: none; stroke: var(--hi); stroke-width: 2.4; stroke-dasharray: 6 4; }
+.pic .shape.look.ans { fill: none; stroke: var(--good); stroke-width: 3; stroke-dasharray: 6 4; }
+.pic .lbl.ans { fill: var(--good); }
+.pic .ln.reach { stroke: var(--acc); stroke-width: 2; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Streak drill</h1>
+  <div class="scorebox"><div id="scorebar" class="bar"><i></i></div><span id="score"></span></div>
+  <p class="note">Each level gives medals for your best streak: 3 right in a row is bronze (50% of the level's credit), 4 is silver (75%), 5 is gold (100%). A miss only starts the count again, and you keep any medal you have earned.</p>
+  <p class="note" id="lmsnote"></p>
+</header>
+<main>
+  <nav id="levels" class="levels" aria-label="Levels"></nav>
+  <section id="card" class="card"></section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streak drill</title>
+<link rel="stylesheet" href="../engine/drill.css">
+<style>
+/* blank equations with lettered boxes (this drill only) */
+.slot { display: inline-block; min-width: 1.7em; padding: 0 .3em; border: 2px dashed var(--acc); border-radius: 5px; color: var(--acc); font-weight: 700; font-style: normal; line-height: 1.3; text-align: center; }
+.frac .slot { margin: 3px 0; }
+.eqline { display: block; margin: 8px 0 2px; font-size: 20px; line-height: 2.1; }
+.fb .eqline { font-size: 18px; margin: 4px 0; }
+.eqnote { display: block; color: var(--mute); font-size: 15px; }
+.eqname { color: var(--mute); font-size: 15px; margin-left: 8px; }
+.binlbl .frac { font-size: 15px; }
+.sortbox.steps .binlbl { font-size: 17px; font-weight: 500; line-height: 2; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Streak drill</h1>
+  <div class="scorebox"><div id="scorebar" class="bar"><i></i></div><span id="score"></span></div>
+  <p class="note">Each level gives medals for your best streak: 3 right in a row is bronze (50% of the level's credit), 4 is silver (75%), 5 is gold (100%). A miss only starts the count again, and you keep any medal you have earned.</p>
+  <p class="note" id="lmsnote"></p>
+</header>
+<main>
+  <nav id="levels" class="levels" aria-label="Levels"></nav>
+  <section id="card" class="card"></section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

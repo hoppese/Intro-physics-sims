@@ -3,7 +3,9 @@
 //   { id, at: [x, y] start point, name: label markup,
 //     axis: degrees (optional: the arrow must lie along this line, either way; its signed length is what counts),
 //     step: length snap in grid squares (optional; without it only the direction counts and the length is free),
-//     maxLen, keyLen: the length a keyboard-made arrow starts at }
+//     maxLen, keyLen: the length a keyboard-made arrow starts at,
+//     grid: optional snap for the TIP: its x and y each snap to this many grid squares, so the arrow can end on any
+//           grid point (for "draw the vector with these components"); maxLen then limits each component }
 // value() gives { id: null | { x, y, len, dir, along } } with x, y the arrow's components, dir in degrees (0 = +x,
 // counterclockwise) and along = signed length along the slot's axis.
 // Keyboard: Tab to an arrow's dot; arrow keys make it / turn it / change its length; Delete removes it; Enter checks.
@@ -16,6 +18,12 @@ export const DIR_STEP = 5;
 /** Snap a drag (dx, dy) for one slot. Returns null when the drag is too short to count. Pure: tested in Node. */
 export function snap(slot, dx, dy) {
   const max = slot.maxLen || 9;
+  if (slot.grid) {
+    const g = slot.grid, cl = (n) => Math.max(-max, Math.min(max, Math.round(n / g) * g));
+    const x = cl(dx), y = cl(dy);
+    if (Math.abs(x) < g / 2 && Math.abs(y) < g / 2) return null;
+    return fromXY(x, y);
+  }
   if (slot.axis != null) {
     const u = [Math.cos(rad(slot.axis)), Math.sin(rad(slot.axis))], step = slot.step || 0.5;
     let along = Math.round((dx * u[0] + dy * u[1]) / step) * step;
@@ -35,6 +43,7 @@ function fromAlong(slot, along) {
   const u = [Math.cos(rad(slot.axis)), Math.sin(rad(slot.axis))];
   return { x: r6(u[0] * along), y: r6(u[1] * along), len: r6(Math.abs(along)), dir: norm360(along >= 0 ? slot.axis : slot.axis + 180), along: r6(along) };
 }
+const fromXY = (x, y) => { const len = r6(Math.hypot(x, y)); return { x: r6(x), y: r6(y), len, dir: dirOf(x, y), along: len }; };
 const fromDir = (dir, len) => ({ x: r6(Math.cos(rad(dir)) * len), y: r6(Math.sin(rad(dir)) * len), len: r6(len), dir, along: r6(len) });
 
 /** Which slot a drag from a shared start point belongs to: the one whose line is closest to the drag's direction. */
@@ -104,6 +113,13 @@ export function mountArrows(scene, slots, opts = {}) {
     const k = { ArrowRight: 0, ArrowUp: 90, ArrowLeft: 180, ArrowDown: 270 }[ev.key];
     if (k == null) return;
     ev.preventDefault();
+    if (s.grid) {
+      // the tip moves one grid step at a time; a new arrow starts one step out
+      const g = s.grid * (big ? 2 : 1), max = s.maxLen || 9, [ux, uy] = { 0: [1, 0], 90: [0, 1], 180: [-1, 0], 270: [0, -1] }[k];
+      const x = Math.max(-max, Math.min(max, (v ? v.x : 0) + ux * g)), y = Math.max(-max, Math.min(max, (v ? v.y : 0) + uy * g));
+      set(s, Math.abs(x) < s.grid / 2 && Math.abs(y) < s.grid / 2 ? null : fromXY(x, y));
+      return;
+    }
     if (s.axis != null) {
       const step = s.step || 0.5, plus = ev.key === 'ArrowRight' || ev.key === 'ArrowUp';
       const along = (v ? v.along : 0) + (plus ? 1 : -1) * step * (big ? 5 : 1);

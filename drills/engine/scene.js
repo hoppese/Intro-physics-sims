@@ -1,8 +1,9 @@
 // drills/engine/scene.js: draws a level's picture into an SVG. Levels describe pictures as plain lists of shapes in
 // "math" coordinates (x to the right, y up, 1 = one grid square), so the level code never touches the page.
 //
-// Shapes: { t: 'grid' | 'axes' | 'arrow' | 'ray' | 'line' | 'curve' | 'arc' | 'circle' | 'poly' | 'label' | 'corner', ... } (see draw()).
-// Labels use a tiny markup: {v:A} a vector (italic, arrow over it), {i:A} italic, {s:x} italic subscript, other text plain.
+// Shapes: { t: 'grid' | 'axes' | 'arrow' | 'ray' | 'line' | 'curve' | 'trail' | 'arc' | 'circle' | 'poly' | 'label' | 'corner', ... } (see draw()).
+// Labels use a tiny markup: {v:A} a vector (italic, arrow over it), {i:A} italic, {s:x} italic subscript, {p:5} a power,
+// other text plain. A stacked fraction is its own shape: { t: 'frac', at, top, bot, c }.
 
 export const S = 34; // pixels per grid square in the SVG's own units
 const NS = 'http://www.w3.org/2000/svg';
@@ -30,7 +31,7 @@ export function makeScene(svg, view) {
   };
 }
 
-/** One arrow as SVG: a shaft and a solid head (no markers, so the head always matches the colour). */
+/** One arrow as SVG: a shaft and a solid head (no markers, so the head always matches the color). */
 export function arrowEl(from, to, cls, width = 3) {
   const [ax, ay] = px(from), [bx, by] = px(to);
   const L = Math.hypot(bx - ax, by - ay), g = el('g', { class: 'arrow ' + (cls || '') });
@@ -59,13 +60,14 @@ export function rayEl(from, to, cls, head = 0.5, dash = false) {
 export function labelEl(at, text, cls = '', anchor = 'middle') {
   const [x, y] = px(at);
   const t = el('text', { x: f(x), y: f(y + 5), class: 'lbl ' + cls, 'text-anchor': anchor });
-  const vecs = []; let idx = 0, sub = false;
-  for (const m of String(text).matchAll(/\{(v|i|s):([^}]*)\}|([^{]+)/g)) {
+  const vecs = []; let idx = 0, sub = 0;
+  for (const m of String(text).matchAll(/\{(v|i|s|p):([^}]*)\}|([^{]+)/g)) {
     const [, kind, inner, plain] = m;
     const sp = el('tspan');
-    if (plain != null) { sp.textContent = plain; } else { sp.textContent = inner; if (kind !== 's') sp.setAttribute('font-style', 'italic'); }
-    if (kind === 's') { sp.setAttribute('font-style', 'italic'); sp.setAttribute('dy', '5'); sp.setAttribute('font-size', '0.75em'); sub = true; }
-    else if (sub) { sp.setAttribute('dy', '-5'); sub = false; }
+    if (plain != null) { sp.textContent = plain; } else { sp.textContent = inner; if (kind !== 's' && kind !== 'p') sp.setAttribute('font-style', 'italic'); }
+    if (kind === 's') { sp.setAttribute('font-style', 'italic'); sp.setAttribute('dy', '5'); sp.setAttribute('font-size', '0.75em'); sub = 5; }
+    else if (kind === 'p') { sp.setAttribute('dy', '-7'); sp.setAttribute('font-size', '0.72em'); sub = -7; } // a power: 10{p:5}
+    else if (sub) { sp.setAttribute('dy', String(-sub)); sub = 0; }
     if (kind === 'v') vecs.push(idx);
     idx += (plain ?? inner).length;
     t.append(sp);
@@ -144,10 +146,42 @@ function draw(g, s) {
       if (s.label) gg.append(labelEl(add(at, dirv((s.a0 + s.a1) / 2), s.r + (s.lr ?? 0.55)), s.label, s.c));
       g.append(gg); break;
     }
+    case 'trail': {
+      // something moving along a path and leaving its trail: the line is drawn on as a dot runs along it, over `dur`
+      // seconds, then it rests and plays again (so the motion is seen, not only said). Where the page cannot animate,
+      // or the reader has asked for less motion, the whole trail is simply drawn with the dot on its later end.
+      const path = el('path', { d: 'M' + s.pts.map(pt).join(' L'), class: 'ln trail ' + (s.c || '') });
+      const last = px(s.pts[s.pts.length - 1]);
+      const dot = el('circle', { cx: f(last[0]), cy: f(last[1]), r: f((s.r || 0.09) * S), class: 'shape trailhead ' + (s.c || '') });
+      g.append(path, dot);
+      const still = typeof path.getTotalLength !== 'function' || typeof requestAnimationFrame !== 'function'
+        || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (!still) {
+        const len = path.getTotalLength(), dur = (s.dur || 5) * 1000, rest = 1400;
+        path.style.strokeDasharray = len;
+        let t0 = null;
+        const step = (now) => {
+          if (!path.isConnected) return;
+          if (t0 == null) t0 = now;
+          const k = Math.min(1, ((now - t0) % (dur + rest)) / dur);
+          path.style.strokeDashoffset = len * (1 - k);
+          const at = path.getPointAtLength(len * k); dot.setAttribute('cx', at.x); dot.setAttribute('cy', at.y);
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+      break;
+    }
     case 'curve': g.append(el('polyline', { points: s.pts.map(pt).join(' '), class: 'ln ' + (s.c || ''), 'stroke-dasharray': s.dash ? '5 4' : null })); break;
     case 'circle': g.append(el('circle', { cx: px(s.at)[0], cy: px(s.at)[1], r: f(s.r * S), class: 'shape ' + (s.c || ''), 'stroke-dasharray': s.dash ? '6 6' : null })); break;
     case 'poly': g.append(el('polygon', { points: s.pts.map(pt).join(' '), class: 'shape ' + (s.c || '') })); break;
     case 'label': g.append(labelEl(s.at, s.s, s.c, s.anchor)); break;
+    case 'frac': {
+      // a stacked fraction centered on `at`: top over bot with a bar between (never a slash)
+      const gg = el('g', { class: 'fracl ' + (s.c || '') }), w = Math.max(String(s.top).replace(/\{p:[^}]*\}/g, '0').length, String(s.bot).replace(/\{p:[^}]*\}/g, '0').length) * 0.24 + 0.1;
+      gg.append(labelEl([s.at[0], s.at[1] + 0.3], s.top, s.c), el('line', { x1: px([s.at[0] - w / 2, 0])[0], x2: px([s.at[0] + w / 2, 0])[0], y1: px(s.at)[1], y2: px(s.at)[1], class: 'fbar' }), labelEl([s.at[0], s.at[1] - 0.36], s.bot, s.c));
+      g.append(gg); break;
+    }
     case 'corner': {
       // a small square marking a right angle at `at`, between directions u and v (degrees)
       const k = s.size || 0.45, a = add(s.at, dirv(s.u), k), b = add(a, dirv(s.v), k), c = add(s.at, dirv(s.v), k);

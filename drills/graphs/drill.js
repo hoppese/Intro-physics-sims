@@ -78,21 +78,86 @@ export function sketch(fam, yName, xName) {
     + `<text class="tl" x="${ox + w / 2}" y="${oy + 20}" text-anchor="middle">${esc(xName)}</text></svg>`;
 }
 
-// ------------------------------------------------------------------ level 1: which graph?
+// ------------------------------------------------------------------ sketching a graph (levels 1 and 2)
+// Six dots at fixed places along the bottom, each moved up or down (engine/shape.js, input 'sketch'); the sketch is judged
+// by its shape only (shapeOf), never point by point. Kepler's law is left out of sketching: its curve bends too gently
+// to tell from a straight line by eye.
+export const SK = { W: 8, Ht: 6, xs: [0, 1.6, 3.2, 4.8, 6.4, 8], step: 0.25 };
+export const SKETCHABLE = REL.filter((r) => r.id !== 'kepler');
+/** The shape of a sketch (heights at SK.xs): 'flat', 'line' (straight up from 0), 'offset' (straight up, not from 0),
+ *  'rise' (up, bending upward), 'levels' (up, bending over), 'fall' (down), 'small' (hardly changes), 'mixed' (up and
+ *  down), or 'empty' (still lying on the bottom axis). Tolerances are in squares of the 8-by-6 graph. */
+export function shapeOf(ys, xs = SK.xs) {
+  const n = ys.length, lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo;
+  if (span <= 0.5) return ys.reduce((a, b) => a + b, 0) / n >= 0.5 ? 'flat' : 'empty';
+  const d = ys.slice(1).map((y, k) => y - ys[k]);
+  const up = d.every((x) => x >= -0.25), down = d.every((x) => x <= 0.25); // a wiggle of one snap step is forgiven
+  if (!up && !down) return 'mixed';
+  if (span < 1.5) return 'small';
+  if (down) return ys[n - 1] < ys[0] ? 'fall' : 'mixed';
+  if (ys[n - 1] <= ys[0]) return 'mixed';
+  const rise = ys[n - 1] - ys[0], dev = ys.map((y, k) => y - (ys[0] + (rise * (xs[k] - xs[0])) / (xs[n - 1] - xs[0])));
+  const sag = Math.max(0, ...dev.map((x) => -x)) / rise, bulge = Math.max(0, ...dev) / rise;
+  if (sag <= 0.12 && bulge <= 0.12) return ys[0] <= 0.5 ? 'line' : 'offset';
+  if (sag > 0.12 && bulge <= 0.08) return 'rise';
+  if (bulge > 0.12 && sag <= 0.08) return 'levels';
+  return 'mixed';
+}
+const SKETCH_LEAD = {
+  offset: 'Straight, but it has to start at 0: none of one means none of the other. ',
+  levels: 'That one bends over and levels off. ',
+  mixed: 'That one goes up and down. ',
+  small: 'That one hardly changes. ',
+};
+function sketchScene(rel) {
+  const { W, Ht } = SK;
+  return [
+    ...SK.xs.map((x) => ({ t: 'line', from: [x, 0], to: [x, Ht], c: 'guide' })),
+    { t: 'arrow', from: [0, 0], to: [W + 0.4, 0], c: 'axis', w: 1.8 },
+    { t: 'arrow', from: [0, 0], to: [0, Ht + 0.4], c: 'axis', w: 1.8 },
+    { t: 'label', at: [0.3, Ht + 0.55], s: rel.y, c: 'axt', anchor: 'start' },
+    { t: 'label', at: [W / 2, -0.85], s: rel.x, c: 'axt' },
+    { t: 'label', at: [-0.35, -0.45], s: '0', c: 'tickl' },
+  ];
+}
+const VIEW_SK = [-1.2, -1.7, 9.6, 7.4];
+function sketchQuestion(rng, ctx, kind, prompt) {
+  let rel; do rel = pick(rng, SKETCHABLE); while (`${kind}|${rel.id}` === ctx.prevKey);
+  return {
+    key: `${kind}|${rel.id}`, kind, rel: rel.id, view: VIEW_SK, scene: sketchScene(rel), prompt: prompt(rel),
+    input: { type: 'sketch', xs: SK.xs, y0: 0, y1: SK.Ht, step: SK.step, start: 0, aria: 'Graph dot' },
+  };
+}
+function checkSketch(q, a) {
+  if (!a) return { incomplete: 'Drag across the graph to sketch it first.' };
+  const rel = byId(q.rel), got = shapeOf(a);
+  if (got === 'empty') return { incomplete: 'Lift the dots off the bottom axis to sketch the graph.' };
+  const right = got === rel.fam;
+  if (right) return { right, reason: cap(rel.means) };
+  const reveal = [{ t: 'curve', pts: curvePts(rel).map(([t, y]) => [t * SK.W, y * SK.Ht]), c: 'plot ans' }];
+  return { right, reveal, reason: (SKETCH_LEAD[got] || '') + why1(rel), got };
+}
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+// ------------------------------------------------------------------ level 1: which graph? (pick one, or sketch it)
 const why1 = (rel) => `${rel.eq}: ${rel.means} So the graph is ${SHAPE_WORDS[rel.fam]}.`;
 const L1 = {
   id: 'which', title: 'Which graph?',
-  intro: `Every law on your equation sheet has a shape. Straight line through the origin: double one, double the other. Falling curve: one goes up as the other goes down. Upward-bending curve: one grows faster and faster. Flat line: no change.`,
+  intro: `Every law on your equation sheet has a shape. Straight line through the origin: double one, double the other. Falling curve: one goes up as the other goes down. Upward-bending curve: one grows faster and faster. Flat line: no change. Some questions ask you to pick the graph, some to sketch it.`,
   gen(rng, ctx) {
+    if (ctx.n % 2 === 0) {
+      return sketchQuestion(rng, ctx, 'draw', (rel) => `Sketch the graph of <b>${rel.y.toLowerCase()}</b> (going up) against <b>${rel.x.toLowerCase()}</b> (going across). <span class="hint">(${rel.eq})</span>`);
+    }
     let rel; do rel = pick(rng, REL); while (rel.id === ctx.prevKey);
     const order = shuffle(rng, FAMS);
     return {
-      key: rel.id, rel: rel.id, fams: order, answer: order.indexOf(rel.fam),
+      key: rel.id, kind: 'pick', rel: rel.id, fams: order, answer: order.indexOf(rel.fam),
       prompt: `Which graph shows <b>${rel.y.toLowerCase()}</b> (going up) against <b>${rel.x.toLowerCase()}</b> (going across)? <span class="hint">(${rel.eq})</span>`,
       input: { type: 'choice', tiles: true, options: order.map((f) => sketch(f, rel.y, rel.x)) },
     };
   },
   check(q, a) {
+    if (q.kind === 'draw') return checkSketch(q, a);
     if (a == null || a < 0) return { incomplete: 'Choose one of the graphs first.' };
     const rel = byId(q.rel), right = a === q.answer;
     return right ? { right, reason: `${rel.means[0].toUpperCase() + rel.means.slice(1)}` } : { right, reason: why1(rel) };
@@ -122,9 +187,12 @@ export const TRENDS = [
 const fitsShape = (y, fam) => REL.some((r) => r.y === y && r.fam === fam);
 const L2 = {
   id: 'read', title: 'Read the graph',
-  intro: `A graph tells a story: read it from left to right. As the quantity along the bottom gets bigger, what does the one up the side do? It can go up in step, go up faster and faster, go down, or stay the same.`,
+  intro: `A graph tells a story: read it from left to right. As the quantity along the bottom gets bigger, what does the one up the side do? It can go up in step, go up faster and faster, go down, or stay the same. Some questions give you the graph to read; others give you the story to sketch.`,
   gen(rng, ctx) {
-    const kind = ctx.n % 2 === 0 ? 'trend' : 'label';
+    if (ctx.n % 2 === 0) {
+      return sketchQuestion(rng, ctx, 'story', (rel) => `${cap(rel.means)} Sketch the graph of <b>${rel.y.toLowerCase()}</b> (going up) against <b>${rel.x.toLowerCase()}</b> (going across).`);
+    }
+    const kind = ctx.n % 4 === 1 ? 'trend' : 'label';
     let rel; do rel = pick(rng, REL); while (`${kind}|${rel.id}` === ctx.prevKey);
     if (kind === 'trend') {
       const order = shuffle(rng, TRENDS);
@@ -148,6 +216,7 @@ const L2 = {
     };
   },
   check(q, a) {
+    if (q.kind === 'story') return checkSketch(q, a);
     if (a == null || a < 0) return { incomplete: 'Choose one of the answers first.' };
     const rel = byId(q.rel), right = a === q.answer;
     const reveal = q.kind === 'label' ? [{ t: 'label', at: [0.85, 6.55], s: `= ${rel.y}`, c: 'ans', anchor: 'start' }] : null;
@@ -169,7 +238,7 @@ export const CTX3 = {
 const lc = (s) => s[0].toLowerCase() + s.slice(1); // "Distance from Earth" -> "distance from Earth"
 const fmt = (x) => (Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)) : String(+x.toFixed(2)));
 export const slopeOf = (c, [sx, sy]) => (sy * c.yStep) / (sx * c.xStep);
-function graph3(c, through, extra = []) {
+function graph3(c, through, extra = [], mode = '') { // mode 'bare': no line; 'nodots': the line without its dots
   const [sx, sy] = through, xEnd = 10, yEnd = Math.min(8, (sy / sx) * 10);
   const sc = [
     { t: 'grid', x0: 0, x1: 10, y0: 0, y1: 8 },
@@ -179,23 +248,28 @@ function graph3(c, through, extra = []) {
   for (let y = 1; y <= 8; y++) sc.push({ t: 'label', at: [-0.25, y - 0.05], s: fmt(y * c.yStep), c: 'tickl', anchor: 'end' });
   sc.push({ t: 'label', at: [5, -1.55], s: `${c.xName} (${c.xUnit})`, c: 'axt' });
   sc.push({ t: 'label', at: [-0.2, 8.55], s: `${c.yName} (${c.yUnit})`, c: 'axt', anchor: 'start' });
+  if (mode === 'bare') return [...sc, ...extra]; // a blank grid, for drawing the line
   sc.push({ t: 'line', from: [0, 0], to: [xEnd * Math.min(1, yEnd / ((sy / sx) * 10)), yEnd], c: 'plot' });
-  for (let m = 1; m * sx <= 10 && m * sy <= 8; m++) sc.push({ t: 'circle', at: [m * sx, m * sy], r: 0.16, c: 'dot' });
+  if (mode !== 'nodots') for (let m = 1; m * sx <= 10 && m * sy <= 8; m++) sc.push({ t: 'circle', at: [m * sx, m * sy], r: 0.16, c: 'dot' });
   return [...sc, ...extra];
 }
 const VIEW3 = [-2.2, -2.1, 10.8, 9.1];
+// Six kinds in turn: three typed (slope, read y, read x) and three done on the graph (put the dot on the line at a given
+// y or x; draw the line for a given slope by dragging a dot, the line running from 0 through it).
+export const KINDS3 = ['slope', 'markY', 'readY', 'drawLine', 'readX', 'markX'];
+const DOT3 = { type: 'point', box: [0, 0, 10, 8], step: 0.5, start: [5, 4], aria: 'Dot on the graph' };
 const L3 = {
   id: 'value', title: 'Read a value or a slope',
-  intro: `Now the graph has numbers. To read a value, go from one axis straight to the line, then straight across (or down) to the other axis. The <b>slope</b> of a straight line is ${frac('rise', 'run')}: how much it goes up divided by how much it goes across, with both units. Within 5% counts as right.`,
+  intro: `Now the graph has numbers. To read a value, go from one axis straight to the line, then straight across (or down) to the other axis. The <b>slope</b> of a straight line is ${frac('rise', 'run')}: how much it goes up divided by how much it goes across, with both units. Sometimes you type the answer, sometimes you show it on the graph. Within 5% counts as right.`,
   gen(rng, ctx) {
-    const kind = ['slope', 'readY', 'readX'][ctx.n % 3];
+    const kind = KINDS3[ctx.n % KINDS3.length];
     let id, c, th, m, key;
     do {
       id = pick(rng, Object.keys(CTX3)); c = CTX3[id]; th = pick(rng, c.through);
       const mMax = Math.min(Math.floor(10 / th[0]), Math.floor(8 / th[1]));
-      m = kind === 'slope' ? mMax : int(rng, 1, mMax);
+      m = kind === 'slope' || kind === 'drawLine' ? mMax : int(rng, 1, mMax);
       key = `${kind}|${id}|${th.join(',')}|${m}`;
-    } while (key === ctx.prevKey || (kind === 'slope' && Math.abs(slopeOf(c, th) - 1) < 1e-9) || (kind !== 'slope' && m * th[0] * c.xStep === 1));
+    } while (key === ctx.prevKey || ((kind === 'slope' || kind === 'drawLine') && Math.abs(slopeOf(c, th) - 1) < 1e-9) || (kind !== 'slope' && kind !== 'drawLine' && m * th[0] * c.xStep === 1));
     const px = m * th[0], py = m * th[1], X = px * c.xStep, Y = py * c.yStep;
     const q = { key, kind, ctx: id, th, m, px, py, X, Y, view: VIEW3, scene: graph3(c, th) };
     if (kind === 'slope') {
@@ -208,21 +282,66 @@ const L3 = {
         prompt: `The graph shows ${c.intro}. Read the graph: what is the ${lc(c.yName)} when the ${lc(c.xName)} is ${fmt(X)} ${c.xUnit}?`,
         input: { type: 'numbers', fields: [{ id: 'v', label: `${c.yName} =`, unit: c.yUnit, aria: c.yName }], hint: 'Type a number.' } };
     }
-    return { ...q, answer: X,
-      prompt: `The graph shows ${c.intro}. Read the graph: what is the ${lc(c.xName)} when the ${lc(c.yName)} is ${fmt(Y)} ${c.yUnit}?`,
-      input: { type: 'numbers', fields: [{ id: 'v', label: `${c.xName} =`, unit: c.xUnit, aria: c.xName }], hint: 'Type a number.' } };
+    if (kind === 'readX') {
+      return { ...q, answer: X,
+        prompt: `The graph shows ${c.intro}. Read the graph: what is the ${lc(c.xName)} when the ${lc(c.yName)} is ${fmt(Y)} ${c.yUnit}?`,
+        input: { type: 'numbers', fields: [{ id: 'v', label: `${c.xName} =`, unit: c.xUnit, aria: c.xName }], hint: 'Type a number.' } };
+    }
+    if (kind === 'markY') {
+      return { ...q, answer: [px, py], scene: graph3(c, th, [], 'nodots'),
+        prompt: `The graph shows ${c.intro}. Put the dot on the line where the ${lc(c.yName)} is <b>${fmt(Y)} ${c.yUnit}</b>.`,
+        input: { ...DOT3, hint: 'Tap or drag to put the dot on the line.' } };
+    }
+    if (kind === 'markX') {
+      return { ...q, answer: [px, py], scene: graph3(c, th, [], 'nodots'),
+        prompt: `The graph shows ${c.intro}. Put the dot on the line where the ${lc(c.xName)} is <b>${fmt(X)} ${c.xUnit}</b>.`,
+        input: { ...DOT3, hint: 'Tap or drag to put the dot on the line.' } };
+    }
+    // drawLine: a blank grid; the line runs from 0 through the dot
+    const S3 = slopeOf(c, th);
+    return { ...q, answer: S3, scene: graph3(c, th, [], 'bare'),
+      prompt: id === 'hubble'
+        ? `Draw Hubble's law for a universe where the galaxies' speed grows by <b>${fmt(S3)} ${c.slopeUnit}</b> (that is ${i('H')}<sub>0</sub>, the slope). The line starts at 0: drag the dot to set it.`
+        : `A space probe leaves Earth and moves away at a steady <b>${fmt(S3)} ${c.slopeUnit}</b> (the slope). Draw its graph: the line starts at 0; drag the dot to set it.`,
+      input: { ...DOT3, step: 1, from: [0, 0], aria: 'Dot that sets the line', hint: 'Drag the dot: the line runs from 0 through it. Grid crossings are easiest to read.' } };
   },
   check(q, a) {
+    const c = CTX3[q.ctx], at = [q.px, q.py];
+    const guide = [{ t: 'line', from: [q.px, 0], to: at, c: 'ans', dash: true }, { t: 'line', from: [0, q.py], to: at, c: 'ans', dash: true }, { t: 'circle', at, r: 0.2, c: 'dot ans' }];
+    if (q.kind === 'markX' || q.kind === 'markY') {
+      if (!a) return { incomplete: 'Put the dot on the graph first.' };
+      const right = Math.hypot(a[0] - q.px, a[1] - q.py) <= 0.3;
+      const onLine = Math.abs(a[1] - (a[0] * q.th[1]) / q.th[0]) <= 0.3;
+      if (right) return { right, reason: `At ${fmt(q.X)} ${c.xUnit}, the line is at ${fmt(q.Y)} ${c.yUnit}.` };
+      let lead = '';
+      if (onLine) lead = `That point is on the line, but its ${lc(q.kind === 'markY' ? c.yName : c.xName)} is ${fmt(q.kind === 'markY' ? a[1] * c.yStep : a[0] * c.xStep)} ${q.kind === 'markY' ? c.yUnit : c.xUnit}. `;
+      else if (q.kind === 'markY' && Math.abs(a[1] - q.py) <= 0.25) lead = 'Right height, but the dot must be on the line. ';
+      else if (q.kind === 'markX' && Math.abs(a[0] - q.px) <= 0.25) lead = 'Right place across, but the dot must be on the line. ';
+      const how = q.kind === 'markY'
+        ? `Go across from ${fmt(q.Y)} ${c.yUnit} on the side axis to the line (each square up is ${fmt(c.yStep)} ${c.yUnit}, so ${q.py} squares up).`
+        : `Go up from ${fmt(q.X)} ${c.xUnit} on the bottom axis to the line (each square across is ${fmt(c.xStep)} ${c.xUnit}, so ${q.px} squares across).`;
+      return { right, reveal: guide, reason: lead + how };
+    }
+    if (q.kind === 'drawLine') {
+      if (!a) return { incomplete: 'Drag the dot to draw the line first.' };
+      if (a[0] < 0.5) return { incomplete: 'Move the dot to the right, away from the side axis, so the line has a slope.' };
+      const got = (a[1] * c.yStep) / (a[0] * c.xStep), right = Math.abs(got - q.answer) <= TOL * q.answer;
+      if (right) return { right, reason: `Your line goes up ${fmt(a[1] * c.yStep)} ${c.yUnit} for ${fmt(a[0] * c.xStep)} ${c.xUnit} across: ${fmt(q.answer)} ${c.slopeUnit}.` };
+      const end = [Math.min(10, (8 * q.th[0]) / q.th[1]), Math.min(8, (10 * q.th[1]) / q.th[0])];
+      const reveal = [{ t: 'line', from: [0, 0], to: end, c: 'plot ans' }, { t: 'line', from: [0, 0], to: [q.px, 0], c: 'ans' }, { t: 'line', from: [q.px, 0], to: at, c: 'ans' }, { t: 'circle', at, r: 0.2, c: 'dot ans' },
+        { t: 'label', at: [q.px / 2, 0.45], s: 'run', c: 'ans' }, { t: 'label', at: [q.px + (q.px > 8 ? -0.25 : 0.25), q.py / 2], s: 'rise', c: 'ans', anchor: q.px > 8 ? 'end' : 'start' }];
+      const lead = got > q.answer ? 'Too steep. ' : 'Not steep enough. ';
+      return { right, reveal, reason: `${lead}Your line has a slope of ${fmt(+got.toPrecision(3))} ${c.slopeUnit}.<br>`
+        + `<span class="ratio">${frac(`${fmt(q.Y)} ${c.yUnit}`, `${fmt(q.X)} ${c.xUnit}`)} = ${fmt(q.answer)} ${c.slopeUnit}</span>: the line goes through ${fmt(q.X)} ${c.xUnit} across and ${fmt(q.Y)} ${c.yUnit} up.` };
+    }
     const got = parseNumber(String(a?.v ?? '').replace(/,(?=\d{3}\b)/g, ''));
     if (!Number.isFinite(got)) return { incomplete: 'Type a number in the box first.' };
-    const c = CTX3[q.ctx], right = Math.abs(got - q.answer) <= TOL * Math.abs(q.answer);
-    const at = [q.px, q.py];
-    const guide = [{ t: 'line', from: [q.px, 0], to: at, c: 'ans', dash: true }, { t: 'line', from: [0, q.py], to: at, c: 'ans', dash: true }, { t: 'circle', at, r: 0.2, c: 'dot ans' }];
+    const right = Math.abs(got - q.answer) <= TOL * Math.abs(q.answer);
     if (q.kind === 'slope') {
       const s = fmt(q.answer);
       if (right) return { right, reason: `The slope is ${s} ${c.slopeUnit}.` };
       const tri = [{ t: 'line', from: [0, 0], to: [q.px, 0], c: 'ans' }, { t: 'line', from: [q.px, 0], to: at, c: 'ans' }, { t: 'circle', at, r: 0.2, c: 'dot ans' },
-        { t: 'label', at: [q.px / 2, 0.45], s: 'run', c: 'ans' }, { t: 'label', at: [q.px + 0.25, q.py / 2], s: 'rise', c: 'ans', anchor: 'start' }];
+        { t: 'label', at: [q.px / 2, 0.45], s: 'run', c: 'ans' }, { t: 'label', at: [q.px + (q.px > 8 ? -0.25 : 0.25), q.py / 2], s: 'rise', c: 'ans', anchor: q.px > 8 ? 'end' : 'start' }];
       const flip = Math.abs(got - 1 / q.answer) <= TOL / q.answer ? 'That is run divided by rise: slope is rise over run. ' : '';
       return { right, reveal: tri, reason: `${flip}Take two points on the line far apart: (0, 0) and the dot at (${fmt(q.X)} ${c.xUnit}, ${fmt(q.Y)} ${c.yUnit}).<br>`
         + `<span class="ratio">slope = ${frac('rise', 'run')} = ${frac(`${fmt(q.Y)} ${c.yUnit}`, `${fmt(q.X)} ${c.xUnit}`)} = ${s} ${c.slopeUnit}</span>.` };

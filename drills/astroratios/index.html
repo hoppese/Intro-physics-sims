@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streak drill</title>
+<link rel="stylesheet" href="../engine/drill.css">
+<style>
+/* the before and after bars and disks (this drill only) */
+:root { --old: #9aa5b1; --diskold: #c9ced5; }
+@media (prefers-color-scheme: dark) { :root { --old: #5a6573; --diskold: #3a424d; } }
+.pic .shape.qbar.old { fill: var(--old); stroke: none; } .pic .shape.qbar.me { fill: var(--acc); fill-opacity: .85; stroke: none; }
+.pic .shape.qbar.ans { fill: none; stroke: var(--good); stroke-width: 3; stroke-dasharray: 6 4; }
+.pic .shape.disk.old { fill: var(--diskold); stroke: var(--mute); stroke-width: 1.4; } .pic .shape.disk.me { fill: var(--acc); fill-opacity: .85; stroke: none; }
+.pic .shape.disk.ans { fill: none; stroke: var(--good); stroke-width: 3; stroke-dasharray: 6 4; }
+.eqline { display: block; margin: 4px 0; font-size: 17px; line-height: 2.1; }
+.fb .ratio { white-space: normal; display: block; line-height: 2.1; }
+.readout .frac, .fb .frac { font-size: .95em; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Streak drill</h1>
+  <div class="scorebox"><div id="scorebar" class="bar"><i></i></div><span id="score"></span></div>
+  <p class="note">Each level gives medals for your best streak: 3 right in a row is bronze (50% of the level's credit), 4 is silver (75%), 5 is gold (100%). A miss only starts the count again, and you keep any medal you have earned.</p>
+  <p class="note" id="lmsnote"></p>
+</header>
+<main>
+  <nav id="levels" class="levels" aria-label="Levels"></nav>
+  <section id="card" class="card"></section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

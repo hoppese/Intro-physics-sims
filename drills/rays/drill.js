@@ -230,7 +230,9 @@ function bench(kind, f, s, h, view) {
     out.push(...(f > 0 ? [...fpt(-F, 'F'), ...fpt(-2 * F, 'C')] : fpt(F, 'F')));
   }
   out.push(E.lens ? { t: 'label', at: [0, EH + 0.75], s: E.name, c: 'mute' } : { t: 'label', at: [-0.5, EH + 0.55], s: E.name, c: 'mute', anchor: 'end' });
-  out.push({ t: 'arrow', from: [-s, 0], to: [-s, h], c: 'obj', w: 3 }, { t: 'label', at: [-s, -0.62], s: 'object', c: 'mute' });
+  // the object's name goes one line lower when a focal point's letter sits under it, so the two never overlap
+  const marks = E.lens ? [-F, F] : f > 0 ? [-F, -2 * F] : [F], crowded = marks.some((x) => Math.abs(x + s) < 1.4);
+  out.push({ t: 'arrow', from: [-s, 0], to: [-s, h], c: 'obj', w: 3 }, { t: 'label', at: [-s, crowded ? -1.3 : -0.62], s: 'object', c: 'mute' });
   return out;
 }
 /** The picture's edges: everything that matters (object, F, C, the image when wanted) inside, 19 to 22 wide (wide and
@@ -284,7 +286,7 @@ export function principal(kind, f, s, h, type) {
   return R;
 }
 const RAY_WORDS = {
-  par: () => 'travelling parallel to the axis',
+  par: () => 'traveling parallel to the axis',
   mid: (E) => `heading for the center of the ${E.lens ? 'lens' : 'mirror'}`,
   foc: (E, f) => (f > 0 ? 'passing through the near F' : E.lens ? 'aimed at the F on the far side' : 'aimed at F behind the mirror'),
 };

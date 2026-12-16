@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streak drill</title>
+<link rel="stylesheet" href="../engine/drill.css">
+<style>
+/* the Moon, the Earth, the Sun and the sky (this drill only; light by default, dark when the computer asks) */
+:root { --moonlit: #f3e3a1; --moondark: #4a525e; --day: #fff3c4; --night: #c9d3e6; --sun: #f2b21b; --skypath: #8e9aab; }
+@media (prefers-color-scheme: dark) { :root { --moonlit: #f1df92; --moondark: #2a3038; --day: #3d3720; --night: #1c2436; --sun: #f5bd3a; --skypath: #6f7c8e; } }
+.pic .shape.moondark { fill: var(--moondark); stroke: none; } .pic .shape.moonlit { fill: var(--moonlit); stroke: none; }
+.pic .shape.moonrim { fill: none; stroke: var(--mute); stroke-width: 1.2; }
+.pic .shape.earthnight { fill: #1f4f8a; stroke: none; } .pic .shape.earthday { fill: #5b9be0; stroke: none; }
+.pic .shape.orbit { stroke: var(--mute); stroke-width: 1.6; }
+.pic .arrow.sunray { color: var(--sun); }
+.pic .shape.sun { fill: var(--sun); stroke: none; }
+.pic .shape.dayband { fill: var(--day); stroke: none; } .pic .shape.nightband { fill: var(--night); stroke: none; }
+.pic .ln.skypath { stroke: var(--skypath); stroke-width: 1.6; }
+.pic .shape.moonmark { fill: var(--moondark); stroke: var(--acc); stroke-width: 2.6; stroke-dasharray: 4 3; }
+.pic .shape.ansring { fill: none; stroke: var(--good); stroke-width: 3.2; }
+.pic .ln.ansband { stroke: var(--good); stroke-width: 26; stroke-linecap: round; stroke-linejoin: round; opacity: .22; fill: none; }
+.pic .shape.ansdot { fill: var(--good); stroke: var(--bg); stroke-width: 2; }
+.mi { display: inline-block; vertical-align: middle; margin: 0 2px; }
+.mi .dk { fill: var(--moondark); } .mi .lt { fill: var(--moonlit); } .mi .rm { fill: none; stroke: var(--mute); stroke-width: .06; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Streak drill</h1>
+  <div class="scorebox"><div id="scorebar" class="bar"><i></i></div><span id="score"></span></div>
+  <p class="note">Each level gives medals for your best streak: 3 right in a row is bronze (50% of the level's credit), 4 is silver (75%), 5 is gold (100%). A miss only starts the count again, and you keep any medal you have earned.</p>
+  <p class="note" id="lmsnote"></p>
+</header>
+<main>
+  <nav id="levels" class="levels" aria-label="Levels"></nav>
+  <section id="card" class="card"></section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

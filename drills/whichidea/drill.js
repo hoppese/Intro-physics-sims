@@ -223,6 +223,12 @@ export const MIXUP = {
     T: `Not torque: nothing outside twists it, and that is exactly why its angular momentum stays the same.` },
 };
 
+/** A situation split into its setup and its question (the last sentence): ['A crate ... known.', 'What is its acceleration?']. */
+export function splitQuestion(text) {
+  const m = String(text).match(/^(.*[.!?)])\s+([A-Z][^]*\?)$/s);
+  return m ? [m[1], m[2]] : ['', text];
+}
+
 function choiceLevel(bank, ids, opts) {
   return {
     ...opts,
@@ -231,11 +237,19 @@ function choiceLevel(bank, ids, opts) {
       const pool = opts.favor ? (rng() < opts.favor ? opts.favorBank : bank) : bank;
       const t = pick(rng, pool.filter((x) => x.id !== prevId));
       const s = t.make(rng);
-      return { key: `${t.id}|${s.v}`, tid: t.id, idea: t.ans, ids, text: s.text, why: s.why, prompt: `${s.text}<br><b>Which idea answers this most directly?</b>`,
-        answer: ids.indexOf(t.ans), input: { type: 'choice', options: ids.map((k) => IDEAS[k]) } };
+      const base = { tid: t.id, idea: t.ans, ids, text: s.text, why: s.why, answer: ids.indexOf(t.ans) };
+      if (ctx.n % 2 === 0) {
+        // drag the question into the idea's box: the setup stays in the prompt, the question itself is the card
+        const [setup, ask] = splitQuestion(s.text);
+        return { ...base, key: `${t.id}|${s.v}|sort`, kind: 'sort', prompt: `${setup}<br><b>Drag the question into the idea that answers it most directly.</b>`,
+          input: { type: 'sort', layout: 'bins', cards: [{ id: 'q', html: ask, short: 'The question' }], targets: ids.map((k) => ({ id: k, html: IDEAS[k] })), solution: { [t.ans]: 'q' } } };
+      }
+      return { ...base, key: `${t.id}|${s.v}`, kind: 'pick', prompt: `${s.text}<br><b>Which idea answers this most directly?</b>`,
+        input: { type: 'choice', options: ids.map((k) => IDEAS[k]) } };
     },
     check(q, a) {
-      if (a == null || a < 0) return { incomplete: 'Choose one idea first.' };
+      if (q.kind === 'sort') { const box = a && Object.keys(a).find((k) => a[k] === 'q'); a = box ? q.ids.indexOf(box) : null; }
+      if (a == null || a < 0) return { incomplete: q.kind === 'sort' ? 'Drag the question into one of the boxes first.' : 'Choose one idea first.' };
       if (a === q.answer) return { right: true, reason: q.why };
       const picked = q.ids[a], lead = MIXUP[q.idea]?.[picked] || '';
       return { right: false, reason: `${lead ? lead + ' ' : ''}Use <b>${IDEAS[q.idea].toLowerCase().replace("newton's", "Newton's")}</b>. ${q.why}`, mixup: lead || null };
@@ -245,7 +259,7 @@ function choiceLevel(bank, ids, opts) {
 
 const L1 = choiceLevel(LEVEL1, ['F', 'E', 'P'], {
   id: 'fep', title: 'Force, energy or momentum?',
-  intro: `<b>Force</b> (Newton's second law): you need an acceleration, or a force at one moment, or things are balanced. <b>Energy</b>: you want a speed or a height at one place, given another, and the path and the time do not matter. <b>Momentum</b>: a short, violent interaction (a collision, explosion or catch) whose forces you cannot know. Nothing to calculate: just pick the idea.`,
+  intro: `<b>Force</b> (Newton's second law): you need an acceleration, or a force at one moment, or things are balanced. <b>Energy</b>: you want a speed or a height at one place, given another, and the path and the time do not matter. <b>Momentum</b>: a short, violent interaction (a collision, explosion or catch) whose forces you cannot know. Nothing to calculate: just pick the idea, or drag the question into its box.`,
 });
 const L2 = choiceLevel(LEVEL2, ['F', 'E', 'P', 'T', 'L'], {
   id: 'turning', title: 'Add torque and angular momentum',
@@ -254,77 +268,92 @@ const L2 = choiceLevel(LEVEL2, ['F', 'E', 'P', 'T', 'L'], {
 });
 
 // ------------------------------------------------------------------ level 3: two ideas, in order
+const SHORT = { F: 'Force', E: 'Energy', P: 'Momentum' };
 export const ORDERS = { PE: ['P', 'E'], EP: ['E', 'P'], EF: ['E', 'F'], FE: ['F', 'E'], PF: ['P', 'F'], FP: ['F', 'P'] };
 const orderText = (o) => { const [a, b] = ORDERS[o]; return `${IDEAS[a].replace(/ \(.*\)/, '')}, then ${IDEAS[b].replace(/ \(.*\)/, '').toLowerCase()}`; };
 export const TWOSTEP = [
   { id: 'ballistic', ans: 'PE', make(rng) {
     const thing = pick(rng, ['wooden block', 'sandbag']), what = pick(rng, ['bullet', 'dart']);
     return { v: thing + what, text: `A ${what} lodges in a ${thing} hanging from strings, and the ${thing.split(' ').pop()} swings up. How high does it swing?`,
+      steps: [`the ${what} lodges in the ${thing.split(' ').pop()}`, `the ${thing.split(' ').pop()} swings up`],
       why: `First the short collision (momentum gives the speed just after), then the swing up (energy turns that speed into height).` };
   } },
   { id: 'ramp-stick', ans: 'EP', make(rng) {
     const h = pick(rng, [0.5, 0.8, 1.2, 2]);
     return { v: `${h}`, text: `A block slides from rest down a smooth ramp ${h} m high, then runs into an identical block at the bottom and sticks to it. How fast do they move together?`,
+      steps: ['the block slides down the ramp', 'it hits the other block and sticks'],
       why: `First the slide down (energy gives the speed at the bottom), then the sticky collision (momentum gives the shared speed).` };
   } },
   { id: 'pendulum-hit', ans: 'EP', make(rng) {
     const ball = pick(rng, ['steel ball', 'clay ball', 'putty ball']), target = pick(rng, ['cart', 'toy truck']);
     return { v: ball + target, text: `A ${ball} on a string is let go from a height, swings down and sticks to a ${target} at the lowest point. How fast does the ${target.split(' ').pop()} move just after?`,
+      steps: [`the ${ball} swings down`, `it sticks to the ${target.split(' ').pop()}`],
       why: `First the swing down (energy gives the speed at the bottom), then the sticky collision (momentum).` };
   } },
   { id: 'stick-hill', ans: 'PE', make(rng) {
     const what = pick(rng, ['two carts', 'two bumper cars', 'two railroad cars']);
     return { v: what, text: `${what[0].toUpperCase() + what.slice(1)} collide and stick together, then roll up a smooth hill. How high do they get?`,
+      steps: ['they collide and stick', 'they roll up the hill'],
       why: `First the collision (momentum gives the speed just after), then the roll up the hill (energy turns speed into height).` };
   } },
   { id: 'catch-ramp', ans: 'PE', make(rng) {
     const who = pick(rng, ['skateboarder', 'skater on ice']), thing = pick(rng, ['medicine ball', 'heavy bag']);
     return { v: who + thing, text: `A ${who} at rest catches a ${thing}, then rolls up a smooth ramp. How high up the ramp does she get?`,
+      steps: [`she catches the ${thing}`, 'she rolls up the ramp'],
       why: `First the catch (momentum gives her speed just after), then the ramp (energy turns that speed into height).` };
   } },
   { id: 'spring-stick', ans: 'EP', make(rng) {
     const x = pick(rng, [3, 5, 8]);
     return { v: `${x}`, text: `A spring squeezed ${x} cm launches a cart along a smooth track; the cart then runs into a second cart and they lock together. How fast do they move together?`,
+      steps: ['the spring launches the cart', 'the two carts lock together'],
       why: `First the spring (energy gives the launch speed), then the collision (momentum gives the shared speed).` };
   } },
   { id: 'loop', ans: 'EF', make(rng) {
     const h = pick(rng, [20, 30, 40]);
     return { v: `${h}`, text: `A roller-coaster car rolls from rest down a smooth ${h} m hill and then around a vertical loop. How hard does the track push on the car at the top of the loop?`,
+      steps: ['the car rolls down the hill and up the loop', 'the car is at the top of the loop'],
       why: `First the hill and loop (energy gives the speed at the top), then that one moment (Newton's second law gives the force for moving in a circle).` };
   } },
   { id: 'pendulum-tension', ans: 'EF', make(rng) {
     const ang = pick(rng, [30, 45, 60]), who = pick(rng, ['A ball on a string', 'A child on a swing']);
     return { v: who + ang, text: `${who} is let go from ${ang}° out to the side. How hard does the ${who.includes('swing') ? 'chain' : 'string'} pull at the lowest point?`,
+      steps: [`the ${who.includes('swing') ? 'child' : 'ball'} swings down`, 'the lowest point of the swing'],
       why: `First the swing down (energy gives the speed at the bottom), then that moment (Newton's second law gives the pull needed to move in a circle).` };
   } },
   { id: 'tarzan', ans: 'EP', make(rng) {
     const who = pick(rng, ['stunt performer', 'acrobat']);
     return { v: who, text: `A ${who} swings down on a rope from a high ledge and grabs a partner standing on a platform at the bottom. How fast do the two move just after the grab?`,
+      steps: [`the ${who} swings down`, 'the grab'],
       why: `First the swing down (energy gives the speed at the bottom), then the grab, a catch (momentum gives the shared speed).` };
   } },
   { id: 'pile-driver', ans: 'EP', make(rng) {
     const h = pick(rng, [2, 3, 5]);
     return { v: `${h}`, text: `A heavy hammer falls ${h} m onto a fence post and they move together into the ground. How fast do they move just after the hit?`,
+      steps: ['the hammer falls', 'the hammer hits the post'],
       why: `First the fall (energy gives the speed just before), then the hit (momentum gives the shared speed).` };
   } },
   { id: 'bullet-spring', ans: 'PE', make(rng) {
     const what = pick(rng, ['bullet', 'clay ball']);
     return { v: what, text: `A ${what} lodges in a block resting on a smooth table and attached to a spring. How far does the spring squeeze?`,
+      steps: [`the ${what} lodges in the block`, 'the block squeezes the spring'],
       why: `First the collision (momentum gives the speed just after), then the squeeze (energy turns motion energy into spring energy).` };
   } },
   { id: 'hilltop', ans: 'EF', make(rng) {
     const h = pick(rng, [5, 8, 12]);
     return { v: `${h}`, text: `A cart rolls from rest down a smooth track and then over a rounded hump ${h} m lower than where it started. How hard does the track push on the cart at the top of the hump?`,
+      steps: ['the cart rolls down the track', 'the cart is at the top of the hump'],
       why: `First the track (energy gives the speed at the hump), then that one moment (Newton's second law for moving along a curve).` };
   } },
   { id: 'push-apart-ramp', ans: 'PE', make(rng) {
     const who = pick(rng, ['two skaters', 'two carts with a spring between them']);
     return { v: who, text: `${who[0].toUpperCase() + who.slice(1)} at rest push apart; the lighter one then rolls up a smooth ramp. How high does it get?`,
+      steps: ['they push apart', 'the lighter one rolls up the ramp'],
       why: `First the push apart (momentum gives each speed), then the ramp (energy turns that speed into height).` };
   } },
   { id: 'dip-force', ans: 'EF', make(rng) {
     const h = pick(rng, [4, 6, 10]);
     return { v: `${h}`, text: `A rider goes down a smooth water slide ${h} m high that ends in a curved dip. How hard does the slide push on her at the bottom of the dip?`,
+      steps: ['she goes down the slide', 'she is at the bottom of the dip'],
       why: `First the slide (energy gives the speed at the dip), then that moment (Newton's second law for moving along a curve).` };
   } },
 ];
@@ -334,12 +363,26 @@ const L3 = {
   gen(rng, ctx) {
     const prevId = (ctx.prevKey || '').split('|')[0];
     const t = pick(rng, TWOSTEP.filter((x) => x.id !== prevId)), s = t.make(rng);
+    if (ctx.n % 2 === 0) {
+      // drag an idea onto each of the two steps, in the order they happen
+      return { key: `${t.id}|${s.v}|sort`, kind: 'sort', tid: t.id, ans: t.ans, text: s.text, why: s.why,
+        prompt: `${s.text}<br><b>Drag the idea for each step into its box.</b>`,
+        input: { type: 'sort', layout: 'steps', tray: 'Ideas', cards: ['F', 'E', 'P'].map((k) => ({ id: k, html: SHORT[k], short: SHORT[k] })),
+          targets: [{ id: 's1', html: `<b>First:</b> ${s.steps[0]}` }, { id: 's2', html: `<b>Then:</b> ${s.steps[1]}` }],
+          solution: { s1: t.ans[0], s2: t.ans[1] } } };
+    }
     const rev = t.ans[1] + t.ans[0], others = shuffle(rng, Object.keys(ORDERS).filter((o) => o !== t.ans && o !== rev)).slice(0, 2);
     const order = shuffle(rng, [t.ans, rev, ...others]);
-    return { key: `${t.id}|${s.v}|${order.join('')}`, tid: t.id, ans: t.ans, order, text: s.text, why: s.why,
+    return { key: `${t.id}|${s.v}|${order.join('')}`, kind: 'pick', tid: t.id, ans: t.ans, order, text: s.text, why: s.why,
       prompt: `${s.text}<br><b>Which two ideas, in which order?</b>`, answer: order.indexOf(t.ans), input: { type: 'choice', options: order.map(orderText) } };
   },
   check(q, a) {
+    if (q.kind === 'sort') {
+      if (!a || !a.s1 || !a.s2) return { incomplete: 'Drag an idea into each step first.' };
+      if (a.s1 === q.ans[0] && a.s2 === q.ans[1]) return { right: true, reason: q.why };
+      const reversed = a.s1 === q.ans[1] && a.s2 === q.ans[0];
+      return { right: false, reason: `${reversed ? 'Right ideas, wrong order: take the events in the order they happen. ' : ''}${q.why}`, mixup: reversed ? 'reversed' : null };
+    }
     if (a == null || a < 0) return { incomplete: 'Choose one order first.' };
     if (a === q.answer) return { right: true, reason: q.why };
     const picked = q.order[a], reversed = picked === q.ans[1] + q.ans[0];

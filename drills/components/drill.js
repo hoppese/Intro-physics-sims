@@ -148,7 +148,7 @@ const L3 = {
     if (right) return { right, reason: `${c('A', 'x')} = ${sig(q.comp.x, 3)} ${q.unit} and ${c('A', 'y')} = ${sig(q.comp.y, 3)} ${q.unit}.` };
     const signSlip = ['x', 'y'].some((k) => !ok[k] && Math.abs(Math.abs(got[k]) - Math.abs(q.comp[k])) <= 0.02 * Math.abs(q.comp[k]));
     const swapped = !ok.x && !ok.y && Math.abs(Math.abs(got.x) - Math.abs(q.comp.y)) <= 0.02 * Math.abs(q.comp.y) && Math.abs(Math.abs(got.y) - Math.abs(q.comp.x)) <= 0.02 * Math.abs(q.comp.x);
-    const lead = signSlip ? 'The size is right but the sign is not. ' : swapped ? 'Those are swapped: sine and cosine went to the wrong components. ' : '';
+    const lead = signSlip ? 'The magnitude is right but the sign is not. ' : swapped ? 'Those are swapped: sine and cosine went to the wrong components. ' : '';
     return {
       right, reason: `${lead}${line('x')}; ${line('y')}. (${TH} is next to the ${i(q.g.ref[1])} axis, so that component uses cos.)`,
       reveal: triangleReveal(q.g, 5, { x: `{i:A}{s:x} = ${sig(q.comp.x, 3)} ${q.unit}`, y: `{i:A}{s:y} = ${sig(q.comp.y, 3)} ${q.unit}` }),
@@ -190,7 +190,7 @@ function rampScene(R) {
 }
 const L4 = {
   id: 'ramp', title: 'Tilt the axes',
-  intro: `On a ramp it is easiest to turn the axes: ${i('x')} along the ramp and ${i('y')} square to it (at 90°). The force of gravity ${FG} (size ${i('mg')}) still points straight down, so it has a part along the ramp and a part into the ramp. The angle between ${FG} and the ${i('y')} axis is the ramp's angle ${TH}.`,
+  intro: `On a ramp it is easiest to turn the axes: ${i('x')} along the ramp and ${i('y')} square to it (at 90°). The force of gravity ${FG} (magnitude ${i('mg')}) still points straight down, so it has a part along the ramp and a part into the ramp. The angle between ${FG} and the ${i('y')} axis is the ramp's angle ${TH}.`,
   gen(rng, ctx) {
     const kind = ctx.n % 2 === 0 ? 'draw' : 'choose';
     const th = int(rng, 15, 40), rise = pick(rng, [1, -1]), xUp = pick(rng, [true, false]), yOut = pick(rng, [true, false]);
@@ -211,7 +211,7 @@ const L4 = {
     return {
       key: `choose|${th}|${rise}|${xUp}|${yOut}|${ask}`, kind, R, view, scene, ask,
       answer: CHOICES.findIndex(([s, t]) => s === sign && t === trig),
-      prompt: `The force of gravity on the block is ${FG}, of size ${i('mg')}. ${dirs} Which expression gives ${c('F', 'G,' + ask)}?`,
+      prompt: `The force of gravity on the block is ${FG}, of magnitude ${i('mg')}. ${dirs} Which expression gives ${c('F', 'G,' + ask)}?`,
       input: { type: 'choice', options: CHOICES.map(([s, t]) => expr(s, t, i('mg'))) },
     };
   },

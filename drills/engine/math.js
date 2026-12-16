@@ -1,4 +1,4 @@
-// drills/engine/math.js: little HTML snippets for maths in sentences. Vectors get an arrow over an italic letter (never
+// drills/engine/math.js: little HTML snippets for math in sentences. Vectors get an arrow over an italic letter (never
 // bold); components are italic with an italic subscript; fractions are stacked.
 
 export const v = (letter) => `<span class="v">${letter}</span>`;
