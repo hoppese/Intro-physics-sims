@@ -68,7 +68,7 @@ Nothing in files 10–50 touches the canvas or the DOM, which is what lets
   Real and Chromatic checkboxes beside New; both off to start). An element
   reads them through `el.scene`, which `Scene.add` sets; an element on no
   bench is ideal.
-- **Lens**: ideal, a thin lens: every ray obeys 1/s + 1/s′ = 1/f however far
+- **Lens**: ideal, a thin lens: every ray obeys 1/dₒ + 1/dᵢ = 1/f however far
   it is from the axis. With *Real*, a symmetric biconvex / biconcave piece of
   glass refracting by Snell's law at both faces; the radius is found by
   bisection on the thick-lens formulas so that paraxial rays focus exactly f
@@ -105,7 +105,7 @@ Nothing in files 10–50 touches the canvas or the DOM, which is what lets
   element its rays meet, the bundle is tested for a common point. Rays that
   really cross there give a real image; rays that only seem to come from there
   give a virtual one. If the bundle has no common point (aberration, a prism)
-  no image is reported. s, s′ and m are measured along the element's axis in
+  no image is reported. dₒ, dᵢ and m (`im.s`, `im.sp`, `im.m`) are measured along the element's axis in
   Knight's sign convention, from the middle of a real lens; the object of a
   real lens is what the light came from before its first face. When a bundle leaves the last thing it meets with its
   rays parallel (an object at a focal point, the reflecting prism) the panel says the image is at infinity
@@ -259,9 +259,9 @@ id: 1, x: -45, y: 0, angle: 0, nm: 0, height: 8 }, { t: 'lens', id: 2, x: 0, y: 
 [ { test: (s) => s.changed.ids.includes('2'), say: 'Move the lens.' },
   { test: (s) => s.derived.images.length > 0, say: 'There is no image now: is the object more than one focal length from the lens?' },
   { test: (s) => s.derived.images[0].kind === 'real', say: 'That image is virtual: where must the object be for a real image?' },
-  { test: (s) => Math.abs(s.derived.images[0].m + 2) <= 0.05, say: 'Real, but not twice the size: m = −s′/s, so how far from the lens must the object be?' } ]
+  { test: (s) => Math.abs(s.derived.images[0].m + 2) <= 0.05, say: 'Real, but not twice the size: m = −dᵢ/dₒ, so how far from the lens must the object be?' } ]
 ```
-(The lens at x = −15 cm, s = 30 cm, s′ = 60 cm, m = −2, passes.)
+(The lens at x = −15 cm, dₒ = 30 cm, dᵢ = 60 cm, m = −2, passes.)
 
 **Waves: "choose a slit spacing so the fringes are 3.2 mm apart on the screen".** Setup `{ mode: 'waves', waves: { src:
 { kind: 'laser', nm: 632.8 }, ap: { kind: 'double', d: 2e-4, a: 4e-5 }, L: 1.2 } }`, URL

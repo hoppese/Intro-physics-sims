@@ -16,7 +16,11 @@ const deep = (o) => { if (typeof o === 'function') return undefined; if (o === n
 const trace = (s) => { const r = Tracer.trace(s); return { segs: deep(r.segs), images: deep(r.images.map((i) => ({ no: i.no, kind: i.kind, focus: i.focus, p: i.p, s: i.s, sp: i.sp, m: i.m, foot: i.foot || null, el: i.el, src: i.src }))), spots: deep(r.spots), stats: deep(r.stats) }; };
 const sha = (o) => crypto.createHash('sha1').update(JSON.stringify(o)).digest('hex');
 const app = { state: {}, big: false, run: (f) => () => f(), setState() {}, setCanvas() {}, refresh() {}, typeField() {}, endField() {}, copyShare() {}, submitBug() {} };
-const panelOf = (b) => { app.bench = b; return deep(new Panel(app).all()); };
+// 2026-12-16 (Seth, after the Fall 2026 semester): object and image distances are now written d_o and d_i, not s and s'.
+// The panel is compared in the old notation, so this check still proves that nothing else on it changed.
+const OLD_NOTATION = [['\\dfrac{1}{d_\\text{o}} + \\dfrac{1}{d_\\text{i}}', '\\dfrac{1}{s} + \\dfrac{1}{s\'}'], ['-\\dfrac{d_\\text{i}}{d_\\text{o}}', '-\\dfrac{s\'}{s}'], ['d_\\text{o} = ', 's = '], ['d_\\text{i} = ', 's\' = ']];
+const asBefore = (o) => (typeof o === 'string' ? OLD_NOTATION.reduce((s, [now, was]) => s.split(now).join(was), o) : Array.isArray(o) ? o.map(asBefore) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, asBefore(v)])) : o);
+const panelOf = (b) => { app.bench = b; return asBefore(deep(new Panel(app).all())); };
 ok(base.presets.length === 14 && base.links.length === 42, 'the baseline has every preset and the sample of links');
 for (const p of base.presets) { const P = PRESETS.find((q) => q.key === p.key); ok(!!P && P.label === p.label, p.key + ': still a preset, same name');
   const s = Scene.from({ els: P.els, opts: P.opts }), t = trace(s); ok(s.snapshot() === p.snapshot, p.key + ': same scene'); ok(s.encode() === p.code, p.key + ': same share code');

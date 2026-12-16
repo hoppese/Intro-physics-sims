@@ -65,7 +65,7 @@
 \footnotesize
 \setlength{\extrarowheight}{0pt}\renewcommand{\arraystretch}{1.05}
 \begin{tabular}{@{}r@{\ \ }l@{\hspace{1.6em}}r@{\ \ }l@{\hspace{1.6em}}r@{\ \ }l@{}}
-$n$ & index of refraction ($n = c/v$) & $s,s'$ & object / image distance (m) & $\lambda$ & wavelength (m) \\
+$n$ & index of refraction ($n = c/v$) & $d_\text{o},\,d_\text{i}$ & object / image distance (m) & $\lambda$ & wavelength (m) \\
 $\theta$ & angle from the normal / axis & $f$ & focal length (m)              & $d$ & slit separation or grating spacing (m) \\
 $\theta_c$ & critical angle            & $m$ & image magnification            & $N$ & grating lines per mm ($d = 1\text{ mm}/N$) \\
 $R$ & radius of curvature (m)          & $L$ & slit-to-screen distance (m)    & $c$ & $3.00\times10^{8}$ m/s \\
@@ -92,14 +92,14 @@ $I$ & intensity (W/m$^2$)              & $y$ & position on the screen (m)     & 
 \section{Thin lenses \& mirrors \quad {\normalfont\small (Knight 34.5--34.7)}}
 \eqtab{
   \band{fundamental}
-  \R{Thin-lens / mirror equation}{\dfrac{1}{s} + \dfrac{1}{s'} = \dfrac{1}{f}}
-  \R{Magnification\newline\footnotesize($m < 0$ inverted, $m > 0$ upright; $|m| > 1$ enlarged)}{m = -\dfrac{s'}{s} = \dfrac{h'}{h}}
+  \R{Thin-lens / mirror equation}{\dfrac{1}{d_\text{o}} + \dfrac{1}{d_\text{i}} = \dfrac{1}{f}}
+  \R{Magnification\newline\footnotesize($m < 0$ inverted, $m > 0$ upright; $|m| > 1$ enlarged)}{m = -\dfrac{d_\text{i}}{d_\text{o}} = \dfrac{h_\text{i}}{h_\text{o}}}
   \band{derived}
   \R{Spherical mirror focal length}{f = \dfrac{R}{2}}
-  \R{Sign conventions\newline\footnotesize($s' > 0$ real image; $s' < 0$ virtual)}{f > 0:\ \text{converging lens / concave mirror};\ \ f < 0:\ \text{diverging / convex}}
-  \R{Object inside the focal point ($s < f$, converging)}{\text{virtual, upright, enlarged} \quad (m > 1)}
+  \R{Sign conventions\newline\footnotesize($d_\text{i} > 0$ real image; $d_\text{i} < 0$ virtual)}{f > 0:\ \text{converging lens / concave mirror};\ \ f < 0:\ \text{diverging / convex}}
+  \R{Object inside the focal point ($d_\text{o} < f$, converging)}{\text{virtual, upright, enlarged} \quad (m > 1)}
   \R{Ray tracing: the three principal rays\newline\footnotesize(the image is where they cross, or where they seem to come from)}{\parbox[t]{\linewidth}{\raggedright parallel to the axis $\to$ through the focal point;\\ through the center $\to$ straight on;\\ through the focal point $\to$ parallel to the axis}}
-  \R{Two lenses in a row\newline\footnotesize(the image made by lens 1 is the object for lens 2; lenses a distance $D$ apart)}{s_2 = D - s_1'\,,\qquad m_{\text{total}} = m_1\, m_2}
+  \R{Two lenses in a row\newline\footnotesize(the image made by lens 1 is the object for lens 2; lenses a distance $D$ apart)}{d_{\text{o}2} = D - d_{\text{i}1}\,,\qquad m_{\text{total}} = m_1\, m_2}
 }
 
 %========================================================

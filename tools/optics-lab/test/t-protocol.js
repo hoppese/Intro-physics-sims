@@ -149,9 +149,9 @@ for (const key of ['lens', 'object', 'prism', 'twoslit', 'grating', 'eye', 'hair
   const checks = [{ test: (s) => s.changed.ids.includes('2'), say: 'Move the lens.' },
     { test: (s) => s.derived.images.length > 0, say: 'There is no image now: is the object more than one focal length from the lens?' },
     { test: (s) => s.derived.images[0].kind === 'real', say: 'That image is virtual: where must the object be for a real image?' },
-    { test: (s) => Math.abs(s.derived.images[0].m + 2) <= 0.05, say: 'Real, but not twice the size: m = −s′/s, so how far from the lens must the object be?' }];
-  ok(goal(checks, lab.summary()) === 'Move the lens.', 'rays goal: nothing changed yet'); b.select(b.scene.get(2)); b.nudge(-30, 0); ok(/virtual/.test(goal(checks, lab.summary())), 'rays goal: at s = 15 cm (inside f) the image is virtual');
-  b.nudge(10, 0); b.nudge(5, 0); const s = lab.summary(); ok(goal(checks, s) === 'done', 'rays goal: lens at −15 cm (s = 30 cm) passes (m = ' + s.derived.images[0].m + ')'); }
+    { test: (s) => Math.abs(s.derived.images[0].m + 2) <= 0.05, say: 'Real, but not twice the size: m = −dᵢ/dₒ, so how far from the lens must the object be?' }];
+  ok(goal(checks, lab.summary()) === 'Move the lens.', 'rays goal: nothing changed yet'); b.select(b.scene.get(2)); b.nudge(-30, 0); ok(/virtual/.test(goal(checks, lab.summary())), 'rays goal: at dₒ = 15 cm (inside f) the image is virtual');
+  b.nudge(10, 0); b.nudge(5, 0); const s = lab.summary(); ok(goal(checks, s) === 'done', 'rays goal: lens at −15 cm (dₒ = 30 cm) passes (m = ' + s.derived.images[0].m + ')'); }
 // Waves: "choose a slit spacing so the fringes are 3.2 mm apart on the screen"
 { const setup = { mode: 'waves', waves: { src: { kind: 'laser', nm: 632.8 }, ap: { kind: 'double', d: 2e-4, a: 4e-5 }, L: 1.2 } };
   const lab = open({ task: 1, lock: 'wavelength,distance,width,aperture.kind,source', hide: 'spacing,position,angle', setup: code(setup) });

@@ -31,6 +31,20 @@ audit checklist** at the bottom against the catalog.
   in words that μ is the magnetic moment. Internal code names, URL
   parameters and saved-state keys (e.g. the Magnetism Lab's `m`) stay as
   they are; only what a person reads uses μ.
+- **Object and image distances: d_o and d_i, not s and s′ (decided
+  2026-12-07, applied 2026-12-16).** Geometric optics (thin lenses, mirrors,
+  refraction at a surface, magnification, lens combinations): object
+  distance d_o, image distance d_i, object and image heights h_o and h_i, so
+  1/d_o + 1/d_i = 1/f and m = −d_i/d_o = h_i/h_o. Two lenses: d_{o1}, d_{i1},
+  d_{o2}, d_{i2}. LaTeX writes the subscripts upright (`d_\text{o}`,
+  `d_\text{i}`, `h_\text{o}`, `h_\text{i}`, `d_{\text{o}1}`); plain HTML uses
+  `d<sub>o</sub>`, canvas and other plain text the Unicode subscripts dₒ, dᵢ,
+  hₒ. Nothing changes for f, m, n, θ, R. Keep the subscripts always: a bare d
+  is the slit or grating spacing (mλ = d sin θ); where both share a page and
+  it could confuse, say in words which d is meant. Internal code names, URL
+  parameters and saved-state keys (e.g. `s` and `h` on `lens-ray-tracer` and
+  `mirror-ray-tracer`) stay as they are; only what a person reads changes.
+  Tests already given (Fall 2026) keep s and s′ as a record.
 
 - **Mechanics force symbols (decided 2026-12-04).** Normal force F_N, force of gravity F_G (say "force of gravity", not "weight", next to the symbol), tension F_T, static and kinetic friction f_s and f_k (lowercase), net force F_net. Never n, w, N or T for these forces. Extra labels go after a comma: F_{N, top}. Forces Lab, Circular Motion and Energy Track follow this; the book, after-class pages, drills and video decks use the same symbols.
 

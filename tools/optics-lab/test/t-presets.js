@@ -83,7 +83,7 @@ ok(PRESET('nope') == null && ShareLink.scene({ preset: 'nope' }) === null, 'an u
       if (hidden) ok(!v.hasImages && !v.hasLog, p.key + ': nothing given away while hidden');
       for (const f of v.selFields) ok(f.label && isFinite(Number(f.value)) && f.min < f.max && f.step > 0, p.key + ': field ' + f.label);
       for (const row of [...v.imageList, ...v.selLog]) ok(!/undefined|NaN|null/.test(JSON.stringify(row)), p.key + ': rows read cleanly');
-      for (const im of v.imageList) ok(!im.tex || /^s = /.test(im.tex), p.key + ': image formula'); }
+      for (const im of v.imageList) ok(!im.tex || /^d_\\text\{o\} = /.test(im.tex), p.key + ': image formula'); }
     ok(JSON.stringify(b.snapshot()).length > 50, p.key + ': snapshot serialises'); if (hidden) ok(b.snapshot().images.length === 0, p.key + ': snapshot hides images too'); } }
 
 done('t-presets');

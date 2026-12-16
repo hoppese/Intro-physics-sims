@@ -173,7 +173,7 @@ class Panel {
     const T = Panel.tex, cm = (x) => T(x, 1) + (isFinite(x) ? '\\,\\text{cm}' : '');
     const imageList = imgs.slice(0, 5).map((im) => { const real = im.kind === 'real', by = L.get(im.el) || '';
       // (three short formulas, not one long one: a line may break between them but never inside one)
-      const has = im.s != null && im.sp != null, hasM = has && im.m != null, texS = has ? 's = ' + cm(im.s) + ',' : '', texSp = has ? 's\' = ' + cm(im.sp) + (hasM ? ',' : '') : '', texM = hasM ? 'm = ' + T(im.m, 2) : '';
+      const has = im.s != null && im.sp != null, hasM = has && im.m != null, texS = has ? 'd_\\text{o} = ' + cm(im.s) + ',' : '', texSp = has ? 'd_\\text{i} = ' + cm(im.sp) + (hasM ? ',' : '') : '', texM = hasM ? 'm = ' + T(im.m, 2) : '';
       // an object's image: how tall, and which way up (measured against the way the object stands)
       const obj = im.foot ? b.scene.get(im.src) : null, hp = obj ? V.dot(V.sub(im.p, im.foot), obj.across) : null, size = obj ? '; ' + (hp < 0 ? 'inverted' : 'upright') + ', ' + Fmt.cm(Math.abs(hp), 1) + ' tall' : '';
       return { label: (im.focus ? 'Focus ' : 'Image ') + im.no, kind: real ? 'real' : 'virtual', where: 'at ' + Fmt.point(im.p, 1) + ' cm' + (by ? ', from ' + by : '') + size, tex: [texS, texSp, texM].filter(Boolean).join('\\quad '), texS, texSp, texM, hasTex: has, hasM,
@@ -203,8 +203,8 @@ class Panel {
       { expr: '\\theta_r = \\theta_i', desc: 'law of reflection: both angles are measured from the normal' },
       { expr: 'n_1 \\sin\\theta_1 = n_2 \\sin\\theta_2', desc: 'Snell’s law of refraction' },
       { expr: '\\sin\\theta_c = \\dfrac{n_2}{n_1}', desc: 'critical angle: beyond it, light trying to leave the denser medium is totally reflected' },
-      { expr: '\\dfrac{1}{s} + \\dfrac{1}{s\'} = \\dfrac{1}{f}', desc: 'thin-lens and mirror equation' },
-      { expr: 'm = -\\dfrac{s\'}{s}', desc: 'lateral magnification: negative means inverted' },
+      { expr: '\\dfrac{1}{d_\\text{o}} + \\dfrac{1}{d_\\text{i}} = \\dfrac{1}{f}', desc: 'thin-lens and mirror equation' },
+      { expr: 'm = -\\dfrac{d_\\text{i}}{d_\\text{o}}', desc: 'lateral magnification: negative means inverted' },
       { expr: 'f = \\dfrac{R}{2}', desc: 'focal length of a spherical mirror, for rays near the axis' }] }; }
 
   bugForm() { const app = this.app, st = this.ui, res = st.bugResult || '';
