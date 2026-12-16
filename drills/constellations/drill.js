@@ -4,15 +4,15 @@
 // The sky is real: the stars to magnitude 5 and the stick figures of Seth's planetarium (skydata.js, see its header for
 // the sources), drawn as a flat picture of a piece of sky about 60° across (engine/sky.js). No lines are drawn until
 // the student answers. Questions alternate:
-//   tap   "Tap the stars of Orion": a tap anywhere inside the pattern (its outline, grown by about 25 screen pixels)
-//         counts. A dashed ring about twice the pattern's size says roughly where to look (other patterns are inside
-//         it too). A miss names what was tapped and where the right one is from it.
+//   tap   "Move the circle so that it goes around Orion": a circle just bigger than the pattern, dragged (or tapped)
+//         into place inside a dashed box that says roughly where to look; right when every star of the pattern is
+//         inside it. A miss says which way the pattern is from the circle (and what the circle is on).
 //   name  One pattern is outlined; the student picks its name from four (plain buttons: nothing to drag).
 // The sky is dark with the stars in their own colors, as in the planetarium, and the student can zoom and slide it
 // (Seth, 2026-12-16).
 // After any answer every stick figure in the picture is drawn faintly with its name, the one asked about in green.
 import { pick, shuffle } from '../engine/rand.js';
-import { VIEW, WIDE, skyOf, frame, starsIn, starsAround, figure, figureInView, tappedFigures, dirWords, skyShapes, figShapes, placeNames, inView, hintRing } from '../engine/sky.js';
+import { VIEW, WIDE, skyOf, frame, starsIn, starsAround, figure, figureInView, tappedFigures, dirWords, skyShapes, figShapes, placeNames, inView, lassoFor, lassoed } from '../engine/sky.js';
 import * as DATA from './skydata.js';
 
 export const TITLE = 'Sky quiz: constellations';
@@ -88,9 +88,10 @@ function makeLevel(id, title, intro, { pool, weightNew = null, turned = false })
       const base = { cid, rot, view: VIEW, zoom: WIDE, alt: `A piece of the night sky${turned ? ', turned' : ''}, with stars drawn bigger the brighter they are.` };
       const scene = skyShapes(stars, VIEW, { sky, around });
       if (kind === 'tap') {
-        const ring = hintRing(rng, target);
-        return { ...base, kind, key: `tap|${cid}|${rot}`, v, ring, prompt: `Tap the stars of <b>${sayOf(cid)}</b>. It is somewhere inside the dashed circle.`, scene: [...scene, ring],
-          input: { type: 'point', tapOnly: true, box: WIDE, step: 0.05, start: [VIEW[0] + 0.6, VIEW[1] + 0.6], aria: 'Your tap', hint: 'Tap anywhere in the pattern. Tap again to change it.' } };
+        const lasso = lassoFor(rng, target);
+        return { ...base, kind, key: `tap|${cid}|${rot}`, v, lasso, prompt: `Move the circle so that it goes around <b>${sayOf(cid)}</b>. It is somewhere inside the dashed box.`,
+          scene: [...scene, { t: 'box', box: lasso.box, c: 'hintbox', dash: true }],
+          input: { type: 'point', tapOnly: true, lasso: lasso.r, box: WIDE, step: 0.05, start: lasso.start, aria: 'Your circle', hint: 'Drag the circle, or tap where its middle should go. All of the pattern\u2019s stars must be inside it.' } };
       }
       // name: the target outlined, and four names to pick from
       const names = shuffle(rng, [cid, ...shuffle(rng, pool.filter((x) => x !== cid)).slice(0, 3)]);
@@ -102,14 +103,17 @@ function makeLevel(id, title, intro, { pool, weightNew = null, turned = false })
     check(q, a) {
       const v = q.v;
       if (q.kind === 'tap') {
-        if (!a) return { incomplete: 'Tap the picture first: anywhere in the pattern.' };
-        const hits = tappedFigures(v.figs, a), tgt = v.target;
+        if (!a) return { incomplete: 'Move the circle first.' };
+        const tgt = v.target, R = q.lasso.r;
         const why = `${sayOf(q.cid)}: ${KNOW[q.cid].how}`;
-        if (hits.includes(q.cid)) return { right: true, reason: why, after: afterShapes(v, [[tgt, 'ans']]) };
-        const got = hits.length ? v.figs.find((f) => f.id === hits[0]) : null;
-        const lead = got
-          ? `You tapped ${sayOf(got.id)}. ${sayOf(q.cid)} is ${dirWords(got.center, tgt.center)} it. `
-          : `You tapped empty sky. ${sayOf(q.cid)} is ${dirWords(a, tgt.center)} your tap. `;
+        if (lassoed(tgt, a, R)) return { right: true, reason: why, after: afterShapes(v, [[tgt, 'ans']]) };
+        // what the circle is around instead: another whole pattern, or else the pattern its middle is on
+        const got = v.figs.find((f) => f.id !== q.cid && f.pts.length >= 3 && lassoed(f, a, R)) || v.figs.find((f) => f.id === tappedFigures(v.figs.filter((g) => g.id !== q.cid), a)[0]) || null;
+        const inside = tgt.pts.filter((p) => Math.hypot(p[0] - a[0], p[1] - a[1]) <= R + 0.12).length;
+        const lead = inside >= tgt.pts.length / 2
+          ? `Close: part of ${sayOf(q.cid)} is outside your circle. Its middle is ${dirWords(a, tgt.center)} the middle of your circle. `
+          : got ? `Your circle is on ${sayOf(got.id)}. ${sayOf(q.cid)} is ${dirWords(got.center, tgt.center)} it. `
+            : `${sayOf(q.cid)} is ${dirWords(a, tgt.center)} your circle. `;
         // the green figure is the "right answer" of the color key; everything is drawn in `after`
         return { right: false, reason: lead + why, reveal: [], after: afterShapes(v, [[tgt, 'ans'], ...(got ? [[got, 'me']] : [])]) };
       }

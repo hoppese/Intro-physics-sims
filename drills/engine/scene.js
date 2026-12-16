@@ -41,6 +41,7 @@ export function makeScene(svg, view, opts = {}) {
   const limit = opts.zoom || null;
   let gesture = false;
   const api = {};
+  const hooks = {};
   if (limit) {
     const fromXY = (x, y) => { const pt = svg.createSVGPoint(); pt.x = x; pt.y = y; const m = svg.getScreenCTM(); if (!m) return [0, 0]; const p = pt.matrixTransform(m.inverse()); return [p.x / S, -p.y / S]; };
     const set = (v) => { cur = v; show(); opts.onView?.(cur); };
@@ -49,10 +50,11 @@ export function makeScene(svg, view, opts = {}) {
     api.viewNow = () => cur.slice();
     svg.addEventListener('wheel', (ev) => { ev.preventDefault(); api.zoomBy(Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.012 : 0.0022)), fromXY(ev.clientX, ev.clientY)); }, { passive: false });
     const ptrs = new Map(); let grab = null, pinch = null;
+    // hooks.claim(point): an input may take a press for itself (dragging its own marker); the sky then does not slide
     svg.addEventListener('pointerdown', (ev) => {
       if (ev.button > 0) return;
       ptrs.set(ev.pointerId, [ev.clientX, ev.clientY]);
-      if (ptrs.size === 1) { gesture = false; grab = { x: ev.clientX, y: ev.clientY, at: fromXY(ev.clientX, ev.clientY), on: false }; pinch = null; }
+      if (ptrs.size === 1) { gesture = false; const at = fromXY(ev.clientX, ev.clientY); grab = hooks.claim?.(at) ? null : { x: ev.clientX, y: ev.clientY, at, on: false }; pinch = null; }
       else if (ptrs.size === 2) { gesture = true; grab = null; const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 }; }
       try { svg.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
     }, true);
@@ -71,7 +73,7 @@ export function makeScene(svg, view, opts = {}) {
     svg.addEventListener('pointerup', up, true); svg.addEventListener('pointercancel', up, true);
   }
   return {
-    svg, layers, ...api, zoomable: !!limit, wasGesture: () => gesture,
+    svg, layers, ...api, hooks, zoomable: !!limit, wasGesture: () => gesture,
     /** pointer event -> math coordinates */
     fromEvent(ev) {
       const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
@@ -240,6 +242,7 @@ function draw(g, s) {
       g.append(el('circle', { cx: px(s.at)[0], cy: px(s.at)[1], r: f2((s.r / 0.34) * S), class: 'shape ' + (s.c || ''), style: `fill:url(#${id})`, opacity: s.o < 1 ? s.o : null })); // (style: the sheet's .shape fill would beat an attribute)
       break;
     }
+    case 'box': g.append(el('rect', { x: px([s.box[0], s.box[3]])[0], y: px([s.box[0], s.box[3]])[1], width: f((s.box[2] - s.box[0]) * S), height: f((s.box[3] - s.box[1]) * S), rx: 10, class: 'shape ' + (s.c || ''), 'stroke-dasharray': s.dash ? '7 7' : null })); break;
     case 'poly': g.append(el('polygon', { points: s.pts.map(pt).join(' '), class: 'shape ' + (s.c || '') })); break;
     case 'label': g.append(labelEl(s.at, s.s, s.c, s.anchor)); break;
     case 'frac': {

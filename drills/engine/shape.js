@@ -114,7 +114,9 @@ export function mountSketch(scene, spec, opts = {}) {
 export function mountPoint(scene, spec, opts = {}) {
   const { box, step } = spec;
   const snap = (p) => [snapTo(p[0], step, box[0], box[2]), snapTo(p[1], step, box[1], box[3])];
-  let at = null, locked = false, focus = false;
+  // spec.lasso (a radius, in picture units): the marker is a circle of that size, there from the start, that the
+  // student drags (or taps to move) to put around something
+  let at = spec.lasso ? spec.start.slice() : null, locked = false, focus = false;
   const g = scene.layers.input, keys = scene.layers.keys;
   const say = (t) => { if (opts.live) opts.live.textContent = t; };
   function paint() {
@@ -123,7 +125,8 @@ export function mountPoint(scene, spec, opts = {}) {
     if (at && spec.from) { const e = toEdge(spec.from, at, box); g.append(svgEl('line', { x1: P(spec.from)[0], y1: P(spec.from)[1], x2: P(e)[0], y2: P(e)[1], class: 'ln plot me' })); }
     if (at || focus) {
       const [x, y] = P(p), m = svgEl('g', { class: 'pin' + (at ? '' : ' ghost') + (focus ? ' focus' : '') + (locked ? ' done' : '') });
-      m.append(svgEl('circle', { cx: x, cy: y, r: 15, class: 'ring' }), svgEl('circle', { cx: x, cy: y, r: 6.5, class: 'core' }));
+      if (spec.lasso) m.append(svgEl('circle', { cx: x, cy: y, r: +(spec.lasso * S).toFixed(1), class: 'lasso' }), svgEl('circle', { cx: x, cy: y, r: 3, class: 'core' }));
+      else m.append(svgEl('circle', { cx: x, cy: y, r: 15, class: 'ring' }), svgEl('circle', { cx: x, cy: y, r: 6.5, class: 'core' }));
       g.append(m);
     }
     moveStop(stop, p);
@@ -142,11 +145,24 @@ export function mountPoint(scene, spec, opts = {}) {
   });
   if (spec.tapOnly) {
     // a picture the student can also drag and pinch (scene zoom): only a press let go without moving places the dot
-    let down = null;
-    scene.svg.addEventListener('pointerdown', (ev) => { if (!locked && !(ev.button > 0)) down = ev.pointerId; });
+    let down = null, pull = null;
+    if (spec.lasso && scene.hooks) scene.hooks.claim = (p) => !locked && at && Math.hypot(p[0] - at[0], p[1] - at[1]) <= spec.lasso;
+    scene.svg.addEventListener('pointerdown', (ev) => {
+      if (locked || ev.button > 0) return;
+      down = ev.pointerId;
+      const p = scene.fromEvent(ev);
+      pull = spec.lasso && at && Math.hypot(p[0] - at[0], p[1] - at[1]) <= spec.lasso ? { id: ev.pointerId, d: [at[0] - p[0], at[1] - p[1]], moved: false } : null;
+    });
+    scene.svg.addEventListener('pointermove', (ev) => {
+      if (!pull || pull.id !== ev.pointerId || locked) return;
+      const p = scene.fromEvent(ev); pull.moved = true; set(snap([p[0] + pull.d[0], p[1] + pull.d[1]]));
+    });
+    scene.svg.addEventListener('pointercancel', () => { pull = null; down = null; });
     scene.svg.addEventListener('pointerup', (ev) => {
       if (down !== ev.pointerId) return;
       down = null;
+      const dragged = pull?.moved; pull = null;
+      if (dragged) { say('Circle moved.'); return; }
       if (locked || scene.wasGesture?.()) return;
       set(snap(scene.fromEvent(ev))); say('Dot placed.');
     });

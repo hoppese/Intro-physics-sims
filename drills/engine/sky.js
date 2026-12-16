@@ -195,6 +195,29 @@ export function hintRing(rng, f, view = VIEW) {
   const r = r4(Math.max(rf + 0.6, Math.min(4.6, Math.max(2.5, rf * 1.35 + 0.7)))), slack = r - rf - 0.45, a = rng() * 2 * Math.PI, d = slack * (0.45 + 0.55 * rng());
   return { t: 'circle', at: [r4(c[0] + d * Math.cos(a)), r4(c[1] + d * Math.sin(a))], r, c: 'hintring', dash: true };
 }
+/** For "put the circle around the pattern": a circle just big enough to hold the pattern f with a little room (r), a
+ *  dashed box to search in (a good deal bigger, the pattern somewhere inside it, not in the middle), and where the
+ *  circle starts (inside the box, at the corner farthest from the pattern, so never already on it). */
+export function lassoFor(rng, f, view = VIEW) {
+  const xs = f.pts.map((p) => p[0]), ys = f.pts.map((p) => p[1]);
+  const c = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  const rf = Math.max(...f.pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])));
+  const r = r4(Math.max(1.1, rf + 0.5));
+  const hw = Math.min((view[2] - view[0]) / 2 - 0.25, Math.max(r + 1.8, r * 1.6)), hh = Math.min((view[3] - view[1]) / 2 - 0.25, Math.max(r + 1.2, r * 1.35));
+  // the box's middle: anywhere that keeps the pattern's circle inside the box and the box inside the picture
+  const lo = [Math.max(view[0] + 0.25 + hw, c[0] - (hw - r - 0.1)), Math.max(view[1] + 0.25 + hh, c[1] - (hh - r - 0.1))];
+  const hi = [Math.min(view[2] - 0.25 - hw, c[0] + (hw - r - 0.1)), Math.min(view[3] - 0.25 - hh, c[1] + (hh - r - 0.1))];
+  const b = [lo[0] + Math.max(0, hi[0] - lo[0]) * rng(), lo[1] + Math.max(0, hi[1] - lo[1]) * rng()];
+  // the circle starts inside the box, at the corner farthest from the pattern
+  const ix = Math.max(0, hw - r), iy = Math.max(0, hh - r);
+  const start = [c[0] > b[0] ? b[0] - ix : b[0] + ix, c[1] > b[1] ? b[1] - iy : b[1] + iy];
+  // (a pattern at the edge of the picture: the box stops at the edge, but still holds every star)
+  const box = [Math.max(view[0] + 0.1, Math.min(b[0] - hw, Math.min(...xs) - 0.3)), Math.max(view[1] + 0.1, Math.min(b[1] - hh, Math.min(...ys) - 0.3)),
+    Math.min(view[2] - 0.1, Math.max(b[0] + hw, Math.max(...xs) + 0.3)), Math.min(view[3] - 0.1, Math.max(b[1] + hh, Math.max(...ys) + 0.3))];
+  return { r, box: box.map(r4), start: start.map(r4) };
+}
+/** Is every star of the pattern inside the circle (center a, radius r)? A star just on the line counts. */
+export const lassoed = (f, a, r) => f.pts.every((p) => Math.hypot(p[0] - a[0], p[1] - a[1]) <= r + 0.12);
 /** A stick figure's lines (c: 'conline', 'conline ans', 'conline me', 'conline faint'). */
 export const figShapes = (f, c = 'conline') => f.segs.map(([a, b]) => ({ t: 'line', from: a, to: b, c }));
 /** Names for several figures, placed so they do not overlap: items [{ f, text, c }] in order of importance (the first
