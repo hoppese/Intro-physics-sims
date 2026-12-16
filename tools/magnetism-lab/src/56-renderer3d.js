@@ -86,7 +86,7 @@ class Renderer3D extends Renderer {
     const top = this.P(V.add(p.pos, V.mul(e2, p.R * 1.2))); this.label([Renderer.word(this.sc.label(p)), ...(this.b.values ? [Renderer.val('  N = ' + p.N + ', I = ' + Fmt.num(p.I, 2) + ' A')] : [])], top, { r: 10, key: 'sol3' + p.id, color: Renderer.C.copperLt }); }
   magnet3(p, sel) { const g = this.g, u = p.axis, c = p.pos;
     if (p.shape === 'dipole') { const k = this.P(c), r = Math.max(5, Magnet.CORE * k.s); G3.sphere(g, k.x, k.y, r, '#9a8fb0'); this.arrow3w(V.at(c, u, -this.R * 0.08), V.at(c, u, this.R * 0.08), Renderer.C.m, 2.4, { head: 9 }); this.keep(k, r + 2);
-      this.label([...Renderer.sym('m', '', { vec: true, px: 14 }), ...this.valRun('m', Fmt.q(p.m, 'A·m²'))], k, { r: r + 3, key: 'mag3' + p.id, color: Renderer.C.m }); return; }
+      this.label([...Renderer.sym('μ', '', { vec: true, px: 14 }), ...this.valRun('m', Fmt.q(p.m, 'A·m²'))], k, { r: r + 3, key: 'mag3' + p.id, color: Renderer.C.m }); return; }
     // the cylinder: 20 facets per half, shaded by how much each faces the light, far to near
     const [e1, e2] = V.basis(u), M = 20, quads = [], Lt = V.unit({ x: -0.4, y: -0.3, z: 0.86 });
     for (const [a0, a1, col] of [[-1, 0, [74, 128, 220]], [0, 1, [224, 82, 90]]]) for (let i = 0; i < M; i++) { const t0 = i / M * 2 * Math.PI, t1 = (i + 1) / M * 2 * Math.PI, rim = (t, a) => V.add(V.at(c, u, a * p.L / 2), V.add(V.mul(e1, p.R * Math.cos(t)), V.mul(e2, p.R * Math.sin(t))));
@@ -96,7 +96,7 @@ class Renderer3D extends Renderer {
     if (sel) { g.save(); g.strokeStyle = '#f0c860'; g.lineWidth = 2; for (const a of [-1, 1]) { const s = this.ringPts(V.at(c, u, a * p.L / 2), u, p.R * 1.15, 32).map((q) => this.P(q)); g.beginPath(); s.forEach((t, i) => (i ? g.lineTo(t.x, t.y) : g.moveTo(t.x, t.y))); g.stroke(); } g.restore(); }
     const all = quads.flatMap((q) => q.s); this.objs.push({ x0: Math.min(...all.map((q) => q.x)), y0: Math.min(...all.map((q) => q.y)), x1: Math.max(...all.map((q) => q.x)), y1: Math.max(...all.map((q) => q.y)) });
     for (const [a, nm, col] of [[0.5, 'N', '#ffb0b0'], [-0.5, 'S', '#b0c8ff']]) this.label([{ t: nm, f: '700 13px ' + Renderer.SANS }], this.P(V.at(c, u, a * p.L * 1.15)), { r: 6, key: 'ns' + nm + p.id, color: col });
-    this.label([Renderer.word(this.sc.label(p)), ...this.valRun('m', Fmt.q(p.m, 'A·m²')).map((r) => ({ ...r, t: '  m' + r.t }))], this.P(V.add(c, V.mul(e2, p.R * 2))), { r: 8, key: 'mag3' + p.id, color: '#f0d0d0' }); }
+    this.label([Renderer.word(this.sc.label(p)), ...this.valRun('m', Fmt.q(p.m, 'A·m²')).map((r) => ({ ...r, t: '  μ' + r.t }))], this.P(V.add(c, V.mul(e2, p.R * 2))), { r: 8, key: 'mag3' + p.id, color: '#f0d0d0' }); }
   moving3(p, sel) { const c = this.P(p.pos); this.drop(p.pos); G3.sphere(this.g, c.x, c.y, 7, p.q >= 0 ? '#e0525a' : '#4a80dc'); const g = this.g; g.save(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(c.x - 3, c.y); g.lineTo(c.x + 3, c.y); if (p.q > 0) { g.moveTo(c.x, c.y - 3); g.lineTo(c.x, c.y + 3); } g.stroke(); g.restore();
     if (sel) { g.save(); g.strokeStyle = '#f0c860'; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, 11, 0, 2 * Math.PI); g.stroke(); g.restore(); } this.keep(c, 9);
     if (p.v > 0) { const B = this.arrow3w(p.pos, V.at(p.pos, p.axis, this.R * 0.22), Renderer.C.v, 2.2, { gap: 8 }); this.label(Renderer.sym('v', '', { vec: true, px: 14 }), B, { r: 8, key: 'vq3' + p.id, color: Renderer.C.v }); }
@@ -134,7 +134,7 @@ class Renderer3D extends Renderer {
     for (const x of F.dipoles) this.mTau(this.sc.get(x.id), x); }
   // a coil's or magnet's moment m (orange) and the torque on it τ (pink), from its centre
   mTau(p, x) { const C = Renderer.C, mm = V.len(x.m), tm = V.len(x.tau), L = this.R * 0.26;
-    if (mm > 0 && p.kind === 'loop') { const B = this.arrow3w(p.pos, V.at(p.pos, x.m, L / mm), C.m, 2.4); this.label([...Renderer.sym('m', '', { vec: true, px: 14 }), ...this.valRun('m', Fmt.q(mm, 'A·m²'))], B, { r: 8, key: 'm3' + p.id, color: C.m }); }
+    if (mm > 0 && p.kind === 'loop') { const B = this.arrow3w(p.pos, V.at(p.pos, x.m, L / mm), C.m, 2.4); this.label([...Renderer.sym('μ', '', { vec: true, px: 14 }), ...this.valRun('m', Fmt.q(mm, 'A·m²'))], B, { r: 8, key: 'm3' + p.id, color: C.m }); }
     if (tm > 1e-12) { const B = this.arrow3w(p.pos, V.at(p.pos, x.tau, L * 0.9 / tm), C.torque, 2.6, { glow: true }); this.label([...Renderer.sym('τ', '', { vec: true, px: 15 }), ...this.valRun('tau', Fmt.q(tm, 'N·m', 1e-30))], B, { r: 8, key: 'tau3' + p.id, color: C.torque }); } }
   // ---- the right-hand rule, drawn in 3D ----
   rhr3(b, F) { const it = RHR.of(b, F); if (!it) return; const C = Renderer.C, g = this.g, P = (x) => this.P(x), R = this.R * 0.09;
@@ -145,7 +145,7 @@ class Renderer3D extends Renderer {
     else { const a = V.unit(it.a), bb = V.unit(it.b), n = V.cross(a, bb), s = V.len(n); if (s > 1e-6) { const e2 = V.unit(V.cross(n, a)), ang = Math.atan2(V.dot(bb, e2), V.dot(bb, a)), pts = [];
         for (let i = 0; i <= 30; i++) { const t = i / 30 * ang * 0.85; pts.push(V.add(it.at, V.add(V.mul(a, R * 1.6 * Math.cos(t)), V.mul(e2, R * 1.6 * Math.sin(t))))); } G3.tubeD(g, pts.map(P), 2, C.gold, { R: this.R, plain: true });
         const q = pts[pts.length - 3], z = pts[pts.length - 1]; G3.arrow3(g, P, q, V.at(q, V.sub(z, q), 1.6), C.gold, { lw: 2, head: 9, outline: false });
-        const th = V.unit(n), B = this.arrow3w(it.at, V.at(it.at, th, this.R * 0.3), C.gold, 2.4, { dash: [5, 3] }); this.label([{ t: 'thumb: ', f: '600 12px ' + Renderer.SANS }, ...Renderer.sym(it.part.kind === 'loop' || it.part.kind === 'magnet' ? 'm' : it.part.kind === 'seg' ? 'L' : 'v', '', { vec: true, px: 13 }), { t: ' × ', f: '600 12px ' + Renderer.SANS }, ...Renderer.sym('B', '', { vec: true, px: 13 })], B, { r: 7, key: 'thumbx', color: C.gold });
+        const th = V.unit(n), B = this.arrow3w(it.at, V.at(it.at, th, this.R * 0.3), C.gold, 2.4, { dash: [5, 3] }); this.label([{ t: 'thumb: ', f: '600 12px ' + Renderer.SANS }, ...Renderer.sym(it.part.kind === 'loop' || it.part.kind === 'magnet' ? 'μ' : it.part.kind === 'seg' ? 'L' : 'v', '', { vec: true, px: 13 }), { t: ' × ', f: '600 12px ' + Renderer.SANS }, ...Renderer.sym('B', '', { vec: true, px: 13 })], B, { r: 7, key: 'thumbx', color: C.gold });
         if (it.part.kind === 'particle' || it.part.kind === 'seg') { const B2 = this.arrow3w(it.at, V.at(it.at, V.unit(it.b), this.R * 0.2), '#9cc6ff', 2, { gap: 6 }); this.label(Renderer.sym('B', '', { vec: true, px: 14 }), B2, { r: 7, key: 'rhB', color: '#9cc6ff' }); } } }
     this.rhrCaption(it); }
   handles3(p) { for (const h of Handles.of3(p, this.b)) { const c = this.P(h.at), g = this.g; if (h.stem) G3.seg(g, this.P(h.stem), c, 1.2, '#f0c860', { R: this.R, alpha: 0.7 }); g.save(); g.beginPath(); g.arc(c.x, c.y, 5.5, 0, 2 * Math.PI); g.fillStyle = '#f0c860'; g.fill(); g.strokeStyle = 'rgba(10,17,25,0.9)'; g.lineWidth = 1.4; g.stroke(); g.restore(); this.keep(c, 7);

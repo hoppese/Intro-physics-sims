@@ -22,6 +22,15 @@ audit checklist** at the bottom against the catalog.
 - **Dash vs. minus**: never put an em-dash directly next to a magnitude
   bar/number (e.g. `|F|—5 N`); use a colon or parentheses instead. See
   `dash-vs-minus-convention` memory.
+- **Magnetic dipole moment: μ, not m (decided 2026-12-05, applied
+  2026-12-16).** Vector `\vec{\mu}` (arrow, never bold), magnitude `\mu`:
+  μ = NIA, τ = μB sin θ, `\vec\tau = \vec\mu \times \vec B`,
+  U = −`\vec\mu\cdot\vec B` = −μB cos θ; unit A·m². Keep it distinct from
+  μ₀ (always with its subscript), the micro prefix (µT) and friction
+  coefficients μ_s, μ_k; where they share a page and it could confuse, say
+  in words that μ is the magnetic moment. Internal code names, URL
+  parameters and saved-state keys (e.g. the Magnetism Lab's `m`) stay as
+  they are; only what a person reads uses μ.
 
 - **Mechanics force symbols (decided 2026-12-04).** Normal force F_N, force of gravity F_G (say "force of gravity", not "weight", next to the symbol), tension F_T, static and kinetic friction f_s and f_k (lowercase), net force F_net. Never n, w, N or T for these forces. Extra labels go after a comma: F_{N, top}. Forces Lab, Circular Motion and Energy Track follow this; the book, after-class pages, drills and video decks use the same symbols.
 

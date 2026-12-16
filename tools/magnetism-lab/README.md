@@ -42,14 +42,14 @@ slice z = `sliceZ` (normally the page, z = 0) of a true 3D world; nothing is fla
 | circular loop (N turns) | exact everywhere, off the axis too, with complete elliptic integrals K and E |
 | square loop | four segments |
 | solenoid | an ideal current sheet K = nI, exact everywhere (Derby & Olbert 2010, Bulirsch's `cel`); checked against 3000 exact rings |
-| bar magnet | a uniformly magnetised cylinder: the same sheet with K = M = m / volume (so inside it B runs from S to N) |
-| point dipole | μ₀/(4π)(3(m·r̂)r̂ − m)/r³ outside a 4 mm ball, uniform inside (a magnetised sphere) |
+| bar magnet | a uniformly magnetised cylinder: the same sheet with K = M = μ / volume (so inside it B runs from S to N) |
+| point dipole | μ₀/(4π)(3(μ·r̂)r̂ − μ)/r³ outside a 4 mm ball, uniform inside (a magnetised sphere) |
 | moving charge | μ₀/(4π) q v × r̂ / r² at the instant shown (softened inside 2 mm) |
 | uniform B, uniform E | everywhere, or inside a rectangle of the page (through every z) |
 
 Forces: a particle feels q(E + v × B) from everything; a segment ∫ I dl × B (8-point Gauss on 24 pieces); a long wire
 shows the force per metre I l̂ × B at the point it was put through; a loop the net force and torque summed round it
-(∮ I dl × B and ∮ r × (I dl × B); a square coil side by side); a magnet or solenoid m × B and ∇(m·B) at its centre.
+(∮ I dl × B and ∮ r × (I dl × B); a square coil side by side); a magnet or solenoid μ × B and ∇(μ·B) at its centre (μ, the magnetic moment, is the key `m` in links and summaries).
 Torques and forces under a billionth of their natural size are rounding and read 0. Flux through a loop:
 Φ = ∫ B·n̂ dA of everything else's field (Gauss on rings × angles), for one turn.
 

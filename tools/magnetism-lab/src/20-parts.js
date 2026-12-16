@@ -136,7 +136,7 @@ class Magnet extends Part {
   get moment() { return V.mul(this.axis, this.m); }
   // magnetisation M = m / volume; the surface current of the equivalent solenoid is K = M
   get M() { return this.m / (Math.PI * this.R * this.R * this.L); }
-  fieldSpecs(d3) { const f = [{ key: 'm', label: 'moment m', unit: 'A·m²', scale: 1, min: 0, max: 50, step: 0.1 }];
+  fieldSpecs(d3) { const f = [{ key: 'm', label: 'moment μ', unit: 'A·m²', scale: 1, min: 0, max: 50, step: 0.1 }];
     if (this.shape === 'bar') f.push({ key: 'L', label: 'length', unit: 'cm', scale: 100, min: 1, max: 30, step: 0.5 }, { key: 'R', label: 'radius', unit: 'cm', scale: 100, min: 0.3, max: 5, step: 0.1 });
     return [...f, ...Part.dirSpecs('S → N'), ...Part.xyz(d3 || this.z, 'centre ')]; }
   choices() { return [{ label: 'Kind', items: [{ label: 'Bar magnet', on: this.shape === 'bar', set: { shape: 'bar' } }, { label: 'Point dipole', on: this.shape === 'dipole', set: { shape: 'dipole' } }] }, this.dirChoice('N end toward')]; }
@@ -197,7 +197,7 @@ const ADD_MENU = [
   { group: 'Currents', key: 'loop', label: 'Square coil', make: { k: 'loop', shape: 'square', R: 0.025, N: 20, I: 1.5 }, hint: 'A square coil of N turns (as in a motor)' },
   { group: 'Currents', key: 'sol', label: 'Solenoid', make: { k: 'sol' }, hint: 'N turns wound evenly along a length L' },
   { group: 'Magnets and fields', key: 'magnet', label: 'Bar magnet', make: { k: 'magnet' }, hint: 'A bar magnet: the same field as a short solenoid' },
-  { group: 'Magnets and fields', key: 'magnet', label: 'Point dipole', make: { k: 'magnet', shape: 'dipole', m: 0.6 }, hint: 'A tiny magnet (or tiny loop) of moment m' },
+  { group: 'Magnets and fields', key: 'magnet', label: 'Point dipole', make: { k: 'magnet', shape: 'dipole', m: 0.6 }, hint: 'A tiny magnet (or tiny loop) of moment μ' },
   { group: 'Magnets and fields', key: 'uniform', label: 'Uniform B', make: { k: 'uniform' }, hint: 'A uniform magnetic field, everywhere or in a box' },
   { group: 'Magnets and fields', key: 'uniform', label: 'Earth’s field', make: { k: 'uniform', B: PHYS.EARTH, ang: 90, tilt: -60 }, hint: 'About 50 µT, pointing north and steeply down (mid-latitudes)' },
   { group: 'Magnets and fields', key: 'efield', label: 'Uniform E', make: { k: 'efield' }, hint: 'A uniform electric field (for crossed E and B)' },
