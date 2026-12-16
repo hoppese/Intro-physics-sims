@@ -32,8 +32,8 @@ that produces it.
 lets a wire ``float'' against gravity in a magnetic field (Example
 29.13).
 \item See why a current \emph{loop} in a field feels a net torque even
-though it feels no net force, and derive $\tau=mB\sin\theta$.
-\item Work a full numerical example applying $\tau=mB\sin\theta$ to a
+though it feels no net force, and derive $\tau=\mu B\sin\theta$.
+\item Work a full numerical example applying $\tau=\mu B\sin\theta$ to a
 multi-turn coil.
 \end{itemize}}
 
@@ -126,7 +126,7 @@ feel no force while the segment does?}
 \nsec{Torque on a current loop}
 
 Now put a whole square loop (side $l$, current $I$) in a uniform field
-$\vec B$, with the loop's normal --- its magnetic moment $\vec m$ ---
+$\vec B$, with the loop's normal --- its magnetic moment $\vec\mu$ ---
 at angle $\theta$ to $\vec B$. The field pushes on all four sides, but
 two of those forces, $\vec F_{\text{front}}$ and $\vec F_{\text{back}}$,
 are equal and opposite \emph{along the same line} and simply cancel.
@@ -153,7 +153,7 @@ acting together:
 \]
 
 The combination $Il^2=IA$ (area $A=l^2$ for this square loop) is the
-loop's magnetic moment magnitude $m$ (or $m=NIA$ for $N$ turns instead
+loop's magnetic moment magnitude $\mu$ (or $\mu=NIA$ for $N$ turns instead
 of just one). This result turns out to hold for a loop of \emph{any}
 shape:
 
@@ -178,7 +178,7 @@ $B=0.50$ T, with its magnetic moment at $\theta=35^\circ$ to the field
 coil?}
 
 \textbf{MODEL.} The coil is a magnetic dipole with moment
-$m=\bl[3cm]$; the torque follows directly from $\tau=mB\sin\theta$.
+$\mu=\bl[3cm]$; the torque follows directly from $\tau=\mu B\sin\theta$.
 
 \textbf{SOLVE.} First find the area of one turn and the dipole moment:
 
@@ -187,12 +187,12 @@ A = l^2 = \bl[5cm]
 \]
 
 \[
-m = NIA = \bl[6cm]
+\mu = NIA = \bl[6cm]
 \]
 
 Now find the torque:
 
-\result[1.8cm]{$\tau = mB\sin\theta = $}
+\result[1.8cm]{$\tau = \mu B\sin\theta = $}
 
 Plug in the numbers:
 
