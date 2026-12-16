@@ -80,13 +80,28 @@ export function starsAround(sky, cam, view = VIEW, wide = WIDE) {
   sky.STARS.forEach((s, i) => { const xy = cam.proj(sky.vecs[i]); if (xy && inView(xy, -0.2, wide) && !inView(xy, -0.2, view)) out.push({ xy, mag: s[2], bv: s[3] }); });
   return out;
 }
-/** A star's color from its B-V color index: blue-white (hot) through white and yellow to orange-red (cool), a little
- *  stronger than the eye sees so that Betelgeuse and Rigel look different in a small picture. */
-const TINTS = [[-0.4, [150, 180, 255]], [0, [200, 216, 255]], [0.3, [240, 243, 255]], [0.6, [255, 243, 222]], [1, [255, 214, 160]], [1.5, [255, 172, 104]], [2, [255, 146, 84]]];
-export function starColor(bv = 0.6) {
-  const b = Math.max(-0.4, Math.min(2, Number.isFinite(bv) ? bv : 0.6));
-  const k = Math.max(1, TINTS.findIndex(([x]) => x >= b)), [x0, c0] = TINTS[k - 1], [x1, c1] = TINTS[k], t = (b - x0) / (x1 - x0);
-  return '#' + c0.map((v, j) => Math.round(v + (c1[j] - v) * t).toString(16).padStart(2, '0')).join('');
+/** A star's color from its B-V color index, exactly as Seth's planetarium draws it (astro-labs planetarium
+ *  js/render/stars.js): the color of a hot body at the star's temperature, pulled 42% toward white because real star
+ *  colors are subtle to the eye. Fourteen steps of 0.2 in B-V (BIN), one soft sprite for each in the picture. */
+export const BV0 = -0.4, BV_STEP = 0.2, BV_N = 14;
+export const bvBin = (bv = 0.6) => Math.max(0, Math.min(BV_N - 1, Math.round(((Number.isFinite(bv) ? bv : 0.6) - BV0) / BV_STEP)));
+export function bvRgb(bv) {
+  bv = Math.max(-0.4, Math.min(2, bv));
+  const t = 46 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)), cl = (v) => Math.max(0, Math.min(255, v));
+  const r = t <= 66 ? 255 : 329.698727446 * (t - 60) ** -0.1332047592;
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * (t - 60) ** -0.0755148492;
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  return [r, g, b].map((v) => Math.round(cl(v) * 0.58 + 255 * 0.42));
+}
+export const starColor = (bv = 0.6) => '#' + bvRgb(BV0 + bvBin(bv) * BV_STEP).map((v) => v.toString(16).padStart(2, '0')).join('');
+/** How a star is drawn: the planetarium's soft disc, with its sizes spread a little wider so that a small, wide picture
+ *  still shows the bright stars of a pattern standing out from the field. The bright core has radius
+ *  0.7 + 0.42 d^1.35 pixels (at most 11), d being how many magnitudes brighter than LIMIT the star is; within 2
+ *  magnitudes of the limit it also fades. Returns { r: the core radius in picture units, o: opacity }. */
+export const LIMIT = 5.4, PX = 34;
+export function starLook(mag) {
+  const d = Math.max(0, LIMIT - mag);
+  return { r: r4(Math.min(11, 0.7 + 0.42 * d ** 1.35) / PX), o: d < 2 ? Math.round((0.1 + 0.9 * (d / 2)) * 100) / 100 : 1 };
 }
 /** A star's dot radius (picture units) from its magnitude: Sirius about 0.3, a magnitude-5 star about 0.035. */
 export const starR = (mag) => r4(Math.max(0.035, 0.05 + 0.042 * (4.6 - Math.max(-1.5, mag))));
@@ -163,15 +178,13 @@ export function tappedStar(stars, q) {
 }
 
 // ------------------------------------------------------------------ shapes for the scene (engine/scene.js)
-/** The sky: a dark ground reaching to WIDE, and every star as a dot in its own color. sky: the data (for the colors of
+/** The sky: a dark ground reaching to WIDE, and every star as a soft disc in its own color (scene shape 'star'). sky: the data (for the colors of
  *  the stars given by index); around: the stars outside the picture (starsAround), seen only after zooming out. */
-const dim = (mag) => (mag > 4.2 ? ' d2' : mag > 3.2 ? ' d1' : ''); // fainter stars are also dimmer, as in the real sky
 export function skyShapes(stars, view = VIEW, { sky = null, around = [] } = {}) {
   const [x0, y0, x1, y1] = [Math.min(view[0], WIDE[0]), Math.min(view[1], WIDE[1]), Math.max(view[2], WIDE[2]), Math.max(view[3], WIDE[3])];
-  const col = (s) => starColor(s.bv ?? (sky && s.i != null ? sky.STARS[s.i][3] : undefined));
-  return [{ t: 'poly', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], c: 'skyfill' },
-    ...around.map((s) => ({ t: 'circle', at: s.xy, r: starR(s.mag), c: 'sstar' + dim(s.mag), fill: col(s) })),
-    ...stars.slice().reverse().map((s) => ({ t: 'circle', at: s.xy, r: starR(s.mag), c: 'sstar' + dim(s.mag), fill: col(s) }))];
+  const bv = (s) => s.bv ?? (sky && s.i != null ? sky.STARS[s.i][3] : undefined);
+  const star = (s) => ({ t: 'star', at: s.xy, ...starLook(s.mag), bin: bvBin(bv(s)), fill: starColor(bv(s)), c: 'sstar' });
+  return [{ t: 'poly', pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], c: 'skyfill' }, ...around.map(star), ...stars.slice().reverse().map(star)];
 }
 /** A dashed ring that holds a pattern without giving it away: a good deal bigger than the pattern (but no bigger than
  *  most of the picture), and off-center (the pattern is somewhere inside, not in the middle). f: a figure (or { pts }). */

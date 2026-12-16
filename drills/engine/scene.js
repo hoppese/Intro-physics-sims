@@ -9,6 +9,7 @@ export const S = 34; // pixels per grid square in the SVG's own units
 const NS = 'http://www.w3.org/2000/svg';
 const px = ([x, y]) => [x * S, -y * S];
 const f = (n) => Math.round(n * 10) / 10;
+const f2 = (n) => Math.round(n * 100) / 100;
 const el = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); return e; };
 
 /** The view after zooming by `k` (k > 1 shows less) about the math point `at`, kept inside `limit` and no closer than
@@ -226,6 +227,19 @@ function draw(g, s) {
     }
     case 'curve': g.append(el('polyline', { points: s.pts.map(pt).join(' '), class: 'ln ' + (s.c || ''), 'stroke-dasharray': s.dash ? '5 4' : null })); break;
     case 'circle': g.append(el('circle', { cx: px(s.at)[0], cy: px(s.at)[1], r: f(s.r * S), class: 'shape ' + (s.c || ''), 'stroke-dasharray': s.dash ? '6 6' : null, style: s.fill ? 'fill:' + s.fill : null })); break;
+    case 'star': {
+      // a star as the planetarium draws it: a soft disc, white at the very center, the star's color around it, fading
+      // to nothing at 1/0.34 of the core radius r. One gradient for each color step, made once in the picture.
+      const svg = g.ownerSVGElement, id = 'stargrad-' + s.bin;
+      if (svg && !svg.querySelector('#' + id)) {
+        let defs = svg.querySelector('defs'); if (!defs) svg.prepend(defs = el('defs'));
+        const gr = el('radialGradient', { id });
+        for (const [o, col, a] of [[0, '#fff', 1], [0.16, s.fill, 0.98], [0.3, s.fill, 0.55], [0.55, s.fill, 0.12], [1, s.fill, 0]]) gr.append(el('stop', { offset: o, 'stop-color': col, 'stop-opacity': a }));
+        defs.append(gr);
+      }
+      g.append(el('circle', { cx: px(s.at)[0], cy: px(s.at)[1], r: f2((s.r / 0.34) * S), class: 'shape ' + (s.c || ''), style: `fill:url(#${id})`, opacity: s.o < 1 ? s.o : null })); // (style: the sheet's .shape fill would beat an attribute)
+      break;
+    }
     case 'poly': g.append(el('polygon', { points: s.pts.map(pt).join(' '), class: 'shape ' + (s.c || '') })); break;
     case 'label': g.append(labelEl(s.at, s.s, s.c, s.anchor)); break;
     case 'frac': {
