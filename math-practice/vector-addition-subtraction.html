@@ -172,7 +172,7 @@ function plainMath(s) {
 
 // ---- notation ----
 function pickNotation() { return Math.random() < 0.5 ? 'ang' : 'ijk'; }
-const HATS = ['\\hat{\\imath}', '\\hat{\\jmath}', '\\hat{k}'];
+const HATS = ['\\hat{x}', '\\hat{y}', '\\hat{z}'];
 const AXES = ['x', 'y', 'z'];
 function vecTeX(comps, notn) {
   if (notn === 'ijk') {
@@ -532,7 +532,7 @@ function draw3D(ctx,W,H) {
 /* ================= info ================= */
 function infoFormulas() {
   tex($('n1'), '\\langle R_x, R_y \\rangle');
-  tex($('n2'), 'R_x\\,\\hat{\\imath} + R_y\\,\\hat{\\jmath}');
+  tex($('n2'), 'R_x\\,\\hat{x} + R_y\\,\\hat{y}');
   tex($('f1'), 'R_x = A_x \\pm B_x,\\quad R_y = A_y \\pm B_y');
   tex($('f2'), '|R| = \\sqrt{R_x^2 + R_y^2}');
 }

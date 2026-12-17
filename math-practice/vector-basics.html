@@ -176,9 +176,9 @@ function plainMath(s) {
 }
 
 // ---- notation ----
-// 'ang' = angle-bracket components; 'ijk' = i-hat / j-hat / k-hat
+// 'ang' = angle-bracket components; 'ijk' = unit-vector form, with x-hat, y-hat, z-hat
 function pickNotation() { return Math.random() < 0.5 ? 'ang' : 'ijk'; }
-const HATS = ['\\hat{\\imath}', '\\hat{\\jmath}', '\\hat{k}'];
+const HATS = ['\\hat{x}', '\\hat{y}', '\\hat{z}'];
 const AXES = ['x', 'y', 'z'];
 function vecTeX(comps, notn) {
   if (notn === 'ijk') {
@@ -691,7 +691,7 @@ function drawUnit3D(ctx,W,H) {
 /* ================= info ================= */
 function infoFormulas() {
   tex($('n1'), '\\langle A_x, A_y \\rangle');
-  tex($('n2'), 'A_x\\,\\hat{\\imath} + A_y\\,\\hat{\\jmath}');
+  tex($('n2'), 'A_x\\,\\hat{x} + A_y\\,\\hat{y}');
   tex($('f1'), 'A_x = |A|\\cos\\theta,\\ A_y = |A|\\sin\\theta');
   tex($('f2'), '|A| = \\sqrt{A_x^2 + A_y^2}');
   tex($('f3'), "\\hat{A} = \\vec{A}\\,/\\,|A|");

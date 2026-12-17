@@ -19,6 +19,10 @@ audit checklist** at the bottom against the catalog.
   `coulomb-constant-convention` memory for the full rule + rationale.
 - **Vectors**: arrow over the letter (`\vec{F}`), never bold (`\textbf{F}`).
   See `vector-notation-convention` memory.
+- **Unit vectors: x̂, ŷ, ẑ, never î, ĵ, k̂ (decided 2026-12-16).** `\hat{x}`,
+  `\hat{y}`, `\hat{z}`: the x direction has unit vector x̂ just as `\vec{F}` has
+  unit vector `\hat{F}`. Component form is shown both ways, mixed: ⟨A_x, A_y⟩
+  and A_x x̂ + A_y ŷ. See `unit-vector-symbols` memory.
 - **Dash vs. minus**: never put an em-dash directly next to a magnitude
   bar/number (e.g. `|F|—5 N`); use a colon or parentheses instead. See
   `dash-vs-minus-convention` memory.
