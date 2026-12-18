@@ -31,7 +31,7 @@ const PRESETS = [
     els: [{ t: 'beam', x: -55, y: 0, angle: 0, nm: 650, width: 34, count: 13 }, { t: 'mirror', x: 0, y: 0, angle: 180, flat: 0, f: 20, height: 38 }], opts: { real: 1 } },
   { key: 'reallens', label: 'A real glass lens', note: 'Rays far from the axis are bent too much',
     els: [{ t: 'beam', x: -55, y: 0, angle: 0, nm: 650, width: 18, count: 11 }, { t: 'lens', x: 0, y: 0, f: 30, height: 40, n: 1.52, spread: 0.018 }], opts: { real: 1 } },
-  { key: 'chromatic', label: 'Chromatic aberration', note: 'Each colour has its own focal length',
+  { key: 'chromatic', label: 'Chromatic aberration', note: 'Each color has its own focal length',
     els: [{ t: 'beam', x: -55, y: 0, angle: 0, nm: 0, width: 24, count: 7 }, { t: 'lens', x: 0, y: 0, f: 30, height: 40, n: 1.62, spread: 0.04 }], opts: { chroma: 1 } },
   { key: 'periscope', label: 'Reflecting prism', note: 'Two total internal reflections turn the beam back',
     els: [{ t: 'beam', x: -50, y: 6, angle: 0, nm: 650, width: 6, count: 3 }, { t: 'prism', x: 8, y: 0, angle: 270, n: 1.52, spread: 0.018, apex: 90, side: 30 }] },

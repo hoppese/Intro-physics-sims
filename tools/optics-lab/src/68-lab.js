@@ -73,7 +73,7 @@ class Lab {
     const A = a.pol, B = b.pol;
     if (A.scene !== B.scene && L('scene')) return 'This task stays with this set-up.';
     if (JSON.stringify(A.src) !== JSON.stringify(B.src) && (L('source') || L('source.angle'))) return 'The light source is fixed for this task.';
-    if (A.nm !== B.nm && L('wavelength')) return 'The colour is fixed for this task.';
+    if (A.nm !== B.nm && L('wavelength')) return 'The color is fixed for this task.';
     if (A.view !== B.view && L('view')) return 'The view is fixed for this task.';
     const ia = A.els.map((e) => e.id).join(), ib = B.els.map((e) => e.id).join(); if (ia !== ib && L('add')) return 'Nothing can be added or taken away in this task.';
     if (ia !== ib && this.allow) for (const e of B.els) if (!A.els.some((x) => x.id === e.id) && !this.allow.includes(e.kind)) return 'That kind of element is not part of this task.';

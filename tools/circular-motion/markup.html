@@ -92,7 +92,7 @@
         <div style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-bottom:3px;">Why it goes round</div>
         <sc-if value="{{ hasTable }}" hint-placeholder-val="{{ true }}">
           <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;column-gap:6px;row-gap:3px;align-items:baseline;font-size:11.5px;">
-            <span style="font-size:10.5px;color:#9aa2ab;font-weight:600;">Force</span><span style="font-size:10.5px;color:#9aa2ab;font-weight:600;text-align:right;">size</span>
+            <span style="font-size:10.5px;color:#9aa2ab;font-weight:600;">Force</span><span style="font-size:10.5px;color:#9aa2ab;font-weight:600;text-align:right;">magnitude</span>
             <span style="font-size:10.5px;color:#9aa2ab;font-weight:600;text-align:right;">along <x-formula data-tex="{{ colA }}" style="font-size:12px;"></x-formula></span><span style="font-size:10.5px;color:#9aa2ab;font-weight:600;text-align:right;">along <x-formula data-tex="{{ colB }}" style="font-size:12px;"></x-formula></span>
             <sc-for list="{{ forceRows }}" as="fr" hint-placeholder-count="3">
               <span title="{{ fr.what }}" style="cursor:help;"><x-formula data-tex="{{ fr.tex }}" style="font-size:14px;color:{{ fr.col }};"></x-formula></span>
@@ -149,8 +149,8 @@
           <div style="padding-right:22px;">
             <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">What this shows</div>
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
-              <li style="margin-bottom:6px;">Seven classic situations: a <b>puck on a string</b>, a <b>car on a flat curve</b>, a <b>car on a banked curve</b>, a <b>conical pendulum</b>, a <b>vertical circle</b> (a ball on a string, or a roller-coaster car in a perfectly circular loop), a <b>Ferris wheel</b>, and a <b>satellite in orbit</b>. In the loop the track pushes toward the centre and gravity changes the speed; on the Ferris wheel the speed is steady and the level seat pushes up and grips sideways.</li>
-              <li style="margin-bottom:6px;">Going round a circle at speed v takes an acceleration v²/r toward the centre. No special force does it: the real forces (tension, friction, the normal force, gravity) have parts toward the centre that add up to m v²/r.</li>
+              <li style="margin-bottom:6px;">Seven classic situations: a <b>puck on a string</b>, a <b>car on a flat curve</b>, a <b>car on a banked curve</b>, a <b>conical pendulum</b>, a <b>vertical circle</b> (a ball on a string, or a roller-coaster car in a perfectly circular loop), a <b>Ferris wheel</b>, and a <b>satellite in orbit</b>. In the loop the track pushes toward the center and gravity changes the speed; on the Ferris wheel the speed is steady and the level seat pushes up and grips sideways.</li>
+              <li style="margin-bottom:6px;">Going round a circle at speed v takes an acceleration v²/r toward the center. No special force does it: the real forces (tension, friction, the normal force, gravity) have parts toward the center that add up to m v²/r.</li>
               <li style="margin-bottom:6px;">When the forces cannot supply it, the motion changes: a cut string or a skidding car goes straight on along its velocity, not outward; a string or track at the top of a loop goes slack, and the object falls like a projectile. A satellite that is too slow or too fast for a circle goes into an ellipse (or crashes, or escapes).</li>
               <li>The models are ideal: no air resistance, a massless string, a car treated as a point with all its weight on the road. On the big curves the car is drawn larger than life, or it would be a speck; so is the satellite. In orbit the clock runs fast (one circular orbit in about 12 s) and reads in minutes.</li>
             </ul>
@@ -161,7 +161,7 @@
               <li style="margin-bottom:6px;">Choose a situation from the menu on the right and set its values with the sliders (or type them). Changing anything starts the motion again from the beginning.</li>
               <li style="margin-bottom:6px;"><b>▶ Run</b> (or Space) starts the clock; <b>↺</b> goes back; <b>⏭</b> steps; <b>1×</b> switches to slow motion.</li>
               <li style="margin-bottom:6px;"><b>Drag</b> the picture to turn it; <b>Shift+drag</b> (or two fingers) slides it; <b>3D / Top / Side</b> are set views and bring it back; the wheel or <b>−/+</b> zooms. On a curve, drag the <b>cross-section</b> wherever it is out of the way, and <b>Follow</b> keeps the view behind the car so it matches the cross-section.</li>
-              <li style="margin-bottom:6px;">The table splits every force along <b>r</b> (toward the centre) and <b>z</b> (up; along the path, <b>t</b>, for a vertical circle), and sets ΣF_r beside m v²/r. <b>Components</b> and <b>r, t, z axes</b> draw the same split on the picture.</li>
+              <li style="margin-bottom:6px;">The table splits every force along <b>r</b> (toward the center) and <b>z</b> (up; along the path, <b>t</b>, for a vertical circle), and sets ΣF_r beside m v²/r. <b>Components</b> and <b>r, t, z axes</b> draw the same split on the picture.</li>
               <li><b>Hide forces</b> takes away the forces, the acceleration and their values, so students draw the free-body diagram first.</li>
             </ul>
           </div>

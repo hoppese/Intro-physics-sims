@@ -106,7 +106,7 @@ class Source extends Element {
   get tag() { return this.white ? 'white' : Fmt.num(this.nm, 0) + ' nm'; }
   set(key, v) { if (key === 'nm' && Number(v) === 0) { this.nm = 0; return true; } return super.set(key, v); }
   shows(key) { return key !== 'nm' || !this.white; }
-  choices() { return [{ label: 'Colour', items: Source.COLOURS.map((c) => ({ label: c.label, on: this.nm === c.nm, title: c.nm ? c.nm + ' nm' : 'Every colour at once: glass will spread it into a spectrum', pick: () => this.set('nm', c.nm) })) }]; }
+  choices() { return [{ label: 'Color', items: Source.COLOURS.map((c) => ({ label: c.label, on: this.nm === c.nm, title: c.nm ? c.nm + ' nm' : 'Every color at once: glass will spread it into a spectrum', pick: () => this.set('nm', c.nm) })) }]; }
   get pad() { return 1.7; }
 }
 
@@ -190,7 +190,7 @@ class Figure extends Source {
   choices() { const pick = (key, label, v, title) => ({ label, on: this[key] === v, title, pick: () => this.set(key, v) });
     return super.choices().concat([
       { label: 'Picture', items: Figure.PICTURES.map((p) => pick('picture', p.label, p.key, p.key === 'arrow' ? 'The arrow of a ray diagram' : 'A picture, so that an inverted or mirrored image is easy to see')) },
-      { label: 'Rays from its tip', items: [pick('rays', 'Principal rays', 'principal', 'The three rays of a ray diagram, for the first lens or curved mirror the object faces'), pick('rays', 'Fan', 'fan', 'Evenly spread rays, through Spread, centred on Angle')] }]); }
+      { label: 'Rays from its tip', items: [pick('rays', 'Principal rays', 'principal', 'The three rays of a ray diagram, for the first lens or curved mirror the object faces'), pick('rays', 'Fan', 'fan', 'Evenly spread rays, through Spread, centered on Angle')] }]); }
   emit() { const T = this.tip, pr = this.principals(), out = [], n = this.count, s = this.spread;
     if (pr) pr.forEach((d, i) => out.push({ p: T, d, idx: i }));
     else for (let i = 0; i < n; i++) out.push({ p: T, d: V.polar(this.angle - s / 2 + s * i / (n - 1)), idx: i });
@@ -398,8 +398,8 @@ const ELEMENTS = { laser: Laser, beam: Beam, lamp: Lamp, object: Figure, lens: L
 
 // What "+ Add Element" offers: a label, the element to make, and the icon beside it.
 const ADD_MENU = [
-  { group: 'Light sources', key: 'laser', label: 'Laser (one ray)', hint: 'A single ray of one colour', make: { t: 'laser' } },
-  { group: 'Light sources', key: 'white', label: 'White-light ray', hint: 'A single ray of every colour: send it through a prism', make: { t: 'laser', nm: 0 } },
+  { group: 'Light sources', key: 'laser', label: 'Laser (one ray)', hint: 'A single ray of one color', make: { t: 'laser' } },
+  { group: 'Light sources', key: 'white', label: 'White-light ray', hint: 'A single ray of every color: send it through a prism', make: { t: 'laser', nm: 0 } },
   { group: 'Light sources', key: 'beam', label: 'Parallel beam', hint: 'Parallel rays, as from a very distant object', make: { t: 'beam' } },
   { group: 'Light sources', key: 'lamp', label: 'Point source', hint: 'Rays spreading from one point, as from a point on an object', make: { t: 'lamp' } },
   { group: 'Light sources', key: 'object', label: 'Object (arrow)', hint: 'Something with a height, so its image shows magnification and inversion. It can be a tree or a dog instead', make: { t: 'object' } },

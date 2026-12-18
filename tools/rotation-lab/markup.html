@@ -154,7 +154,7 @@
       <sc-if value="{{ isBeam }}" hint-placeholder-val="{{ false }}">
         <sc-if value="{{ hasBeamRows }}" hint-placeholder-val="{{ true }}">
           <div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;column-gap:8px;row-gap:2px;align-items:baseline;font-family:'JetBrains Mono',monospace;font-size:11px;color:#2a3038;">
-            <span></span><span style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">F (N)</span><span title="Position along the beam, from P (+ to the right)" style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">from P (m)</span><span title="Torque about P, counter-clockwise + (in 3D, as a vector: it points along z)" style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;white-space:nowrap;">{{ tauHead }}</span>
+            <span></span><span style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">F (N)</span><span title="Position along the beam, from P (+ to the right)" style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;">from P (m)</span><span title="Torque about P, counterclockwise + (in 3D, as a vector: it points along z)" style="font-family:'Source Sans 3',sans-serif;font-size:10px;font-weight:700;color:#9aa2ab;text-align:right;white-space:nowrap;">{{ tauHead }}</span>
             <sc-for list="{{ beamRows }}" as="br" hint-placeholder-count="4">
               <x-formula data-tex="{{ br.tex }}" style="font-size:12px;color:#3a414a;"></x-formula><span style="text-align:right;">{{ br.F }}</span><span style="text-align:right;">{{ br.d }}</span><span style="text-align:right;font-weight:600;white-space:nowrap;">{{ br.tau }}</span>
             </sc-for>
@@ -200,10 +200,10 @@
           <div style="padding-right:22px;">
             <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">What this shows</div>
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
-              <li style="margin-bottom:6px;"><b>Turntable</b>: a platform on an axle, seen from above. Forces push it at a point and an angle you choose; weights sit on it and can slide in or out; a ring can be dropped on it. Counter-clockwise is +, so <x-formula data-tex="\vec\omega"></x-formula>, <x-formula data-tex="\vec L"></x-formula> and <x-formula data-tex="\vec\tau"></x-formula> point out of the page (⊙); clockwise, into it (⊗).</li>
+              <li style="margin-bottom:6px;"><b>Turntable</b>: a platform on an axle, seen from above. Forces push it at a point and an angle you choose; weights sit on it and can slide in or out; a ring can be dropped on it. Counterclockwise is +, so <x-formula data-tex="\vec\omega"></x-formula>, <x-formula data-tex="\vec L"></x-formula> and <x-formula data-tex="\vec\tau"></x-formula> point out of the page (⊙); clockwise, into it (⊗).</li>
               <li style="margin-bottom:6px;"><b>Ramp</b>: up to four objects let go together. Each starts the same distance up the slope. They roll without slipping if the ramp is grippy enough; otherwise they skid.</li>
               <li style="margin-bottom:6px;"><b>Beam</b>: a beam on one pivot or two supports, with loads and forces. In balance the support forces make ΣF = 0 and Στ = 0. Out of balance it tips about a support until an end reaches the floor. The pivot (or the left support) is a pin: its force <x-formula data-tex="F_{\text{pin}}"></x-formula> pushes up and can push sideways too, so it is not a normal force. A right support is a roller: it only pushes straight up, a normal force <x-formula data-tex="F_{\text{N}}"></x-formula>.</li>
-              <li>The answers are exact (they match the textbook formulas). Not modelled: air resistance, rolling resistance, bending of the beam, friction inside the sliding weights.</li>
+              <li>The answers are exact (they match the textbook formulas). Not modeled: air resistance, rolling resistance, bending of the beam, friction inside the sliding weights.</li>
             </ul>
           </div>
           <div style="padding:0 22px;border-left:1px solid rgba(255,255,255,0.12);">
@@ -219,7 +219,7 @@
           <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">
             <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">Newton’s laws for turning (press 3D to see the vectors)</div>
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.6;color:#d7e0e8;">
-              <li><b>First law.</b> With no net torque, <x-formula data-tex="\vec L"></x-formula> stays the same, in size and direction. Pull the weights in and <i>I</i> falls, so <x-formula data-tex="\vec\omega"></x-formula> grows to keep <x-formula data-tex="\vec L = I\vec\omega"></x-formula>.</li>
+              <li><b>First law.</b> With no net torque, <x-formula data-tex="\vec L"></x-formula> stays the same, in magnitude and direction. Pull the weights in and <i>I</i> falls, so <x-formula data-tex="\vec\omega"></x-formula> grows to keep <x-formula data-tex="\vec L = I\vec\omega"></x-formula>.</li>
               <li><b>Second law.</b> <x-formula data-tex="\vec\tau_{\text{net}} = I\vec\alpha"></x-formula>: the angular acceleration points along the net torque, along the axle, at right angles to the circle of turning. Along <x-formula data-tex="\vec\omega"></x-formula>, it speeds up; opposite, it slows down.</li>
               <li><b>Third law.</b> Two bodies twist each other with equal and opposite torques. When the ring lands, the platform twists it forward and it twists the platform back just as hard, so the total <x-formula data-tex="\vec L"></x-formula> stays the same (while kinetic energy is lost).</li>
             </ul>

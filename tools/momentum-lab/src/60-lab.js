@@ -6,9 +6,9 @@
 // =====================================================================
 class Lab {
   static SPEEDS = [1, 0.25, 0.05];          // full speed, a quarter, a twentieth (to watch a collision happen)
-  static SHOW = [['p', 'Momentum', 'Each body’s momentum: its mass times its velocity'], ['P', 'Total momentum', 'The total momentum of everything, drawn from the centre of mass'], ['cm', 'Centre of mass', 'The centre of mass of everything, and its path'],
+  static SHOW = [['p', 'Momentum', 'Each body’s momentum: its mass times its velocity'], ['P', 'Total momentum', 'The total momentum of everything, drawn from the center of mass'], ['cm', 'Center of mass', 'The center of mass of everything, and its path'],
     ['forces', 'Forces', 'The forces the bodies exert on each other: always in equal and opposite pairs'], ['v', 'Velocity', 'Each body’s velocity'], ['trails', 'Paths', 'Where each body has been'],
-    ['nums', 'Numbers', 'The size of each arrow written beside it (off: just the symbol, p, v, F, P …; the table keeps its numbers)']];
+    ['nums', 'Numbers', 'The magnitude of each vector written beside its arrow (off: just the symbol, p, v, F, P …; the table keeps its numbers)']];
   static MAX = 6;
   // the fastest a body may be set going, in m/s: on the track and the table 100 m/s (faster than any cart, and the fastest
   // hit the contact springs can follow); in space 1000 km/s

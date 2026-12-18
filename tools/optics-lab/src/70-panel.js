@@ -49,18 +49,18 @@ class Panel {
     ['extend', 'Extended rays', 'Carry every bent ray backwards as a dashed line'],
     ['angles', 'Angles at surfaces', 'For a single ray: the normal at each surface and the angle on either side of it'],
     ['partial', 'Partial reflections', 'Also draw the faint ray that reflects whenever light crosses a glass surface'],
-    ['grid', 'Grid', 'The centimetre grid'],
+    ['grid', 'Grid', 'The centimeter grid'],
   ];
   // a line under the numbers on the card, for each kind of element
   static NOTES = {
     laser: 'One ray. Turn on View ▸ Angles at surfaces to read its angle at every surface it meets.',
     beam: 'Parallel rays: light from a very distant object.',
-    lamp: 'One point of an object. Its rays fan out through Spread, centred on Angle.',
+    lamp: 'One point of an object. Its rays fan out through Spread, centered on Angle.',
     object: 'Rays leave its tip, the end with the gold handle; drag the handle to turn it about its foot. Its image is drawn whole, so you can see if it is upright or inverted.',
     mirror: 'Curved: drag F or C to change f. Drag F behind the mirror and it becomes convex.',
     prism: 'Index n is for yellow light (589 nm). Dispersion is n for violet (400 nm) minus n for red (700 nm).',
     block: 'Index n is for yellow light (589 nm). Dispersion is n for violet (400 nm) minus n for red (700 nm).',
-    half: 'Aim a ray at the centre of the flat face: it crosses the curved face without bending, so only the flat face refracts it.',
+    half: 'Aim a ray at the center of the flat face: it crosses the curved face without bending, so only the flat face refracts it.',
     screen: 'Stops the light. The dots show where each ray lands.',
   };
 
@@ -108,7 +108,7 @@ class Panel {
       onNew: app.run(() => b.clear()),
       realOn: !!b.scene.opts.real, onToggleReal: app.run(() => b.toggle('real')), chromaOn: !!b.scene.opts.chroma, onToggleChroma: app.run(() => b.toggle('chroma')),
       realTitle: b.scene.opts.real ? 'Real: lenses and mirrors have truly spherical surfaces, so rays far from the axis miss the focus. Untick for ideal ones' : 'Make every lens and curved mirror real: truly spherical surfaces, with spherical aberration',
-      chromaTitle: b.scene.opts.chroma ? 'Chromatic: the glass of each lens disperses, so each colour has its own focal length. Untick for none' : 'Let the glass of every lens disperse: each colour gets its own focal length (chromatic aberration)',
+      chromaTitle: b.scene.opts.chroma ? 'Chromatic: the glass of each lens disperses, so each color has its own focal length. Untick for none' : 'Let the glass of every lens disperse: each color gets its own focal length (chromatic aberration)',
       undoStyle: UI.step(b.history.canUndo), redoStyle: UI.step(b.history.canRedo), onUndo: app.run(() => b.undo()), onRedo: app.run(() => b.redo()) }; }
 
   canvas() { const app = this.app, b = this.bench, zoom = (label, title, fn) => ({ label, title, style: UI.zoom, onClick: app.run(fn) });

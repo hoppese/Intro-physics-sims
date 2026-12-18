@@ -11,7 +11,7 @@ for t in physics scene task hold view; do
 done
 [ "$1" = "test" ] && exit 0
 python3 "$here/markup.py"
-out="$(mktemp -t circular-motion-build).js"
+out="$(mktemp -t circular-motion-build.XXXXXX).js"
 cat "$here"/src/*.js > "$out"
 python3 "$root/tools/sim-script.py" apply circular-motion "$out"
 rm -f "$out"

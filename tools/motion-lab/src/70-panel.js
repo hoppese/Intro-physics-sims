@@ -249,8 +249,8 @@ class Panel {
       : game === 'target' ? [{ tex: '\\theta', val: Fmt.num(tg.angle, 1) + '°' }, { tex: 'D', val: n2(tg.D) + ' m' }, ...(wall ? [{ tex: 'h', val: n2(tg.h) + ' m' }] : []), G] : [{ tex: 'H', val: n2(tg.H) + ' m' }, G];
     // the result: the scored try (once the ball has got there), then any practice
     const sc = L.scored && L.scored.seen ? L.scored : null, last = L.last && L.last.seen ? L.last : null, cm = (e) => (Math.abs(e) < 0.995 ? Fmt.num(Math.abs(e) * 100, 1) + ' cm' : Fmt.m(Math.abs(e)));
-    const say = (r) => (race ? 'You said ' + Renderer.PICK[r.pick] + '. ' + Renderer.raceSays(r) : Math.abs(r.err) < 0.005 ? (wall ? 'Right into the basket, at ' + Fmt.m(r.y) + '.' : 'Dead centre: it landed ' + Fmt.m(r.x) + ' out.') : r.short ? 'It came down ' + Fmt.m(tg.D - r.x) + ' short of the wall.'
-      : wall ? 'It reached the wall at ' + Fmt.m(r.y) + ', ' + cm(r.err) + (r.err > 0 ? ' above' : ' below') + ' the basket.' : 'It landed ' + Fmt.m(r.x) + ' out, ' + cm(r.err) + (r.err > 0 ? ' past' : ' short of') + ' the bucket’s centre.');
+    const say = (r) => (race ? 'You said ' + Renderer.PICK[r.pick] + '. ' + Renderer.raceSays(r) : Math.abs(r.err) < 0.005 ? (wall ? 'Right into the basket, at ' + Fmt.m(r.y) + '.' : 'Dead center: it landed ' + Fmt.m(r.x) + ' out.') : r.short ? 'It came down ' + Fmt.m(tg.D - r.x) + ' short of the wall.'
+      : wall ? 'It reached the wall at ' + Fmt.m(r.y) + ', ' + cm(r.err) + (r.err > 0 ? ' above' : ' below') + ' the basket.' : 'It landed ' + Fmt.m(r.x) + ' out, ' + cm(r.err) + (r.err > 0 ? ' past' : ' short of') + ' the bucket’s center.');
     const run = s.lnRun(), b = run.bodies[0], done = free && !run.still && s.reached >= run.T - 1e-9, fv = (x, f) => (done ? f(x) : Fmt.none);
     const facts = free ? [{ tex: 't_{\\text{air}}', val: fv(run.T, Fmt.time) }, { tex: '\\text{range}', val: fv(run.still ? 0 : b.at(run.T).x, Fmt.m) }, { tex: 'y_{\\text{top}}', val: fv(Proj.top(L.H, L.vy, L.g), Fmt.m) }] : [];
     // (the tally counts a scored try only once its result shows, so it cannot give the result away early)
@@ -292,7 +292,7 @@ class Panel {
       showChips: s.mode === 'launch' ? [{ label: 'x, y graphs', title: 'On: the x–t and y–t graphs. Off: the vₓ–t and v_y–t graphs', style: UI.chip(s.launch.graphs === 'x'), onClick: app.run(() => s.lnGraphs(s.launch.graphs === 'x' ? 'v' : 'x')) }]
         .concat([['dots', 'Strobe dots', 'A dot where the ball was at equal steps of time, with its shadows on the ground and on the height scale'], ['arrows', 'Arrows', 'The two parts of the velocity, vₓ (blue) and v_y (green), as arrows on the ball'], ['nums', 'Values', 'The numbers on the picture (off: just the symbols)']]
           .map(([k, label, title]) => ({ k, label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })).filter(keep))
-        : [['hints', 'Slope & area', 'The tangent to x–t (its slope is vₓ) and the area under v–t (Δx) and a–t (Δvₓ), up to the moment shown'], ['dots', 'Motion diagram', 'A dot where it was every so often'], ['arrows', 'v and a arrows', 'The velocity (white) and acceleration (magenta) arrows on the track'], ['nums', 'Values', 'The numbers on the track: x, and the size of each arrow (off: just the symbols vₓ, aₓ)']]
+        : [['hints', 'Slope & area', 'The tangent to x–t (its slope is vₓ) and the area under v–t (Δx) and a–t (Δvₓ), up to the moment shown'], ['dots', 'Motion diagram', 'A dot where it was every so often'], ['arrows', 'v and a arrows', 'The velocity (white) and acceleration (magenta) arrows on the track'], ['nums', 'Values', 'The numbers on the track: x, and vₓ and aₓ on their arrows (off: just the symbols vₓ, aₓ)']]
         .map(([k, label, title]) => ({ k, label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })).filter(keep) }; }
 
   share() { const app = this.app, st = this.ui;

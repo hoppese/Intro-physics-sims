@@ -25,12 +25,12 @@ class Panel {
     ['lines', 'Field lines', 'Lines along B in the slice; crowded where it is strong. A line that turns out of the page ends with ⊙ or ⊗'], ['marks', '⊙ ⊗', 'Where B points out of (⊙) or into (⊗) the page'],
     ['grid', 'Arrows', 'B on a grid of points (length grows with |B| on a log scale)'], ['forces', 'Forces', 'F = qv × B on particles, F = IL × B on wires, the torque τ = μ × B on coils and magnets'],
     ['rhr', 'Right hand', 'The right-hand rule for the selected part (or the first one it fits)'], ['path', 'Paths', 'Where the particles go (dashed: where they will go when you press Run)'],
-    ['axes', 'Grid', 'The centimetre grid and axes'], ['lines3d', '3D lines', 'A few true field lines in space: round wires, through loops, solenoids and magnets']];
+    ['axes', 'Grid', 'The centimeter grid and axes'], ['lines3d', '3D lines', 'A few true field lines in space: round wires, through loops, solenoids and magnets']];
   static NOTES = { charge: 'A point charge moving with velocity v: its field at this instant (it is not moved by Run).', particle: 'Feels F = q(E + v × B) and moves when you press Run. Drag the gold handle to aim it; type its speed.',
     wire: 'A long straight wire (it runs right across the bench). The current I flows along its direction; a negative I flows the other way.', seg: 'A straight piece of wire carrying I from A to B (the rest of its circuit is far away). Drag A and B.',
-    loop: 'A loop of N turns. With I > 0 the current runs counter-clockwise seen from the tip of the axis (and m points along the axis).', sol: 'N turns wound evenly over the length L: n = N/L turns per metre.',
+    loop: 'A loop of N turns. With I > 0 the current runs counterclockwise seen from the tip of the axis (and m points along the axis).', sol: 'N turns wound evenly over the length L: n = N/L turns per meter.',
     magnet: 'A bar magnet: a uniformly magnetised cylinder (its field is the same as a short solenoid’s). Its moment μ points from S to N.', uniform: 'A uniform magnetic field, everywhere or inside a box (through every z).',
-    efield: 'A uniform electric field (as between charged plates), everywhere or inside a box.', probe: 'The field point P: B is read here, with each source’s part.', amp: 'Σ B∥Δl round this loop (counter-clockwise seen from the tip of n̂) against μ₀ times the current through it.' };
+    efield: 'A uniform electric field (as between charged plates), everywhere or inside a box.', probe: 'The field point P: B is read here, with each source’s part.', amp: 'Σ B∥Δl round this loop (counterclockwise seen from the tip of n̂) against μ₀ times the current through it.' };
   static KIND = { charge: 'Moving charge', particle: 'Particle', wire: 'Long wire', seg: 'Wire segment', loop: 'Loop', sol: 'Solenoid', magnet: 'Magnet', uniform: 'Uniform B', efield: 'Uniform E', probe: 'Field point', amp: 'Amperian loop' };
   constructor(app) { this.app = app; }
   get b() { return this.app.bench; }
@@ -118,7 +118,7 @@ class Panel {
         const E = PHYS.EARTH; if (show('B') && V.len(fa.B) > 0) rows.push(Panel.row('B/B_\\text{Earth}', Fmt.sci(V.len(fa.B) / E) + ' (Earth: about 50 µT)')); break; }
       case 'wire': { const x = F.wires.find((q) => q.id === p.id), P = sc.probe;
         if (P) { const r = V.sub(P.pos, p.pos), rp = V.len(V.sub(r, V.mul(p.axis, V.dot(r, p.axis)))); rows.push(Panel.row('r', Fmt.cm(rp, 2), { title: 'How far P is from the wire' }), Panel.row('\\dfrac{\\mu_0 I}{2\\pi r}', show('B') ? Fmt.B(Math.abs(2e-7 * p.I / Math.max(rp, Wire.A))) : H, { title: 'Its field at P (μ₀/(2π) = 2×10⁻⁷ T·m/A)' })); }
-        if (x && V.len(x.B) > 0) rows.push(Panel.row('\\vec{F}/L = I\\,\\widehat{l}\\times\\vec{B}', show('F') ? Fmt.vec(x.perL, 'N/m', 1e-30) : H, { col: '#a8760f', title: 'The force on each metre of it, from everything else' })); break; }
+        if (x && V.len(x.B) > 0) rows.push(Panel.row('\\vec{F}/L = I\\,\\widehat{l}\\times\\vec{B}', show('F') ? Fmt.vec(x.perL, 'N/m', 1e-30) : H, { col: '#a8760f', title: 'The force on each meter of it, from everything else' })); break; }
       case 'seg': { const x = F.segs.find((q) => q.id === p.id); rows.push(Panel.row('L', Fmt.cm(p.L, 2)));
         if (x) rows.push(Panel.row('\\vec{F} = I\\vec{L}\\times\\vec{B}', show('F') ? Fmt.vec(x.F, 'N', 1e-30) : H, { col: '#a8760f', title: 'The force on the segment from everything else (added up piece by piece where B is not uniform)' }), Panel.row('F', show('F') ? Fmt.q(V.len(x.F), 'N', 1e-30) : H)); break; }
       case 'loop': { const x = F.loops.find((q) => q.id === p.id); rows.push(Panel.row('\\vec{\\mu} = NIA\\,\\widehat{n}', show('m') ? Fmt.vec(p.moment, 'A·m²', 1e-30) : H, { col: '#b86a1c', title: 'Its magnetic moment (fingers with the current, thumb along μ)' }));

@@ -11,7 +11,7 @@ for t in engine presets bench task hold; do
 done
 [ "$1" = "test" ] && exit 0
 python3 "$here/markup.py"
-out="$(mktemp -t forces-lab-build).js"
+out="$(mktemp -t forces-lab-build.XXXXXX).js"
 cat "$here"/src/*.js > "$out"
 python3 "$root/tools/sim-script.py" apply forces-lab "$out"
 rm -f "$out"

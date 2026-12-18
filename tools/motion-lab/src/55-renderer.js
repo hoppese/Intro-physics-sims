@@ -413,9 +413,9 @@ class Renderer {
     const tag = r.scored ? '' : 'Practice: ', cm = Math.abs(r.err) < 0.995 ? Fmt.num(Math.abs(r.err) * 100, 1) + ' cm' : Fmt.m(Math.abs(r.err)), col = r.hit ? good : warn;
     if (L.game === 'race') return { t: tag + (r.hit ? 'Right! ' : 'Not this time: ') + Renderer.raceSays(r), s: tag + (r.hit ? 'Right! ' : 'No: ') + Renderer.raceSays(r), col };
     if (r.short) return { t: tag + 'Miss: it came down ' + Fmt.m(tg.D - r.x) + ' short of the wall.', col };
-    if (Math.abs(r.err) < 0.005) return { t: tag + 'Hit! ' + (tg.kind === 'wall' ? 'Right into the basket.' : 'Dead centre in the bucket.'), col };
+    if (Math.abs(r.err) < 0.005) return { t: tag + 'Hit! ' + (tg.kind === 'wall' ? 'Right into the basket.' : 'Dead center in the bucket.'), col };
     if (tg.kind === 'wall') return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't reached the wall ' + cm + (r.err > 0 ? ' above' : ' below') + ' the basket.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' above' : ' below') + ' the basket.', col };
-    return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't landed ' + cm + (r.err > 0 ? ' past' : ' short of') + ' the bucket’s centre.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' past' : ' short of') + ' the centre.', col }; }
+    return { t: tag + (r.hit ? 'Hit! I' : 'Miss: i') + 't landed ' + cm + (r.err > 0 ? ' past' : ' short of') + ' the bucket’s center.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' past' : ' short of') + ' the center.', col }; }
   static tossText(sim) { const T = sim.toss, r = T.launch && T.launch.res, good = '#8fe0aa', warn = '#f0c860';
     if (T.game === 'free') { const run = sim.tossRun(); if (run.still) return { t: 'It is already on the ground: give it a launch height or an upward velocity.', s: 'On the ground: toss it up.' };
       return sim.t >= run.T - 1e-9 ? { t: 'Landed after ' + Fmt.time(run.T) + ' in the air.', s: 'Landed after ' + Fmt.time(run.T) + '.' } : sim.t > 0 ? null : { t: 'Set the launch, then ▲ Toss (or ▶ Run).', s: 'Set the launch, then ▲ Toss.' }; }

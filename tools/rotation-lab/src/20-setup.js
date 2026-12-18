@@ -38,7 +38,7 @@ const SCENES = {
     label: 'Turntable', icon: '◎', what: 'A platform spinning on an axle, seen from above: torque, moment of inertia, and angular momentum',
     settings: [F('platform.shape', 'Platform', '', '', 0, 0, 0, { opts: [['disk', 'Disk'], ['ring', 'Ring'], ['rod', 'Rod']] }),
       F('platform.M', 'Mass of the platform', 'M', 'kg', 0.1, 50, 0.1), F('platform.R', 'Radius (a rod: half its length)', 'R', 'm', 0.1, 1.2, 0.01),
-      F('omega0', 'Starting angular velocity (+ is counter-clockwise)', '\\omega_0', 'rad/s', -30, 30, 0.1), F('fric', 'Friction torque at the axle', '\\tau_{\\text{fr}}', 'N·m', 0, 20, 0.05),
+      F('omega0', 'Starting angular velocity (+ is counterclockwise)', '\\omega_0', 'rad/s', -30, 30, 0.1), F('fric', 'Friction torque at the axle', '\\tau_{\\text{fr}}', 'N·m', 0, 20, 0.05),
       F('slide.at', 'Weights slide at this time', 't_{\\text{slide}}', 's', 0, 30, 0.1), F('slide.dur', 'Time the slide takes', '\\Delta t', 's', 0.1, 3, 0.05)],
     parts: {
       weight: { name: 'Weight', max: 6, fields: [F('m', 'Mass', 'm', 'kg', 0.05, 20, 0.05), F('r', 'Distance from the axle', 'r', 'm', 0, (s) => s.platform.R, 0.01),
@@ -47,7 +47,7 @@ const SCENES = {
       drop: { name: 'Dropped ring', max: 1, fields: [F('shape', 'Shape', '', '', 0, 0, 0, { opts: [['ring', 'Ring'], ['disk', 'Disk']] }), F('m', 'Mass', 'm', 'kg', 0.05, 20, 0.05),
         F('R', 'Radius', 'R', 'm', 0.05, 1.2, 0.01), F('at', 'Dropped at this time', 't_{\\text{drop}}', 's', 0, 30, 0.1)],
         make: (s) => ({ shape: 'ring', m: 1, R: Math.round(s.platform.R * 80) / 100, at: 2 }) },
-      force: { name: 'Force', max: 3, fields: [F('F', 'Size of the force', 'F', 'N', 0, 200, 0.5), F('r', 'Distance from the axle to where it pushes', 'r', 'm', 0, (s) => s.platform.R, 0.01),
+      force: { name: 'Force', max: 3, fields: [F('F', 'Magnitude of the force', 'F', 'N', 0, 200, 0.5), F('r', 'Distance from the axle to where it pushes', 'r', 'm', 0, (s) => s.platform.R, 0.01),
         F('dir', 'Angle from the radius to the force (90° pushes straight across)', '\\theta', '°', -180, 180, 1), F('pos', 'Where around the axle it pushes', '\\phi', '°', -180, 180, 1),
         F('at', 'Starts pushing at', 't_{\\text{on}}', 's', 0, 30, 0.1), F('dur', 'Pushes for', '\\Delta t', 's', 0.05, 60, 0.05),
         F('tilt', 'Tilt out of the platform’s plane (+ is up, along +z); only the part in the plane turns it', '\\beta', '°', -80, 80, 1)],
@@ -69,8 +69,8 @@ const SCENES = {
     parts: {
       support: { name: 'Support', max: 2, min: 1, fields: [F('x', 'Position from the left end', 'x', 'm', 0, (s) => s.beam.L, 0.05)], make: (s) => ({ x: Math.round(s.beam.L * 10) / 20 }) },
       weight: { name: 'Load', max: 6, fields: [F('m', 'Mass', 'm', 'kg', 0.1, 200, 0.5), F('x', 'Position from the left end', 'x', 'm', 0, (s) => s.beam.L, 0.05)], make: (s) => ({ m: 10, x: Math.round(s.beam.L * 15) / 20 }) },
-      force: { name: 'Force', max: 2, fields: [F('F', 'Size of the force', 'F', 'N', 0, 2000, 1), F('x', 'Position from the left end', 'x', 'm', 0, (s) => s.beam.L, 0.05),
-        F('dir', 'Direction, counter-clockwise from +x (90° is straight up)', '\\theta', '°', -180, 180, 1)], make: (s) => ({ F: 50, x: s.beam.L, dir: 90 }) },
+      force: { name: 'Force', max: 2, fields: [F('F', 'Magnitude of the force', 'F', 'N', 0, 2000, 1), F('x', 'Position from the left end', 'x', 'm', 0, (s) => s.beam.L, 0.05),
+        F('dir', 'Direction, counterclockwise from +x (90° is straight up)', '\\theta', '°', -180, 180, 1)], make: (s) => ({ F: 50, x: s.beam.L, dir: 90 }) },
     },
   },
 };

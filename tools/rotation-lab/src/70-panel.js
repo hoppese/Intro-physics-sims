@@ -120,7 +120,7 @@ class Panel {
       out.tauHead = s.is3d ? 'τ as a vector (N·m)' : 'τ (N·m)';
       const net = T.reduce((a, f) => a + f.tau, 0), Fn = T.reduce((a, f) => V.add(a, f.F), { x: 0, y: 0 });
       out.beamSum = s.vis('torques') ? 'Στ = ' + val(net, 'N·m') + '    ΣF = ⟨ ' + (show ? Fmt.sig(Math.abs(Fn.x) < 1e-7 ? 0 : Fn.x) + ', ' + Fmt.sig(Math.abs(Fn.y) < 1e-7 ? 0 : Fn.y) : '•••, •••') + ', 0 ⟩ N' : '';
-      const st = w.statics, tip = st.tips ? 'tips ' + (st.tips.way > 0 ? 'counter-clockwise' : 'clockwise') + ' about ' + (L.get(st.tips.about) || { name: '' }).name.toLowerCase() : '';
+      const st = w.statics, tip = st.tips ? 'tips ' + (st.tips.way > 0 ? 'counterclockwise' : 'clockwise') + ' about ' + (L.get(st.tips.about) || { name: '' }).name.toLowerCase() : '';
       out.beamState = s.hidden || !s.vis('balance') ? 'Will it balance? Press ▶ Run.' : st.lifts ? 'The forces lift it off its supports.' : st.balanced ? 'Balanced: ΣF = 0 and Στ = 0 about any point.' : 'Not balanced: it ' + tip + '.';
       out.hasBeamRows = s.vis('torques') || s.vis('table'); }
     return out; }
@@ -151,10 +151,10 @@ class Panel {
 
   info() { const app = this.app;
     return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
-      { expr: '\\vec\\tau = \\vec r \\times \\vec F', desc: 'torque as a vector: right-hand rule. Point your fingers along r, curl them toward F: your thumb points along τ. Its size is r F sin θ' },
+      { expr: '\\vec\\tau = \\vec r \\times \\vec F', desc: 'torque as a vector: right-hand rule. Point your fingers along r, curl them toward F: your thumb points along τ. Its magnitude is r F sin θ' },
       { expr: '\\vec\\tau_{\\text{net}} = I\\vec\\alpha,\\ \\ \\vec L = I\\vec\\omega', desc: 'α points along the net torque; ω, α, L and τ all lie along the axle, perpendicular to the plane of the turning' },
       { expr: '\\tau = r F \\sin\\theta', desc: 'torque: how hard a force turns something; θ is the angle between the radius and the force, so r sin θ is the lever arm r⊥' },
-      { expr: '\\tau_{\\text{net}} = I \\alpha', desc: 'Newton’s second law for turning (counter-clockwise +)' },
+      { expr: '\\tau_{\\text{net}} = I \\alpha', desc: 'Newton’s second law for turning (counterclockwise +)' },
       { expr: 'I = \\textstyle\\sum m r^2', desc: 'moment of inertia of point masses; it adds up for a combination' },
       { expr: 'I = c\\,MR^2', desc: 'c = ½ disk, 1 ring or hoop, ⅖ solid sphere, ⅔ hollow sphere; a rod about its middle: (1/12) ML²' },
       { expr: '\\omega = \\omega_0 + \\alpha t,\\ \\ \\theta = \\omega_0 t + \\tfrac12 \\alpha t^2', desc: 'turning with a steady α (θ in radians)' },

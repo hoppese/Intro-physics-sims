@@ -71,7 +71,7 @@ class Panel {
     const vec = (l, which, keys, unit, what) => ({ tex: '\\vec ' + l + '_{0}', unit, title: what, comps: ['x', 'y', 'z'].map((c, i) => {
       const fixed = c === 'z' || (s.oneD && c === 'y'), locked = !fixed && !s.can(sel.id, which === 'r' ? c : 'v' + c), raw = c === 'z' ? 0 : sel[keys[i]] / M.L;
       return { isInput: !fixed && !locked, isFixed: fixed || locked, value: fixed ? '0' : locked ? Fmt.plain(raw) : text(which + c, Fmt.plain(raw)), title: locked ? 'Fixed for this task' : c === 'z' ? 'Everything here is in a plane: z is always 0' : 'Carts on the track move along x only', onType: type(which + c), onCommit: done(which + c, (v) => s.setVec(sel.id, which, c, v)), sep: i < 2 ? ',' : '' }; }) });
-    out.vecFields = [vec('r', 'r', ['x', 'y'], M.lu, 'starting position (of its centre)'), vec('v', 'v', ['vx', 'vy'], M.vu, 'starting velocity')];
+    out.vecFields = [vec('r', 'r', ['x', 'y'], M.lu, 'starting position (of its center)'), vec('v', 'v', ['vx', 'vy'], M.vu, 'starting velocity')];
     return out; }
 
   // ---- before and now ----
@@ -112,7 +112,7 @@ class Panel {
     brief.push({ name: 'K', title: 'Total kinetic energy', nameStyle: "font-family:'Source Serif 4',serif;font-style:italic;font-size:12px;font-weight:600;color:#3a414a;", isTex: false, isText: true, v: '', p: arrow(Fmt.q(B.K, 'J'), Fmt.q(w.K + (w.hasRocket ? w.Kex : 0), 'J')) });
     // (a long value, 1.00 × 10⁻⁴, may break onto a second line at its arrow, never inside a number, so it never runs off the panel)
     const wrap = (t) => (typeof t === 'string' ? t.split(' → ').map((x) => x.replace(/ /g, '\u00a0')).join(' → ') : t); for (const r of brief) { r.p = wrap(r.p); r.v = wrap(r.v); }
-    const out = { briefRows: brief, briefCols: oneD ? 'auto 1fr 1.1fr' : 'auto auto 1fr', vHead: oneD ? 'v (' + s.M.vu + ')' : '', pHead: oneD ? 'p (kg·m/s)' : 'before → now' + (sp ? ' (sizes; p in kg·m/s)' : ' (size ∠ direction; p in kg·m/s)'),
+    const out = { briefRows: brief, briefCols: oneD ? 'auto 1fr 1.1fr' : 'auto auto 1fr', vHead: oneD ? 'v (' + s.M.vu + ')' : '', pHead: oneD ? 'p (kg·m/s)' : 'before → now' + (sp ? ' (magnitudes; p in kg·m/s)' : ' (magnitude ∠ direction; p in kg·m/s)'),
       showDetail: !!this.app.detail, detailLabel: (this.app.detail ? '▾ Hide' : '▸ Show') + ' every component', onToggleDetail: () => this.app.toggleDetail() };
     // (v_cm is in the full list below, one click away: on the track it is in the Total row)
     const cmRow = checks.find((c) => /v_{\\text{cm}}/.test(c.tex)); if (cmRow && !oneD) rows.push({ isTex: false, isPair: false, isHead: false, isRow: true, tex: '\\vec v_{\\text{cm}}', before: '', now: cmRow.val });
@@ -161,7 +161,7 @@ class Panel {
       { expr: '\\vec J = \\int \\vec F\\,dt = \\Delta \\vec p', desc: 'impulse: the area under a force–time graph is the change of momentum it makes' },
       { expr: '\\vec F_{A\\text{ on }B} = -\\vec F_{B\\text{ on }A}', desc: 'Newton’s third law: so the two impulses in a collision cancel' },
       { expr: '\\vec P_{\\text{total}} = \\textstyle\\sum m\\vec v = \\text{constant}', desc: 'conservation of momentum, for a system with no outside force (each component on its own)' },
-      { expr: '\\vec v_{\\text{cm}} = \\dfrac{\\vec P_{\\text{total}}}{M}', desc: 'the centre of mass moves in a straight line at a steady speed' },
+      { expr: '\\vec v_{\\text{cm}} = \\dfrac{\\vec P_{\\text{total}}}{M}', desc: 'the center of mass moves in a straight line at a steady speed' },
       { expr: 'e = \\dfrac{\\text{speed apart}}{\\text{speed together}}', desc: 'coefficient of restitution: 1 elastic (K kept), 0 perfectly inelastic (they stick)' },
       { expr: 'v_{A,f} = \\dfrac{m_A - m_B}{m_A + m_B}\\, v_{A,i}', desc: '1D elastic collision with B at rest; then v_{B,f} = 2 m_A v_{A,i}/(m_A + m_B)' },
       { expr: '\\Delta v = u \\ln\\dfrac{m_0}{m}', desc: 'rocket: exhaust speed u, mass m₀ at the start and m now' }] }; }

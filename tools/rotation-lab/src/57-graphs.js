@@ -13,7 +13,7 @@ class Graphs {
   static TABS = {
     turntable: [['rotation', 'θ, ω, α', 'Angle turned, angular velocity and angular acceleration against time'], ['spin', 'I, L, K', 'Moment of inertia, angular momentum and kinetic energy against time']],
     ramp: [['race', 'Speeds', 'The speed of every object against time'], ['energy', 'Energy', 'Where the picked object’s energy is: moving, spinning, height, heat']],
-    beam: [['torques', 'Torques', 'Each force’s torque about P (counter-clockwise +), and their sum'], ['tilt', 'θ, ω, α', 'The beam’s tilt, angular velocity and angular acceleration against time']],
+    beam: [['torques', 'Torques', 'Each force’s torque about P (counterclockwise +), and their sum'], ['tilt', 'θ, ω, α', 'The beam’s tilt, angular velocity and angular acceleration against time']],
   };
   static step(span, n) { const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
   static range(vals) { let lo = 0, hi = 0; for (const v of vals) { if (!isFinite(v)) continue; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo < 1e-9) return [-1, 1]; const pad = (hi - lo) * 0.1; return [lo < 0 ? lo - pad : lo, hi > 0 ? hi + pad : hi]; }
@@ -67,7 +67,7 @@ class Graphs {
     g.fillStyle = '#121c28'; g.fillRect(x0, top, x1 - x0, bot - top); g.strokeStyle = C.zero; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, mid + 0.5); g.lineTo(x1, mid + 0.5); g.stroke();
     g.font = "10.5px 'JetBrains Mono', monospace"; g.fillStyle = C.text; g.textAlign = 'right'; g.textBaseline = 'middle'; const st = Graphs.step(big, 2);
     for (let v = -Math.floor(big / st) * st; v <= big + 1e-9; v += st) { const y = Math.round(Y(v)) + 0.5; g.strokeStyle = Math.abs(v) < 1e-9 ? C.zero : C.grid; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillText(Fmt.sig(v, 3), x0 - 5, y); }
-    g.textAlign = 'left'; g.textBaseline = 'top'; g.font = "italic 600 13px 'Source Serif 4', serif"; g.fillStyle = C.ink; g.fillText('τ', 8, 6); g.font = "11px 'JetBrains Mono', monospace"; g.fillStyle = C.text; g.fillText('(N·m) about P, counter-clockwise +', 20, 7);
+    g.textAlign = 'left'; g.textBaseline = 'top'; g.font = "italic 600 13px 'Source Serif 4', serif"; g.fillStyle = C.ink; g.fillText('τ', 8, 6); g.font = "11px 'JetBrains Mono', monospace"; g.fillStyle = C.text; g.fillText('(N·m) about P, counterclockwise +', 20, 7);
     const n = bars.length, bw = Math.min(46, (x1 - x0) / n * 0.6), vals = lab.show.values;
     bars.forEach((b, i) => { const cx = x0 + (x1 - x0) * (i + 0.5) / n, y = Y(b.tau), col = b.net ? '#e8eef4' : b.f.kind === 'gravity' ? Renderer.C.gravity : b.f.kind === 'applied' ? Renderer.C.force : Renderer.C.normal;
       g.fillStyle = col; g.globalAlpha = b.net ? 0.9 : 0.85; g.fillRect(cx - bw / 2, Math.min(y, mid), bw, Math.max(1, Math.abs(y - mid))); g.globalAlpha = 1; if (b.net) { g.strokeStyle = '#f0c860'; g.lineWidth = 1.5; g.strokeRect(cx - bw / 2, Math.min(y, mid), bw, Math.max(1, Math.abs(y - mid))); }

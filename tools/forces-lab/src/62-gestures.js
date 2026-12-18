@@ -73,7 +73,7 @@ class PointerTool {
 
   up(p) { const b = this.b, mode = this.mode; this.mode = null; if (!mode) return;
     if (mode === 'tape') { if (!this.moved && b.measure.angleOn) b.measure.click(p); b.rev++; b.dirty = true; return; }
-    if (mode === 'link') { const el = this.el ? b.scene.get(this.el) : null; if (this.moved) return; if (!el) { b.cancelLink(); b.say('Joining cancelled.'); return; } b.pickLink(el); return; }
+    if (mode === 'link') { const el = this.el ? b.scene.get(this.el) : null; if (this.moved) return; if (!el) { b.cancelLink(); b.say('Joining canceled.'); return; } b.pickLink(el); return; }
     const picking = b.measure.angleOn && !this.moved; if (picking) { b.measure.click(p); b.selId = this.selBefore; b.rev++; b.dirty = true; }
     if (mode === 'pan') { if (!this.moved && !picking && !this.keep) b.select(null); return; }
     if (this.moved) b.commit(); }

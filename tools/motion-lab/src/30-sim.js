@@ -234,7 +234,7 @@ class Sim {
     if (T.game === 'free') { this.reset(); this.play(); return true; }
     const v = parseFloat(String(T.guess).replace('−', '-'));
     if (!isFinite(v)) { T.msg = T.game === 'planet' ? 'Type your value of g first.' : 'Type the launch velocity first.'; this.bump(); return false; }
-    if (v <= 0) { T.msg = T.game === 'planet' ? 'g is the size of the acceleration: a positive number.' : 'Toss it upward: the launch velocity must be positive.'; this.bump(); return false; }
+    if (v <= 0) { T.msg = T.game === 'planet' ? 'g is the magnitude of the acceleration: a positive number.' : 'Toss it upward: the launch velocity must be positive.'; this.bump(); return false; }
     if (v > 200) { T.msg = 'That is far too big: try again.'; this.bump(); return false; }
     let res;
     if (T.game === 'planet') { res = Toss.planet(T.tgt.g, v); res.seen = true; }
@@ -290,7 +290,7 @@ class Sim {
       const r = Proj.race(L.tgt, L.g), hit = L.pick === r.answer; res = { ...r, pick: L.pick, hit, pct: hit ? 100 : 0, at: Math.min(r.tL, r.tR) }; }
     else { v = parseFloat(String(L.guess).replace('−', '-'));
       if (!isFinite(v)) { L.msg = 'Type the launch speed first.'; this.bump(); return false; }
-      if (v <= 0) { L.msg = 'A speed is the size of the velocity: a positive number.'; this.bump(); return false; }
+      if (v <= 0) { L.msg = 'A speed is the magnitude of the velocity: a positive number.'; this.bump(); return false; }
       if (v > 200) { L.msg = 'That is far too fast: try again.'; this.bump(); return false; }
       res = Proj.check(L.game, L.tgt, v, L.g); res.v = v; }
     L.launch = { v, res };

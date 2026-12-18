@@ -12,7 +12,7 @@ done
 [ "$1" = "test" ] && exit 0
 [ -f "$root/waves-lab/index.html" ] || python3 "$here/markup.py" --create
 python3 "$here/markup.py"
-out="$(mktemp -t waves-lab-build).js"
+out="$(mktemp -t waves-lab-build.XXXXXX).js"
 cat "$here"/src/*.js > "$out"
 python3 "$root/tools/sim-script.py" apply waves-lab "$out"
 rm -f "$out"

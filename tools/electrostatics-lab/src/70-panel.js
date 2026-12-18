@@ -22,9 +22,9 @@ const UI = {
 class Panel {
   static LAYERS = [['forces', 'Forces', 'The force on each charge (select a charge to see each part of it)'], ['tip', 'Tip to tail', 'Draw the parts of a force or field tip to tail, so their sum shows'],
     ['vectors', 'Vectors', 'For the selected charge: its position vector, the target’s, and the separation vector between them with its unit vector'], ['field', 'E at P', 'The field at P, with each source’s part'],
-    ['grid', 'Arrows', 'Field vectors on a grid (length grows with |E| on a log scale)'], ['lines', 'Field lines', 'Lines along the field; crowded where it is strong'], ['vmap', 'Potential', 'The potential as colour: red where V > 0, blue where V < 0'],
-    ['equip', 'Equipotentials', 'Lines of equal potential, ΔV apart'], ['axes', 'Grid', 'The centimetre grid and axes'], ['lines3d', '3D lines', 'A few true field lines in space from the point charges, spread evenly round each one: here their spacing really follows |E|']];
-  static NOTES = { charge: 'A point charge. Drag it; set q on its card (the sign shows by colour).', probe: 'The field point P. The field and potential are read here; a test charge q₀ at P feels F = q₀E.',
+    ['grid', 'Arrows', 'Field vectors on a grid (length grows with |E| on a log scale)'], ['lines', 'Field lines', 'Lines along the field; crowded where it is strong'], ['vmap', 'Potential', 'The potential as color: red where V > 0, blue where V < 0'],
+    ['equip', 'Equipotentials', 'Lines of equal potential, ΔV apart'], ['axes', 'Grid', 'The centimeter grid and axes'], ['lines3d', '3D lines', 'A few true field lines in space from the point charges, spread evenly round each one: here their spacing really follows |E|']];
+  static NOTES = { charge: 'A point charge. Drag it; set q on its card (the sign shows by color).', probe: 'The field point P. The field and potential are read here; a test charge q₀ at P feels F = q₀E.',
     volt: 'Drag the leads A and B. ΔV = V_B − V_A, and carrying q₀ from A to B (slowly) takes work W = q₀ΔV.', rod: 'A thin rod with its charge spread evenly along it. Drag the gold handles to turn or stretch it.',
     ring: 'A thin ring seen edge-on: it stands across the page and its axis lies in the page. Drag a gold handle to turn it or change its size.', plates: 'Long strips seen edge-on, running far into and out of the page. Gold handles: width, gap, direction.',
     uniform: 'A uniform field from sources far away: the same everywhere.', conductor: 'Metal: charges move freely until the field inside is zero. The marks show the surface charge in the page.',
@@ -109,7 +109,7 @@ class Panel {
       if (b.scene.opts.vectors) { const targets = [...(b.scene.probe ? [b.scene.probe] : []), ...b.scene.charges.filter((c) => c !== p)]; selChips.push({ isHead: true, isChip: false, label: 'Vectors to', style: UI.chipHead });
         for (const t of targets) selChips.push({ isHead: false, isChip: true, label: b.label(t), title: 'Show the separation vector from ' + b.label(p) + ' to ' + b.label(t), style: UI.chip(b.target === t.id), onClick: app.run(() => { b.target = t.id; b.dirty = true; }) }); }
       if (F) { rows.push(Panel.row(Panel.tex('F', 'net'), show('F') ? Fmt.vec(F.net, 'N') : H, { col: '#a8760f', title: 'The net force on ' + b.label(p) + ': the vector sum of the forces from everything else' }));
-        rows.push(Panel.row(Panel.tex('F', 'net', { vec: false }), show('F') ? Fmt.q(V.len(F.net), 'N') : H, { title: 'Its size' }));
+        rows.push(Panel.row(Panel.tex('F', 'net', { vec: false }), show('F') ? Fmt.q(V.len(F.net), 'N') : H, { title: 'Its magnitude' }));
         for (const part of F.parts) { const src = b.scene.get(part.id), sn = src && src.kind === 'charge' ? part.id.replace(/^\D+/, '') + sub : (src ? b.label(src).replace(/\s+/g, '') : '?') + ',' + sub;
           rows.push(Panel.row(Panel.tex('F', sn), show('F') ? Fmt.vec(part.F, 'N') : H, { col: '#6b737c', title: 'The force on ' + b.label(p) + ' from ' + (src ? b.label(src) : '?') })); } }
       const t = b.target && b.scene.get(b.target); if (b.scene.opts.vectors && t && t !== p) { const tn = t.kind === 'probe' ? 'P' : t.id.replace(/^\D+/, ''), r = V.sub(t.pos, p.pos), m = V.len(r);
@@ -157,7 +157,7 @@ class Panel {
       onTryExample: () => { this.b.loadPreset('superpose'); app.setState({ showInfo: false, showExample: false }); app.refresh(); },
       infoTabA: UI.chip(!st.showExample), infoTabB: UI.chip(!!st.showExample),
       infoFormulas: [
-        { expr: 'F = \\dfrac{1}{4\\pi\\varepsilon_0}\\,\\dfrac{|q_1 q_2|}{r^2}', desc: 'Coulomb’s law: the size of the force between two point charges' },
+        { expr: 'F = \\dfrac{1}{4\\pi\\varepsilon_0}\\,\\dfrac{|q_1 q_2|}{r^2}', desc: 'Coulomb’s law: the magnitude of the force between two point charges' },
         { expr: '\\vec{F}_{12} = \\dfrac{1}{4\\pi\\varepsilon_0}\\,\\dfrac{q_1 q_2}{r_{12}^2}\\,\\widehat{r}_{12}', desc: 'the force from q₁ on q₂, along the separation vector r₁₂ = r₂ − r₁ (from 1 to 2)' },
         { expr: '\\vec{E}_P = \\sum_i \\dfrac{1}{4\\pi\\varepsilon_0}\\,\\dfrac{q_i}{r_{iP}^2}\\,\\widehat{r}_{iP}', desc: 'the field at P: add every charge’s field as vectors (superposition)' },
         { expr: '\\vec{F} = q_0\\,\\vec{E}', desc: 'the force on a charge q₀ placed in a field' },

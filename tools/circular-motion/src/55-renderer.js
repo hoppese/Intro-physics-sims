@@ -203,8 +203,8 @@ class Renderer {
     g.beginPath(); g.rect(x0 + 1, y0 + 1, W - 2, H - 2); g.clip();
     // a grip along the top (it can be dragged), the title, which way the centre is, and from where it is seen
     g.fillStyle = 'rgba(200,214,230,0.45)'; for (let i = -2; i <= 2; i++) for (const dy of [3.5, 6.5]) { g.beginPath(); g.arc(x0 + W / 2 + i * 4.5, y0 + dy, 1.1, 0, 2 * Math.PI); g.fill(); }
-    g.font = '600 10px ' + Renderer.SANS; g.fillStyle = '#9fb0c0'; g.textBaseline = 'top'; g.textAlign = 'right'; g.fillText('← centre', x0 + W - 9, y0 + 10);
-    if (g.measureText('CROSS-SECTION ← centre').width + 30 < W) { g.textAlign = 'left'; g.fillText('CROSS-SECTION', x0 + 9, y0 + 10); }
+    g.font = '600 10px ' + Renderer.SANS; g.fillStyle = '#9fb0c0'; g.textBaseline = 'top'; g.textAlign = 'right'; g.fillText('← center', x0 + W - 9, y0 + 10);
+    if (g.measureText('CROSS-SECTION ← center').width + 30 < W) { g.textAlign = 'left'; g.fillText('CROSS-SECTION', x0 + 9, y0 + 10); }
     g.font = 'italic 500 10px ' + Renderer.SANS; if (g.measureText(Renderer.SEEN).width + 18 < W - 40) { g.fillStyle = '#7f90a2'; g.textAlign = 'left'; g.fillText(Renderer.SEEN, x0 + 9, y0 + 23); }   // (not on a phone: no room beside ← centre)
     // screen axes: r (toward the centre) to the left, z up. Road through the car's foot, rising to the outside.
     const sc = 33, R = (r, z) => ({ x: ox - r * sc, y: oy - z * sc }), c = Math.cos(th), s2 = Math.sin(th), along = (t) => R(-t * c, t * s2);

@@ -14,7 +14,7 @@ for t in circuit solver presets bench fixes task hold; do
 done
 [ "$1" = "test" ] && exit 0
 
-out="$(mktemp -t circuit-lab-build).js"
+out="$(mktemp -t circuit-lab-build.XXXXXX).js"
 cat "$here"/src/*.js > "$out"
 python3 "$root/tools/sim-script.py" apply circuit-lab "$out"
 

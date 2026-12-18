@@ -42,12 +42,12 @@ class PolRenderer extends ModeRenderer {
     // the pictures above: the source's light, and each element's
     this.endOn(xs + 6, yc, Math.min(R, 34), 0, null);
     els.forEach((e, i) => this.endOn(xsAt(i), yc, R, i + 1, e));
-    if (this.p.show.components && els.some((e, i) => { const c = m.parts(i); return c && c.kind === 'linear'; })) this.label('white: E arriving   colour: E cos θ, through   red: E sin θ, absorbed', [{ x: w / 2, y: yc + R + 30 }], { font: ModeRenderer.CAP, color: C.dim, optional: true });
+    if (this.p.show.components && els.some((e, i) => { const c = m.parts(i); return c && c.kind === 'linear'; })) this.label('white: E arriving   color: E cos θ, through   red: E sin θ, absorbed', [{ x: w / 2, y: yc + R + 30 }], { font: ModeRenderer.CAP, color: C.dim, optional: true });
     // meters under each stretch
     for (let i = 0; i <= n; i++) { const a = i === 0 ? xs + 14 : xsAt(i - 1), b = i === n ? xe : xsAt(i); if (i > 0 || n === 0) this.meter((a + b) / 2, yb - 30, m.I(i), i); }
     this.label('source: ' + this.srcName(), [{ x: xs - 22, y: yb + 24, align: 'left' }, { x: xs - 22, y: yb + 40, align: 'left' }], { font: ModeRenderer.CAP, color: C.dim, optional: true });
     this.label('the field, looking along the beam toward the source', [{ x: 12, y: 18, align: 'left' }, { x: w / 2, y: yc - R - 14 }], { font: ModeRenderer.CAP, color: C.dim, optional: true }); }
-  srcName() { const s = this.p.src; return s.kind === 'unpol' ? 'unpolarized' : s.kind === 'linear' ? 'linear, ' + Fmt.num(s.angle, 1) + '°' : s.kind === 'circular' ? 'circular, ' + (s.turn === 'cw' ? 'clockwise' : 'counter-clockwise') : 'elliptical, ' + Fmt.num(s.angle, 1) + '°'; }
+  srcName() { const s = this.p.src; return s.kind === 'unpol' ? 'unpolarized' : s.kind === 'linear' ? 'linear, ' + Fmt.num(s.angle, 1) + '°' : s.kind === 'circular' ? 'circular, ' + (s.turn === 'cw' ? 'clockwise' : 'counterclockwise') : 'elliptical, ' + Fmt.num(s.angle, 1) + '°'; }
   // the vertical component of the field along a stretch of the beam (what a side view can show), faint
   sideWave(a, b, yb, i) { const st = this.m.steps[i].st, g = this.g, k = 2 * Math.PI / 38, amp = 12; if (Pol.intensity(st) < 1e-9 || this.m.states[i].kind === 'unpolarized') return;
     g.save(); g.strokeStyle = this.colour(0.75); g.lineWidth = 1.3; g.beginPath(); for (let x = a; x <= b; x += 2) { const f = Pol.field(st, this.wt - k * (x - a)); const y = yb - amp * f.v; if (x === a) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); g.restore(); }

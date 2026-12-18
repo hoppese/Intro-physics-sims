@@ -48,7 +48,7 @@ class Puck extends Situation {
   step(h) { const { r, v } = this.vals; if (!this.cut) { this.phi += v / r * h; return; }
     this.cut.p = V3.at(this.cut.p, this.cut.v, h); if (Math.hypot(this.cut.p.x, this.cut.p.y) > Puck.TABLE - Puck.PUCK) this.done = 'The puck slid off the edge of the table, in a straight line from where the string was cut.'; }
   // cut the string (or tie it back on, which starts again)
-  snip() { if (this.cut) { this.reset(); return; } const n = this.now(); this.cut = { p: n.p, v: n.v, t: this.t }; this.event = 'The string is cut: no force pulls the puck toward the centre, so it carries straight on.'; }
+  snip() { if (this.cut) { this.reset(); return; } const n = this.now(); this.cut = { p: n.p, v: n.v, t: this.t }; this.event = 'The string is cut: no force pulls the puck toward the center, so it carries straight on.'; }
   now() { const { m, r, v } = this.vals, z = 0.025, w = Situation.force('weight', { x: 0, y: 0, z: -m * G }), n = Situation.force('normal', { x: 0, y: 0, z: m * G }, 'the table');
     if (this.cut) return { p: this.cut.p, v: this.cut.v, a: V3.O, c: { x: 0, y: 0, z }, R: r, rhat: null, that: V3.unit(this.cut.v), zhat: V3.Z, onCircle: false, forces: [w, n], m };
     const k = Situation.round(r, this.phi, v, z); return { ...k, forces: [w, n, Situation.force('tension', V3.mul(k.rhat, m * v * v / r), 'the string')], m }; }

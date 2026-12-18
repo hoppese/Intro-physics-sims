@@ -11,7 +11,7 @@ for t in kin scene task hold sprint; do
 done
 [ "$1" = "test" ] && exit 0
 python3 "$here/markup.py"
-out="$(mktemp -t motion-lab-build).js"
+out="$(mktemp -t motion-lab-build.XXXXXX).js"
 cat "$here"/src/*.js > "$out"
 python3 "$root/tools/sim-script.py" apply motion-lab "$out"
 rm -f "$out"

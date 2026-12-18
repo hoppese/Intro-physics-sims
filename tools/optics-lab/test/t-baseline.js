@@ -19,7 +19,11 @@ const app = { state: {}, big: false, run: (f) => () => f(), setState() {}, setCa
 // 2026-12-16 (Seth, after the Fall 2026 semester): object and image distances are now written d_o and d_i, not s and s'.
 // The panel is compared in the old notation, so this check still proves that nothing else on it changed.
 const OLD_NOTATION = [['\\dfrac{1}{d_\\text{o}} + \\dfrac{1}{d_\\text{i}}', '\\dfrac{1}{s} + \\dfrac{1}{s\'}'], ['-\\dfrac{d_\\text{i}}{d_\\text{o}}', '-\\dfrac{s\'}{s}'], ['d_\\text{o} = ', 's = '], ['d_\\text{i} = ', 's\' = ']];
-const asBefore = (o) => (typeof o === 'string' ? OLD_NOTATION.reduce((s, [now, was]) => s.split(now).join(was), o) : Array.isArray(o) ? o.map(asBefore) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, asBefore(v)])) : o);
+// 2026-12-18: American spelling on screen (color, center, centimeter). Compared in the old spelling, as above.
+const OLD_SPELLING = [['Every color at once', 'Every colour at once'], ['centered on Angle', 'centred on Angle'], ['ray of one color', 'ray of one colour'], ['ray of every color', 'ray of every colour'],
+  ['Centered on', 'Centred on'], ['The centimeter grid', 'The centimetre grid'], ['at the center of the flat face', 'at the centre of the flat face'],
+  ['so each color has its own focal length', 'so each colour has its own focal length'], ['each color gets its own focal length', 'each colour gets its own focal length'], ['Each color has its own focal length', 'Each colour has its own focal length']];
+const asBefore = (o) => (typeof o === 'string' ? (o === 'Color' ? 'Colour' : [...OLD_NOTATION, ...OLD_SPELLING].reduce((s, [now, was]) => s.split(now).join(was), o)) : Array.isArray(o) ? o.map(asBefore) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, asBefore(v)])) : o);
 const panelOf = (b) => { app.bench = b; return asBefore(deep(new Panel(app).all())); };
 ok(base.presets.length === 14 && base.links.length === 42, 'the baseline has every preset and the sample of links');
 for (const p of base.presets) { const P = PRESETS.find((q) => q.key === p.key); ok(!!P && P.label === p.label, p.key + ': still a preset, same name');

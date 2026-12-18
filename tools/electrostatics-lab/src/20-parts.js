@@ -100,7 +100,7 @@ class Ring extends Part {
   // the two places where the ring passes through the page
   get pierce() { const b = V.polar(this.ang + 90, this.R); return [{ x: this.x + b.x, y: this.y + b.y }, { x: this.x - b.x, y: this.y - b.y }]; }
   fieldSpecs(unit) { const s = Part.qScale(unit); return [{ key: 'Q', label: 'Q', unit, scale: s, min: -50, max: 50, step: 0.5 }, { key: 'R', label: 'radius', unit: 'cm', scale: 100, min: 1, max: 20, step: 0.5 }, { key: 'ang', label: 'axis angle', unit: '°', scale: 1, min: -180, max: 180, step: 15 },
-    { key: 'x', label: 'x (centre)', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y (centre)', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }]; }
+    { key: 'x', label: 'x (center)', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y (center)', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }]; }
 }
 Part.reg(Ring);
 

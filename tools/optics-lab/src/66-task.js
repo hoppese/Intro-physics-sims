@@ -48,7 +48,7 @@ const RayRules = {
         if (locks.has(String(id)) || locks.has(id + '.' + k)) return name + ': ' + (k === 'x' || k === 'y' ? 'its place' : k === 'angle' ? 'its angle' : 'that setting') + ' is fixed for this task.';
         if ((k === 'x' || k === 'y') && locks.has('move')) return 'Nothing can be moved in this task.';
         if (k === 'angle' && locks.has('turn')) return 'Nothing can be turned in this task.';
-        if (k === 'nm' && locks.has('light')) return 'The colour of the light is fixed for this task.'; } }
+        if (k === 'nm' && locks.has('light')) return 'The color of the light is fixed for this task.'; } }
     for (const [id, b] of B) if (!A.has(id)) { if (locks.has('add')) return 'Nothing can be added in this task.'; if (allow && !allow.includes(RayRules.key(b))) return 'That kind of element is not part of this task.'; }
     return ''; },
   // SI for the summary: centimetres to metres, nanometres to metres

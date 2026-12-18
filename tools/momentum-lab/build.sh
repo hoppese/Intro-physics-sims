@@ -11,7 +11,7 @@ for t in physics scene task hold; do
 done
 [ "$1" = "test" ] && exit 0
 python3 "$here/markup.py"
-out="$(mktemp -t momentum-lab-build).js"
+out="$(mktemp -t momentum-lab-build.XXXXXX).js"
 cat "$here"/src/*.js > "$out"
 python3 "$root/tools/sim-script.py" apply momentum-lab "$out"
 rm -f "$out"

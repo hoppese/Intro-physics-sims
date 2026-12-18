@@ -224,7 +224,7 @@ class Renderer {
         g.save(); g.strokeStyle = '#f0c860'; g.lineWidth = 1.6; g.beginPath(); g.arc(c.x, c.y, rr, Math.min(0, -th), Math.max(0, -th)); g.stroke(); g.restore();
         const mid = { x: c.x + (rr + 14) * Math.cos(-th / 2), y: c.y + (rr + 14) * Math.sin(-th / 2) };
         this.label(vals && !lab.hides('angle') ? Renderer.named('θ', null, Fmt.deg(th * 180 / Math.PI, 1)) : Renderer.sym('θ', null), [{ x: mid.x + 4, y: mid.y, align: 'left' }, { x: mid.x, y: mid.y + (th > 0 ? -12 : 12) }], { color: '#f0c860', key: 'th1', anchor: mid }); }
-      if (w.gain > 1.5) this.label('behind the barrier: colours ×' + Fmt.sig(w.gain, 2), [{ x: this.tank.b.x - 6, y: this.tank.b.y - 12, align: 'right' }], { font: '500 11px ' + Renderer.SANS, color: C.dim, plate: true, key: 'gain', optional: true }); }
+      if (w.gain > 1.5) this.label('behind the barrier: colors ×' + Fmt.sig(w.gain, 2), [{ x: this.tank.b.x - 6, y: this.tank.b.y - 12, align: 'right' }], { font: '500 11px ' + Renderer.SANS, color: C.dim, plate: true, key: 'gain', optional: true }); }
     else if (R.plane) { const a = this.P({ x: 0.01, y: Setup.H / 2 - 0.01 }); this.label('plane wave →', [{ x: a.x + 4, y: a.y + 10, align: 'left' }], { font: '500 12px ' + Renderer.SANS, color: C.text, plate: true, key: 'pw', optional: true }); }
     // the semicircular screen: every direction from −90° to +90°, so every bright fringe lands on it
     if (w.arc) this.arcScreen();

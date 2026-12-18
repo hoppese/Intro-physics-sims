@@ -37,10 +37,10 @@ UI.icons = {
 };
 
 class Panel {
-  static VIEW = [['fbd', 'Free-body arrows', 'Every force on each block (or only the selected one), drawn from its centre to one scale'], ['components', 'Components', 'For the selected block: each force split along and across the surface it rests on'], ['grid', 'Grid', 'The metre grid']];
+  static VIEW = [['fbd', 'Free-body arrows', 'Every force on each block (or only the selected one), drawn from its center to one scale'], ['components', 'Components', 'For the selected block: each force split along and across the surface it rests on'], ['grid', 'Grid', 'The meter grid']];
   static G = [[9.8, 'Earth'], [1.62, 'Moon'], [3.71, 'Mars'], [24.8, 'Jupiter']];
   static NOTES = {
-    block: 'A particle with a size: forces act at its centre, and it never tips or spins. It takes the slope of whatever it rests on.',
+    block: 'A particle with a size: forces act at its center, and it never tips or spins. It takes the slope of whatever it rests on.',
     surface: 'Things press only on its top side (the side its hatching is not on). Drag the gold handle to tilt and stretch it.',
     pulley: 'Ideal: no mass and no friction, so a rope over it has the same tension on both sides.',
     anchor: 'A fixed point for a rope or a spring.',
@@ -109,7 +109,7 @@ class Panel {
     const presetItems = PRESETS.map((p) => ({ label: p.label, title: p.note, rowStyle: UI.row, onClick: () => { b.loadPreset(p.key); close(); app.refresh(); } }));
     const viewItems = Panel.VIEW.filter(([key]) => !(R && R.hides(key))).map(([key, label, title]) => ({ label, title, mark: b.scene.opts[key] ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.toggleOpt(key)) }));
     // (after the arrows: their numbers, which can go while the arrows stay)
-    if (!(R && R.hides('values'))) viewItems.splice(Math.min(1, viewItems.length), 0, { label: 'Values', title: 'The size of each force written beside its arrow (off: just the symbol, F_G, F_N, F_T, f …)', mark: b.values ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });
+    if (!(R && R.hides('values'))) viewItems.splice(Math.min(1, viewItems.length), 0, { label: 'Values', title: 'The magnitude of each force written beside its arrow (off: just the symbol, F_G, F_N, F_T, f …)', mark: b.values ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });
     return { showAdd: addItems.some((x) => x.isBtn), showPresets: !task, showUndo: !(R && R.hides('undo')), newLabel: task ? 'Reset' : 'New', newTitle: task ? 'Back to the task’s starting set-up' : 'Clear the bench and start again',
       addBtnStyle: UI.drop(!!st.addOpen), addOpen: !!st.addOpen, onToggleAdd: open('addOpen'), onCloseAdd: close, addItems,
       presetBtnStyle: UI.drop(!!st.presetsOpen), presetsOpen: !!st.presetsOpen, onTogglePresets: open('presetsOpen'), onClosePresets: close, presetItems,
@@ -133,7 +133,7 @@ class Panel {
       timeStr: 't = ' + Fmt.time(b.time), ...this.graphBar() }; }
 
   // ---- the graphs' controls: which graphs, and (for motion) along which axis ----
-  static GRAPHS = [['motion', 'Motion', 'Position, velocity and acceleration against time'], ['forces', 'Forces', 'The size of each force on the block, and of the net force, against time'], ['energy', 'Energy', 'Kinetic, potential and thermal energy against time, with bars for the moment shown'], [null, 'Off', 'Hide the graphs']];
+  static GRAPHS = [['motion', 'Motion', 'Position, velocity and acceleration against time'], ['forces', 'Forces', 'The magnitude of each force on the block, and of the net force, against time'], ['energy', 'Energy', 'Kinetic, potential and thermal energy against time, with bars for the moment shown'], [null, 'Off', 'Hide the graphs']];
   static AXES = [['x', 'x', 'Components along x (across)'], ['y', 'y', 'Components along y (up)'], ['s', 'along surface', 'Along the surface the block starts on, pointing the way it first speeds up']];
   graphBar() { const app = this.app, b = this.bench, sub = Graphs.subject(b);
     const R = b.task && b.task.rules;
@@ -152,7 +152,7 @@ class Panel {
     // (a setting the task fixes shows as a plain value, not a box)
     const box = (s) => { const on = b.can(el, s.key); return { label: s.label, unit: s.unit || '', value: text(s.key), min: s.min, max: s.max, step: s.step, onChange: (e) => app.typeField(s.key, e.target.value), onBlur: () => app.endField(false), isInput: on, isFixed: !on, title: on ? '' : 'Fixed for this task' }; };
     // (a block's starting position and velocity are vectors: one row each, ⟨ x, y, z ⟩, the z box fixed at 0 since the bench is a plane)
-    const specs = el.fields(), byKey = new Map(specs.map((s) => [s.key, s])), vecKeys = el instanceof Block ? [['r', ['x', 'y'], 'm', 'starting position (of its centre)'], ['v', ['vx', 'vy'], 'm/s', 'starting velocity']] : [];
+    const specs = el.fields(), byKey = new Map(specs.map((s) => [s.key, s])), vecKeys = el instanceof Block ? [['r', ['x', 'y'], 'm', 'starting position (of its center)'], ['v', ['vx', 'vy'], 'm/s', 'starting velocity']] : [];
     const vecFields = vecKeys.filter(([, ks]) => ks.every((k) => byKey.has(k))).map(([l, ks, unit, what]) => ({ tex: Panel.tex(l, '0'), unit, title: what,
       comps: [...ks.map((k) => box(byKey.get(k))), { isInput: false, isFixed: true, value: '0', title: 'The bench is a plane: z is always 0' }].map((c, i) => ({ ...c, sep: i < 2 ? ',' : '' })) }));
     const inVec = new Set(vecFields.length ? vecKeys.flatMap(([, ks]) => ks) : []);
@@ -172,7 +172,7 @@ class Panel {
       if (body && !body.gone) { const a = w.accel(el.id), net = V.mul(a, body.m);
         if (hide) netText = b.canShow ? 'Forces hidden: draw the free-body diagram, then press Show forces.' : 'Forces hidden for this task: draw the free-body diagram yourself.';
         else if (!noMotion) motionRows.push(Panel.vec('F', '', Fmt.vec(net), 'N', { pre: 'Σ', what: 'Net force: the vector sum of the forces above', mag: Fmt.N(V.len(net)), magL: 'F', magS: 'net', tip, setTip }), Panel.vec('a', '', Fmt.vec(a, 5e-5), 'm/s²', { what: 'Acceleration: the net force divided by the mass', mag: Fmt.acc(V.len(a)), tip, setTip }));
-        if (!noMotion) motionRows.push(Panel.vec('v', '', Fmt.vec(body.v, 5e-5), 'm/s', { what: 'Velocity', mag: Fmt.vel(V.len(body.v)), magL: 'v', tip, setTip }), Panel.vec('r', '', Fmt.vec(body.p, 5e-4), 'm', { what: 'Position of its centre, from the origin', tip, setTip })); }
+        if (!noMotion) motionRows.push(Panel.vec('v', '', Fmt.vec(body.v, 5e-5), 'm/s', { what: 'Velocity', mag: Fmt.vel(V.len(body.v)), magL: 'v', tip, setTip }), Panel.vec('r', '', Fmt.vec(body.p, 5e-4), 'm', { what: 'Position of its center, from the origin', tip, setTip })); }
       else if (body && body.gone) netText = 'It has left the bench. Press ↺ to start again.'; }
     if (el instanceof Rope) { const r = w.sol.ropes.find((x) => x.rope.id === el.id); note += hide ? '' : r ? '  Tension now: ' + Fmt.N(r.T) + (r.taut ? '' : ' (slack)') + '.' : ''; }
     if (el instanceof Spring) { const pa = w.posOf(el.from), pb = w.posOf(el.to); if (pa && pb) { const x = V.dist(pa, pb) - el.rest; note += '  Now ' + (Math.abs(x) < 5e-4 ? 'at its natural length' : (x > 0 ? 'stretched ' : 'compressed ') + Fmt.m(Math.abs(x))) + (hide ? '.' : ', so F_sp = ' + Fmt.N(el.k * Math.abs(x)) + '.'); } }
