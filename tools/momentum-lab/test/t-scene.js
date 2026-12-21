@@ -56,4 +56,23 @@ for (const mode of Object.keys(PRESETS)) for (const p of PRESETS[mode]) { const 
 for (const mode of Object.keys(PRESETS)) for (const p of PRESETS[mode]) { const lab = new Lab(); lab.load(mode, p.key); lab.select(lab.setup.bodies[0].id); const v = new Panel(app(lab)).all();
   const n = v.briefRows.length + v.tableChecks.length + v.selFields.length + v.vecFields.length + v.barGroups.reduce((a, g) => a + g.rows.length, 0) / (v.barGroups.length || 1);
   ok(n <= 22, mode + '/' + p.key + ': the panel has at most 22 rows (' + n + ')'); ok(v.presetItems.length === PRESETS[mode].length && !v.presetsOpen, mode + '/' + p.key + ': presets in a closed menu'); }
+// Values hidden (a Bridge's ?hide=1): before Run and after, nothing that gives the outcome away: no total momentum, no v_cm
+// (the stuck pair's velocity), no total bar, no P_total arrow; after Run no 'now' values. The givens (each body's v and p) stay.
+{ const text = (lab) => { lab.view.resize(600, 400); r.draw(g, lab); const v = new Panel(app(lab)).all();
+    return JSON.stringify(v, (k, x) => (typeof x === 'function' ? undefined : x)) + ' ' + r.labels.map((l) => l.runs.map((x) => x.t).join('')).join(' | '); };
+  for (const q of ['mode=track&preset=sticky&hide=1', 'mode=track&preset=equal&hide=1', 'mode=track&preset=explosion&hide=1', 'mode=table&preset=crossing&hide=1']) { const lab = new Lab(); Link.apply(lab, '?' + q);
+    const B = lab.before, M = lab.world.M, L = lab.M.L, cm = Fmt.sig(V.len(B.P) / M / L), P = Fmt.sig(V.len(B.P)), given = B.bodies.flatMap((b) => [Fmt.sig(V.len(b.v) / L), Fmt.sig(V.len(b.p))]);
+    ok(lab.hidden, q + ': values hidden');
+    let t;
+    const labels = () => r.labels.map((l) => l.runs.map((x) => x.t).join('')); text(lab);
+    ok(!labels().some((x) => x.startsWith('Ptotal')), q + ': no P_total arrow before Run');
+    t = text(lab); ok(given.includes(cm) || !t.includes(cm), q + ': v_cm (' + cm + ') not shown before Run');
+    ok(given.includes(P) || !t.includes(P), q + ': total momentum (' + P + ') not shown before Run');
+    ok(given.every((x) => t.includes(x)), q + ': the givens (each v₀ and p₀) are shown');
+    const bars = new Panel(app(lab)).all().barGroups; ok(bars.every((gp) => !gp.rows.some((x) => x.name === 'total')), q + ': no total momentum bar');
+    lab.play(); for (let i = 0; i < 1200 && lab.playing; i++) lab.tick(1 / 60); lab.playing = false;
+    const after = lab.world.main.flatMap((b) => [Fmt.sig(V.len(b.v) / L), Fmt.sig(b.m * V.len(b.v))]).filter((x) => !given.includes(x) && x !== '0');
+    t = text(lab); ok(after.every((x) => !t.includes(x)), q + ': after Run, no after values (' + after.join(', ') + ')');
+    ok((given.includes(cm) || !t.includes(cm)) && !labels().some((x) => x.startsWith('Ptotal')), q + ': after Run, still no v_cm or P_total');
+    lab.hide(false); t = text(lab); ok(t.includes(cm) && t.includes(P) && after.every((x) => t.includes(x)) && labels().some((x) => x.startsWith('Ptotal')), q + ': Show values brings them all back'); } }
 done('scene');

@@ -226,7 +226,8 @@ class Renderer {
         if (start) this.handle(b, A0, drawn ? B : null, this.kv, gap); } }
     // the centre of mass, and the total momentum from it
     const cm = w.cm, Pt0 = w.P, pbig = Math.max(1e-30, ...w.main.map((b) => b.m * V.len(b.v)), V.len(w.Pex)), Pt = V.len(Pt0) < 1e-9 * pbig ? V.O : Pt0, C = lab.oneD ? { x: this.P({ x: cm.x, y: 0 }).x, y: this.P({ x: 0, y: 0 }).y + 0.03 * lab.view.s } : this.P(cm);
-    if (sh.P && !hide && w.main.length > 1) { const A = lab.oneD ? this.base(lab, { p: cm }, 'P') : C, B = this.tip(A, Pt, this.kp);
+    // (values hidden: no total arrow even at the start; the total is kept, so it would give the outcome away)
+    if (sh.P && !lab.hidden && w.main.length > 1) { const A = lab.oneD ? this.base(lab, { p: cm }, 'P') : C, B = this.tip(A, Pt, this.kp);
       if (this.fat(A, B, Renderer.C.P, { w: 3.3 })) this.labels.push({ runs: this.sym('P', 'total', Renderer.C.P, pv(V.len(Pt))), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
       else this.labels.push({ runs: this.sym('P', 'total', Renderer.C.P, '0'), at: A, dir: { x: 0, y: -1 } }); }
     if (sh.cm && (w.main.length > 1 || w.exhaust.length)) { const g = this.g, r = 6.5; g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5;

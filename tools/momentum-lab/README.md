@@ -53,6 +53,8 @@ page's goal checks decide.
 
 Unknown parameters and words are ignored. A share link's own `hide=1` still means "values hidden" outside task mode.
 
+"Values hidden" (the Hide values button, a share link's `hide=1`, task `hide=values`) keeps the givens: each body's mass, v₀ and p₀, with their arrows and numbers before the start. It hides whatever gives the outcome away, from the start: the total momentum (table, bar and the P_total arrow) and the center-of-mass velocity, since momentum is kept and a stuck pair moves at v_cm. After the start it also hides every "now" value, the momentum and force arrows, the velocity arrows' numbers and the graphs. Show values brings them all back.
+
 The plain form (SI units; ids are the letters A to F the bench draws on each body):
 
 ```

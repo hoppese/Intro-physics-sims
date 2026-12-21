@@ -75,7 +75,9 @@ class Panel {
     return out; }
 
   // ---- before and now ----
-  table() { const s = this.lab, w = s.world, B = s.before, hide = s.hidden && !s.atStart, L = s.M.L, oneD = s.oneD, H = Fmt.HIDE;
+  // (values hidden: what happens after the start is hidden; the totals (P, v_cm) are hidden from the start too, since
+  //  momentum is kept and the stuck pair moves at v_cm, so they would give the prediction away)
+  table() { const s = this.lab, w = s.world, B = s.before, hide = s.hidden && !s.atStart, veil = s.hidden, L = s.M.L, oneD = s.oneD, H = Fmt.HIDE;
     // (anything below a billionth of the biggest value of its kind is round-off: shown as 0)
     const pbig = Math.max(1e-30, V.len(B.P), ...B.bodies.map((b) => V.len(b.p)), ...w.main.map((b) => b.m * V.len(b.v)), V.len(w.Pex)), vbig = Math.max(1e-30, ...B.bodies.map((b) => V.len(b.v)), ...w.main.map((b) => V.len(b.v)));
     const vec = (v, k) => { const tiny = (k === 1 ? pbig : vbig) * 1e-9; return oneD ? Fmt.sig(Math.abs(v.x) < tiny ? 0 : v.x / k) : Fmt.vec(v, k, false, tiny); };
@@ -87,7 +89,7 @@ class Panel {
       row('\\vec p' + sb + (oneD ? '\\;(\\text{kg}\\cdot\\text{m/s})' : ''), vec(b0.p, 1), vec(V.mul(b.v, b.m), 1)); });
     if (w.hasRocket) { rows.push({ isTex: false, isPair: false, isHead: true, isRow: false, head: 'Exhaust · ' + (hide ? H : Fmt.q(w.mex, 'kg')), headStyle: 'grid-column:1/-1;font-size:11px;font-weight:700;color:#c07a2c;margin-top:4px;' }); row('\\vec p_{\\text{exhaust}}', vec(V.O, 1), vec(w.Pex, 1)); }
     rows.push({ isTex: false, isPair: false, isHead: true, isRow: false, head: 'Everything together', headStyle: 'grid-column:1/-1;font-size:11px;font-weight:700;color:#3a414a;margin-top:6px;border-top:1px dashed #e4e8ec;padding-top:5px;' });
-    row('\\vec P_{\\text{total}}', vec(B.P, 1), vec(w.P, 1));
+    row('\\vec P_{\\text{total}}', veil ? H : vec(B.P, 1), veil ? H : vec(w.P, 1));
     row('K_{\\text{total}}', Fmt.q(B.K, 'J'), Fmt.q(w.K + (w.hasRocket ? w.Kex : 0), 'J'));
     // (ΔK below a hundred-thousandth of K is the clock's round-off, far below the table's three figures: shown as 0, ✓ elastic)
     const checks = [];
@@ -97,7 +99,7 @@ class Panel {
       else if (!s.setup.gravity && !w.busy && B.K > 0) checks.push({ tex: '\\Delta K', val: '0', mark: '✓ elastic' });
       if (!oneD && w.main.length === 2 && V.len(w.main[0].v) > 1e-9 && V.len(w.main[1].v) > 1e-9 && !w.busy && !s.setup.gravity && w.main[0].g !== w.main[1].g) { let a = Math.abs(V.deg(w.main[0].v) - V.deg(w.main[1].v)); if (a > 180) a = 360 - a; checks.push({ tex: '\\text{angle between } \\vec v' + Panel.sub(w.main[0]) + ',\\ \\vec v' + Panel.sub(w.main[1]), val: Fmt.deg(a), mark: '' }); }
       for (const b of w.main) if (b.rk) { const dv = V.len(V.sub(b.v, b.rk.v0)) / L, ideal = b.rk.u * Math.log(b.rk.m0 / b.m) / L; checks.push({ tex: '\\Delta v' + Panel.sub(b) + ' \\;\\text{vs}\\; u \\ln\\frac{m_0}{m}', val: Fmt.q(dv, s.M.vu) + ' vs ' + Fmt.q(ideal, s.M.vu), mark: Math.abs(dv - ideal) < 1e-3 * Math.max(ideal, 1e-12) ? '✓ equal' : '' }); } }
-    const cmv = V.mul(B.P, 1 / w.M); checks.push({ tex: '\\vec v_{\\text{cm}} = \\vec P/M', val: (oneD ? Fmt.sig(cmv.x / L) : Fmt.vec(cmv, L, false, 1e-9)) + ' ' + s.M.vu, mark: '' });
+    const cmv = V.mul(B.P, 1 / w.M); checks.push({ tex: '\\vec v_{\\text{cm}} = \\vec P/M', val: veil ? H : (oneD ? Fmt.sig(cmv.x / L) : Fmt.vec(cmv, L, false, 1e-9)) + ' ' + s.M.vu, mark: '' });
     // the brief table: one row per body on the track (v and p, before → now); on the table and in space, a v row and a p row per body
     // (speeds with their directions on the table; sizes only in space, where the numbers are long and the arrows show the directions)
     const arrow = (a, b) => a + ' → ' + (hide ? H : b), sp = s.mode === 'space', brief = [], nm = (b, m) => ({ name: Panel.tag(b), title: b.name + ', ' + Fmt.q(m, 'kg'), nameStyle: "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;color:" + Panel.ink(b.col) + ';white-space:nowrap;' });
@@ -107,8 +109,8 @@ class Panel {
       else brief.push({ ...nm(b, b0.m), isTex: true, isText: false, tex: '\\vec v', p: arrow(vdir(b0.v), vdir(b.v)) + ' ' + s.M.vu }, { name: '', title: '', nameStyle: '', isTex: true, isText: false, tex: '\\vec p', p: arrow(pmag(b0.p), pmag(pn)) }); });
     if (w.hasRocket) brief.push({ name: 'exhaust', title: 'The exhaust: ' + (hide ? H : Fmt.q(w.mex, 'kg')), nameStyle: "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;color:#c07a2c;", isTex: !oneD, isText: oneD, tex: '\\vec p', v: '', p: arrow('0', oneD ? vec(w.Pex, 1) : pmag(w.Pex)) });
     const dP = V.len(V.sub(w.P, B.P)), kept = !hide && !s.atStart && dP < 1e-9 * pbig, tot = { name: 'Total', title: 'Everything together', nameStyle: "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;color:#3a414a;" };
-    if (oneD) brief.push({ ...tot, isTex: false, isText: true, v: Fmt.sig(B.cmv.x / L) + ' (cm)', p: arrow(vec(B.P, 1), vec(w.P, 1)) + (kept ? ' ✓' : '') });
-    else brief.push({ ...tot, isTex: true, isText: false, tex: '\\vec P', p: arrow(pmag(B.P), pmag(w.P)) + (kept ? ' ✓' : '') });
+    if (oneD) brief.push({ ...tot, isTex: false, isText: true, v: (veil ? H : Fmt.sig(B.cmv.x / L)) + ' (cm)', p: veil ? H + ' → ' + H : arrow(vec(B.P, 1), vec(w.P, 1)) + (kept ? ' ✓' : '') });
+    else brief.push({ ...tot, isTex: true, isText: false, tex: '\\vec P', p: veil ? H + ' → ' + H : arrow(pmag(B.P), pmag(w.P)) + (kept ? ' ✓' : '') });
     brief.push({ name: 'K', title: 'Total kinetic energy', nameStyle: "font-family:'Source Serif 4',serif;font-style:italic;font-size:12px;font-weight:600;color:#3a414a;", isTex: false, isText: true, v: '', p: arrow(Fmt.q(B.K, 'J'), Fmt.q(w.K + (w.hasRocket ? w.Kex : 0), 'J')) });
     // (a long value, 1.00 × 10⁻⁴, may break onto a second line at its arrow, never inside a number, so it never runs off the panel)
     const wrap = (t) => (typeof t === 'string' ? t.split(' → ').map((x) => x.replace(/ /g, '\u00a0')).join(' → ') : t); for (const r of brief) { r.p = wrap(r.p); r.v = wrap(r.v); }
@@ -121,7 +123,7 @@ class Panel {
   // ---- momentum bars: before (faint) and now (solid), for x (and y) ----
   bars() { const s = this.lab, w = s.world, B = s.before, hide = s.hidden && !s.atStart, comps = s.oneD ? ['x'] : ['x', 'y'], groups = [];
     for (const c of comps) { const items = w.main.map((b, i) => ({ name: Panel.tag(b), col: b.col, was: B.bodies[i].p[c], now: b.m * b.v[c] }));
-      if (w.hasRocket) items.push({ name: 'exhaust', col: '#c07a2c', was: 0, now: w.Pex[c] }); items.push({ name: 'total', col: '#3a414a', was: B.P[c], now: w.P[c] });
+      if (w.hasRocket) items.push({ name: 'exhaust', col: '#c07a2c', was: 0, now: w.Pex[c] }); if (!s.hidden) items.push({ name: 'total', col: '#3a414a', was: B.P[c], now: w.P[c] });   // (hidden values: no total bar, it would give the prediction away)
       const big = Math.max(1e-30, ...items.map((x) => Math.max(Math.abs(x.was), Math.abs(x.now)))), bar = (v, col, faint) => { const pc = Math.abs(v) < 1e-9 * big ? 0 : 47 * Math.abs(v) / big, ink = Panel.ink(col);
         // before: a pale bar with a fine outline; now: a solid bar, lit along its top
         const look = faint ? 'top:1px;height:6px;background:' + G3.alpha(ink, 0.16) + ';box-shadow:inset 0 0 0 1px ' + G3.alpha(ink, 0.45) + ';' : 'top:8px;height:8px;background:linear-gradient(180deg,' + G3.lite(ink, 0.3) + ',' + ink + ');box-shadow:0 1px 1.5px rgba(0,0,0,0.25);';
