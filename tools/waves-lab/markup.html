@@ -30,7 +30,7 @@
 
   <div style="display:flex;gap:0;align-items:stretch;flex-wrap:wrap;">
 
-    <div style="padding:11px 12px 10px;flex:0 1 588px;min-width:min(330px,100%);box-sizing:border-box;">
+    <div style="padding:11px 12px 10px;flex:10 1 400px;max-width:588px;min-width:min(330px,100%);box-sizing:border-box;">
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
         <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;height:auto;aspect-ratio:560/400;border-radius:10px;touch-action:none;"></canvas>
         <sc-if value="{{ hasDim }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:7px;right:8px;display:flex;gap:4px;"><sc-for list="{{ dimBtns }}" as="db" hint-placeholder-count="2"><button sc-camel-on-click="{{ db.onClick }}" title="{{ db.title }}" style="{{ db.style }}">{{ db.label }}</button></sc-for></div></sc-if>
