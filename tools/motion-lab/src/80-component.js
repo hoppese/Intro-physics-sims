@@ -65,7 +65,7 @@ class Component extends DCLogic {
   what(p) { const s = this.sim, R = this.renderer, G = R.graphs;
     if (s.mode === 'toss') { if (p.x < R.sw) return null; }
     else if (s.mode === 'launch') { if (p.y < (R.sh || 0) + 10) return null; }
-    else if (p.y < Renderer.TRK) return s.driving && (!s.rec.length || s.playing) ? 'cart' : null;
+    else if (p.y < Renderer.TRK) return s.canDrag && (!s.rec.length || s.playing) ? 'cart' : null;
     const row = G.rowAt(p.y); if (!row || p.x < G.area.x0 - 6 || p.x > G.area.x1 + 6) return null;
     if (s.sketching && !s.checked && row.k === s.sketchOf) return 'pen'; return s.canSeek ? 'scrub' : null; }
   onDown = (e) => { if (e.button !== 0 || !this.canvas) return; const p = this.local(e), w = this.what(p), s = this.sim, G = this.renderer.graphs; if (!w) return; e.preventDefault(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -83,8 +83,12 @@ class Component extends DCLogic {
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); if ((this.bench && this.bench.rules.hides('clock')) || (this.sprint && this.sprint.live)) return; s.toggle(); this.refresh(); }      // (a task that hides the clock keeps Space off it too)
-    else if (s.driving && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.driver.drag = null; s.driver.keys = key === 'ArrowRight' ? 1 : -1; }
-    else if (s.driving && key === 'ArrowDown') { e.preventDefault(); s.stopCart(); this.refresh(); }
+    // (steering by the pedal, → and ← step aₓ by 0.05 m/s², repeating while held as the keyboard repeats; ↓ or 0 releases it.
+    // By the throttle, holding → or ← changes vₓ steadily and ↓ stops. Dragging: the keys do nothing.)
+    else if (s.driving && s.steer === 'a' && !s.freeDrive && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.pedalStep(key === 'ArrowRight' ? 1 : -1); this.refresh(); }
+    else if (s.driving && s.steer === 'a' && !s.freeDrive && (key === 'ArrowDown' || key === '0')) { e.preventDefault(); s.releasePedal(); this.refresh(); }
+    else if (s.driving && (s.steer === 'v' || s.freeDrive) && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.driver.drag = null; s.driver.keys = key === 'ArrowRight' ? 1 : -1; }
+    else if (s.driving && (s.steer === 'v' || s.freeDrive) && key === 'ArrowDown') { e.preventDefault(); s.stopCart(); this.refresh(); }
     else if (key === 'Escape' && (this.state.menuOpen || this.state.openMenu)) this.setState({ menuOpen: false, openMenu: null }); };
   onKeyUp = (e) => { const s = this.sim; if ((e.key === 'ArrowRight' && s.driver.keys > 0) || (e.key === 'ArrowLeft' && s.driver.keys < 0)) { s.driver.keys = 0; this.refresh(); } };
   onBlur = () => { this.sim.driver.keys = 0; };

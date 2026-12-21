@@ -29,6 +29,9 @@ function typedBox(app, p, slot, draft, set) {
 class Panel {
   static NOTES = {
     match: { drive: 'Drive the cart so its graph follows the gold target: press ▶ Run, then drag the cart along the track (as if walking in front of a motion sensor; let go and it stops), or use the throttle and the arrow keys. The score compares your graph with the target over the 10 s.',
+      driveX: 'Steer by position: press ▶ Run, then drag the cart along the track, as if walking in front of a motion sensor (let go and it stops). The score compares your graph with the gold target over the 10 s.',
+      driveV: 'Steer by velocity: press ▶ Run and set the cart’s velocity with the Throttle (hold → or ← to change it steadily, ↓ to stop). The score compares your graph with the gold target over the 10 s.',
+      driveA: 'Steer by acceleration: the cart starts rolling at the target’s first velocity. Set the Pedal (the cart’s acceleration), press ▶ Run and adjust it (→ and ← step it by 0.05 m/s², ↓ or 0 releases it). While aₓ is held, vₓ keeps changing. The score compares your graph with the gold target over the 10 s.',
       sketch: 'Watch the cart move (▶ Run; drag along the graphs to replay any moment), then draw its graph by pressing and dragging on the graph marked for it. Check shows the real graph, how close you were, and a pale cart that moves as your sketch says (▶ Run plays them both).' },
     cars: 'Each car keeps its acceleration, except that a braking car (aₓ opposite to vₓ) slows to a stop and stays there: nothing pushes it backward. A car starting from rest with aₓ ≠ 0 speeds up. Where the x–t graphs cross, the cars meet.',
     program: 'Build the motion from pieces: of constant acceleration (in each, vₓ changes by aₓ Δt, the area under a–t), or of constant velocity (in each, x changes by vₓ Δt, the area under v–t). The other graphs follow.',
@@ -40,6 +43,9 @@ class Panel {
   static SHORT = {
     match: { drive: 'Press ▶ Run, then drag the cart as if walking in front of a motion sensor, or use the throttle or the arrow keys.',
       driveTouch: 'Press ▶ Run, then drag the cart as if walking in front of a motion sensor, or use the throttle.',
+      driveX: 'Press ▶ Run, then drag the cart along the track, as if walking in front of a motion sensor.',
+      driveV: 'Press ▶ Run, then set the velocity with the Throttle (or hold → ←; ↓ stops).', driveVTouch: 'Press ▶ Run, then set the velocity with the Throttle.',
+      driveA: 'The cart starts rolling. Set the Pedal (aₓ), press ▶ Run, adjust (→ ← step, ↓ releases).', driveATouch: 'The cart starts rolling. Set the Pedal (aₓ), press ▶ Run and adjust it.',
       sketch: 'Watch the cart (▶ Run), then press and drag on the marked graph to draw it. Check shows how close you were.' },
     cars: 'Each car keeps its acceleration, but a braking car stops and stays put. Where the x–t graphs cross, the cars meet.',
     program: 'Build the motion from pieces of constant acceleration (vₓ changes by aₓ Δt) or constant velocity (x changes by vₓ Δt).',
@@ -81,10 +87,12 @@ class Panel {
   menu(id, items, current) { const app = this.app, open = this.ui.openMenu === id, cur = items.find((it) => it.key === current) || { icon: '', label: 'Your own setup', tag: '' };
     return { open, icon: cur.icon, artStyle: Sim.art(cur.key, 24), label: cur.label, tag: cur.tag || '', onToggle: () => app.setState((x) => ({ openMenu: x.openMenu === id ? null : id, menuOpen: false })), onClose: () => app.setState({ openMenu: null }),
       btnStyle: "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer;text-align:left;border:1px solid " + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
-      items: items.map((it) => ({ icon: it.icon, artStyle: Sim.art(it.key, 30) + 'margin-right:8px;', label: it.label, tag: it.tag || '', title: it.title || '', style: UI.pick(it.key === current).replace('border:1px solid #e4e8ec', 'border:1px solid transparent').replace('padding:7px 10px', 'padding:6px 9px'),
+      items: items.map((it) => ({ icon: it.icon, artStyle: Sim.art(it.key, 30) + 'margin-right:8px;', label: it.label, tag: it.tag || '', sub: it.sub || '', title: it.title || '', style: UI.pick(it.key === current).replace('border:1px solid #e4e8ec', 'border:1px solid transparent').replace('padding:7px 10px', 'padding:6px 9px'),
         onClick: () => { it.pick(); app.setState({ openMenu: null }); app.refresh(); } })) }; }
-  activities() { const app = this.app, s = this.sim, full = s.mode === 'match' ? Panel.NOTES.match[s.task] : Panel.NOTES[s.mode],
-      short = s.mode === 'match' ? Panel.SHORT.match[s.task === 'drive' && Panel.touch() ? 'driveTouch' : s.task] : Panel.SHORT[s.mode];
+  // the note's key for Match: sketch, the sprint's old mix (drive), or the steering (driveX, driveV, driveA)
+  matchKey() { const s = this.sim; return s.task !== 'drive' ? s.task : s.freeDrive ? 'drive' : 'drive' + s.steer.toUpperCase(); }
+  activities() { const app = this.app, s = this.sim, mk = this.matchKey(), full = s.mode === 'match' ? Panel.NOTES.match[mk] : Panel.NOTES[s.mode],
+      short = s.mode === 'match' ? (Panel.touch() && Panel.SHORT.match[mk + 'Touch']) || Panel.SHORT.match[mk] : Panel.SHORT[s.mode];
     return { actMenu: this.menu('act', Sim.ACTIVITIES.map(([k, label, icon]) => ({ key: k, label, icon, pick: () => s.choose(k) })), s.mode),
       isMatch: s.mode === 'match', isCars: s.mode === 'cars', isProgram: s.mode === 'program', isDiagram: s.mode === 'diagram', isToss: s.mode === 'toss', isLaunch: s.mode === 'launch',
       note: (this.bt && this.bt.notice) || short, noteFull: full }; }
@@ -99,13 +107,15 @@ class Panel {
   static places(v, dec) { for (let k = dec; k < 3; k++) if (Math.abs(v * 10 ** k - Math.round(v * 10 ** k)) < 1e-6) return k; return 3; }
 
   // ---- match the graph ----
-  match() { const app = this.app, s = this.sim; if (s.mode !== 'match') return { targetMenu: this.menu('target', [], null), taskChips: [], sketchChips: [], isDriving: false, isSketching: false, matchScore: '', matchVerdict: '', scoreStyle: '', targetHead: '', onCheck: () => {}, onClearSketch: () => {}, checkStyle: '', clearStyle: '', ...this.throttleVals() };
-    const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-    const targetMenu = this.menu('target', TARGETS.map((T) => ({ key: T.key, label: T.name, icon: T.kind === 'x' ? 'x–t' : 'v–t', tag: stars(T.stars), title: (T.kind === 'x' ? 'An x–t' : 'A v–t') + ' graph, difficulty ' + T.stars + ' of 3', pick: () => s.setTarget(T.key) })), s.targetKey);
+  match() { const app = this.app, s = this.sim; if (s.mode !== 'match') return { targetMenu: this.menu('target', [], null), taskChips: [], sketchChips: [], steerChips: [], hasSteerChips: false, hasSteerNote: false, steerNote: '', isDriving: false, isSketching: false, matchScore: '', matchVerdict: '', scoreStyle: '', targetHead: '', onCheck: () => {}, onClearSketch: () => {}, checkStyle: '', clearStyle: '', ...this.throttleVals() };
+    const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n), how = { v: 'steer by velocity', a: 'steer by acceleration' };
+    // (each target says which steering it is matched with: a different quantity from its own graph)
+    const targetMenu = this.menu('target', TARGETS.map((T) => ({ key: T.key, label: T.name, icon: T.kind === 'x' ? 'x–t' : 'v–t', tag: stars(T.stars), sub: s.task === 'drive' ? how[Sim.steerFor(T)] : '', title: (T.kind === 'x' ? 'An x–t' : 'A v–t') + ' graph, difficulty ' + T.stars + ' of 3' + (s.task === 'drive' ? '; ' + how[Sim.steerFor(T)] : ''), pick: () => s.setTarget(T.key) })), s.targetKey);
     if (s.targetKey === 'custom') Object.assign(targetMenu, { icon: s.target.kind === 'x' ? 'x–t' : 'v–t', label: s.target.name, tag: '' });      // (a set-up's own target: no name in the menu)
     const r = s.result, has = r && isFinite(r.pct);
     return { targetMenu, isDriving: s.driving, isSketching: s.sketching, targetHead: s.driving ? 'Graph to match' : 'Motion to watch',
       taskChips: this.bt || this.live ? [] : [['drive', 'Drive the cart'], ['sketch', 'Sketch the graph']].map(([k, label]) => ({ label, style: UI.chip(s.task === k), onClick: app.run(() => s.setTask(k)) })),
+      ...this.steerVals(),
       sketchChips: this.bt || this.live ? [] : [['x', 'Sketch x–t'], ['v', 'Sketch v–t']].map(([k, label]) => ({ label, style: UI.chip(s.sketchOf === k), onClick: app.run(() => s.setSketchOf(k)) })),
       onCheck: app.run(() => s.check()), onClearSketch: app.run(() => s.clearSketch()), checkStyle: UI.act('go'), clearStyle: UI.act(),
       matchScore: this.hides('score') ? '–' : has ? r.pct + ' %' : s.driving && s.liveScore ? s.liveScore.pct + ' %' : '–', matchVerdict: this.hides('score') ? 'Hidden for this task' : has ? verdict(r.pct) : s.driving ? (s.playing ? 'so far' : 'Run to score a try') : (r && r.short ? 'Sketch across the whole 10 s first' : 'Draw, then Check'),
@@ -144,9 +154,19 @@ class Panel {
         spPlayers: b ? (b.players === 1 ? '1 player this week' : n(b.players) + ' players this week') : '',
         onSpAgain: () => { P.start(); }, onSpClose: () => { P.close(); }, spAgainLabel: P.busy ? 'Starting\u2026' : pr ? '\u25b6 Practice again' : '\u25b6 Sprint again' }); }
     return out; }
-  throttleVals() { const app = this.app, s = this.sim, d = s.driver;
+  // ---- how the cart is steered: the switch (open lab only; a bench task and the sprint fix it), and one control row under
+  // the canvas for the steering chosen: a line for dragging, the throttle, or the pedal ----
+  steerVals() { const app = this.app, s = this.sim, open = s.driving && !this.bt && !this.live && !s.freeDrive, k = s.steer, kind = s.driving ? s.target.kind : '';
+    const same = s.driving && !s.freeDrive && k === kind;
+    return { steerChips: open ? Sim.STEERS.map(([key, label]) => ({ label, title: key === 'x' ? 'Drag the cart: you set its position' : key === 'v' ? 'The Throttle: you set its velocity' : 'The Pedal: you set its acceleration', style: UI.chip(k === key), onClick: app.run(() => s.setSteer(key)) })) : [], hasSteerChips: open,
+      hasSteerNote: same, steerNote: same ? 'You steer the same quantity this graph shows: that is just tracing. Try ' + (kind === 'x' ? 'Velocity' : 'Acceleration') + '.' : '' }; }
+  throttleVals() { const app = this.app, s = this.sim, d = s.driver, mix = s.freeDrive, touch = Panel.touch();
     return { thrValue: String(Math.round(d.cmd * 100) / 100), thrText: Fmt.fix(d.drag != null ? d.v : d.cmd, 2) + ' m/s', onThrottle: (e) => { s.throttle(e.target.value); app.refresh(); }, onStopCart: app.run(() => s.stopCart()),
-      thrHint: Panel.touch() ? 'or drag the cart' : 'or drag the cart · ← → ↓' }; }
+      thrHint: mix ? (touch ? 'or drag the cart' : 'or drag the cart · ← → ↓') : touch ? '' : '← → ↓',
+      isSteerX: s.driving && !mix && s.steer === 'x', isSteerV: s.driving && (mix || s.steer === 'v'), isSteerA: s.driving && !mix && s.steer === 'a',
+      pedValue: String(d.pedal), pedText: Fmt.fix(d.pedal, 2) + ' m/s²', onPedal: (e) => { s.setPedal(e.target.value); app.refresh(); },
+      onPedalDown: app.run(() => s.pedalStep(-1)), onPedalUp: app.run(() => s.pedalStep(1)), onRelease: app.run(() => s.releasePedal()),
+      pedHint: touch ? '' : '← → ↓', releaseStyle: 'font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (d.pedal === 0 ? '#d7dbe0;background:#fff;color:#8a929b;' : '#bf8a1e;background:#f6f0db;color:#7a5a12;') }; }
 
   // ---- two cars ----
   cars() { const app = this.app, s = this.sim; if (s.mode !== 'cars') return { carsMenu: this.menu('cars', [], null), carRows: [], meetLines: [], showMeet: false, carNote: '', workLabel: '', onToggleWork: () => {}, timeField: this.field(Sim.SPECS.time, s.cars.time, () => {}, 'time') };
@@ -327,7 +347,8 @@ class Panel {
 }
 
 // ---- the address. Every key is a full word (start, velocity, …), so a cache-buster like ?v=3 is never read as a setting.
-//   ?activity=match&task=drive|sketch&target=<key>&sketch=x|v
+//   ?activity=match&task=drive|sketch&target=<key>&sketch=x|v&drive=x|v|a    (drive: steer by position, velocity or
+//      acceleration; also the words position, velocity, acceleration. Without it, the steering the target is matched with.)
 //   ?activity=cars&preset=<key>   or   &startA=&velocityA=&accelA=&startB=&velocityB=&accelB=&time=
 //   ?activity=program&build=acceleration|velocity&start=&velocity=&pieces=2:4,0:5,-2.5:3.2      (aₓ:Δt, or vₓ:Δt, for each piece)
 //   ?activity=diagram&case=<key>  or   &start=&velocity=&accel=
@@ -340,7 +361,7 @@ class Panel {
 //      A value that is missing, not a number or out of range is chosen at random (from the seed) instead. ----
 const Link = {
   url(sim) { const q = new URLSearchParams(); q.set('activity', sim.mode);
-    if (sim.mode === 'match') { q.set('task', sim.task); if (sim.targetKey !== 'custom') q.set('target', sim.targetKey); if (sim.task === 'sketch') q.set('sketch', sim.sketchOf); }
+    if (sim.mode === 'match') { q.set('task', sim.task); if (sim.targetKey !== 'custom') q.set('target', sim.targetKey); if (sim.task === 'sketch') q.set('sketch', sim.sketchOf); else q.set('drive', sim.steer); }
     if (sim.mode === 'cars') { if (sim.carsKey) q.set('preset', sim.carsKey); else { for (const k of ['A', 'B']) { const c = sim.cars[k]; q.set('start' + k, c.x0); q.set('velocity' + k, c.v0); q.set('accel' + k, c.a); } q.set('time', sim.cars.time); } }
     if (sim.mode === 'program') { const v = sim.byVel; q.set('build', v ? 'velocity' : 'acceleration'); q.set('start', sim.prog.x0); if (!v) q.set('velocity', sim.prog.v0); q.set('pieces', sim.pieces.map((p) => (v ? p.v : p.a) + ':' + p.d).join(',')); }
     if (sim.mode === 'diagram') { if (sim.caseKey) q.set('case', sim.caseKey); else { q.set('start', sim.diag.x0); q.set('velocity', sim.diag.v0); q.set('accel', sim.diag.a); } }
@@ -355,7 +376,7 @@ const Link = {
     if (!sim.show.nums) q.set('values', '0');
     let base = ''; try { base = location.origin + location.pathname; } catch (e) {} return base + '?' + q.toString(); },
   apply(sim, search) { let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } if (q.get('values') === '0') sim.show.nums = false; const k = q.get('activity'); if (!k || !sim.choose(k)) return false; const has = (n) => q.get(n) != null && q.get(n) !== '';
-    if (k === 'match') { if (has('task')) sim.setTask(q.get('task')); if (has('target')) sim.setTarget(q.get('target')); if (has('sketch')) sim.setSketchOf(q.get('sketch')); }
+    if (k === 'match') { if (has('task')) sim.setTask(q.get('task')); if (has('target')) sim.setTarget(q.get('target')); if (has('sketch')) sim.setSketchOf(q.get('sketch')); if (has('drive')) sim.setSteer(q.get('drive')); }
     if (k === 'cars') { if (has('preset')) sim.setCars(q.get('preset')); for (const c of ['A', 'B']) for (const [n, key] of [['start', 'x0'], ['velocity', 'v0'], ['accel', 'a']]) if (has(n + c)) sim.setCar(c, key, q.get(n + c)); if (has('time')) sim.setTime(q.get('time')); }
     if (k === 'program') { if (has('build')) sim.setBuild(q.get('build') === 'velocity' ? 'v' : 'a'); if (has('pieces')) { const key = sim.byVel ? 'v' : 'a'; const P = q.get('pieces').split(',').slice(0, Sim.MAXPIECES).map((s) => s.split(':').map(Number)).filter((p) => p.length === 2 && p.every(isFinite));
         if (P.length) { const list = P.map((x, i) => ({ id: i + 1, [key]: 0, d: 1 })); if (sim.byVel) sim.prog.vpieces = list; else sim.prog.pieces = list; P.forEach(([a, d], i) => { sim.setPiece(i, key, a); sim.setPiece(i, 'd', d); }); } }

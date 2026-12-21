@@ -40,13 +40,28 @@
         <span style="flex:1;"></span>
         <sc-for list="{{ showChips }}" as="sc" hint-placeholder-count="4"><button sc-camel-on-click="{{ sc.onClick }}" title="{{ sc.title }}" style="{{ sc.style }}">{{ sc.label }}</button></sc-for>
       </div>
-      <sc-if value="{{ isDriving }}" hint-placeholder-val="{{ true }}">
-        <div title="Or drag the cart along the track (let go and it stops). Keys: hold → or ← to speed up toward +x or −x, ↓ to stop, Space to run or pause." style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:4px 10px;">
+      <sc-if value="{{ isSteerX }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:center;gap:9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:600;color:#525a63;">Steer by position: drag the cart along the track (let go and it stops).</div>
+      </sc-if>
+      <sc-if value="{{ isSteerV }}" hint-placeholder-val="{{ true }}">
+        <div title="Keys: hold → or ← to speed up toward +x or −x, ↓ to stop, Space to run or pause." style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:4px 10px;">
           <span style="flex:1 1 220px;display:flex;align-items:center;gap:9px;min-width:0;"><span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">Throttle <x-formula data-tex="v_x" style="font-size:13px;color:#3a414a;"></x-formula></span>
           <input type="range" min="-1.5" max="1.5" step="0.05" value="{{ thrValue }}" sc-camel-on-input="{{ onThrottle }}" style="flex:1;min-width:90px;accent-color:#2f8f56;"></span>
           <span style="flex:none;display:flex;align-items:center;gap:9px;"><span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#226b40;min-width:70px;text-align:right;white-space:nowrap;">{{ thrText }}</span>
           <button sc-camel-on-click="{{ onStopCart }}" title="Stop the cart (↓)" style="font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;border:1px solid #d7a8a8;background:#fbefef;color:#93343c;white-space:nowrap;">■ Stop</button></span>
           <span style="flex:none;font-size:10.5px;color:#9aa2ab;white-space:nowrap;">{{ thrHint }}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isSteerA }}" hint-placeholder-val="{{ false }}">
+        <div data-pedal="" title="The pedal sets the cart’s acceleration. Keys: → and ← step it by 0.05 m/s², ↓ or 0 releases it (aₓ = 0), Space runs or pauses." style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:4px 10px;">
+          <span style="flex:1 1 220px;display:flex;align-items:center;gap:9px;min-width:0;"><span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">Pedal <x-formula data-tex="a_x" style="font-size:13px;color:#3a414a;"></x-formula></span>
+          <input type="range" min="-1" max="1" step="0.05" list="ml-pedal-zero" value="{{ pedValue }}" sc-camel-on-input="{{ onPedal }}" style="flex:1;min-width:90px;accent-color:#c2410c;"></span>
+          <datalist id="ml-pedal-zero"><option value="0"></option></datalist>
+          <span style="flex:none;display:flex;align-items:center;gap:5px;"><button data-hold="1" sc-camel-on-click="{{ onPedalDown }}" title="Less acceleration: 0.05 m/s² toward −x (←)" style="font-size:13px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;">−</button>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#9a3412;min-width:84px;text-align:center;white-space:nowrap;">{{ pedText }}</span>
+          <button data-hold="1" sc-camel-on-click="{{ onPedalUp }}" title="More acceleration: 0.05 m/s² toward +x (→)" style="font-size:13px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;">+</button>
+          <button sc-camel-on-click="{{ onRelease }}" title="Release the pedal: aₓ = 0, the velocity stays as it is (↓ or 0)" style="{{ releaseStyle }}">Release</button></span>
+          <span style="flex:none;font-size:10.5px;color:#9aa2ab;white-space:nowrap;">{{ pedHint }}</span>
         </div>
       </sc-if>
       <div title="{{ noteFull }}" style="font-size:11.5px;line-height:1.4;color:#8a929b;margin-top:7px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;cursor:help;">{{ note }}</div>
@@ -116,13 +131,18 @@
       <sc-if value="{{ isMatch }}" hint-placeholder-val="{{ true }}">
         <div style="display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;flex-wrap:wrap;gap:5px;"><sc-for list="{{ taskChips }}" as="tc" hint-placeholder-count="2"><button sc-camel-on-click="{{ tc.onClick }}" style="{{ tc.style }}">{{ tc.label }}</button></sc-for></div>
+          <sc-if value="{{ hasSteerChips }}" hint-placeholder-val="{{ true }}">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;">Steer with</div>
+            <div data-steer="" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:-3px;"><sc-for list="{{ steerChips }}" as="sx" hint-placeholder-count="3"><button sc-camel-on-click="{{ sx.onClick }}" title="{{ sx.title }}" style="{{ sx.style }}">{{ sx.label }}</button></sc-for></div>
+            <sc-if value="{{ hasSteerNote }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;line-height:1.35;color:#93343c;margin-top:-3px;">{{ steerNote }}</div></sc-if>
+          </sc-if>
           <div style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;">{{ targetHead }}</div>
         <div style="position:relative;">
           <sc-if value="{{ openLab }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ targetMenu.onToggle }}" title="Choose a graph to match" style="{{ targetMenu.btnStyle }}"><span style="min-width:16px;white-space:nowrap;text-align:center;flex:none;color:#8a6310;font-family:'JetBrains Mono',monospace;font-size:11px;">{{ targetMenu.icon }}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ targetMenu.label }}</span><span style="font-size:10px;color:#c39b3a;flex:none;">{{ targetMenu.tag }}</span><span style="font-size:10px;color:#8a929b;flex:none;">▾</span></button>
           <sc-if value="{{ targetMenu.open }}" hint-placeholder-val="{{ false }}">
             <div sc-camel-on-click="{{ targetMenu.onClose }}" style="position:fixed;inset:0;z-index:39;"></div>
             <div style="position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:#fff;border:1px solid #d3d8dd;border-radius:10px;padding:5px;box-shadow:0 10px 28px rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:2px;max-height:420px;overflow:auto;">
-              <sc-for list="{{ targetMenu.items }}" as="mi" hint-placeholder-count="9"><button sc-camel-on-click="{{ mi.onClick }}" title="{{ mi.title }}" style="{{ mi.style }}"><span style="width:30px;flex:none;color:#8a6310;font-family:'JetBrains Mono',monospace;font-size:10.5px;">{{ mi.icon }}</span><span style="flex:1;">{{ mi.label }}</span><span style="font-size:10px;color:#c39b3a;flex:none;letter-spacing:0.05em;">{{ mi.tag }}</span></button></sc-for>
+              <sc-for list="{{ targetMenu.items }}" as="mi" hint-placeholder-count="9"><button sc-camel-on-click="{{ mi.onClick }}" title="{{ mi.title }}" style="{{ mi.style }}"><span style="width:30px;flex:none;color:#8a6310;font-family:'JetBrains Mono',monospace;font-size:10.5px;">{{ mi.icon }}</span><span style="flex:1;display:flex;flex-direction:column;"><span>{{ mi.label }}</span><span style="font-size:10.5px;font-weight:500;color:#8a929b;">{{ mi.sub }}</span></span><span style="font-size:10px;color:#c39b3a;flex:none;letter-spacing:0.05em;">{{ mi.tag }}</span></button></sc-for>
             </div>
           </sc-if></sc-if><sc-if value="{{ benchMode }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;border:1px solid #e4e8ec;background:#f6f8fa;color:#3a414a;"><span style="min-width:16px;white-space:nowrap;text-align:center;flex:none;color:#8a6310;font-family:'JetBrains Mono',monospace;font-size:11px;">{{ targetMenu.icon }}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ targetMenu.label }}</span></div></sc-if>
         </div>
@@ -365,7 +385,7 @@
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
               <li style="margin-bottom:6px;"><b>▶ Run</b> (or Space) starts the clock; <b>↺</b> goes back to the start; <b>⏭</b> steps; <b>1×</b> switches to slow motion.</li>
               <li style="margin-bottom:6px;"><b>Drag along the graphs</b> to move the clock to any moment already run.</li>
-              <li style="margin-bottom:6px;">Driving: drag the cart (let go and it stops: nothing keeps it going), or set the <b>throttle</b>; hold <b>→</b> or <b>←</b> to change the velocity steadily, <b>↓</b> to stop.</li>
+              <li style="margin-bottom:6px;">Driving: <b>Steer with</b> one quantity and match a graph of another. <b>Position</b>: drag the cart (let go and it stops). <b>Velocity</b>: set the <b>Throttle</b>; hold <b>→</b> or <b>←</b> to change it steadily, <b>↓</b> to stop. <b>Acceleration</b>: set the <b>Pedal</b> and the velocity keeps changing while it is held; <b>→</b> and <b>←</b> step it, <b>↓</b>, <b>0</b> or <b>Release</b> sets a<sub>x</sub> = 0.</li>
               <li style="margin-bottom:6px;">Sketching: press and drag across the marked graph to draw; <b>✓ Check</b> shows the real graph and a score.</li>
               <li><b>Slope &amp; area</b> draws the tangent to x–t (its slope is <i>v<sub>x</sub></i>) and shades the area under v–t (Δ<i>x</i>) and a–t (Δ<i>v<sub>x</sub></i>).</li>
             </ul>

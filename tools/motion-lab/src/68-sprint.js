@@ -156,10 +156,11 @@ class Sprint {
       if (!r.ok || typeof r.data.run !== 'string') { this.busy = false; this.msg = r.why || 'The sprint could not start. Please try again.'; this.changed(); return; }
       run = r.data.run; secs = Number(r.data.seconds) || secs; }
     this.busy = false;
-    const s = this.sim; this.keep = { targetKey: s.targetKey, custom: s.custom, task: s.task, mode: s.mode, speed: s.speed };
+    const s = this.sim; this.keep = { targetKey: s.targetKey, custom: s.custom, task: s.task, mode: s.mode, speed: s.speed, steer: s.steer };
     this.run = run; this.seconds = secs; this.seed = this.newSeed();
     this.t0 = this.clock(); this.i = -1; this.points = 0; this.matched = 0; this.driven = 0; this.last = null; this.state = 'running'; this.out = null;
-    s.choose('match'); s.setTask('drive'); s.speed = 1; this.next(Sprint.LOOK_FIRST); this.changed(); }
+    // (the sprint keeps its own drive control, as it always was: drag the cart, the throttle, the arrow keys)
+    s.freeDrive = true; s.useSteer('v'); s.choose('match'); s.setTask('drive'); s.speed = 1; this.next(Sprint.LOOK_FIRST); this.changed(); }
   // the next graph: shown at once, its clock starts after `look` seconds
   next(look) { this.i++; const g = SprintGen.make(this.seed, this.i), s = this.sim; s.setTarget({ kind: g.kind, x0: g.x0, pieces: g.pieces });
     s.custom.name = 'Sprint graph ' + (this.i + 1); this.graph = g; this.phase = 'look'; this.goAt = this.clock() + look * 1000; this.note(); }
@@ -183,7 +184,7 @@ class Sprint {
   claim() { return { score: this.points, right: this.matched, asked: this.driven }; }
   // time is up: the graph being driven is dropped; the score goes to the board
   end() { const s = this.sim; s.pause(); s.sprintNote = null; this.state = 'sending'; this.phase = null; this.restore(); this.changed(); this.send(); }
-  restore() { const s = this.sim, k = this.keep; if (!k) return; s.custom = k.custom; s.targetKey = k.targetKey === 'custom' && !k.custom ? TARGETS[0].key : k.targetKey; s.speed = k.speed; s.task = k.task; s.choose(k.mode); }
+  restore() { const s = this.sim, k = this.keep; if (!k) return; s.custom = k.custom; s.targetKey = k.targetKey === 'custom' && !k.custom ? TARGETS[0].key : k.targetKey; s.speed = k.speed; s.task = k.task; s.freeDrive = false; s.useSteer(k.steer || Sim.steerFor(s.target)); s.choose(k.mode); }
   async send() { this.state = 'sending'; this.msg = ''; this.changed(); const c = this.claim();
     if (this.practice) { const th = Number(this.event.threshold) || 0; this.out = { ...c, practice: true, goal: th, reached: th > 0 && c.score >= th, board: null }; this.state = 'done'; this.changed(); return; }
     const r = await this.board.finish(this.event.id, this.me.token, this.run, c);

@@ -14,8 +14,9 @@ function runThrough(sim, tag) { look(sim, tag + ' at rest'); sim.play(); for (le
   for (const k of ['hints', 'dots', 'arrows', 'nums']) { sim.toggleShow(k); look(sim, tag + ' ' + k); sim.toggleShow(k); } sim.seek(sim.T * 0.4); look(sim, tag + ' scrubbed back'); }
 
 // match: drive every target (with the throttle, then dragging), and sketch each graph of each
-for (const T of TARGETS) { const s = new Sim(); s.setTarget(T.key); s.throttle(0.25); runThrough(s, 'drive ' + T.key); ok(s.result && isFinite(s.result.pct), 'drive ' + T.key + ': scored');
-  const d = new Sim(); d.setTarget(T.key); d.play(); for (let i = 0; i < 300; i++) { d.dragTo(1 + 0.004 * i); d.tick(1 / 60); } d.release(); look(d, 'drag ' + T.key);
+for (const T of TARGETS) { const s = new Sim(); s.setTarget(T.key); s.throttle(0.25); runThrough(s, 'drive ' + T.key);
+  { const a = new Sim(); a.setTarget(T.key); a.setSteer('a'); a.setPedal(-0.15); runThrough(a, 'pedal ' + T.key); ok(a.result && isFinite(a.result.pct), 'pedal ' + T.key + ': scored'); } ok(s.result && isFinite(s.result.pct), 'drive ' + T.key + ': scored');
+  const d = new Sim(); d.setTarget(T.key); d.setSteer('x'); d.play(); for (let i = 0; i < 300; i++) { d.dragTo(1 + 0.004 * i); d.tick(1 / 60); } d.release(); look(d, 'drag ' + T.key);
   for (const k of ['x', 'v']) { const s2 = new Sim(); s2.setTask('sketch'); s2.setTarget(T.key); s2.setSketchOf(k); runThrough(s2, 'sketch ' + k + ' ' + T.key); for (let i = 0; i <= 50; i++) s2.pen(i / 5, k === 'x' ? 2 : 0.1, i === 0); s2.penUp(); ok(s2.check(), 'sketch ' + T.key + ': checks'); look(s2, 'sketch checked ' + T.key);
     const p = new Panel(app(s2)).all(); ok(p.matchScore.endsWith('%'), 'sketch ' + T.key + ': the panel shows a score'); } }
 // Values off: the arrows and the track keep their symbols but lose their numbers (the graphs keep their read-outs); on again, the numbers are back

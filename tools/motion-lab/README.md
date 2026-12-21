@@ -5,9 +5,28 @@ on one road, program the motion piece by piece, the motion diagram, toss a ball,
 
 - `src/*.js` the lab (10 numbers, 20 the motion itself, 30 the Sim state, 50/55 drawing, 66 bench tasks, 68 the weekly sprint, 70 the panel and
   the share link, 80 the component); `markup.html` the page around the canvas.
-- `build.sh` runs `test/t-kin.js`, `test/t-scene.js`, `test/t-task.js`, `test/t-hold.js` and `test/t-sprint.js`, then writes the bundle `motion-lab/index.html`
+- `build.sh` runs `test/t-kin.js`, `test/t-scene.js`, `test/t-task.js`, `test/t-hold.js`, `test/t-sprint.js` and `test/t-steer.js`, then writes the bundle `motion-lab/index.html`
   (never edit the bundle by hand). `build.sh test` runs the tests only.
 - Share links: `?activity=…` with full-word keys (see the comment above `Link` in `src/70-panel.js`).
+
+## Steering the cart (Match the graph, Drive the cart)
+
+Seth, 2026-12-20: in graph matching the student steers **one** quantity and matches a graph of a **different** one
+(setting vₓ to trace a v–t target is only tracing). "Steer with" in the panel picks one control at a time (`Sim.steer`):
+
+- **Position (drag)**: drag the cart (let go and it stops). The only way the cart can be dragged.
+- **Velocity**: the Throttle slider (±1.5 m/s); hold → or ← to change vₓ at 0.2 m/s², ↓ (or ■ Stop) stops.
+- **Acceleration**: the Pedal slider, −1 to +1 m/s² in 0.05 steps (a tick marks 0), with − and + steppers (hold to repeat)
+  and Release (aₓ = 0); → and ← step it by 0.05 (repeating as the key repeats), ↓ or 0 releases it. vₓ and x come from
+  adding up aₓ exactly. The cart starts rolling at the target's first velocity (a pedal cannot jump to it), and the pedal
+  keeps its setting through ↺, so a student can set it before ▶ Run. At an end of the track the cart stops (vₓ = 0, aₓ
+  reads 0) until pushed away; never faster than 1.5 m/s. The score's tolerance is 1.2 times the usual for the pedal
+  (`SCORE_LOOSE`): a half-second late start on "Slow down and come back", then a steady −0.1 m/s², scores 83 %.
+
+Choosing a target picks its pairing: an x–t target is steered by velocity, a v–t target by acceleration (the menu says so
+under each name). Any other pairing can still be chosen in the open lab; a same-quantity one says it is "just tracing".
+`?drive=x|v|a` (or `position`, `velocity`, `acceleration`) in the address chooses the steering after the target; the
+share link writes it. The weekly sprint keeps its own mix (drag and throttle, whatever the graph) and shows no switch.
 
 ## Bench tasks (bench task protocol, version 1)
 
@@ -27,6 +46,7 @@ is named `Bench…`).
 | `setup=` | base64url of JSON (UTF-8). Either the plain form below, or the share link's query (`activity=cars&preset=bus`, with or without the address in front). Missing or unreadable: the lab as it opened is the set-up. Without `task=1`, `?setup=` alone opens the open lab on that set-up. |
 | `allow=` | `piece` (a program piece) is the only thing that can be added. `allow=` (empty) or `allow=none`: nothing (the + Add a piece button goes). Absent: anything. |
 | `lock=` | Words: `all` (nothing in the set-up may change), `gravity` (g), `time` (the cars' Time shown), `pieces` (no piece added or removed), `remove` (no piece of the set-up removed; one the student added may go), `position` (every x0, y0, launch height H), `velocity` (every v0, piece v, launch speed and angle), `acceleration` (every a), `duration` (every piece's Δt). Part ids, any case: `A`, `B` (the cars), `start` (a program's start), a piece's number (`3`), `cart` (the motion-diagram cart), `ball` (a free toss or launch). One setting of a part: `B.a`, `3.d`, `start.x0`, `ball.speed`. A fixed setting shows as a plain value (dashed, grey), with no box or slider; the launch's vₓ and v_y boxes are fixed unless both speed and angle are free. What defines the task itself (the activity, the target to match, drive or sketch, the game and its target, acceleration or velocity pieces) never changes in a task. |
+| `drive=` | Match only: how the cart is steered, `x` (drag), `v` (throttle) or `a` (pedal), or the words `position`, `velocity`, `acceleration`. Overrides the set-up's `drive`; without either, the target's own pairing (x–t: velocity, v–t: acceleration). Fixed for the task: the Steer with switch is not shown and another steering is taken back. |
 | `show=` / `hide=` | `meet` (the cars' worked meeting, its "When and where they meet" heading, and the status line's "they meet at…"), `facts` (each piece's Δvₓ, Δx, vₓ after), `totals` (t_total, Δx, v_end), `signs` (the motion diagram's signs and turning note), `now` (the "At t =" read-outs), `score` (the Match score box), `clock` (Run, ↺, step, speed), and the picture switches `hints` (Slope & area), `dots`, `arrows`, `values`. Hide removes a switch and turns it off; show turns it on; hide wins. |
 
 Unknown parameters and words are ignored. Every change, whatever made it (a box, a slider, a chip, a key, a share link
@@ -42,7 +62,7 @@ not changes to the set-up.
 { "activity": "program", "program": { "build": "a" | "v", "x0", "v0", "pieces": [ { "id": 1, "a", "d" } … ] } }
                                                                     (velocity pieces: { "id", "v", "d" }; at most 6)
 { "activity": "diagram", "diagram": { "x0", "v0", "a" } }            (or { "case": "turn" })
-{ "activity": "match",   "match":   { "task": "drive" | "sketch", "target": "there-back" | { own target }, "sketch": "x" | "v" } }
+{ "activity": "match",   "match":   { "task": "drive" | "sketch", "target": "there-back" | { own target }, "sketch": "x" | "v", "drive": "x" | "v" | "a" } }
 { "activity": "toss",    "toss":    { "game": "free" | "shelf" | "meet" | "planet", "g", "seed", "y0", "v0", "h", "H" } }
 { "activity": "launch",  "launch":  { "game": "free" | "cliff" | "target" | "race", "g", "seed", "entry", "H", "speed", "angle", "D", "h" } }
 ```
@@ -82,7 +102,7 @@ SI units, six significant figures, ids as in the set-up. The values in `derived.
 
 ```
 { lab: 'motion-lab', v: 1, activity: 'cars' | 'program' | 'diagram' | 'match' | 'toss' | 'launch',
-  options: cars { time } | program { build } | match { task, target, kind: 'x'|'v', sketch, T }
+  options: cars { time } | program { build } | match { task, target, kind: 'x'|'v', sketch, drive: 'x'|'v'|'a' (driving) | null, T }
            | toss { game, g, target } | launch { game, g, target, entry },
   parts: cars [ { id: 'A'|'B', kind: 'car', x0, v0, a } ]
          program [ { id: 'start', kind: 'start', x0, v0 }, { id: 1, kind: 'piece', a, d } … ]     (or v, d)

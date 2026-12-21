@@ -9,7 +9,7 @@
 //   meet     when and where two cars are at the same place
 //   TARGETS  the graphs to match (x–t or v–t), easiest first
 //   score    how closely a run (or a sketch) follows a target, 0–100 %
-//   Driver   the cart a student moves, by dragging it or with the throttle
+//   Driver   the cart a student moves: dragged (position), the throttle (velocity) or the pedal (acceleration)
 // =====================================================================
 const Kin = {
   at: (x0, v0, a, t) => ({ x: x0 + v0 * t + 0.5 * a * t * t, v: v0 + a * t, a }),
@@ -96,25 +96,41 @@ function customTarget(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) 
   return T; }
 
 // ---- how closely samples follow a target: 100 % for a perfect match, falling to 0 at an rms miss of `tol`.
-// samples: [{ t, val }], only those inside the target's time count; coverage is the share of the time they span. ----
-const SCORE_TOL = { x: 0.5, v: 0.25 };
-function score(samples, T, kind) { kind = kind || T.kind; const tol = SCORE_TOL[kind]; let s2 = 0, n = 0, t0 = Infinity, t1 = -Infinity;
+// samples: [{ t, val }], only those inside the target's time count; coverage is the share of the time they span.
+// `loose` widens the tolerance by SCORE_LOOSE: for a cart steered by the pedal, whose velocity can only catch up a moment
+// after the student reacts (a half-second late start on "Slow down and come back" still makes a Good match). ----
+const SCORE_TOL = { x: 0.5, v: 0.25 }, SCORE_LOOSE = 1.2;
+function score(samples, T, kind, loose) { kind = kind || T.kind; const tol = SCORE_TOL[kind] * (loose ? SCORE_LOOSE : 1); let s2 = 0, n = 0, t0 = Infinity, t1 = -Infinity;
   for (const p of samples) { if (!isFinite(p.val) || p.t < 0 || p.t > T.T + 1e-9) continue; const want = T.motion.at(Math.min(p.t, T.T - 1e-9))[kind]; s2 += (p.val - want) ** 2; n++; t0 = Math.min(t0, p.t); t1 = Math.max(t1, p.t); }
   if (!n) return { pct: 0, rms: NaN, coverage: 0, n: 0 };
   const rms = Math.sqrt(s2 / n); return { pct: Math.round(100 * clamp(1 - rms / tol, 0, 1)), rms, coverage: n > 1 ? (t1 - t0) / T.T : 0, n }; }
 const verdict = (pct) => (pct >= 90 ? 'Excellent match' : pct >= 75 ? 'Good match' : pct >= 50 ? 'Close: try again' : 'Not yet: try again');
 
-// ---- the cart a student drives: dragged (it follows the pointer, as when you walk in front of a motion sensor), or run
-// by the throttle (set a velocity; hold → or ← to speed up or slow at Driver.PUSH). The read-outs of v and a are smoothed,
-// as a real sensor's software does. ----
+// ---- the cart a student drives, steered one of three ways (Sim.steer; Seth, 2026-12-20: steer one quantity and match a
+// graph of another, never trace the same one):
+//   'x' position      dragged: it follows the pointer, as when you walk in front of a motion sensor (let go and it stops)
+//   'v' velocity      the throttle sets the velocity; holding → or ← changes it at Driver.PUSH; ↓ stops
+//   'a' acceleration  the pedal sets the acceleration (−1 to +1 m/s² in 0.05 steps); the velocity builds up or drains
+//                     away while it is held, and x and vₓ come from adding up aₓ exactly (constant aₓ in each step)
+// At either end of the track the cart stops (vₓ = 0) and stays there until it is steered away. The read-outs of v and a
+// of a dragged or throttled cart are smoothed, as a real sensor's software does; under the pedal aₓ is the pedal's own value
+// (0 while the cart is held at an end of the track or at the top speed). ----
 class Driver {
   static PUSH = 0.2;          // m/s²: what holding an arrow key does to the velocity
   static VMAX = 1.5;          // m/s
+  static AMAX = 1;            // m/s²: the pedal's range, ±
+  static ASTEP = 0.05;        // m/s²: the pedal's step (a slider step, a ± press, an arrow key)
   static TAU = 0.12;          // s: smoothing of the velocity and acceleration read from a dragged cart
-  constructor(x) { this.place(x); }
-  place(x) { this.x = clamp(x, TRACK.lo, TRACK.hi); this.cmd = 0; this.v = 0; this.a = 0; this.drag = null; this.keys = 0; }
+  constructor(x) { this.mode = 'v'; this.pedal = 0; this.place(x); }
+  // (the pedal keeps its setting through a reset: a student may set it before pressing Run)
+  place(x, v) { this.x = clamp(x, TRACK.lo, TRACK.hi); this.cmd = v || 0; this.v = v || 0; this.a = this.mode === 'a' ? this.pedal : 0; this.drag = null; this.keys = 0; }
+  // the pedal's value: on its 0.05 m/s² steps, within ±AMAX
+  static pedalOf(a) { a = Number(a); if (!isFinite(a)) return 0; return Math.round(clamp(a, -Driver.AMAX, Driver.AMAX) / Driver.ASTEP) / Math.round(1 / Driver.ASTEP) || 0; }
   step(h) { const x0 = this.x, v0 = this.v;
     if (this.drag != null) { this.x = clamp(this.drag, TRACK.lo, TRACK.hi); const raw = (this.x - x0) / h, k = 1 - Math.exp(-h / Driver.TAU); this.v += (raw - this.v) * k; this.cmd = this.v; }
+    else if (this.mode === 'a') { const a = this.pedal; let v = clamp(v0 + a * h, -Driver.VMAX, Driver.VMAX), x = x0 + (v0 + v) / 2 * h;
+      if (x < TRACK.lo || x > TRACK.hi) { x = clamp(x, TRACK.lo, TRACK.hi); v = 0; this.a = 0; } else this.a = Math.abs(v - v0 - a * h) < 1e-12 ? a : (v - v0) / h;
+      this.x = x; this.v = v; this.cmd = v; return; }
     else { if (this.keys) this.cmd = clamp(this.cmd + this.keys * Driver.PUSH * h, -Driver.VMAX, Driver.VMAX); let x = this.x + this.cmd * h;
       if (x < TRACK.lo || x > TRACK.hi) { x = clamp(x, TRACK.lo, TRACK.hi); this.cmd = 0; } this.x = x; this.v = this.cmd; }
     const k = 1 - Math.exp(-h / Driver.TAU); this.a += ((this.v - v0) / h - this.a) * k; if (Math.abs(this.a) < 1e-9) this.a = 0; }

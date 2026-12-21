@@ -15,6 +15,8 @@
 //   &lock=a,b               words (all, gravity, time, pieces, remove, position, velocity, acceleration, duration),
 //                           part ids (A, B, start, cart, ball, or a piece's number) or one setting of a part (B.a, 3.d)
 //   &show=a,b / &hide=a,b   meet, facts, totals, signs, now, score, clock, values, hints, dots, arrows
+//   &drive=a                how the cart is steered in Match the graph: x (drag), v (throttle), a (pedal); also the
+//                           words position, velocity, acceleration. Fixed for the task (the switch is not shown).
 //
 //   BenchParams   reads the address            BenchSetup    the plain form: of(sim), put(sim, o), read(code), encode(o)
 //   BenchRules    what may change              BenchTask     one bench task on one Sim: reset, load, the catch-all guard
@@ -25,13 +27,13 @@ const BenchParams = {
     let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return none; }
     const list = (k) => (q.has(k) ? String(q.get(k)).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 80) : null);
     const allow = list('allow');
-    return { on: /^(1|true|yes)$/i.test(q.get('task') || ''), setup: q.get('setup'), allow: allow && allow.includes('none') ? [] : allow, lock: list('lock') || [], show: list('show') || [], hide: list('hide') || [] }; },
+    return { on: /^(1|true|yes)$/i.test(q.get('task') || ''), setup: q.get('setup'), allow: allow && allow.includes('none') ? [] : allow, lock: list('lock') || [], show: list('show') || [], hide: list('hide') || [], drive: Sim.steerKey(q.get('drive')) }; },
 };
 
 // ---- the set-up: the plain form (JSON), one section for the activity ----
 //   { activity: 'cars', values: true, cars: { A: { x0, v0, a }, B: { x0, v0, a }, time } }
 //   { activity: 'program', program: { build: 'a' | 'v', x0, v0, pieces: [{ id, a, d }] or [{ id, v, d }] } }
-//   { activity: 'diagram', diagram: { x0, v0, a } }          { activity: 'match', match: { task, target, sketch } }
+//   { activity: 'diagram', diagram: { x0, v0, a } }          { activity: 'match', match: { task, target, sketch, drive } }
 //   { activity: 'toss', toss: { game, g, seed, y0, v0, h, H } }
 //   { activity: 'launch', launch: { game, g, seed, entry, H, speed, angle, D, h } }   (the share link's keys)
 // Sections may be partial (what is missing stays as the lab has it); cars also take { preset }, diagram { case }.
@@ -50,7 +52,7 @@ const BenchSetup = {
     const s = new Sim(); return Link.apply(s, q) ? BenchSetup.of(s) : null; },
   // the lab as it is now, in the plain form (every number, so the set-up comes back exactly)
   of(sim) { const o = { activity: sim.mode, values: !!sim.show.nums };
-    if (sim.mode === 'match') o.match = { task: sim.task, target: sim.targetKey === 'custom' ? JSON.parse(JSON.stringify(sim.custom.spec)) : sim.targetKey, sketch: sim.sketchOf };
+    if (sim.mode === 'match') o.match = { task: sim.task, target: sim.targetKey === 'custom' ? JSON.parse(JSON.stringify(sim.custom.spec)) : sim.targetKey, sketch: sim.sketchOf, drive: sim.steer };
     else if (sim.mode === 'cars') { const c = sim.cars, car = (k) => ({ x0: c[k].x0, v0: c[k].v0, a: c[k].a }); o.cars = { A: car('A'), B: car('B'), time: c.time }; }
     else if (sim.mode === 'program') { const v = sim.byVel; o.program = { build: sim.prog.build, x0: sim.prog.x0, v0: sim.prog.v0, pieces: sim.pieces.map((p) => (v ? { id: p.id, v: p.v, d: p.d } : { id: p.id, a: p.a, d: p.d })) }; }
     else if (sim.mode === 'diagram') o.diagram = { x0: sim.diag.x0, v0: sim.diag.v0, a: sim.diag.a };
@@ -74,7 +76,7 @@ const BenchSetup = {
       const g = Number(s.g); if (o.activity === 'toss' && s.game === 'planet' && has(s.g) && g >= Sim.SPECS.g.min && g <= Sim.SPECS.g.max) sim.toss.g = Math.round(g * 1e6) / 1e6;
       if (o.activity === 'launch' && (s.entry === 'polar' || s.entry === 'parts')) sim.lnEntry(s.entry); }
     else sim.choose(o.activity);
-    if (o.activity === 'match') { const m = sec('match'); if (has(m.task)) sim.setTask(m.task); if (has(m.target)) sim.setTarget(m.target); if (has(m.sketch)) sim.setSketchOf(m.sketch); }
+    if (o.activity === 'match') { const m = sec('match'); if (has(m.task)) sim.setTask(m.task); if (has(m.target)) sim.setTarget(m.target); if (has(m.sketch)) sim.setSketchOf(m.sketch); if (has(m.drive)) sim.setSteer(m.drive); }
     if (o.activity === 'cars') { const c = sec('cars'); if (has(c.preset)) sim.setCars(c.preset);
       for (const k of ['A', 'B']) { const q = c[k] && typeof c[k] === 'object' ? c[k] : {}; for (const key of ['x0', 'v0', 'a']) if (has(q[key])) sim.setCar(k, key, q[key]); }
       if (has(c.time)) sim.setTime(c.time); }
@@ -91,7 +93,7 @@ const BenchSetup = {
   // what can change in a set-up: its parts (each with its settings), the settings of the whole (g, time), and what
   // defines the task itself (the activity, the target, the game …), which a bench task never lets change
   parts(o) { const P = [], s = (o && o[o.activity]) || {}, fixed = { activity: o ? o.activity : null }, top = {};
-    if (o.activity === 'match') Object.assign(fixed, { task: s.task, target: s.target, sketch: s.sketch });
+    if (o.activity === 'match') Object.assign(fixed, { task: s.task, target: s.target, sketch: s.sketch, drive: s.drive });
     if (o.activity === 'cars') { for (const k of ['A', 'B']) if (s[k]) P.push({ id: k, kind: 'car', vals: { x0: s[k].x0, v0: s[k].v0, a: s[k].a } }); top.time = s.time; }
     if (o.activity === 'program') { const v = s.build === 'v'; fixed.build = s.build; P.push({ id: 'start', kind: 'start', vals: v ? { x0: s.x0 } : { x0: s.x0, v0: s.v0 } });
       for (const q of s.pieces || []) P.push({ id: String(q.id), kind: 'piece', vals: v ? { v: q.v, d: q.d } : { a: q.a, d: q.d } }); }
@@ -140,7 +142,9 @@ class BenchRules {
 
 // one bench task on one Sim: its set-up, its rules, Reset, a saved set-up put back, and the catch-all
 class BenchTask {
-  constructor(sim, p) { this.sim = sim; this.setup = BenchSetup.read(p && p.setup) || BenchSetup.of(sim); this.rules = new BenchRules(p, this.setup); this.msg = ''; this.msgAt = 0; this.refusals = 0; this.reset(); }
+  constructor(sim, p) { this.sim = sim; this.setup = BenchSetup.read(p && p.setup) || BenchSetup.of(sim);
+    // (&drive= sets how a Match task's cart is steered, over whatever the set-up says)
+    if (p && p.drive && this.setup.activity === 'match') { const s = new Sim(); BenchSetup.put(s, { ...this.setup, match: { ...this.setup.match, drive: p.drive } }); this.setup = BenchSetup.of(s); } this.rules = new BenchRules(p, this.setup); this.msg = ''; this.msgAt = 0; this.refusals = 0; this.reset(); }
   // back to the task's own set-up: the clock to zero, the looks the task asks for
   reset() { BenchSetup.put(this.sim, this.setup); this.looks(); this.settle(); return true; }
   // a student's saved set-up (a code or the plain form); refused if it breaks a lock of this task
@@ -181,7 +185,7 @@ const BenchSummary = {
     return sim.lnRun().bodies.map((b) => ({ id: b.key, kind: 'ball', x0: n(b.x0), y0: n(b.y0), vx: n(b.vx), vy: n(b.vy) })); },
   // the settings of the whole activity
   options(sim) { const n = BenchSummary.n;
-    if (sim.mode === 'match') { const T = sim.target; return { task: sim.task, target: T.key, kind: T.kind, sketch: sim.sketching ? sim.sketchOf : null, T: n(T.T) }; }
+    if (sim.mode === 'match') { const T = sim.target; return { task: sim.task, target: T.key, kind: T.kind, sketch: sim.sketching ? sim.sketchOf : null, drive: sim.driving ? sim.steer : null, T: n(T.T) }; }
     if (sim.mode === 'cars') return { time: n(sim.cars.time) };
     if (sim.mode === 'program') return { build: sim.byVel ? 'v' : 'a' };
     if (sim.mode === 'toss') { const T = sim.toss; return { game: T.game, g: n(sim.tossG), target: T.tgt ? Object.fromEntries(Object.entries(T.tgt).map(([k, v]) => [k, n(v)])) : null }; }

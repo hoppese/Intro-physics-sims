@@ -43,7 +43,7 @@ const DRIVE = { activity: 'match', match: { task: 'drive', target: 'there-back' 
 // ---- without task=1 the lab is the open lab it always was ----
 { for (const act of Sim.ACTIVITIES.map((a) => a[0])) { const s = new Sim(); s.choose(act); const p = new Panel(app(s)).all();
     ok(p.openLab && !p.benchMode && p.menuItems.map((m) => m.label).join() === 'All sims,Info,Share link,Submit bug', act + ': the open menu');
-    ok(p.actMenu.items.length === 6 && p.note === (act === 'match' ? Panel.SHORT.match.drive : Panel.SHORT[act]) && p.noteFull === (act === 'match' ? Panel.NOTES.match.drive : Panel.NOTES[act]) && p.clockBtns.length === 4 && p.showChips.length === 4, act + ': activities, note, clock and switches as before');
+    ok(p.actMenu.items.length === 6 && p.note === (act === 'match' ? Panel.SHORT.match.driveV : Panel.SHORT[act]) && p.noteFull === (act === 'match' ? Panel.NOTES.match.driveV : Panel.NOTES[act]) && p.clockBtns.length === 4 && p.showChips.length === 4, act + ': activities, note, clock and switches as before');
     const fields = [...p.carRows.flatMap((r) => [r.A, r.B]), ...(act === 'cars' ? [p.timeField] : []), ...p.progFields, ...p.pieceRows.flatMap((r) => [r.q, r.d]), ...p.diagFields, ...p.tossFields, ...p.lnFields];
     ok(fields.every((f) => f.isInput && !f.isFixed), act + ': every setting is a box'); }
   const s = new Sim(); s.choose('program'); let p = new Panel(app(s)).all(); ok(p.canAdd && p.pieceRows.every((r) => r.canRemove && r.facts.length === 3) && p.progTotals.length === 3 && p.buildChips.length === 2, 'program: add, remove, facts, totals, build chips');

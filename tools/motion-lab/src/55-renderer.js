@@ -388,7 +388,10 @@ class Renderer {
       if (sim.sprintNote) return sim.sprintNote;      // (a weekly sprint says what is happening: 68-sprint.js)
       if (sim.result) return { t: 'Score ' + sim.result.pct + ' %: ' + verdict(sim.result.pct) + '. ▶ Run tries again.', s: 'Score ' + sim.result.pct + ' %: ' + verdict(sim.result.pct) + '.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
       if (sim.playing) { const s = sim.liveScore; return { t: 'Make your green ' + k + ' line follow the gold dashed target' + (s ? ': ' + s.pct + ' % so far' : ''), s: 'Follow the gold ' + k + ' target' + (s ? ': ' + s.pct + ' % so far' : ''), col: '#f0c860' }; }
-      return sim.t > 0 ? { t: 'Paused. ▶ Run drives on from here.' } : { t: 'Press ▶ Run, then drive the cart so its ' + k + ' graph follows the gold dashed target.', s: 'Press ▶ Run, then follow the gold ' + k + ' target.' }; }
+      if (sim.t > 0) return { t: 'Paused. ▶ Run drives on from here.' };
+      // (steering by the pedal the cart starts rolling: say so, and that the pedal can be set first)
+      if (sim.steer === 'a' && !sim.freeDrive) { const v0 = sim.target.motion.at(0).v; return { t: (Math.abs(v0) > 1e-9 ? 'The cart starts rolling at ' + Fmt.vel(v0) + '. ' : '') + 'Set the pedal, press ▶ Run, and make your ' + k + ' graph follow the gold dashed target.', s: 'Set the pedal, ▶ Run, follow the gold ' + k + ' target.' }; }
+      return { t: 'Press ▶ Run, then drive the cart so its ' + k + ' graph follows the gold dashed target.', s: 'Press ▶ Run, then follow the gold ' + k + ' target.' }; }
     if (sim.sketching) { if (sim.result && sim.result.short) return { t: 'Sketch across the whole 10 s first, then Check.', col: '#f0c860' };
       if (sim.checked) return { t: 'Your sketch: ' + sim.result.pct + ' %: ' + verdict(sim.result.pct).replace(': try again', '') + '. Gold dashed: the real graph. The pale cart moves as your sketch says (▶ Run).', s: 'Your sketch: ' + sim.result.pct + ' %. The pale cart moves as your sketch says.', col: sim.result.pct >= 75 ? '#8fe0aa' : '#f0c860' };
       return { t: 'Watch the cart (▶ Run), then sketch its ' + (sim.sketchOf === 'x' ? 'x–t' : 'v–t') + ' graph below and press Check.', s: '▶ Run, then sketch its ' + (sim.sketchOf === 'x' ? 'x–t' : 'v–t') + ' graph and Check.' }; }
