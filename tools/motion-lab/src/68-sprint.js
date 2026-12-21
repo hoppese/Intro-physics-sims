@@ -4,8 +4,12 @@
 // motion-lab, game 'match'), a sprint is a row of GENERATED graphs to drive, each once, in real time, for the
 // event's seconds. Score: the total of the match percentages; a graph matched at 80 % or better counts as matched.
 //
-//   SprintGen     the generated targets: deterministic from a seed, of the same character as the star targets,
-//                 alternating x–t and v–t, mixed difficulty, always on the track and drivable with the drive control
+//   SprintGen     the generated targets: deterministic from a seed, alternating x–t and v–t, mixed difficulty, always on
+//                 the track. Each is steered by a DIFFERENT quantity from its graph (Seth, 2026-12-21: "always moving one of
+//                 the 3 and trying to match one of the other 3"): an x–t graph by velocity (the Throttle; the cart cannot
+//                 be dragged), a v–t graph by acceleration (the Pedal). So the x–t graphs are the star targets' kinds
+//                 (throttle steps, jumps in vₓ allowed), and the v–t graphs are made for the pedal: vₓ never jumps, every
+//                 aₓ is on the pedal's 0.05 m/s² steps and gentle (≤ 0.3 m/s²), every piece at least 1.5 s
 //   SprintParams  reading ?sprint=1, the ?board= override (only on localhost or 127.0.0.1) and a ?link= token
 //   SprintBoard   the board's API (board/README.md): every call answers { ok, data } or { ok: false, why, network? };
 //                 it never throws
@@ -23,18 +27,25 @@ const SprintGen = {
   VMAX: 0.8,                   // m/s: |vₓ| never above this (the graphs show ±1 m/s; the throttle goes to 1.5)
   VSTEP: 0.05,                 // m/s: every velocity a multiple of the throttle's step, so the throttle can hit it exactly
   MIN_PIECE: 1,                // s: no piece shorter than this (time to react)
-  // a graph: { kind: 'x' | 'v', x0, pieces: [{ d, v?, a }], stars, shape }, for target i of the sprint with this seed
+  // the v–t graphs, steered by the pedal
+  ASTEP: 0.05,                 // m/s²: every aₓ a multiple of the pedal's step (Driver.ASTEP), so the pedal can hold it exactly
+  AMIN: 0.05, AMAX: 0.3,       // m/s²: a push is at least one step and gentle: well inside the pedal's ±1 m/s²
+  PED_PIECE: 1.5,              // s: no pedal piece shorter than this (the pedal needs a moment to change vₓ)
+  // a graph: { kind: 'x' | 'v', x0, pieces: [{ d, v?, a }], stars, shape }, for target i of the sprint with this seed.
+  // Its steering: SprintGen.steer(kind), never the graph's own quantity
+  steer(kind) { return kind === 'v' ? 'a' : 'v'; },
   make(seed, i) { const r = Toss.rng((((seed >>> 0) ^ 0x9e3779b9) + Math.imul(i + 1, 0x85ebca6b)) >>> 0), G = SprintGen;
     const kind = (i + (seed & 1)) % 2 ? 'v' : 'x';
     // difficulty: in each block of three graphs, one of each (1, 2, 3 stars) in an order drawn from the seed
     const b = Toss.rng((((seed >>> 0) * 2654435761) + Math.floor(i / 3)) >>> 0), order = [1, 2, 3];
     for (let k = 2; k > 0; k--) { const j = Math.floor(b() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
     const stars = order[i % 3];
-    for (let tries = 0; tries < 200; tries++) { const g = G.shape(stars, r); if (!g) continue;
+    for (let tries = 0; tries < 200; tries++) { const g = kind === 'v' ? G.pedalShape(stars, r) : G.shape(stars, r); if (!g) continue;
       const spec = G.place({ kind, pieces: g.pieces }, r); if (spec && G.drivable(spec)) return { ...spec, stars, shape: g.shape }; }
     return { kind, x0: 1, pieces: [{ d: 10, v: 0.25, a: 0 }], stars: 1, shape: 'fallback' }; },     // (never reached: see the test)
   list(seed, n) { const out = []; for (let i = 0; i < n; i++) out.push(SprintGen.make(seed, i)); return out; },
-  // a random piecewise motion of the star targets' kinds (pieces as in TARGETS), 10 s in all, starting at x = 0
+  // an x–t graph (steered by the throttle): a random piecewise motion of the star targets' kinds (pieces as in TARGETS),
+  // 10 s in all, starting at x = 0
   shape(stars, r) { const G = SprintGen, half = (lo, hi) => lo + 0.5 * Math.floor(r() * ((hi - lo) / 0.5 + 1)), sp = (lo, hi) => Math.round((lo + (hi - lo) * r()) / G.VSTEP) * G.VSTEP,
       sg = () => (r() < 0.5 ? -1 : 1), a2 = (lo, hi) => Math.round((lo + (hi - lo) * r()) * 100) / 100, P = (d, v, a) => (v == null ? { d, a: a || 0 } : { d, v: Math.round(v * 100) / 100, a: a || 0 });
     const pick = r();
@@ -51,18 +62,49 @@ const SprintGen = {
     if (pick < 0.34) return { shape: 'speeding-up', pieces: [P(10, 0, sg() * a2(0.03, 0.08))] };
     if (pick < 0.67) { const s = sg(), v0 = sp(0.3, 0.75), A = a2(0.08, 0.2), turn = v0 / A; if (turn < 3 || turn > 8) return null; return { shape: 'turn-around', pieces: [P(10, s * v0, -s * A)] }; }
     const s = sg(), d1 = half(3, 5), A = Math.round(sp(0.2, 0.6) / d1 * 1e6) / 1e6; if (A > Driver.PUSH) return null; return { shape: 'speed-up-cruise', pieces: [P(d1, 0, s * A), P(10 - d1, null, 0)] }; },
+  // a v–t graph (steered by the pedal): vₓ changes only by pushes, never jumps. 1 star, one change (a push from rolling, a
+  // push then coast, brake to a stop); 2 stars, two or more (start-cruise-stop, speed up then ease off); 3 stars, vₓ
+  // goes through zero (turn around, out and back) or pushes of different sizes one after another (two pushes)
+  pedalShape(stars, r) { const G = SprintGen, half = (lo, hi) => lo + 0.5 * Math.floor(r() * ((hi - lo) / 0.5 + 1)), sp = (lo, hi) => Math.round((lo + (hi - lo) * r()) / G.VSTEP) * G.VSTEP,
+      ac = (lo, hi) => Math.round((lo + (hi - lo) * r()) / G.ASTEP) * G.ASTEP, sg = () => (r() < 0.5 ? -1 : 1), q = (x) => Math.round(x * 1e6) / 1e6,
+      P = (d, v, a) => (v == null ? { d, a: q(a || 0) } : { d, v: q(v), a: q(a || 0) });
+    const kinds = {
+      1: [() => { const s = sg(), A = ac(0.05, 0.1), v0 = sp(0, 0.2); return { shape: 'one-push', pieces: [P(10, s * v0, s * A)] }; },
+        () => { const s = sg(), d1 = half(2, 5), A = ac(0.05, 0.15), v0 = sp(0, 0.3); return { shape: 'push-then-coast', pieces: [P(d1, s * v0, s * A), P(10 - d1, null, 0)] }; },
+        () => { const s = sg(), w = half(1.5, 4), d1 = half(2, 5), A = ac(0.05, 0.15), v0 = q(A * d1); if (w + d1 > 10 - G.PED_PIECE) return null;
+          return { shape: 'brake-to-stop', pieces: [P(w, s * v0, 0), P(d1, null, -s * A), P(10 - w - d1, null, 0)] }; }],
+      2: [() => { const s = sg(), w = half(1.5, 2), A = ac(0.1, 0.25), up = half(1.5, 3), c = half(1.5, 3), B = ac(0.1, 0.25), dn = q(A * up / B);
+          if (Math.abs(dn / 0.5 - Math.round(dn / 0.5)) > 1e-6 || w + up + c + dn > 10 - G.PED_PIECE + 1e-9) return null;
+          return { shape: 'start-cruise-stop', pieces: [P(w, 0, 0), P(up, null, s * A), P(c, null, 0), P(dn, null, -s * B), P(10 - w - up - c - dn, null, 0)] }; },
+        () => { const s = sg(), v0 = sp(0, 0.2), A = ac(0.1, 0.25), d1 = half(2, 3.5), B = ac(0.05, 0.2), d2 = half(2, 4), top = v0 + A * d1; if (top - B * d2 < 0.05 || 10 - d1 - d2 < G.PED_PIECE) return null;
+          return { shape: 'speed-up-ease-off', pieces: [P(d1, s * v0, s * A), P(d2, null, -s * B), P(10 - d1 - d2, null, 0)] }; }],
+      3: [() => { const s = sg(), v0 = sp(0.3, 0.6), A = ac(0.1, 0.2), turn = v0 / A; if (turn < 2.5 || turn > 7.5) return null; return { shape: 'turn-around', pieces: [P(10, s * v0, -s * A)] }; },
+        () => { const s = sg(), A = ac(0.15, 0.3), d1 = half(1.5, 2.5), c = half(1.5, 2.5), B = ac(0.1, 0.25), d3 = 10 - d1 - c; if (d3 < 3) return null;
+          if (A * d1 - B * d3 > -0.15) return null;                   // (it must come back: vₓ ends well past zero)
+          return { shape: 'out-and-back', pieces: [P(d1, 0, s * A), P(c, null, 0), P(d3, null, -s * B)] }; },
+        () => { const s = sg(), v0 = sp(0, 0.2), A = ac(0.1, 0.3), d1 = half(2, 3.5), B = sg() * ac(0.05, 0.3), d2 = half(2, 3.5), C = sg() * ac(0, 0.15);
+          if (Math.abs(A - B) < 0.1 - 1e-9 || Math.abs(A - B) > 0.3 + 1e-9 || Math.abs(B - C) > 0.3 + 1e-9 || Math.abs(B) < 1e-9 || 10 - d1 - d2 < G.PED_PIECE) return null;   // (each change of push at most 0.3 m/s²)
+          return { shape: 'two-pushes', pieces: [P(d1, s * v0, s * A), P(d2, null, s * B), P(10 - d1 - d2, null, s * C)] }; }] };
+    // (the kind of motion is drawn once, then its numbers until they fit, so every kind comes up about equally often)
+    const list = kinds[stars], make = list[Math.floor(r() * list.length)];
+    for (let k = 0; k < 40; k++) { const g = make(), at = g && G.place({ kind: 'v', pieces: g.pieces }, () => 0.5); if (at && G.drivable(at)) return g; }
+    return null; },
   // where it starts: anywhere (to 0.05 m) that keeps the whole motion between LO and HI; null if no such place
   place(g, r) { const G = SprintGen, m = new Motion(0, g.pieces[0].v || 0, g.pieces); let lo = 0, hi = 0;
     for (let k = 0; k <= 200; k++) { const x = m.at(Math.min(m.T * k / 200, m.T - 1e-9)).x; lo = Math.min(lo, x); hi = Math.max(hi, x); }
     const a = Math.ceil((G.LO - lo) / 0.05 - 1e-9) * 0.05, b = Math.floor((G.HI - hi) / 0.05 + 1e-9) * 0.05; if (a > b + 1e-9) return null;
     const x0 = Math.round((a + Math.floor(r() * (Math.round((b - a) / 0.05) + 1)) * 0.05) * 100) / 100;
     return { kind: g.kind, x0, pieces: g.pieces.map((p) => ({ ...p })) }; },
-  // can a student drive it with the drive control? The lab accepts it as a target (customTarget); 10 s; no piece shorter
-  // than 1 s; every velocity within ±VMAX and on the throttle's 0.05 m/s steps; every acceleration no more than holding
-  // an arrow key gives (Driver.PUSH); the whole motion between LO and HI.
+  // can a student drive it with its steering? The lab accepts it as a target (customTarget); 10 s; every velocity within
+  // ±VMAX; the whole motion between LO and HI. An x–t graph (the throttle): no piece shorter than 1 s, every velocity on the
+  // throttle's 0.05 m/s steps, every acceleration no more than holding an arrow key gives (Driver.PUSH). A v–t graph (the
+  // pedal): no jump in vₓ (only the first piece gives one), its starting vₓ on the throttle's steps, every aₓ on the
+  // pedal's steps and within AMAX, no piece shorter than 1.5 s.
   drivable(spec) { const G = SprintGen, C = customTarget(spec); if (!C || Math.abs(C.T - G.T) > 1e-9) return false;
-    const onStep = (v) => Math.abs(v / G.VSTEP - Math.round(v / G.VSTEP)) < 1e-6;
-    for (const p of spec.pieces) { if (p.d < G.MIN_PIECE - 1e-9 || Math.abs(p.a || 0) > Driver.PUSH + 1e-9 || (p.v != null && (Math.abs(p.v) > G.VMAX + 1e-9 || !onStep(p.v)))) return false; }
+    const onStep = (v, st) => Math.abs(v / st - Math.round(v / st)) < 1e-6, ped = spec.kind === 'v';
+    for (let i = 0; i < spec.pieces.length; i++) { const p = spec.pieces[i], a = p.a || 0;
+      if (ped) { if (p.d < G.PED_PIECE - 1e-9 || Math.abs(a) > G.AMAX + 1e-9 || !onStep(a, G.ASTEP) || (i > 0 && p.v != null) || (i === 0 && (Math.abs(p.v || 0) > G.VMAX + 1e-9 || !onStep(p.v || 0, G.VSTEP)))) return false; continue; }
+      if (p.d < G.MIN_PIECE - 1e-9 || Math.abs(a) > Driver.PUSH + 1e-9 || (p.v != null && (Math.abs(p.v) > G.VMAX + 1e-9 || !onStep(p.v, G.VSTEP)))) return false; }
     const m = C.motion; for (let k = 0; k <= 400; k++) { const q = m.at(Math.min(m.T * k / 400, m.T - 1e-9)); if (q.x < G.LO - 1e-9 || q.x > G.HI + 1e-9 || Math.abs(q.v) > G.VMAX + 1e-9) return false; }
     return true; },
 };
@@ -159,10 +201,11 @@ class Sprint {
     const s = this.sim; this.keep = { targetKey: s.targetKey, custom: s.custom, task: s.task, mode: s.mode, speed: s.speed, steer: s.steer };
     this.run = run; this.seconds = secs; this.seed = this.newSeed();
     this.t0 = this.clock(); this.i = -1; this.points = 0; this.matched = 0; this.driven = 0; this.last = null; this.state = 'running'; this.out = null;
-    // (the sprint keeps its own drive control, as it always was: drag the cart, the throttle, the arrow keys)
-    s.freeDrive = true; s.useSteer('v'); s.choose('match'); s.setTask('drive'); s.speed = 1; this.next(Sprint.LOOK_FIRST); this.changed(); }
-  // the next graph: shown at once, its clock starts after `look` seconds
-  next(look) { this.i++; const g = SprintGen.make(this.seed, this.i), s = this.sim; s.setTarget({ kind: g.kind, x0: g.x0, pieces: g.pieces });
+    // (each graph picks its own steering, a different quantity from the graph: x–t by the Throttle, v–t by the Pedal)
+    s.choose('match'); s.setTask('drive'); s.speed = 1; this.next(Sprint.LOOK_FIRST); this.changed(); }
+  // the next graph: shown at once, its clock starts after `look` seconds. setTarget picks the steering (Sim.steerFor, the
+  // same pairing as SprintGen.steer); the pedal starts each graph released
+  next(look) { this.i++; const g = SprintGen.make(this.seed, this.i), s = this.sim; s.driver.pedal = 0; s.setTarget({ kind: g.kind, x0: g.x0, pieces: g.pieces });
     s.custom.name = 'Sprint graph ' + (this.i + 1); this.graph = g; this.phase = 'look'; this.goAt = this.clock() + look * 1000; this.note(); }
   get left() { return this.live ? Math.max(0, this.seconds - (this.clock() - this.t0) / 1000) : 0; }
   // called every frame by the page
@@ -178,13 +221,13 @@ class Sprint {
   note() { const s = this.sim, k = this.graph && this.graph.kind === 'x' ? 'x–t' : 'v–t';
     if (!this.live) { s.sprintNote = null; return; }
     const left = Math.ceil(this.left), clock = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' left · ';      // (on a phone the sprint panel is below the canvas)
-    if (this.phase === 'look') { const w = Math.max(0, Math.ceil((this.goAt - this.clock()) / 1000)), L = this.last;
-      s.sprintNote = { t: clock + (L ? 'Graph ' + L.n + ': ' + L.pct + ' %. ' : '') + 'Graph ' + (this.i + 1) + ' (' + k + ') starts in ' + w + ' s: get the cart ready.', col: L && L.pct >= Sprint.GOOD ? '#8fe0aa' : '#f0c860' }; }
-    else { const L = s.liveScore; s.sprintNote = { t: clock + 'Graph ' + (this.i + 1) + ': make your green ' + k + ' line follow the gold target' + (L ? ': ' + L.pct + ' % so far' : ''), col: '#f0c860' }; } }
+    if (this.phase === 'look') { const w = Math.max(0, Math.ceil((this.goAt - this.clock()) / 1000)), L = this.last, how = s.steer === 'a' ? 'set the Pedal' : 'set the Throttle';
+      s.sprintNote = { t: clock + (L ? 'Graph ' + L.n + ': ' + L.pct + ' %. ' : '') + 'Graph ' + (this.i + 1) + ' (' + k + ') starts in ' + w + ' s: ' + how + '.', col: L && L.pct >= Sprint.GOOD ? '#8fe0aa' : '#f0c860' }; }
+    else { const L = s.liveScore; s.sprintNote = { t: clock + 'Graph ' + (this.i + 1) + ': ' + (s.steer === 'a' ? 'with the Pedal' : 'with the Throttle') + ', make your green ' + k + ' line follow the gold target' + (L ? ': ' + L.pct + ' % so far' : ''), col: '#f0c860' }; } }
   claim() { return { score: this.points, right: this.matched, asked: this.driven }; }
   // time is up: the graph being driven is dropped; the score goes to the board
   end() { const s = this.sim; s.pause(); s.sprintNote = null; this.state = 'sending'; this.phase = null; this.restore(); this.changed(); this.send(); }
-  restore() { const s = this.sim, k = this.keep; if (!k) return; s.custom = k.custom; s.targetKey = k.targetKey === 'custom' && !k.custom ? TARGETS[0].key : k.targetKey; s.speed = k.speed; s.task = k.task; s.freeDrive = false; s.useSteer(k.steer || Sim.steerFor(s.target)); s.choose(k.mode); }
+  restore() { const s = this.sim, k = this.keep; if (!k) return; s.custom = k.custom; s.targetKey = k.targetKey === 'custom' && !k.custom ? TARGETS[0].key : k.targetKey; s.speed = k.speed; s.task = k.task; s.useSteer(k.steer || Sim.steerFor(s.target)); s.choose(k.mode); }
   async send() { this.state = 'sending'; this.msg = ''; this.changed(); const c = this.claim();
     if (this.practice) { const th = Number(this.event.threshold) || 0; this.out = { ...c, practice: true, goal: th, reached: th > 0 && c.score >= th, board: null }; this.state = 'done'; this.changed(); return; }
     const r = await this.board.finish(this.event.id, this.me.token, this.run, c);

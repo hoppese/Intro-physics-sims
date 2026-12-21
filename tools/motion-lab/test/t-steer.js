@@ -90,8 +90,11 @@ for (const T of TARGETS) { const s = new Sim(); s.setTarget(T.key); const m = T.
   const t3 = new BenchTask(new Sim(), BenchParams.read('?task=1&setup=' + BenchSetup.encode({ activity: 'match', match: { task: 'drive', target: 'there-back' } })));
   ok(t3.sim.steer === 'v' && BenchSummary.of(t3.sim, t3).options.drive === 'v', 'no drive: an x–t target task is steered by velocity'); }
 
-// ---- the weekly sprint keeps its own mix (drag and throttle), whatever the graph ----
-{ const s = new Sim(); s.freeDrive = true; s.useSteer('v'); s.setTarget('turn-v'); ok(s.steer === 'v' && s.canDrag, 'in a sprint a v–t graph is still driven by drag or throttle');
-  ok(!new Panel(app(s)).all().hasSteerChips, 'and no switch'); }
+// ---- the weekly sprint (Seth, 2026-12-21): the same pairing, never the same quantity, no drag, no switch ----
+{ const s = new Sim(), sp = { live: true }, a = { ...app(s), sprint: sp }; const pn = () => { const P = new Panel(a); Object.defineProperty(P, 'sp', { value: sp }); return P.all(); };
+  ok(s.setTarget({ kind: 'v', x0: 1.2, pieces: [{ d: 10, v: 0.4, a: -0.1 }] }), 'a sprint-like v–t target'); let p = pn();
+  ok(s.steer === 'a' && !s.canDrag && p.isSteerA && !p.isSteerV && !p.hasSteerChips && /Pedal/.test(p.note) && !/Run/.test(p.note), 'a sprint v–t graph: the Pedal, no drag, no switch; the note names the Pedal (no ▶ Run to press): ' + p.note);
+  s.setTarget({ kind: 'x', x0: 1, pieces: [{ d: 10, v: 0.3, a: 0 }] }); p = pn(); s.play(); s.dragTo(4); s.tick(1 / 60);
+  ok(s.steer === 'v' && !s.canDrag && s.driver.drag == null && p.isSteerV && !p.isSteerX && !p.hasSteerChips && /Throttle/.test(p.note), 'a sprint x–t graph: the Throttle; a drag does nothing: ' + p.note); }
 
 done('t-steer');

@@ -85,10 +85,10 @@ class Component extends DCLogic {
     if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); if ((this.bench && this.bench.rules.hides('clock')) || (this.sprint && this.sprint.live)) return; s.toggle(); this.refresh(); }      // (a task that hides the clock keeps Space off it too)
     // (steering by the pedal, → and ← step aₓ by 0.05 m/s², repeating while held as the keyboard repeats; ↓ or 0 releases it.
     // By the throttle, holding → or ← changes vₓ steadily and ↓ stops. Dragging: the keys do nothing.)
-    else if (s.driving && s.steer === 'a' && !s.freeDrive && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.pedalStep(key === 'ArrowRight' ? 1 : -1); this.refresh(); }
-    else if (s.driving && s.steer === 'a' && !s.freeDrive && (key === 'ArrowDown' || key === '0')) { e.preventDefault(); s.releasePedal(); this.refresh(); }
-    else if (s.driving && (s.steer === 'v' || s.freeDrive) && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.driver.drag = null; s.driver.keys = key === 'ArrowRight' ? 1 : -1; }
-    else if (s.driving && (s.steer === 'v' || s.freeDrive) && key === 'ArrowDown') { e.preventDefault(); s.stopCart(); this.refresh(); }
+    else if (s.driving && s.steer === 'a' && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.pedalStep(key === 'ArrowRight' ? 1 : -1); this.refresh(); }
+    else if (s.driving && s.steer === 'a' && (key === 'ArrowDown' || key === '0')) { e.preventDefault(); s.releasePedal(); this.refresh(); }
+    else if (s.driving && s.steer === 'v' && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.driver.drag = null; s.driver.keys = key === 'ArrowRight' ? 1 : -1; }
+    else if (s.driving && s.steer === 'v' && key === 'ArrowDown') { e.preventDefault(); s.stopCart(); this.refresh(); }
     else if (key === 'Escape' && (this.state.menuOpen || this.state.openMenu)) this.setState({ menuOpen: false, openMenu: null }); };
   onKeyUp = (e) => { const s = this.sim; if ((e.key === 'ArrowRight' && s.driver.keys > 0) || (e.key === 'ArrowLeft' && s.driver.keys < 0)) { s.driver.keys = 0; this.refresh(); } };
   onBlur = () => { this.sim.driver.keys = 0; };

@@ -26,7 +26,8 @@ Seth, 2026-12-20: in graph matching the student steers **one** quantity and matc
 Choosing a target picks its pairing: an x–t target is steered by velocity, a v–t target by acceleration (the menu says so
 under each name). Any other pairing can still be chosen in the open lab; a same-quantity one says it is "just tracing".
 `?drive=x|v|a` (or `position`, `velocity`, `acceleration`) in the address chooses the steering after the target; the
-share link writes it. The weekly sprint keeps its own mix (drag and throttle, whatever the graph) and shows no switch.
+share link writes it. The weekly sprint uses the same pairing for every graph (x–t by the Throttle, v–t by the Pedal; the
+cart cannot be dragged) and shows no switch.
 
 ## Bench tasks (bench task protocol, version 1)
 
@@ -162,17 +163,28 @@ each week, cannot be changed), the claim code, the bronze goal (or "Bronze earne
   board then hands back the student's linked token, which is kept instead. Without one the sprint is anonymous.
 
 - A sprint lasts the event's seconds. Its graphs are generated (`SprintGen`, deterministic from a seed drawn at Start):
-  the star targets' kinds of motion (steady, wait-walk-wait, out-wait-back, start-cruise-stop, speeding up, turn
-  around …), 10 s each, x–t and v–t in turn, one of each difficulty in every three. Every one is drivable: on the
-  track with 0.4 m to spare, |vₓ| ≤ 0.8 m/s on the throttle's 0.05 m/s steps, |aₓ| ≤ what holding an arrow key gives
-  (0.2 m/s²), no piece shorter than 1 s (`test/t-sprint.js` checks 7,200 of them and drives 180 with the throttle).
+  10 s each, x–t and v–t in turn, one of each difficulty in every three, on the track with 0.4 m to spare,
+  |vₓ| ≤ 0.8 m/s. Every graph is steered by a different quantity from the one it shows (Seth, 2026-12-21: "always
+  moving one of the 3 and trying to match one of the other 3"; never velocity on a v–t graph, and the cart is never
+  dragged):
+  - **x–t graphs, steered by velocity (the Throttle)**: the star targets' kinds of motion (steady, wait-walk-wait,
+    out-wait-back, two speeds, start-cruise-stop, speeding up, turn around …), every vₓ on the throttle's 0.05 m/s
+    steps, |aₓ| ≤ what holding an arrow key gives (0.2 m/s²), no piece shorter than 1 s.
+  - **v–t graphs, steered by acceleration (the Pedal)**: made for the pedal: vₓ never jumps; every aₓ on the pedal's
+    0.05 m/s² steps and gentle (≤ 0.3 m/s², a change of push ≤ 0.3 m/s²); no piece shorter than 1.5 s. 1 star: one push,
+    push then coast, brake to a stop; 2 stars: start-cruise-stop, speed up then ease off; 3 stars: turn around, out and
+    back, two pushes. The cart starts rolling at the graph's first vₓ, and the pedal is released at each new graph.
+  `test/t-sprint.js` checks 7,200 graphs; drives 2,400 v–t graphs with the pedal (a careful driver: 100 % on every
+  one; a student 0.3 s late at every change of slope: at least 80 %; half a second late: worst about 70 %, average
+  about 87 %) and the x–t ones with the throttle (at least 85 %); and checks that no graph is steered by its own quantity.
 - Each graph is shown for a moment (2.5 s for the first, 1.5 s after each, with the last one's %), then its clock runs
-  and the student drives it once with the usual drive control (drag, throttle, arrow keys; touch drags too). Run,
+  and the student drives it once with its control (the Throttle or the Pedal, or the arrow keys). Run,
   Pause, ↺, slow motion, Space and every menu choice are off until the sprint ends; the graph being driven when time
   runs out is dropped.
 - Score: the total of the match percentages; matched = 80 % or better. The end shows the score, graphs matched, best
-  this week, bronze, and the board (Top score gold and silver, Most improved gold and silver, how many earned bronze,
-  class total, players; never anyone's place outside the medals).
+  this week, bronze, and the board (Top score: as many rows as the board sends, today `top` with gold and silver, soon
+  `podium` with three, and then the player's own row from `board.me` { place, of } when they are not on it; Most
+  improved gold and silver, how many earned bronze, class total, players; never anyone else's place).
 - The player's token is kept in this browser (`localStorage`, key `motionLabSprintToken`; in memory if storage is
   blocked). `?board=http://localhost:PORT` points at a local board, only when the page itself is on localhost or
   127.0.0.1. Never inside a bench task (`?task=1`).

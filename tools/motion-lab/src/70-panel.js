@@ -28,7 +28,8 @@ function typedBox(app, p, slot, draft, set) {
 
 class Panel {
   static NOTES = {
-    match: { drive: 'Drive the cart so its graph follows the gold target: press ▶ Run, then drag the cart along the track (as if walking in front of a motion sensor; let go and it stops), or use the throttle and the arrow keys. The score compares your graph with the target over the 10 s.',
+    match: { sprintV: 'Weekly Sprint, an x–t graph: steer by velocity. Its clock starts by itself; set the cart’s velocity with the Throttle (hold → or ← to change it steadily, ↓ to stop). Dragging the cart does nothing here.',
+      sprintA: 'Weekly Sprint, a v–t graph: steer by acceleration. The cart starts rolling at the target’s first velocity and its clock starts by itself; set the Pedal (→ and ← step it by 0.05 m/s², ↓ or 0 releases it). While aₓ is held, vₓ keeps changing.',
       driveX: 'Steer by position: press ▶ Run, then drag the cart along the track, as if walking in front of a motion sensor (let go and it stops). The score compares your graph with the gold target over the 10 s.',
       driveV: 'Steer by velocity: press ▶ Run and set the cart’s velocity with the Throttle (hold → or ← to change it steadily, ↓ to stop). The score compares your graph with the gold target over the 10 s.',
       driveA: 'Steer by acceleration: the cart starts rolling at the target’s first velocity. Set the Pedal (the cart’s acceleration), press ▶ Run and adjust it (→ and ← step it by 0.05 m/s², ↓ or 0 releases it). While aₓ is held, vₓ keeps changing. The score compares your graph with the gold target over the 10 s.',
@@ -41,8 +42,8 @@ class Panel {
   // what the line under the canvas shows: short enough for two lines on a phone (the full note above is its tooltip).
   // On a touch screen (no keyboard to hand) the drive note leaves out the arrow keys.
   static SHORT = {
-    match: { drive: 'Press ▶ Run, then drag the cart as if walking in front of a motion sensor, or use the throttle or the arrow keys.',
-      driveTouch: 'Press ▶ Run, then drag the cart as if walking in front of a motion sensor, or use the throttle.',
+    match: { sprintV: 'x–t graph: steer by velocity with the Throttle (or hold → ←; ↓ stops).', sprintVTouch: 'x–t graph: steer by velocity with the Throttle.',
+      sprintA: 'v–t graph: steer by acceleration with the Pedal (→ ← step, ↓ releases).', sprintATouch: 'v–t graph: steer by acceleration with the Pedal.',
       driveX: 'Press ▶ Run, then drag the cart along the track, as if walking in front of a motion sensor.',
       driveV: 'Press ▶ Run, then set the velocity with the Throttle (or hold → ←; ↓ stops).', driveVTouch: 'Press ▶ Run, then set the velocity with the Throttle.',
       driveA: 'The cart starts rolling. Set the Pedal (aₓ), press ▶ Run, adjust (→ ← step, ↓ releases).', driveATouch: 'The cart starts rolling. Set the Pedal (aₓ), press ▶ Run and adjust it.',
@@ -53,6 +54,8 @@ class Panel {
     toss: 'No air resistance, y up: the acceleration is −g the whole time, on the way up, at the top and on the way down.',
     launch: 'No air resistance. Across, vₓ never changes (aₓ = 0); up and down, a_y = −g, as for a ball tossed straight up.' };
   // a touch screen with no mouse (a phone or tablet): the arrow-key hints are left out there
+  // 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st
+  static ordinal(k) { const m = k % 100, e = m >= 11 && m <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[k % 10] || 'th'; return k + e; }
   static touch() { try { return typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } }
   static TEX = { x: 'x', v: 'v_x', a: 'a_x' };
 
@@ -89,8 +92,8 @@ class Panel {
       btnStyle: "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer;text-align:left;border:1px solid " + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
       items: items.map((it) => ({ icon: it.icon, artStyle: Sim.art(it.key, 30) + 'margin-right:8px;', label: it.label, tag: it.tag || '', sub: it.sub || '', title: it.title || '', style: UI.pick(it.key === current).replace('border:1px solid #e4e8ec', 'border:1px solid transparent').replace('padding:7px 10px', 'padding:6px 9px'),
         onClick: () => { it.pick(); app.setState({ openMenu: null }); app.refresh(); } })) }; }
-  // the note's key for Match: sketch, the sprint's old mix (drive), or the steering (driveX, driveV, driveA)
-  matchKey() { const s = this.sim; return s.task !== 'drive' ? s.task : s.freeDrive ? 'drive' : 'drive' + s.steer.toUpperCase(); }
+  // the note's key for Match: sketch, the steering (driveX, driveV, driveA), or in a running sprint sprintV / sprintA (no ▶ Run to press)
+  matchKey() { const s = this.sim; return s.task !== 'drive' ? s.task : (this.live && s.steer !== 'x' ? 'sprint' : 'drive') + s.steer.toUpperCase(); }
   activities() { const app = this.app, s = this.sim, mk = this.matchKey(), full = s.mode === 'match' ? Panel.NOTES.match[mk] : Panel.NOTES[s.mode],
       short = s.mode === 'match' ? (Panel.touch() && Panel.SHORT.match[mk + 'Touch']) || Panel.SHORT.match[mk] : Panel.SHORT[s.mode];
     return { actMenu: this.menu('act', Sim.ACTIVITIES.map(([k, label, icon]) => ({ key: k, label, icon, pick: () => s.choose(k) })), s.mode),
@@ -123,7 +126,7 @@ class Panel {
       ...this.throttleVals() }; }
   // ---- the Weekly Sprint panel (only with ?sprint=1): the quiet line, Ready (nickname, claim code, bronze goal, Start),
   // the running sprint, and the end (score, best this week, bronze, and the board: Top score, Most improved, how many
-  // earned bronze, class total, players; never anyone's place outside the medals). After the Friday 5 p.m. close, or
+  // earned bronze, class total, players; never anyone else's place outside the medals; the player's own place when the board sends it). After the Friday 5 p.m. close, or
   // for an earlier week: practice only, nothing sent ----
   sprint() { const app = this.app, P = this.sp, off = { spOn: false, spLine: '', spReady: false, spRun: false, spDone: false };
     if (!P) return off;
@@ -141,13 +144,20 @@ class Panel {
     if (out.spRun) { const L = Math.ceil(P.left), m = Math.floor(L / 60), sec = L % 60;
       Object.assign(out, { spClock: st === 'sending' ? '0:00' : m + ':' + String(sec).padStart(2, '0'), spGraph: st === 'sending' ? 'Time!' : 'Graph ' + (P.i + 1),
         spPoints: pts(P.points), spMatched: P.matched + ' of ' + P.driven + ' matched', spLast: st === 'sending' ? (pr ? 'Practice: nothing is sent.' : 'Sending your score\u2026') : P.last ? 'Graph ' + P.last.n + ': ' + P.last.pct + ' %' : 'Match each graph as closely as you can.' }); }
-    if (st === 'done') { const o = P.out || {}, b = o.board || null, top = b && Array.isArray(b.top) ? b.top.slice(0, 2) : [], imp = b && Array.isArray(b.improved) ? b.improved.slice(0, 2) : [], col = { gold: '#c99a1c', silver: '#8d96a3' };
+    if (st === 'done') { const o = P.out || {}, b = o.board || null, imp = b && Array.isArray(b.improved) ? b.improved.slice(0, 2) : [], col = { gold: '#c99a1c', silver: '#8d96a3', bronze: '#b0703a' };
+      // Top score: as many rows as the board sends (today `top`, gold and silver; soon `podium`, the top three), then the
+      // player's own row (`board.me`, { place, of }, sent only to them) when they are not already among them
+      const pod = b ? (Array.isArray(b.podium) ? b.podium : Array.isArray(b.top) ? b.top : []) : [], top = pod.filter((t) => t && typeof t.nick === 'string').slice(0, 10);
+      const mine = top.some((t) => t.nick === me.nick), bm = b && b.me && typeof b.me === 'object' && Number.isInteger(b.me.place) && b.me.place > top.length && !mine && !o.practice ? b.me : null;
+      const dot = (c) => 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;border-radius:9px;flex:none;font-size:10.5px;font-weight:800;color:#fff;background:' + c + ';';
+      const rows = top.map((t, i) => ({ place: String(Number.isInteger(t.place) ? t.place : i + 1), nick: t.nick, best: n(t.best), you: t.nick === me.nick ? 'you' : '', dot: dot(col[t.medal] || col.silver), row: 'display:flex;align-items:center;gap:8px;font-size:12.5px;color:#23262b;' }));
+      if (bm) rows.push({ place: String(bm.place), nick: String(me.nick || ''), best: n(o.best), you: 'you', dot: dot('#8a929b'), row: 'display:flex;align-items:center;gap:8px;font-size:12.5px;color:#23262b;border-top:1px dashed #d7dbe0;padding-top:4px;' });
       const tgt = b ? Number(b.target) || 0 : 0, tot = b ? Number(b.total) || 0 : 0, pct = tgt ? Math.min(100, Math.round(100 * tot / tgt)) : 0;
       Object.assign(out, { spScore: pts(o.score), spMatchedTxt: o.right + ' of ' + o.asked + (o.asked === 1 ? ' graph' : ' graphs') + ' matched at 80 % or better', spNew: !!o.improved && !o.failed,
-        spBestTxt: o.practice ? 'Practice only: not sent.' + (o.goal ? (o.reached ? ' That reaches the bronze goal (' + pts(o.goal) + ').' : ' The bronze goal was ' + pts(o.goal) + '.') : '') : 'Your best this week: ' + pts(o.best) + '.' + (o.bronze ? ' Bronze earned (1 point).' : th ? ' Bronze: ' + pts(th) + ' in one sprint.' : ''),
+        spBestTxt: o.practice ? 'Practice only: not sent.' + (o.goal ? (o.reached ? ' That reaches the bronze goal (' + pts(o.goal) + ').' : ' The bronze goal was ' + pts(o.goal) + '.') : '') : 'Your best this week: ' + pts(o.best) + (bm && Number.isInteger(bm.of) ? ' (' + Panel.ordinal(bm.place) + ' of ' + bm.of + ')' : '') + '.' + (o.bronze ? ' Bronze earned (1 point).' : th ? ' Bronze: ' + pts(th) + ' in one sprint.' : ''),
         spHasBoard: !!b, spRetry: !!o.failed && !!o.retry, onSpRetry: () => { P.send(); },
-        spTop: top.map((t, i) => ({ place: String(i + 1), nick: String(t.nick || ''), best: n(t.best), you: t.nick === me.nick ? 'you' : '', dot: 'display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;flex:none;font-size:10.5px;font-weight:800;color:#fff;background:' + (col[t.medal] || col.silver) + ';' })),
-        spNoTop: b && !top.length ? 'Nobody on the board yet.' : '', spJump: imp.length ? 'Most improved: ' + imp.map((t) => t.nick + (t.nick === me.nick ? ' (you)' : '') + ' +' + n(t.by)).join(', ') : '',
+        spTop: rows,
+        spNoTop: b && !rows.length ? 'Nobody on the board yet.' : '', spJump: imp.length ? 'Most improved: ' + imp.map((t) => t.nick + (t.nick === me.nick ? ' (you)' : '') + ' +' + n(t.by)).join(', ') : '',
         spBronzeTxt: b && th ? n(b.bronze) + (b.bronze === 1 ? ' player has' : ' players have') + ' earned bronze this week.' : '',
         spTotal: b ? 'Class total: ' + n(tot) + (tgt ? ' of ' + n(tgt) : '') + ' graphs matched' + (b.reached ? '. Target reached!' : '') : '',
         spBar: 'display:block;height:100%;border-radius:999px;background:' + (b && b.reached ? '#2f8f56' : '#bf8a1e') + ';width:' + pct + '%;',
@@ -156,14 +166,14 @@ class Panel {
     return out; }
   // ---- how the cart is steered: the switch (open lab only; a bench task and the sprint fix it), and one control row under
   // the canvas for the steering chosen: a line for dragging, the throttle, or the pedal ----
-  steerVals() { const app = this.app, s = this.sim, open = s.driving && !this.bt && !this.live && !s.freeDrive, k = s.steer, kind = s.driving ? s.target.kind : '';
-    const same = s.driving && !s.freeDrive && k === kind;
+  steerVals() { const app = this.app, s = this.sim, open = s.driving && !this.bt && !this.live, k = s.steer, kind = s.driving ? s.target.kind : '';
+    const same = s.driving && k === kind;
     return { steerChips: open ? Sim.STEERS.map(([key, label]) => ({ label, title: key === 'x' ? 'Drag the cart: you set its position' : key === 'v' ? 'The Throttle: you set its velocity' : 'The Pedal: you set its acceleration', style: UI.chip(k === key), onClick: app.run(() => s.setSteer(key)) })) : [], hasSteerChips: open,
       hasSteerNote: same, steerNote: same ? 'You steer the same quantity this graph shows: that is just tracing. Try ' + (kind === 'x' ? 'Velocity' : 'Acceleration') + '.' : '' }; }
-  throttleVals() { const app = this.app, s = this.sim, d = s.driver, mix = s.freeDrive, touch = Panel.touch();
+  throttleVals() { const app = this.app, s = this.sim, d = s.driver, touch = Panel.touch();
     return { thrValue: String(Math.round(d.cmd * 100) / 100), thrText: Fmt.fix(d.drag != null ? d.v : d.cmd, 2) + ' m/s', onThrottle: (e) => { s.throttle(e.target.value); app.refresh(); }, onStopCart: app.run(() => s.stopCart()),
-      thrHint: mix ? (touch ? 'or drag the cart' : 'or drag the cart · ← → ↓') : touch ? '' : '← → ↓',
-      isSteerX: s.driving && !mix && s.steer === 'x', isSteerV: s.driving && (mix || s.steer === 'v'), isSteerA: s.driving && !mix && s.steer === 'a',
+      thrHint: touch ? '' : '← → ↓',
+      isSteerX: s.driving && s.steer === 'x', isSteerV: s.driving && s.steer === 'v', isSteerA: s.driving && s.steer === 'a',
       pedValue: String(d.pedal), pedText: Fmt.fix(d.pedal, 2) + ' m/s²', onPedal: (e) => { s.setPedal(e.target.value); app.refresh(); },
       onPedalDown: app.run(() => s.pedalStep(-1)), onPedalUp: app.run(() => s.pedalStep(1)), onRelease: app.run(() => s.releasePedal()),
       pedHint: touch ? '' : '← → ↓', releaseStyle: 'font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (d.pedal === 0 ? '#d7dbe0;background:#fff;color:#8a929b;' : '#bf8a1e;background:#f6f0db;color:#7a5a12;') }; }

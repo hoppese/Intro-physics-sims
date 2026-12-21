@@ -69,7 +69,7 @@ class Sim {
   // the steering a target is matched with by default: a different quantity from the graph's (Seth, 2026-12-20)
   static steerFor(T) { return T && T.kind === 'v' ? 'a' : 'v'; }
   static steerKey(k) { k = String(k == null ? '' : k).toLowerCase(); return { x: 'x', position: 'x', drag: 'x', v: 'v', velocity: 'v', throttle: 'v', a: 'a', acceleration: 'a', pedal: 'a' }[k] || null; }
-  constructor() { this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.steer = Sim.steerFor(TARGETS[0]); this.freeDrive = false; this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
+  constructor() { this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.steer = Sim.steerFor(TARGETS[0]); this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
     this.cars = null; this.useCars(Sim.CARS[0]); this.prog = { build: 'a', x0: 0, v0: 0, pieces: Sim.PROGRAM.map((p, i) => ({ id: i + 1, ...p })), vpieces: Sim.VPROGRAM.map((p, i) => ({ id: i + 1, ...p })) }; this.diag = null; this.useCase(Sim.CASES.find((c) => c.key === 'turn'));
     this.toss = { game: 'free', g: 9.8, y0: 1.5, v0: 8.4, seed: 1 + Math.floor(Math.random() * 999999), tgt: null, guess: '', launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } };
     this.launch = { game: 'free', g: 9.8, H: 0, speed: 14, angle: 55, entry: 'polar', graphs: 'v', seed: 1 + Math.floor(Math.random() * 999999), tgt: null, want: null, kind: 'ground', guess: '', pick: null, launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } }; this.lnSync('polar');
@@ -88,7 +88,7 @@ class Sim {
   setTask(k) { if (k !== 'drive' && k !== 'sketch') return false; this.task = k; this.reset(); return true; }
   // k: a target's key, or a set-up's own target (an object: see customTarget)
   setTarget(k) { const C = k && typeof k === 'object' ? customTarget(k) : null; if (C) this.custom = C; else if (!target(k)) return false; this.targetKey = C ? 'custom' : k; if (this.task === 'drive') this.sketchOf = this.target.kind === 'x' ? 'v' : 'x';
-    if (!this.freeDrive) this.useSteer(Sim.steerFor(this.target)); this.reset(); return true; }
+    this.useSteer(Sim.steerFor(this.target)); this.reset(); return true; }
   // how the cart is steered: 'x' (drag it), 'v' (the throttle) or 'a' (the pedal); also the words position, velocity, acceleration
   setSteer(k) { k = Sim.steerKey(k); if (!k) return false; this.useSteer(k); this.reset(); return true; }
   useSteer(k) { this.steer = k; this.driver.mode = k; this.driver.keys = 0; }
@@ -113,8 +113,8 @@ class Sim {
 
   // ---- what moves ----
   get driving() { return this.mode === 'match' && this.task === 'drive'; }
-  // the cart can be dragged only when steering by position (the weekly sprint keeps the old mix: drag and throttle)
-  get canDrag() { return this.driving && (this.steer === 'x' || this.freeDrive); }
+  // the cart can be dragged only when steering by position (in the weekly sprint too: it never steers by position)
+  get canDrag() { return this.driving && this.steer === 'x'; }
   get sketching() { return this.mode === 'match' && this.task === 'sketch'; }
   get T() { return this.mode === 'match' ? this.target.T : this.mode === 'cars' ? this.cars.time : this.mode === 'program' ? this.motion().T : this.mode === 'toss' ? this.tossRun().T : this.mode === 'launch' ? this.lnRun().T : 5; }
   // one Motion per body (not for a driven cart, which has no formula)
@@ -133,7 +133,7 @@ class Sim {
   // ---- the clock ----
   reset() { this.playing = false; this.t = 0; this.reached = 0; this.rec = []; this.result = null; this.sketch = new Float64Array(Sim.N).fill(NaN); this.checked = false; this.ghost = null; this.lastPen = null;
     // (steering by the pedal, the cart is already rolling at the target's first velocity: a pedal cannot jump to it)
-    if (this.driving) { const q = this.target.motion.at(0); this.driver.place(q.x, this.steer === 'a' && !this.freeDrive ? q.v : 0); } this.bump(); }
+    if (this.driving) { const q = this.target.motion.at(0); this.driver.place(q.x, this.steer === 'a' ? q.v : 0); } this.bump(); }
   play() { if (this.t >= this.T - 1e-9) { if (this.driving) this.reset(); else this.t = 0; }
     // (driving on from a moment scrubbed back to: the rest of that run is dropped, and the cart carries on from there)
     if (this.driving && this.rec.length && this.t < this.recEnd - 1e-9) { const s = this.recAt(this.t), d = this.driver; this.rec = this.rec.filter((r) => r.t <= this.t + 1e-9); d.x = s.x; d.v = s.v; d.a = s.a; d.cmd = s.v; d.drag = null; this.result = null; }
@@ -160,10 +160,10 @@ class Sim {
   get canSeek() { return this.driving ? this.rec.length > 1 && !this.playing : true; }
 
   // ---- the driven cart ----
-  driveScore() { const k = this.target.kind; return score(this.rec.map((r) => ({ t: r.t, val: r[k] })), this.target, k, this.steer === 'a' && !this.freeDrive); }
+  driveScore() { const k = this.target.kind; return score(this.rec.map((r) => ({ t: r.t, val: r[k] })), this.target, k, this.steer === 'a'); }
   get liveScore() { return this.rec.length > 10 ? this.driveScore() : null; }
   throttle(v) { if (!this.driving) return; const d = this.driver; d.drag = null; d.cmd = clamp(Number(v) || 0, -Driver.VMAX, Driver.VMAX); d.v = d.cmd; this.bump(); }
-  stopCart() { if (!this.driving) return; if (this.steer === 'a' && !this.freeDrive) { this.setPedal(0); return; } this.driver.cmd = 0; this.driver.keys = 0; this.bump(); }
+  stopCart() { if (!this.driving) return; if (this.steer === 'a') { this.setPedal(0); return; } this.driver.cmd = 0; this.driver.keys = 0; this.bump(); }
   // the pedal: aₓ on its 0.05 m/s² steps (−1 to +1); n steps up or down; Release sets it to zero
   setPedal(a) { if (!this.driving || this.steer !== 'a') return false; const d = this.driver; d.pedal = Driver.pedalOf(a); if (!this.playing && !this.rec.length) d.a = d.pedal; this.bump(); return true; }
   pedalStep(n) { return this.setPedal(this.driver.pedal + n * Driver.ASTEP); }
