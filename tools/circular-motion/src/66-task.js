@@ -86,7 +86,7 @@ const Task = {
     for (const [w, k] of Object.entries(TaskRules.LOOKS)) if (k && k !== 'nums') { if (r.hides(w)) sim.show[k] = false; else if (r.shows(w)) sim.show[k] = true; }
     sim.frame(); sim.bump(); },
   // a set-up code on the open bench (no task): its situation, settings, view and switches
-  open(sim, su) { sim.restore(su.config); sim.cam.setView(su.view || (sim.key === 'vertical' || sim.key === 'ferris' ? 'side' : sim.key === 'orbit' ? 'top' : '3d')); sim.show.nums = su.nums !== false; sim.hide(!!su.hidden); sim.frame(); sim.bump(); },
+  open(sim, su) { sim.restore(su.config); sim.cam.setView(su.view || (sim.key === 'vertical' || sim.key === 'ferris' ? 'side' : sim.key === 'orbit' ? 'top' : '3d')); sim.show.nums = su.nums !== false; if (su.hidden) sim.predict(); sim.frame(); sim.bump(); },
   reset(sim) { if (!sim.task) return false; sim.restore(sim.task.base.config); sim.task.last = sim.config(); sim.notice = null; Task.looks(sim); return true; },
   // a saved set-up (the student's work) replaces the bench; it must keep the task's locks
   load(sim, code) { if (!sim.task) return false; const s = TaskSetup.read(code); if (!s || !sim.task.rules.lawful(sim.task.base.config, s.config)) return false;

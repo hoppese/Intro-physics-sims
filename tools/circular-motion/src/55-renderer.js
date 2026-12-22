@@ -186,12 +186,12 @@ class Renderer {
       if (runs) this.labels.push({ runs, at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] }); else this.lines.push([A.x, A.y, B.x, B.y]); return res; };
     const sym = (l, s, col, rest) => { if (!sh.nums) rest = ''; const out = [{ t: l, f: 'italic 600 14px ' + Renderer.SERIF, col }]; if (s) out.push({ t: s, f: 'italic 600 10px ' + Renderer.SERIF, col, dy: 4 }); if (rest) out.push({ t: rest, f: '600 11.5px ' + Renderer.MONO, col }); return out; };
     if (sh.axes && n.rhat) { for (const [u, l] of [[n.rhat, 'r'], [n.that, 't'], [n.zhat, 'z']]) { const b = V3.at(p, u, 0.16 * sim.size), B = P(b), A = P(p); G3.arrow3(g, P, p, b, Renderer.C.axis, { lw: 1.2, dash: [3, 3] }); this.labels.push({ runs: sym(l, '', Renderer.C.axis), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, small: true }); } }
-    if (sh.forces && !sim.hidden) for (const f of n.forces) { const F = Renderer.FORCE[f.kind], mag = V3.len(f.F);
+    if (sh.forces && !sim.noForces) for (const f of n.forces) { const F = Renderer.FORCE[f.kind], mag = V3.len(f.F);
       if (sh.comps && n.rhat) for (const [u, l] of [[n.rhat, 'r'], [n.zhat, 'z']]) { const c = V3.dot(f.F, u); if (Math.abs(c) < 1e-6 * mag || Math.abs(Math.abs(c) - mag) < 1e-6 * mag) continue; arrow(V3.mul(u, c), k.F, G3.alpha(F.col, 0.75), 1.6, null, [4, 3]); }
       arrow(f.F, k.F, F.col, 3, sym(F.l, F.s, F.col, ' = ' + Fmt.N(mag))); }
     // (velocity and acceleration start a little above the forces, so an acceleration along a force stays visible)
     p = V3.add(n.p, V3.mul(sim.key === 'vertical' || sim.key === 'ferris' ? { x: 0, y: -1, z: 0 } : V3.Z, 0.03 * sim.size));
-    if (sh.a && !sim.hidden) arrow(n.a, k.a, Renderer.C.a, 2.4, sym('a', '', Renderer.C.a, ' = ' + Fmt.acc(V3.len(n.a))));
+    if (sh.a && !sim.noAcc) arrow(n.a, k.a, Renderer.C.a, 2.4, sym('a', '', Renderer.C.a, sim.hidden && sim.hasShow('forces') ? '' : ' = ' + Fmt.acc(V3.len(n.a))));
     if (sh.v) arrow(n.v, k.v, Renderer.C.v, 2.4, sym('v', '', Renderer.C.v, ' = ' + (sim.sit.fmtV ? sim.sit.fmtV(V3.len(n.v)) : Fmt.vel(V3.len(n.v))))); }
 
   // ---- the cross-section through a car on a curve (top right): the road at its bank angle, the car on it, and the
@@ -218,7 +218,7 @@ class Renderer {
     const corner = (a, b) => ({ x: mid.x + tan.x * a * hw + nrm.x * b * hh, y: mid.y + tan.y * a * hw + nrm.y * b * hh });
     g.beginPath(); [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)].forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y))); g.closePath(); g.fillStyle = sit.done || sit.slip ? '#9a4a44' : Renderer.C.car; g.fill(); g.strokeStyle = 'rgba(8,12,18,0.7)'; g.stroke();
     // the forces in the r-z plane, from the car's centre, to one scale (weight = 1.3 car heights)
-    if (!sim.hidden && sim.show.forces) { const big = Math.max(...n.forces.map((f) => V3.len(f.F))), k = Math.min(62 / (n.m * G), (oy - y0 - 50) / big, (y0 + H - oy + (H < 180 ? -12 : 2)) / (n.m * G)), rz = (F) => ({ r: n.rhat ? V3.dot(F, n.rhat) : 0, z: F.z }), draw = (r, z, col, lw, dash) => { const e = { x: mid.x - r * k, y: mid.y - z * k }; if (Math.hypot(e.x - mid.x, e.y - mid.y) < 3) return null; G3.arrow(g, mid, e, col, { lw, dash, head: lw > 2 ? 9 : 6 }); return e; };
+    if (!sim.noForces && sim.show.forces) { const big = Math.max(...n.forces.map((f) => V3.len(f.F))), k = Math.min(62 / (n.m * G), (oy - y0 - 50) / big, (y0 + H - oy + (H < 180 ? -12 : 2)) / (n.m * G)), rz = (F) => ({ r: n.rhat ? V3.dot(F, n.rhat) : 0, z: F.z }), draw = (r, z, col, lw, dash) => { const e = { x: mid.x - r * k, y: mid.y - z * k }; if (Math.hypot(e.x - mid.x, e.y - mid.y) < 3) return null; G3.arrow(g, mid, e, col, { lw, dash, head: lw > 2 ? 9 : 6 }); return e; };
       for (const f of n.forces) { const F = Renderer.FORCE[f.kind], q = rz(f.F);
         if (sim.show.comps && Math.abs(q.r) > 1e-6 && Math.abs(q.z) > 1e-6) { draw(q.r, 0, G3.alpha(F.col, 0.7), 1.3, [3, 3]); draw(0, q.z, G3.alpha(F.col, 0.7), 1.3, [3, 3]); }
         const e = draw(q.r, q.z, F.col, 2.4); if (e) { const d = Math.hypot(e.x - mid.x, e.y - mid.y), lx = e.x + (e.x - mid.x) / d * 9, ly = e.y + (e.y - mid.y) / d * 9; g.font = 'italic 600 13px ' + Renderer.SERIF; g.fillStyle = F.col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(F.l, lx, ly); if (F.s) { g.font = 'italic 600 9px ' + Renderer.SERIF; g.fillText(F.s, lx + 7, ly + 4); } } }

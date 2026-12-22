@@ -11,11 +11,26 @@ class Sim {
     ['nums', 'Values', 'The magnitude of each vector written beside its arrow (off: just the symbol, F_G, F_N, v, a …)']];
   constructor() { this.all = {}; for (const k of Object.keys(SITUATIONS)) this.all[k] = new SITUATIONS[k]();
     this.key = 'puck'; this.playing = false; this.speed = 1; this.hidden = false; this.show = { v: true, a: true, forces: true, comps: false, axes: false, nums: true };
+    this.stage = 0; this.allControls = false; this.aLater = false;
     this.cam = new Camera(); this.rev = 0; this.dirty = true; this.trail = []; this.task = null; this.notice = null; this.frame(); }
   get sit() { return this.all[this.key]; }
   // the note on the picture: what happened, or what is about to. With the forces hidden (a prediction to make first)
   // it waits for the run, and then says what happens without the numbers.
-  get note() { const s = this.sit; if (s.done) return s.done; if (!s.event || !this.hidden || this.task) return s.event || ''; return this.time > 0 ? s.brief || '' : ''; }
+  get note() { const s = this.sit; if (s.done) return s.done; if (!this.hasShow('forces')) return s.cut ? Stage.CUT : ''; if (!s.event || !this.hidden || this.task) return s.event || ''; return this.time > 0 ? s.brief || '' : ''; }
+  // ---- staged controls (65-stage.js): which controls are there ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
+  hasShow(k) { return this.has(Stage.SHOW[k]) || !!(this.task && Object.entries(TaskRules.LOOKS).some(([w, c]) => c === k && this.task.rules.shows(w))); }
+  setStage(n) { this.stage = n; this.allControls = false; this.nums0 = this.show.nums; this.toStage(); this.bump(); }
+  setAll(on) { if (!this.stage) return; this.allControls = !!on; this.toStage(); this.bump(); }
+  // put away whatever the stage has no control for, so that nothing is left on that cannot be turned off
+  toStage() { if (!this.staged) return; for (const k of ['comps', 'axes']) if (!this.hasShow(k)) this.show[k] = false;
+    if (!this.hasShow('nums')) this.show.nums = this.nums0; if (!this.has('slow')) this.speed = 1; if (this.cam.view === 'follow' && !this.has('view.follow')) this.view('3d'); }
+  // are the forces off the page? (hidden, or not taught yet) And the acceleration? Hide forces leaves it alone, since a
+  // class meets it before forces; only a graded task that hides the forces hides it too, for there it is what is asked.
+  get noForces() { return this.hidden || !this.hasShow('forces'); }
+  get noAcc() { const r = this.task && this.task.rules; return !!r && r.hides('forces') && !r.shows('acceleration'); }
+
   bump() { this.rev++; this.dirty = true; if (this.sit.t === 0) this.trail = []; }
 
   // ---- which situation, and its settings ----
@@ -58,8 +73,10 @@ class Sim {
   snip() { if (this.key !== 'puck') return; this.sit.snip(); this.bump(); }
 
   // ---- what is drawn ----
-  hide(on) { on = !!on; if (on === this.hidden) return; if (this.task && this.task.rules.hides('forces')) return; this.hidden = on; this.bump(); }
-  toggleShow(k) { if (!(k in this.show)) return; if (this.task && this.task.rules.hidesShow(k)) return; this.show[k] = !this.show[k]; this.bump(); }
+  hide(on) { on = !!on; if (on === this.hidden) return; if (this.task && this.task.rules.hides('forces')) return; this.hidden = on; if (!on && this.aLater) { this.show.a = true; this.aLater = false; } this.bump(); }
+  // a link with hide=1 (predict first) also opens without the acceleration; its button, or Show forces, brings it
+  predict() { this.hide(true); if (this.hidden && this.show.a) { this.show.a = false; this.aLater = true; } }
+  toggleShow(k) { if (!(k in this.show)) return; if (this.task && this.task.rules.hidesShow(k)) return; this.show[k] = !this.show[k]; if (k === 'a') this.aLater = false; this.bump(); }
   // a set view (the 3D / Top / Side buttons, and Follow on a curve): it also takes away a pan and puts the inset home
   view(k) { if (this.viewLocked) return; if (k === 'follow' && !this.curve) return; if (this.cam.setView(k)) { this.aim(); this.bump(); } }
   // the view by hand: turn it (drag), slide it (Shift+drag, two fingers), zoom; a task's lock=view stops all three.
@@ -67,7 +84,7 @@ class Sim {
   get viewLocked() { return !!(this.task && this.task.rules.viewLocked); }
   turn(dx, dy) { if (this.viewLocked) return false; this.cam.orbit(dx, dy); this.bump(); return true; }
   slide(x0, y0, x1, y1) { if (this.viewLocked) return false; this.cam.panBy(x0, y0, x1, y1); this.bump(); return true; }
-  zoom(k) { if (this.viewLocked) return false; this.cam.zoomBy(k); this.bump(); return true; }
+  zoom(k) { if (this.viewLocked || !this.has('zoom')) return false; this.cam.zoomBy(k); this.bump(); return true; }
   // the cross-section dragged so its top-left corner is at (x, y), kept wholly on the W × H canvas (any time, even in a task)
   moveInset(x, y, W, H) { const b = Renderer.INSETBOX(W, H, { x, y }); this.cam.inset = { x: b.x0, y: b.y0 }; this.dirty = true; }
   get curve() { return this.key === 'flat' || this.key === 'banked'; }

@@ -15,10 +15,10 @@
         <span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#8a63b8;flex:none;"></span>
         <div>
           <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:15.5px;">Circular Motion</div>
-          <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">What makes things go around</div>
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">{{ subNote }}</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showHideBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button></sc-if><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showStageBtn }}" hint-placeholder-val="{{ false }}"><button data-stage-btn="1" aria-pressed="{{ stagePressed }}" sc-camel-on-click="{{ onToggleStage }}" title="{{ stageTitle }}" style="{{ stageBtnStyle }}">All controls</button></sc-if><sc-if value="{{ showHideBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button></sc-if><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
         <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
           <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="5">
@@ -44,10 +44,10 @@
           <sc-for list="{{ viewBtns }}" as="vb" hint-placeholder-count="3">
             <button sc-camel-on-click="{{ vb.onClick }}" title="{{ vb.title }}" style="{{ vb.style }}">{{ vb.label }}</button>
           </sc-for>
-          <span style="width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;"></span>
+          <sc-if value="{{ hasZoom }}" hint-placeholder-val="{{ true }}"><span style="width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;"></span>
           <sc-for list="{{ zoomBtns }}" as="z" hint-placeholder-count="2">
             <button data-hold="{{ z.hold }}" sc-camel-on-click="{{ z.onClick }}" title="{{ z.title }}" style="{{ z.style }}">{{ z.label }}</button>
-          </sc-for>
+          </sc-for></sc-if>
         </div></sc-if>
         </div>
       </div>
@@ -90,7 +90,7 @@
         <sc-if value="{{ hasSnip }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onSnip }}" title="{{ snipTitle }}" style="{{ snipStyle }}">{{ snipLabel }}</button></sc-if>
       </div>
 
-      <div>
+      <sc-if value="{{ showWhy }}" hint-placeholder-val="{{ true }}"><div>
         <div style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-bottom:3px;">Why it goes around</div>
         <sc-if value="{{ hasTable }}" hint-placeholder-val="{{ true }}">
           <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;column-gap:6px;row-gap:3px;align-items:baseline;font-size:11.5px;">
@@ -111,7 +111,7 @@
         </sc-if>
         <div style="font-size:11px;line-height:1.45;color:#8a929b;">{{ colWhat }}</div>
         <div style="font-size:11.5px;line-height:1.45;color:#8a929b;">{{ hiddenNote }}</div>
-      </div>
+      </div></sc-if>
 
       <div style="border-top:1px solid #e8ebee;padding-top:6px;display:flex;flex-direction:column;gap:1px;">
         <sc-for list="{{ keys }}" as="kv" hint-placeholder-count="3">
@@ -165,7 +165,7 @@
               <li style="margin-bottom:6px;"><b>▶ Run</b> (or Space) starts the clock; <b>↺</b> goes back; <b>⏭</b> steps; <b>1×</b> switches to slow motion.</li>
               <li style="margin-bottom:6px;"><b>Drag</b> the picture to turn it; <b>Shift+drag</b> (or two fingers) slides it; <b>3D / Top / Side</b> are set views and bring it back; the wheel or <b>−/+</b> zooms. On a curve, drag the <b>cross-section</b> wherever it is out of the way, and <b>Follow</b> keeps the view behind the car so it matches the cross-section.</li>
               <li style="margin-bottom:6px;">The table splits every force along <b>r</b> (toward the center) and <b>z</b> (up; along the path, <b>t</b>, for a vertical circle), and sets ΣF_r beside m v²/r. <b>Components</b> and <b>r, t, z axes</b> draw the same split on the picture.</li>
-              <li><b>Hide forces</b> takes away the forces, the acceleration and their values, so students draw the free-body diagram first.</li>
+              <li><b>Hide forces</b> takes away the forces and their values, so students draw the free-body diagram first.</li>
             </ul>
           </div>
           <div style="grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.12);margin-top:14px;padding-top:15px;">

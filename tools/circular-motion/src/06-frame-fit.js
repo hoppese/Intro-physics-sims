@@ -10,6 +10,8 @@
 class FrameFit {
   static SETTLE = 2500;                  // ms after opening (or a change of the frame's size) in which it may still adjust
   constructor() { this.h = 0; this.g = 0; this.size = ''; this.until = 0; }
+  // the controls around the picture have changed (All controls): measure again
+  again() { this.size = ''; }
   // now: ms; frame: { w, h } the window; card: the card's height; pic, graph: the canvases' present heights; width:
   // the picture's width; g0: the graph's usual height; side: the panel is beside the picture. -> true if it changed
   step(now, o) { const key = Math.round(o.frame.w) + 'x' + Math.round(o.frame.h) + (o.side ? 's' : 'b');

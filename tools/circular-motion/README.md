@@ -19,6 +19,16 @@ A failing suite stops the build. Then open `circular-motion/?v=<new number>` (th
 | `70-panel.js` | `UI`, `Panel`, `Link` | The panel, the force table (ΣF_r beside m v²/r), the key speeds; the share link. |
 | `80-component.js` | `Component` | The page controller: canvas, frame tick, pointer and keys, the task messages. Not covered by the node tests. |
 
+## Stages (`65-stage.js`) and Hide forces
+`stage=N` in the address shows only what a class has reached: 1 going around (one situation, velocity and acceleration,
+no word about forces), 2 forces toward the center, 3 or nothing the whole bench. An **All controls** button shows the rest
+and goes back. `Stage.FROM` says from which stage each control is there, `has('word')` asks it. Which Bridge opens which
+stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
+
+**Hide forces** hides the forces and what follows from them, not the acceleration, which has its own button. A link with
+`hide=1` opens with both off (predict first): Acceleration brings the arrow alone, Show forces brings both. Only a graded
+task that hides the forces also hides the acceleration and its button (`show=acceleration` gives it back).
+
 ## Tests
 
 | Suite | Covers |
