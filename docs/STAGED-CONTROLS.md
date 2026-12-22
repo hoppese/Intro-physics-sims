@@ -192,7 +192,7 @@ Nothing changes until a page uses the option.
 | 3 | Motion, two cars; `game=shelf` | `&stage=2` |
 | 4, 6, 7 | Motion, `game=meet`; `game=cliff`; `game=race` | `&stage=3` |
 | 6 | Circular, `s=puck&hide=1` | `&stage=1` |
-| 17, 18, 19 | Circular, `s=flat…`; `s=ferris…`; `s=vertical…` | `&stage=2` |
+| 17, 18, 19, 20 | Circular, `s=flat…`; `s=ferris…`; `s=vertical…`; `s=banked…` | `&stage=2` |
 | 22 | Energy, `track=valley&hide=1` | `&stage=1` |
 | 23 | Energy, `track=hill`; `track=twoHills&graph=x&hide=1` | `&stage=2`; `&stage=1` |
 | 24 | Energy, `track=loop&hide=1` | `&stage=2` |
