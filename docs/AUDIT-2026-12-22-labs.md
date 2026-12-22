@@ -22,21 +22,34 @@ tasks are given here.
 | Rotation Bench (B31, B34, B35, B37) | On a tablet, Run made the frame shrink until table rows were cut; on a phone the zoom buttons covered the clock; the force angle did not say from where | All fixed |
 | Fluids Bench (B38 to B40) | Units cut or outside their card; an out-of-range number was changed in silence; an empty graph strip with one tab, "Off" | All fixed |
 
-## For Seth to decide
+## Decisions
+
+Seth decided 1, 4 and 5 on 2026-12-22; they are built. 2 and 3 are still open, at their defaults.
 
 1. **Earth and Moon center of mass (B36, B38).** At the starting zoom the marker covers the whole Earth, so "is it inside
    the Earth, and where?" cannot be seen without about 12 presses of +. Options: (a) the page tells students to zoom in;
-   (b) the preset opens with a small close-up of the Earth in a corner. *Default: (a), nothing changed in the lab.*
+   (b) the preset opens with a small close-up of the Earth in a corner. **Decided: (b). Built:** the `moon` preset has a close-up of the
+   Earth in a corner, with the center of mass in it.
 2. **Beam held up by a rope (B34 Q8).** The question describes a wall with a pin; the lab draws a cone standing on the
    floor. Options: (a) reword the question to match the picture; (b) add a wall and a hanging sign to the Rotation Bench.
-   *Default: (a).*
+   *Default: (a). Still open.*
 3. **Atwood machine with a massive pulley (B32).** After a while one block reaches the pulley, the rope jerks, and the
    numbers no longer match the calculation. Options: (a) the page says to pause early; (b) the clock stops by itself when
-   a block reaches the pulley. *Default: (a), since (b) changes every pulley setup.*
+   a block reaches the pulley. *Default: (a), since (b) changes every pulley setup. Still open.*
 4. **Which friction coefficient counts (B13).** The box and the cart each list one. The lab uses the one of the surface
-   underneath, and now labels it "(its top)". Options: (a) leave it; (b) hide the unused one. *Default: (a).*
+   underneath, and now labels it "(its top)". Options: (a) leave it; (b) hide the unused one.
+   **Decided: (b). Built:** a block's card shows only the coefficients that count for what it touches, always as μ_s and μ_k.
 5. **Rows nobody has been taught (B38 to B40).** In graded tasks the Fluids Bench still lists hidden rows such as
-   p + ½ρv² + ρgy. Options: (a) leave them; (b) list only the rows each task names. *Default: (a); (b) is a change to each task's link.*
+   p + ½ρv² + ρgy. Options: (a) leave them; (b) list only the rows each task names. 
+   **Decided: (b). Built** as stages (`stage=1` to `5`, see STAGED-CONTROLS.md); each task's link still has to ask for its stage.
+
+Also decided and built on 2026-12-22:
+
+- **A wall in the Forces Bench**: Add, then Wall; friction holds a pushed block up; preset "Pushed against a wall" (`wallPush`).
+- **Circular Motion before forces** (B6 to B8): `stage=1` shows only velocity and acceleration. "Hide forces" no longer hides
+  the acceleration arrow; "Acceleration" has its own button. After `hide=1` both are off until pressed.
+- **Stages** in all seven Physics 1 benches: STAGED-CONTROLS.md.
+- **Names**: the labs are called benches on screen (Forces Bench, Motion Bench, ...). Addresses did not change.
 
 ## For the pages helper
 
