@@ -1,4 +1,4 @@
-# Magnetism Lab sources
+# Magnetism Bench sources
 
 `magnetism-lab/index.html` is a generated bundle. Its page markup is `markup.html` and its script is the files in
 `src/` joined in filename order (the G3 3D kit is inlined by `tools/sim-script.py`). **Edit the files here, never the
@@ -8,7 +8,7 @@ bundle**, then from the repo root:
     sh tools/magnetism-lab/build.sh test   # tests only
 
 A failing suite stops the build. Then open `magnetism-lab/?_cb=<new number>` (the browser caches hard).
-Built like the Electrostatics Lab (same frame, label placement, undo, share link, 2D/3D switch, task protocol); the
+Built like the Electrostatics Bench (same frame, label placement, undo, share link, 2D/3D switch, task protocol); the
 physics is new.
 
 | File | Classes | Job |
@@ -21,7 +21,7 @@ physics is new.
 | `44-ampere.js` | `Ampere` | Σ B∥Δl round an Amperian loop, and the current through it. |
 | `45-presets.js` | `PRESETS` | Nineteen set-ups, each with one thing to notice. |
 | `46-motion.js` | `Motion` | Particles under F = q(E + v × B) when Run is pressed (Boris). |
-| `50-view-history.js` | `View`, `Cam`, `History` | Pan/zoom in metres, the 3D camera, undo (as the Electrostatics Lab). |
+| `50-view-history.js` | `View`, `Cam`, `History` | Pan/zoom in metres, the 3D camera, undo (as the Electrostatics Bench). |
 | `55-renderer.js` | `Renderer`, `RHR` | The 2D view (the slice), labels clear of each other; the right-hand-rule aid. |
 | `56-renderer3d.js` | `Renderer3D` | The 3D view through the G3 kit. |
 | `60-workbench.js` | `Workbench` | Every change, the selection, Values, the run, a task's locks, cached field / forces / Ampère. |

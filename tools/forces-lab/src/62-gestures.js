@@ -7,7 +7,7 @@
 //   press the bench and drag         pan the view
 //   press without dragging           select / deselect
 //   while joining (Rope, Spring, Applied force): a click picks what to join; a click on nothing gives up
-//   the tape measure and angle tool work as in Optics Lab (see Measure)
+//   the tape measure and angle tool work as in Optics Bench (see Measure)
 // =====================================================================
 class PointerTool {
   static HANDLE = 22;

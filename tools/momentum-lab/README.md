@@ -1,4 +1,4 @@
-# Momentum Lab sources
+# Momentum Bench sources
 
 `momentum-lab/index.html` is a generated bundle. Its page markup is `markup.html` and its script is the files in
 `src/` joined in filename order. **Edit the files here, never the bundle**, then from the repo root:
@@ -37,19 +37,19 @@ share links), `t-task.js` (task mode, below).
 
 ## Stages (`65-stage.js`)
 
-`stage=N` in the address shows only the controls a class has reached (stage 1 two carts, 2 kinds of collision, 3 two dimensions and the center of mass, 4 or nothing the whole lab).
+`stage=N` in the address shows only the controls a class has reached (stage 1 two carts, 2 kinds of collision, 3 two dimensions and the center of mass, 4 or nothing the whole bench).
 An **All controls** button shows the rest and goes back. The table `Stage.FROM` says from which stage each control is there;
 `has('word')` asks it. Which Bridge opens which stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
 
 ## Task mode (bench task protocol, version 1)
 
-Momentum Lab follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it nothing below happens and
+Momentum Bench follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it nothing below happens and
 the bench is exactly the open bench. The bench never grades: it tells the page around it what is on the bench, and the
 page's goal checks decide.
 
 ### The address
 
-| parameter | Momentum Lab |
+| parameter | Momentum Bench |
 | --- | --- |
 | `task=1` | Task mode. Gone: the world tabs (Track, Table, Space), Presets, Share link, All sims. The menu keeps Info and Submit bug and adds **Start the task again** (back to the task's set-up) and **Open the full bench (ungraded)** (a new tab). The clock's ↺ still only puts the clock back to t = 0. Presets and worlds are refused even by code. |
 | `setup=` | base64url of UTF-8, either the plain JSON form below or the query string of a share link (`mode=track&preset=equal&bodies=...`, with or without the address in front). Missing or unreadable: the bench as it opened (a preset, a share link) is the set-up. Bodies set up overlapping are set down clear of each other. |

@@ -1,4 +1,4 @@
-# Optics Lab sources
+# Optics Bench sources
 
 The Physics 2 bench for the optics unit (one bench, many tasks: `docs/BENCH-TASKS.md`). Four modes share one look
 and one page; the tabs in the title bar switch between them, and **Rays** is where the page opens.
@@ -42,7 +42,7 @@ Lab's (same fonts, React, KaTeX and runtime) and swapping in this page.
 | `70-panel.js` | `UI`, `Panel` | Everything the toolbar, side panel and overlays show. |
 | `12-wave-math.js` | `Num`, `Fraun`, `Light` | Fraunhofer intensities (slits, gratings, round hole, wire) on a flat screen, their exact averages over a pixel and over a band of wavelengths, the textbook conditions; colour (CIE 1931 for white light, the ray bench's colours for lasers) and the film-like tone curve. |
 | `14-pol-math.js` | `Cx`, `Pol`, `Fresnel` | A beam's state as an unpolarized part plus a Jones vector; polarizers and wave plates; Stokes parameters and what kind of light it is; Fresnel reflectances, Brewster's angle. |
-| `32-setup.js` | `MODES`, `FIELDS`, `Setup` | The one setup format for the whole lab (below): every setting's range and lock word, `normalize` (clamps), share codes, `parts`, `diff`. |
+| `32-setup.js` | `MODES`, `FIELDS`, `Setup` | The one setup format for the whole bench (below): every setting's range and lock word, `normalize` (clamps), share codes, `parts`, `diff`. |
 | `46-mode-presets.js` | `MODE_PRESETS` | 12 Waves and 13 Polarization presets, each with one line on what to notice. |
 | `47-waves.js` | `WaveModel` | One Waves setup worked out: I(y), the photograph and graph strips, the derived numbers for the panel and the summary. |
 | `48-pol.js` | `PolModel` | One Polarization setup worked out: the light after each element, the component picture, the reflection scene. |
@@ -227,7 +227,7 @@ which does the same. Locked numbers show as plain text, locked buttons are not o
 
 **Messages** (only with `task=1` inside a frame), each with `{ source: 'bench', v: 1, lab: 'optics-lab' }`: `ready`;
 `size { width, height }` (the card, when it changes); `state { state, setup }` (after ready, then at most five a second
-and only when the summary changed; `setup` is `Setup.encode` of the lab now); `event` `run-start` / `pause` (the
+and only when the summary changed; `setup` is `Setup.encode` of the bench now); `event` `run-start` / `pause` (the
 polarization field's clock). From `window.parent` only, with `{ source: 'task', v: 1 }`: `get`, `reset`, `run`,
 `pause`, `load { setup }` (a saved setup of the task's mode; Reset still returns to the task's own, `changed` still
 counts from it; a setup of another mode, one that breaks a lock compared with the task's own setup, or one holding a
@@ -303,7 +303,7 @@ n2: 1.33, n3: 1, t: 2.5e-7, nm: 550, light: 'laser', look: 'one' } }`, URL
 | `t-scene.js` | Settings and their limits, naming, snapshot / restore, encode / decode round trips, bad share links. |
 | `t-presets.js` | Every preset loads, traces, and gives the numbers its note promises. |
 | `t-bench.js` | Add, copy, move, turn, type, undo / redo, the pointer tool, the view, label geometry, the Real / Chromatic switches, the tape measure and the angle tool. |
-| `t-baseline.js` | **Rays is unchanged**: every preset and 42 old share links (`baseline-rays.json`, captured from the code before the Waves and Polarization work began) give the same scene, share code, traced light (every segment), images, simState, view and side panel (every selection, hidden or not); the lab opens each old link in Rays exactly as before, with no task limits. |
+| `t-baseline.js` | **Rays is unchanged**: every preset and 42 old share links (`baseline-rays.json`, captured from the code before the Waves and Polarization work began) give the same scene, share code, traced light (every segment), images, simState, view and side panel (every selection, hidden or not); the bench opens each old link in Rays exactly as before, with no task limits. |
 | `t-waves.js` | J₁ and its first zero; the slit factor's integrals and pixel / band averages against plain numerical integration; double-slit maxima and minima, Δy = λL/d; single-slit minima and the central width; energy (∫ I dy = a I_in, N a, πD²/4; narrowing a slit dims and widens); Airy's first zero and first ring; Rayleigh's 73.5% dip and the verdicts; missing orders; five slits (N − 1 minima between bright ones); grating maxima for two wavelengths and their separation; resolving power; pixels never lose a narrow line and conserve light; white light is a smooth spectrum; the hair; the Fresnel-number flag; colours; every preset's numbers (none exactly 1). |
 | `t-pol.js` | Malus at many angles; unpolarized → ½; two, three (I₀/8 at 45°), many polarizers; circular and elliptical light (turning sense, a polarizer passes ½ / a²/(a²+b²)); wave plates (λ/4 makes circular, two make λ/2, λ/2 mirrors); Fresnel at normal incidence, at Brewster (R_p = 0, beams 90° apart), energy, R_s > R_p; the reflection scene and sunglasses; every preset. |
 | `t-protocol.js` | Parameter parsing (allow=, allow=none, aliases, broken and plain-JSON setups, the ray share code as a setup, mode=, preset=, hide=1, values=0, view=); no task, no limits; task mode has no way out; every ray lock path (nudge, turn, remove, type, drag of the body, of F (also through the lens), of the turning dot and of the stretch squares, Real, add, copy, undo/redo) and allow; `load` refused when it breaks a lock or allow= (Rays, Waves, Polarization); Waves and Polarization locks, allow, hide words and peeking; the catch-all; messages (ready, size, state with a restoring setup, at most five a second, get, run, pause, reset, load, wrong messages ignored); summaries in SI, six figures, small, stable ids; the three worked goal tests above. |
@@ -331,8 +331,8 @@ other sims (in Rays, exactly what it always sent; in the other modes the summary
 From the older single-purpose sims (their bundles were read, not changed): `diffraction-pattern` (single / double /
 grating with the single-slit envelope, the "screen" strip over the intensity graph, m = labels; its hidden L = 1 m and
 mixed mrad/mm are what the audit flagged, so here L is a setting and everything is on the screen in mm),
-`two-source-interference` and the Waves Lab ripple tank (path difference at a point, Δr = mλ, the far-field fold with
+`two-source-interference` and the Waves Bench ripple tank (path difference at a point, Δr = mλ, the far-field fold with
 Δy = λL/d and how far off it is, the top view of the waves, Values off with one number peekable), `polarization-malus`
 (the 3D beam with polarizer discs, transmission axes as double gold arrows, the unpolarized burst, a meter per
 stage, 0/45/90 as the three-polarizer case), `radiation-wiggling-charge` (perspective and depth cues for a field
-vector, so it cannot be read backwards). `thin-film-interference` stays as it is: thin films are not in this lab yet.
+vector, so it cannot be read backwards). `thin-film-interference` stays as it is: thin films are not in this bench yet.

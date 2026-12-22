@@ -16,7 +16,7 @@ class Lab {
   constructor() { this.view = new View(); this.show = { p: true, P: true, cm: true, forces: true, v: false, trails: true, nums: true }; this.hidden = false; this.playing = false; this.speed = 1;
     this.graph = 'momentum'; this.axis = 'x'; this.close = false; this.sel = null; this.rev = 0; this.dirty = true;
     this.task = null; this.trusted = false;   // task mode (66-task.js): { rules, setup, base }, or null for the open bench
-    this.stage = 0; this.allControls = false; this.opened = null; this.shows = null;   // staged controls (65-stage.js): 0 is the whole lab
+    this.stage = 0; this.allControls = false; this.opened = null; this.shows = null;   // staged controls (65-stage.js): 0 is the whole bench
     this.load('track', 'equal'); }
   // ---- staged controls (65-stage.js): which controls are there ----
   get staged() { return this.stage > 0 && !this.allControls; }

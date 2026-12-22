@@ -62,7 +62,7 @@ class Panel {
   constructor(app) { this.app = app; }
   get sim() { return this.app.sim; }
   get ui() { return this.app.state; }
-  // a bench task (?task=1, 66-task.js), if the page opened the lab for one; not Sim.task (drive or sketch)
+  // a bench task (?task=1, 66-task.js), if the page opened the bench for one; not Sim.task (drive or sketch)
   get bt() { return this.app.bench || null; }
   can(id, key) { const t = this.bt; return !t || t.can(id, key); }
   hides(k) { const t = this.bt; if (k === 'clock' && this.live) return true; return !!t && t.rules.hides(k); }
@@ -70,7 +70,7 @@ class Panel {
   // and the clock is the sprint's (no Run, Pause, ↺ or slow motion)
   get sp() { return this.app.sprint || null; }
   get live() { return !!this.sp && this.sp.live; }
-  // what the lab shows now, under its title; and what the two cars of a story are
+  // what the bench shows now, under its title; and what the two cars of a story are
   names() { const s = this.sim, w = (Sim.CARS.find((c) => c.key === s.carsKey) || {}).who || ['Car', 'Car'];
     return { subtitle: s.mode === 'launch' ? 'Projectile motion: across and up at the same time' : s.mode === 'toss' ? 'Free fall: straight up and down' : this.sim.has('acc') ? 'Position, velocity and acceleration along a line' : Stage.SUBTITLE, carNameA: w[0] + ' A', carNameB: w[1] + ' B' }; }
   all() { const own = !!this.bt || this.live; return { benchMode: own, openLab: !own, actFree: !own && this.sim.has('activities'), actFixed: own || !this.sim.has('activities'), ...this.sprint(), ...this.names(), ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.toss(), ...this.launch(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
@@ -81,9 +81,9 @@ class Panel {
     const dot = (a) => (a ? 'display:inline-block;width:7px;height:7px;border-radius:50%;background:#e0b85a;flex:none;' : 'display:inline-block;width:7px;height:7px;flex:none;');
     const mk = (icon, label, onClick, active) => ({ icon, label, onClick, rowStyle: row(active), sideStyle: side(active), dotStyle: dot(active) });
     const bug = mk('🐞', 'Submit bug', () => app.setState({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false })), info = mk('ⓘ', 'Info', () => app.setState((x) => ({ showInfo: !x.showInfo, menuOpen: false })), !!st.showInfo);
-    // (a bench task keeps the student in the task: no other sims, no share link; the open lab is a new tab)
+    // (a bench task keeps the student in the task: no other sims, no share link; the open bench is a new tab)
     const menuItems = this.bt ? [info, mk('↺', 'Reset the task', () => { app.benchReset(); app.setState({ menuOpen: false }); }),
-      mk('⤢', 'Open the full lab (ungraded)', () => { try { window.open(location.pathname, '_blank', 'noopener'); } catch (e) {} app.setState({ menuOpen: false }); }), bug]
+      mk('⤢', 'Open the full bench (ungraded)', () => { try { window.open(location.pathname, '_blank', 'noopener'); } catch (e) {} app.setState({ menuOpen: false }); }), bug]
       : [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), info,
       mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false })), bug];
     return { big: app.big, menuItems, menuOpen: !!st.menuOpen, ...((all) => ({
@@ -170,7 +170,7 @@ class Panel {
         spPlayers: b ? (b.players === 1 ? '1 player this week' : n(b.players) + ' players this week') : '',
         onSpAgain: () => { P.start(); }, onSpClose: () => { P.close(); }, spAgainLabel: P.busy ? 'Starting\u2026' : pr ? '\u25b6 Practice again' : '\u25b6 Sprint again' }); }
     return out; }
-  // ---- how the cart is steered: the switch (open lab only; a bench task and the sprint fix it), and one control row under
+  // ---- how the cart is steered: the switch (open bench only; a bench task and the sprint fix it), and one control row under
   // the canvas for the steering chosen: a line for dragging, the throttle, or the pedal ----
   steerVals() { const app = this.app, s = this.sim, open = s.driving && !this.bt && !this.live && s.has('steer'), k = s.steer, kind = s.driving ? s.target.kind : '';
     const same = s.driving && k === kind;

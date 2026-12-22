@@ -76,7 +76,7 @@ class Component extends DCLogic {
     if (gc && gc.style.height !== fit.graph + 'px') gc.style.height = fit.graph + 'px';
     if (Math.abs(fit.pic - ch) > 1) { c.style.aspectRatio = 'auto'; c.style.height = fit.pic + 'px'; } }
   // room: the height there is for the picture and the graph together. In a page's frame a graph may grow into spare room
-  // (a tablet's frame is tall and the picture has its full height already), so no gray space is left under the lab.
+  // (a tablet's frame is tall and the picture has its full height already), so no gray space is left under the bench.
   static heights(o) { const g0 = Math.round(Math.max(110, Math.min(o.width < 420 ? 140 : 200, o.H * 0.19))), natural = o.width * (o.graph ? 440 / 600 : 0.85);
     const graph = o.framed && o.graph ? Math.round(Math.max(g0, Math.min(2.2 * g0, o.room - natural))) : g0;
     return { graph, pic: Math.round(Math.max(200, Math.min(natural, o.room - (o.graph ? graph : 0)))) }; }

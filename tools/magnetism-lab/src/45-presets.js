@@ -35,7 +35,7 @@ const PRESETS = [
     note: 'Outside, lines run from N round to S; inside the magnet they run from S to N, so every line closes. Far away this is the field of a dipole m.',
     parts: [{ k: 'magnet', id: 'mag1', x: 0, y: 0, ang: 0, tilt: 0, R: cm(0.8), L: cm(6), m: 2.4 }, { k: 'probe', x: 0, y: cm(5) }] },
   { key: 'earth', label: 'Earth’s field for scale', mode: '2d', layers: { tip: true },
-    note: 'The level part of Earth’s field, 50.0 µT, is what a 10.0 A wire makes 4.0 cm away: at P they cancel. Most fields in this lab are µT to mT.',
+    note: 'The level part of Earth’s field, 50.0 µT, is what a 10.0 A wire makes 4.0 cm away: at P they cancel. Most fields in this bench are µT to mT.',
     parts: [{ k: 'uniform', B: PHYS.EARTH, ang: 90, tilt: 0 }, { k: 'wire', id: 'w1', x: 0, y: 0, tilt: 90, I: 10 }, { k: 'probe', x: cm(-4), y: 0 }] },
   { key: 'charge', label: 'Moving charge', mode: '3d', layers: { lines3d: true, lines: false },
     note: 'B circles the line the charge moves along and is zero straight ahead. At P, 2.0 cm to the side: B = μ₀/(4π)·qv/r² = 150 µT, out of the page.',

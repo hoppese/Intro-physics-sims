@@ -83,7 +83,7 @@ serve step needed to run one — open the file, or serve the folder statically.
 | Sim | What it shows |
 |---|---|
 | [Circuit Builder](circuit-builder/) | How resistors combine and how current and voltage divide in series and parallel networks under Ohm's law. |
-| [Circuit Lab](circuit-lab/) | Wire any network of batteries, resistors, capacitors, and inductors; full nodal analysis solves any topology, with capacitors and inductors stepped through time so you see charging, ramping, and oscillation. |
+| [Circuit Bench](circuit-lab/) | Wire any network of batteries, resistors, capacitors, and inductors; full nodal analysis solves any topology, with capacitors and inductors stepped through time so you see charging, ramping, and oscillation. |
 | [RC Charging](rc-charging/) | A capacitor charging and discharging exponentially with time constant τ = RC. |
 
 ### Magnetism

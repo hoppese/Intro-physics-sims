@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rotation Lab: run the checks, then rebuild rotation-lab/index.html from this folder.
+# Rotation Bench: run the checks, then rebuild rotation-lab/index.html from this folder.
 #   tools/rotation-lab/build.sh          test, then write the markup and the component into the bundle
 #   tools/rotation-lab/build.sh test     test only
 # A failing check stops the build: the bundle is left as it was.

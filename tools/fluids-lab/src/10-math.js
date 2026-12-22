@@ -4,7 +4,7 @@
 // number generator (so a gas, a set of tracer dots or a test comes out the
 // same every time). Everything is SI: metres, kilograms, seconds, pascals.
 // =====================================================================
-const ATM = 101300;                 // Pa in one atmosphere, as the lab and the textbook show it: 1 atm = 101.3 kPa, so sums done by hand from the numbers on screen agree
+const ATM = 101300;                 // Pa in one atmosphere, as the bench and the textbook show it: 1 atm = 101.3 kPa, so sums done by hand from the numbers on screen agree
 const KB = 1.380649e-23;            // Boltzmann's constant, J/K
 const AMU = 1.66054e-27;            // kg
 

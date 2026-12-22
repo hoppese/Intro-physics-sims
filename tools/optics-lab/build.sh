@@ -1,5 +1,5 @@
 #!/bin/sh
-# Optics Lab: run the checks, then rebuild optics-lab/index.html from this folder.
+# Optics Bench: run the checks, then rebuild optics-lab/index.html from this folder.
 #   tools/optics-lab/build.sh          test, then write the markup and the component into the bundle
 #   tools/optics-lab/build.sh test     test only
 # A failing check stops the build: the bundle is left as it was.

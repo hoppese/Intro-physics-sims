@@ -6,8 +6,8 @@ up, shows only the parts the task needs, and the page around it checks a goal an
 is always one click away, ungraded. Old single-purpose sims are not thrown away: their core idea becomes a small
 embedded element in a book page (a few sliders, something to draw, a short loop), with nothing to learn.
 
-Benches: Motion Lab, Forces Lab, Circular Motion, Energy Track, Momentum Lab, Rotation Lab, Fluids Lab (Physics 1);
-Circuit Lab, Optics Lab, Electrostatics Lab, and later a magnetic-field lab (Physics 2).
+Benches: Motion Bench, Forces Bench, Circular Motion, Energy Track, Momentum Bench, Rotation Bench, Fluids Bench (Physics 1);
+Circuit Bench, Optics Bench, Electrostatics Bench, and later a magnetic-field lab (Physics 2).
 
 ## Three strengths of task
 
@@ -93,13 +93,13 @@ with tolerances stated. The same checks must be able to run on a server later.
 
 - Follows `docs/CONVENTIONS.md` (notation, layout, label placement, panel fits the screen at 1440×800 and 1512×828
   with no page scroll, phone layout).
-- Built like Forces Lab: `tools/<bench>/src/*.js`, `markup.html`, `build.sh` (runs the tests, then writes the bundle
+- Built like Forces Bench: `tools/<bench>/src/*.js`, `markup.html`, `build.sh` (runs the tests, then writes the bundle
   `<bench>/index.html`), tests in `tools/<bench>/test/` including a no-overlap check of canvas labels.
 - Presets with realistic numbers; a derived quantity students compute never lands on exactly 1.
 - An Info overlay with the formulas and one worked example; no answers to any graded question.
 - Share links and `?setup=` use one format.
 
-## Changes to version 1 while building the first bench (Forces Lab, 2026-12-04)
+## Changes to version 1 while building the first bench (Forces Bench, 2026-12-04)
 
 Added, all backward compatible (a bench or page that ignores them still works):
 
@@ -111,18 +111,18 @@ Added, all backward compatible (a bench or page that ignores them still works):
 
 ## A second bench joining the protocol: checklist
 
-1. `tools/<bench>/src/NN-task.js` (copy Forces Lab's `66-task.js` and adapt): read `task`, `setup`, `allow`, `lock`,
+1. `tools/<bench>/src/NN-task.js` (copy Forces Bench's `66-task.js` and adapt): read `task`, `setup`, `allow`, `lock`,
    `show`, `hide`; ignore anything unknown. `setup=` takes the same code as the bench's share link (and the plain JSON
    form, base64url).
 2. Task mode hides presets, share, "new / clear" and links to other sims; New becomes Reset (to the task's setup).
-   If the bench's own share links already use a parameter name the protocol uses (Forces Lab's `hide=1`), that old
+   If the bench's own share links already use a parameter name the protocol uses (Forces Bench's `hide=1`), that old
    meaning must be ignored when `task=1`.
 3. Locks enforced at every path (typing, chips, keys, drags, handles, add, delete, undo), plus one catch-all that
    compares the scene before and after any change and takes back what breaks a lock. Locked values show as plain text.
 4. Messages exactly as above, only with `task=1` and inside a frame: `ready`, `size`, `state { state, setup }`
    (throttled to about 5 a second, only when changed), `event`; accept `get`, `reset`, `run`, `pause`, `load` from
    `window.parent` only (check `event.source === window.parent`). A bench that is framed WITHOUT `task=1` sends
-   nothing. `size` needs a `data-bench-card` element in `markup.html`. (Rotation Lab and Fluids Lab were first built
+   nothing. `size` needs a `data-bench-card` element in `markup.html`. (Rotation Bench and Fluids Bench were first built
    without `size`, `setup` and `load`; found in testing on 2026-12-07.)
    Reset after a run with nothing changed still restarts the clock. Events already reported are counted per run
    (a second run reports them again), and the event that ends a run is sent before `run-end`.

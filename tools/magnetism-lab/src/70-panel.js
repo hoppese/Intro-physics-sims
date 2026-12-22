@@ -168,7 +168,7 @@ class Panel {
       infoTabA: UI.chip(!st.showExample), infoTabB: UI.chip(!!st.showExample),
       infoFormulas: [
         { expr: 'B = \\dfrac{\\mu_0 I}{2\\pi r}', desc: 'a long straight wire, a distance r away; B circles the wire (right hand: thumb along I, fingers along B)' },
-        { expr: '\\Delta\\vec{B} = \\dfrac{\\mu_0}{4\\pi}\\,\\dfrac{I\\,\\Delta\\vec{l}\\times\\widehat{r}}{r^2}', desc: 'Biot–Savart: the field of one short piece Δl of wire; the lab adds up the pieces' },
+        { expr: '\\Delta\\vec{B} = \\dfrac{\\mu_0}{4\\pi}\\,\\dfrac{I\\,\\Delta\\vec{l}\\times\\widehat{r}}{r^2}', desc: 'Biot–Savart: the field of one short piece Δl of wire; the bench adds up the pieces' },
         { expr: '\\vec{B} = \\dfrac{\\mu_0}{4\\pi}\\,\\dfrac{q\\,\\vec{v}\\times\\widehat{r}}{r^2}', desc: 'a moving point charge, at the instant shown (zero straight ahead and behind)' },
         { expr: 'B_\\text{center} = \\dfrac{\\mu_0 N I}{2R},\\quad B_\\text{axis} = \\dfrac{\\mu_0 N I R^2}{2\\,(R^2+z^2)^{3/2}}', desc: 'a circular loop of N turns, at its center and on its axis a distance z away' },
         { expr: 'B = \\mu_0 n I,\\quad n = \\dfrac{N}{L}', desc: 'well inside a long solenoid, on the axis or off it' },

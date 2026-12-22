@@ -15,12 +15,12 @@ class Component extends DCLogic {
 
   renderVals() { return this.panel.all(); }
 
-  componentDidMount() { window.__motion = this; if (!document.title) document.title = 'Motion Lab'; Link.apply(this.sim);
+  componentDidMount() { window.__motion = this; if (!document.title) document.title = 'Motion Bench'; Link.apply(this.sim);
     // bench-task mode (?task=1, docs/BENCH-TASKS.md; 66-task.js): only then is any of it set up. (Not Sim.task, the
-    // Match activity's drive-or-sketch choice.) Without it the lab is exactly as it always was.
+    // Match activity's drive-or-sketch choice.) Without it the bench is exactly as it always was.
     const bp = BenchParams.read(); if (bp.on) { this.bench = new BenchTask(this.sim, bp); this.benchLink(); }
-    else if (bp.setup) { const o = BenchSetup.read(bp.setup); if (o) BenchSetup.put(this.sim, o); }      // (?setup= alone opens the open lab on that set-up)
-    // the weekly sprint (?sprint=1, 68-sprint.js): only then does the lab ever call the sprint board
+    else if (bp.setup) { const o = BenchSetup.read(bp.setup); if (o) BenchSetup.put(this.sim, o); }      // (?setup= alone opens the open bench on that set-up)
+    // the weekly sprint (?sprint=1, 68-sprint.js): only then does the bench ever call the sprint board
     const sp = SprintParams.read(); if (sp.on && !this.bench) { if (sp.link) SprintParams.stripLink();
       this.sprint = new Sprint(this.sim, new SprintBoard(sp.board), { link: sp.link, onChange: () => this.onSprint() }); SprintParams.listen((t) => { this.sprint.linkLater(t); }); this.sprint.open(); }
     this.sim.rules = this.bench ? this.bench.rules : null; if (!this.sprint) this.sim.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
@@ -110,7 +110,7 @@ class Component extends DCLogic {
     // (only the page around the frame may speak to it)
     this.onBenchMsg = (e) => { if (e.source !== window.parent) return; this.bridge.receive(e.data); };
     window.addEventListener('message', this.onBenchMsg); this.bridge.start();
-    // (the page sizes its frame to the lab's card, so nothing is cut off and there is no grey margin)
+    // (the page sizes its frame to the bench's card, so nothing is cut off and there is no grey margin)
     const watch = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(watch, 200); return; }
       try { this.sizeObs = new ResizeObserver(() => this.bridge.size()); this.sizeObs.observe(card); this.sizeObs.observe(document.body); } catch (e) {} this.bridge.size(); };
     watch(); this.onBenchResize = () => this.bridge.size(); window.addEventListener('resize', this.onBenchResize); }

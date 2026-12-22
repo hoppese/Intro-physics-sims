@@ -1,5 +1,5 @@
 #!/bin/sh
-# Motion Lab: run the checks, then rebuild motion-lab/index.html from this folder.
+# Motion Bench: run the checks, then rebuild motion-lab/index.html from this folder.
 #   tools/motion-lab/build.sh          test, then write the markup and the component into the bundle
 #   tools/motion-lab/build.sh test     test only
 # A failing check stops the build: the bundle is left as it was.

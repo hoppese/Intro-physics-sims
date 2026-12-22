@@ -23,7 +23,7 @@ class Component extends DCLogic {
   // ---- lifecycle ----
   componentDidMount() { window.__forcesLab = this; const b = this.bench, link = ShareLink.read(), scene = ShareLink.scene(link);
     // (the bundle's template has no <title>: without this the browser tab shows the bare address)
-    if (!document.title) document.title = 'Forces Lab';
+    if (!document.title) document.title = 'Forces Bench';
     // (a preset by name goes through loadPreset, which also frames the view the preset asks for)
     if (!(link.lab && scene) && link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else if (scene) b.replace(scene); else b.loadPreset('incline');
     if (link.lab && scene) b.axis = b.bestAxis();

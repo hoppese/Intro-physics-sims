@@ -52,7 +52,7 @@ class Renderer {
   // an arc's outline as short lines, for the label placer (labels keep off outlines as well as arrows)
   arcLines(c, r, a0, a1) { const n = Math.max(6, Math.ceil(Math.abs(a1 - a0) * Math.min(48, r / 3) / (2 * Math.PI))); let p = { x: c.x + r * Math.cos(a0), y: c.y + r * Math.sin(a0) };
     for (let i = 1; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, q = { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) }; this.lines.push([p.x, p.y, q.x, q.y]); p = q; } }
-  // an arrow in canvas px, from a to b, flat with a dark edge (as Forces Lab's free-body arrows)
+  // an arrow in canvas px, from a to b, flat with a dark edge (as Forces Bench's free-body arrows)
   arrow(a, b, col, o) { o = o || {}; const g = this.g, d = V.sub(b, a), l = V.len(d); if (l < 2) return; const u = V.mul(d, 1 / l), n = V.left(u), wd = o.width || 3.2, head = Math.min(o.head || 12, l * 0.6), hw = (o.hw || 5.5);
     const base = V.at(b, u, -head), pts = [V.at(a, n, wd / 2), V.at(base, n, wd / 2), V.at(base, n, hw), b, V.at(base, n, -hw), V.at(base, n, -wd / 2), V.at(a, n, -wd / 2)];
     g.save(); g.globalAlpha = o.alpha == null ? 1 : o.alpha; g.setLineDash([]); g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();
@@ -92,7 +92,7 @@ class Renderer {
     lines.forEach((t, i) => this.text(t, 16, y0 + 11 + 16 * i, { font: '500 12px ' + Renderer.SANS, align: 'left', color: '#c9d4de' })); }
   text(str, x, y, o) { const g = this.g; g.font = o.font || Renderer.LABEL; g.textAlign = o.align || 'center'; g.textBaseline = 'middle'; g.lineWidth = o.halo || 4; g.strokeStyle = Renderer.C.halo; g.setLineDash([]); g.strokeText(str, x, y); g.fillStyle = o.color || Renderer.C.text; g.fillText(str, x, y); }
 
-  // ---- labels: the placer (Forces Lab's) ----
+  // ---- labels: the placer (Forces Bench's) ----
   put(str, cands, o) { const g = this.g, rich = Array.isArray(str);
     // (what is off the canvas, zoomed or panned away, is not labelled)
     if (o.anchor && (o.anchor.x < -8 || o.anchor.x > this.w + 8 || o.anchor.y < -8 || o.anchor.y > this.h + 8)) return; g.font = o.font || Renderer.LABEL; const tw = rich ? this.runsWidth(str) : g.measureText(str).width, th = rich ? 20 : 16, anchor = o.anchor, prev = o.key ? this.memory.get(o.key) : undefined;

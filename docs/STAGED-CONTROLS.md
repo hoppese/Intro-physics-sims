@@ -3,8 +3,8 @@
 A lab does not need every knob the first time a student meets it. This page lists what each Bridge needs from each
 Physics 1 lab, groups the controls into stages, and says which stage each Bridge should open.
 
-**Built and tested:** Forces Lab and Momentum Lab. **Proposed only:** Motion Lab, Energy Track, Circular Motion,
-Rotation Lab, Fluids Lab.
+**Built and tested:** Forces Bench and Momentum Bench. **Proposed only:** Motion Bench, Energy Track, Circular Motion,
+Rotation Bench, Fluids Bench.
 
 ## The link option
 
@@ -23,7 +23,7 @@ Add `stage=N` to a lab's link: `forces-lab/?preset=push&stage=2`.
 
 ---
 
-## Forces Lab (built)
+## Forces Bench (built)
 
 | Stage | Bridges | Adds |
 |---|---|---|
@@ -55,7 +55,7 @@ At stages 1 and 2 a floor is labeled "rough" or "frictionless"; the numbers μs 
 Shown before it is taught, without stages: μs and μk (from B10; taught in B13's Prep), the Energy graph (from B10; B21's
 Prep), springs (B24's Prep), the axis along the surface (B14's ramps).
 
-## Momentum Lab (built)
+## Momentum Bench (built)
 
 | Stage | Bridges | Adds |
 |---|---|---|
@@ -78,7 +78,7 @@ kinetic energy in a collision (B27's Prep), the Space tab (B35).
 
 ---
 
-## Motion Lab (proposed)
+## Motion Bench (proposed)
 
 Everything it has: six activities (Motion diagram, Match the graph, Two cars, Toss a ball with four games, Launch
 a ball with four games, Program the motion); Run, back, step, slow motion; Slope & area, Motion diagram, v and a arrows,
@@ -158,7 +158,7 @@ Shown before it is taught: in B6 to B8 the note above the controls says "the ten
 says "Why it goes around: the forces are hidden", and the B6 try-it has a Show forces button. Forces start in B10's Prep and
 centripetal force in B17's Prep. Stage 1 should drop the note and the panel as well as the buttons.
 
-## Rotation Lab (proposed)
+## Rotation Bench (proposed)
 
 Everything it has: Turntable, Ramp and Beam; presets; platform (disk, ring, rod: M, R, ω₀, friction, slide time),
 weights, forces, a dropped ring; ramp (angle, length, μs, μk) with four rolling shapes; beam (length, mass, pivot, supports,
@@ -177,7 +177,7 @@ It appears only in graded tasks, and every task already hides the preset menu, t
 Shown before it is taught: the r × F switch and Lever arms in B31's #spindown (torque is B31's Prep). In tasks the
 Disk / Ring / Rod and Earth / Moon / Mars buttons are listed although they are fixed.
 
-## Fluids Lab (proposed)
+## Fluids Bench (proposed)
 
 Everything it has: four scenes (Pressure, Buoyancy, Flow, Gas) with presets; six liquids, density, gravity; five vessels, a
 probe; blocks of eight materials, density, sides, mass, Hang on a scale; pipe, leaky tank, roof; gauges, sections, flow rate,

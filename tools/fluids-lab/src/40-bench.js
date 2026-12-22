@@ -1,5 +1,5 @@
 // =====================================================================
-// Bench -- the lab as a whole: one setup (plain JSON, the same format as the
+// Bench -- the bench as a whole: one setup (plain JSON, the same format as the
 // presets, the share links and a task's ?setup=), the scene built from it,
 // the clock, what is selected and shown, and the task's limits. Every change
 // goes through edit() / add() / remove() / drag(), which keep values inside

@@ -1,5 +1,5 @@
 // Staged controls (?stage=N, docs/STAGED-CONTROLS.md): which controls each stage shows, All controls and back, and that
-// without the option (or at the last stage) the lab is the whole lab.
+// without the option (or at the last stage) the bench is the whole bench.
 const L = require('./load.js'), { Lab, Panel, Link, TaskParams, TaskSetup, Stage, PRESETS, ok, done } = L;
 const app = (s) => ({ lab: s, state: {}, big: false, detail: true, graphs: { canClose: () => false }, run: (fn) => fn, refresh() {}, setState() {}, zoom() {} });
 const open = (mode, key, n) => { const s = new Lab(); s.load(mode, key); s.setStage(n); return s; };
@@ -13,10 +13,10 @@ const controls = (s) => { const out = new Set(), was = s.sel; const add = (v) =>
 
 // ---- the address ----
 ok([1, 2, 3].every((n) => Stage.read('?stage=' + n) === n), 'stage=1, 2, 3 are read');
-ok(['', '?mode=track', '?stage=', '?stage=0', '?stage=4', '?stage=9', '?stage=x', '?stage=1.5'].every((q) => Stage.read(q) === 0), 'no stage, the last stage and nonsense are the whole lab');
+ok(['', '?mode=track', '?stage=', '?stage=0', '?stage=4', '?stage=9', '?stage=x', '?stage=1.5'].every((q) => Stage.read(q) === 0), 'no stage, the last stage and nonsense are the whole bench');
 
 for (const mode of Object.keys(PRESETS)) for (const p of PRESETS[mode]) { const nm = mode + '/' + p.key, a = new Lab(); a.load(mode, p.key); const b = open(mode, p.key, 0);
-  ok([...controls(a)].join() === [...controls(b)].join() && JSON.stringify(a.show) === JSON.stringify(b.show) && !all(b).showStageBtn, nm + ': stage 0 is the whole lab, with no All controls button');
+  ok([...controls(a)].join() === [...controls(b)].join() && JSON.stringify(a.show) === JSON.stringify(b.show) && !all(b).showStageBtn, nm + ': stage 0 is the whole bench, with no All controls button');
   const S = [1, 2, 3, 0].map((n) => controls(open(mode, p.key, n))); for (let i = 0; i < 3; i++) { ok([...S[i]].every((c) => S[i + 1].has(c)), nm + ': stage ' + (i + 2) + ' keeps all of stage ' + (i + 1) + ' (' + [...S[i]].filter((c) => !S[i + 1].has(c)) + ')'); ok(S[i].size < S[i + 1].size, nm + ': and adds something'); } }
 
 // ---- stage 1: bumpers, masses and velocities, before and now, momentum and force ----
@@ -27,11 +27,11 @@ for (const mode of Object.keys(PRESETS)) for (const p of PRESETS[mode]) { const 
   s.setField('B', 'm', '1.6'); s.setE(0); ok(all(s).taskWhat === 'Track: Catching up (changed)', 'a change shows in the name'); s.reopen(); ok(s.body('B').m === 0.6 && s.setup.e === 1 && !s.show.cm, 'and Reset takes it back'); }
 { const s = open('track', 'equal', 2), v = all(s); ok(v.showWorlds && !v.showTabs && v.presetItems.length === 7 && v.hasE && v.eNum && v.graphTabs.some((g) => g.label === 'Energy') && v.briefRows.some((r) => r.name === 'K'), 'stage 2: the track presets, e, energy'); s.load('track', 'heavyLight'); ok(s.stage === 2 && !s.show.cm, 'a preset keeps the stage');
   const t = open('table', 'crossing', 3), w = all(t); ok(names(w.modeTabs) === '▭ Track|◎ Table' && w.showChipRow && t.show.cm && w.showDetailBtn && !w.canAdd, 'stage 3: track and table, the Show buttons, every component'); t.select('A'); ok(all(t).vecFields.length === 2 && all(t).selFields.length === 1, 'stage 3: positions, not sizes');
-  ok(names(all(open('space', 'moon', 3)).modeTabs).includes('Space'), 'a lab opened in space keeps its own tab'); }
+  ok(names(all(open('space', 'moon', 3)).modeTabs).includes('Space'), 'a bench opened in space keeps its own tab'); }
 
 // ---- All controls, and back ----
 for (const n of [1, 2, 3]) { const s = open('track', 'chase', n), before = [...controls(s)].join(); s.hide(true); s.setAll(true); ok(s.hidden && all(s).stagePressed === 'true', n + ': All controls is lit, and hidden values stay hidden'); s.hide(false);
-  ok([...controls(s)].join() === [...controls(open('track', 'chase', 0))].join() && s.show.cm && s.show.P, n + ': All controls is the whole lab');
+  ok([...controls(s)].join() === [...controls(open('track', 'chase', 0))].join() && s.show.cm && s.show.P, n + ': All controls is the whole bench');
   s.setGraph('energy'); s.toggleShow('v'); s.setField('A', 'm', '0.45'); s.setAll(false); ok((n > 1 || s.graph === 'momentum') && (n === 3 ? s.show.v && s.show.cm : !s.show.v && !s.show.cm) && s.body('A').m === 0.45, n + ': back again, nothing is left on without its button, and the carts stay as they are');
   ok([...controls(s)].join() === before, n + ': the same controls as before'); }
 { const s = new Lab(); Link.apply(s, '?mode=track&preset=chase&hide=forces'); s.setStage(1); s.setAll(true); ok(!s.show.forces && s.show.cm, 'hide=forces: still off in All controls'); ok(open('track', 'equal', 1).viewFixed && !open('track', 'equal', 3).viewFixed && !open('track', 'equal', 0).viewFixed, 'no zooming or panning before there is a Fit button'); }

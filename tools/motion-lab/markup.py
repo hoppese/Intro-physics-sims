@@ -2,7 +2,7 @@
 """Put tools/motion-lab/markup.html (the page around the canvas) into motion-lab/index.html.
 
     python3 tools/motion-lab/markup.py            write the markup into the bundle
-    python3 tools/motion-lab/markup.py --create   make the bundle first, from Circuit Lab's
+    python3 tools/motion-lab/markup.py --create   make the bundle first, from Circuit Bench's
 
 The bundle keeps the page as one JSON string inside <script type="__bundler/template">.
 Inside it, everything from the end of <helmet> to </x-dc> is the markup; the component's

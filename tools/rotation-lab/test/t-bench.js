@@ -1,5 +1,5 @@
 // The page: the panel, the renderer and the graphs draw in every state of every preset; no canvas label is
-// written over another (or over the clock and zoom boxes) at the sizes Forces Lab is checked at; and dragging
+// written over another (or over the clock and zoom boxes) at the sizes Forces Bench is checked at; and dragging
 // on the canvas does what it says (one undo step per drag, nothing locked moves).
 const L = require('./load.js'), { V, Lab, Renderer, Graphs, Panel, Pointer, PRESETS, SCENE_KEYS, Setup, TaskLink, ok, near, done } = L;
 const grad = { addColorStop() {} };

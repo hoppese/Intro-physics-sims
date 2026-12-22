@@ -1,6 +1,6 @@
 // =====================================================================
 // The task protocol (docs/BENCH-TASKS.md, version 1) and the links that open
-// the lab in one of its modes.
+// the bench in one of its modes.
 //
 //   TaskLink   what the address asks for:
 //                ?lab=<code>          a ray bench (the old share link; unchanged)
@@ -12,7 +12,7 @@
 //              and for a task: task=1 setup= allow= lock= show= hide=
 //   RayRules   what a task allows on the ray bench, and the check behind every lock
 //   TaskBench  the ray Workbench with that check on every change (the catch-all)
-//   Bridge     the messages between the lab in a frame and the page around it
+//   Bridge     the messages between the bench in a frame and the page around it
 // Without task=1 nothing here limits anything.
 // =====================================================================
 const TaskLink = {
@@ -25,7 +25,7 @@ const TaskLink = {
       view: q.get('view'), info: flag('info'), rayHide: (() => { const h = q.get('hide'); return !!h && h !== '0' && h !== 'false'; })() }; },
   // what the old ray links (?lab=, ?preset=<ray preset>) ask for: exactly ShareLink's reading, so they open as before
   rayScene(k) { return ShareLink.scene({ lab: k.lab, preset: k.preset, hide: k.hidden }); },
-  // the address of the lab as it is now: the old ray link in Rays, a setup in the other modes
+  // the address of the bench as it is now: the old ray link in Rays, a setup in the other modes
   url(lab, hidden) { const loc = typeof location !== 'undefined' ? location : { origin: '', pathname: '' }; if (lab.mode === 'rays') return ShareLink.url(lab.bench.scene, hidden);
     const p = new URLSearchParams(); p.set('setup', lab.code()); if (hidden) p.set('hide', '1'); return (loc.origin || '') + loc.pathname + '?' + p.toString(); },
 };
@@ -74,7 +74,7 @@ class TaskBench extends Workbench {
 
 class Bridge {
   static GAP = 200;
-  // post: send one message to the parent; card: the lab's card element (for its size)
+  // post: send one message to the parent; card: the bench's card element (for its size)
   constructor(lab, post, card) { this.lab = lab; this.post = post; this.card = card; this.last = ''; this.at = 0; this.wh = ''; }
   send(msg) { if (this.post) this.post({ source: 'bench', v: 1, lab: 'optics-lab', ...msg }); }
   start() { this.send({ type: 'ready' }); this.size(); this.state(true); }

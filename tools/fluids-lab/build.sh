@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fluids Lab: run the checks, then rebuild fluids-lab/index.html from this folder.
+# Fluids Bench: run the checks, then rebuild fluids-lab/index.html from this folder.
 #   tools/fluids-lab/build.sh          test, then write the markup and the component into the bundle
 #   tools/fluids-lab/build.sh test     test only
 # A failing check stops the build: the bundle is left as it was.

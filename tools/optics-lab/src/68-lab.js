@@ -179,11 +179,11 @@ class Lab {
       if (s.mode === 'rays') { if (this.bench.ruled && RayRules.check(Scene.from(t.rays || {}), Scene.from(s.rays || {}), this.bench.locks, this.bench.allow)) return false; }
       else if (this.why(t, s)) return false; }
     this.applySetup(s, true); return true; }
-  // the lab as a setup (the share code of the mode in use)
+  // the bench as a setup (the share code of the mode in use)
   setupNow() { const s = { v: 1, mode: this.mode, waves: this.setup.waves, pol: this.setup.pol, film: this.setup.film }; if (this.mode === 'rays') s.rays = this.bench.scene.toJSON(); return s; }
   code() { return Setup.encode(this.setupNow()); }
 
-  // ---- the state summary (docs/BENCH-TASKS.md; this lab's format is in the README) ----
+  // ---- the state summary (docs/BENCH-TASKS.md; this bench's format is in the README) ----
   summary() { const s = this.setupNow(), r6 = Num.r6, base = { v: 1, lab: 'optics-lab', mode: this.mode, preset: this.presetKey[this.mode] || null };
     const changed = this.task ? Setup.diff(Setup.normalize(this.task.setup), Setup.normalize(s)) : { ids: [], count: 0 };
     if (this.mode === 'rays') { const b = this.bench, r = b.result, L = b.scene.labels(), cm = (x) => (x == null || !isFinite(x) ? null : r6(x / 100));

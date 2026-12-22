@@ -80,7 +80,7 @@ class ModePanel {
       exampleSteps: [{ expr: 'I_1 = \\tfrac{1}{2}I_0', desc: 'the first passes half of unpolarized light' }, { expr: 'I_2 = I_1\\cos^2 45^\\circ = \\tfrac{1}{4}I_0', desc: 'the field is 45° from the second axis' }, { expr: 'I_3 = I_2\\cos^2 45^\\circ = \\tfrac{1}{8}I_0', desc: '12.5% gets through; take the middle one out and none does' }],
       exampleCheck: 'Open the Three polarizers preset and read the meters; then delete P2.' }; }
   tabs() { const lab = this.lab, app = this.app; return { ...this.info(), showTabs: !lab.task, modeTabs: MODE_KEYS.map((k) => ({ label: MODES[k].label, title: MODES[k].title, style: MUI.tab(lab.mode === k), onClick: app.run(() => lab.setMode(k)) })),
-    variantNote: MODES[lab.mode].note, infoTitle: 'Optics Lab: ' + (lab.mode === 'rays' ? 'build a ray diagram' : lab.mode === 'waves' ? 'light as a wave' : lab.mode === 'film' ? 'thin films' : 'polarization') }; }
+    variantNote: MODES[lab.mode].note, infoTitle: 'Optics Bench: ' + (lab.mode === 'rays' ? 'build a ray diagram' : lab.mode === 'waves' ? 'light as a wave' : lab.mode === 'film' ? 'thin films' : 'polarization') }; }
 
   // ---- Rays: as before; in a task, nothing that leaves the task and nothing locked can be changed ----
   rays(v) { const lab = this.lab, b = lab.bench, app = this.app, el = b.selected, out = { hasZoom: true, hasBox: true, showAdd: true, showPresets: true, showView: true, showSwitches: true, newLabel: 'New', newTitle: 'Clear the bench and start again', canTurn: true, canCopy: true, canDelete: true };

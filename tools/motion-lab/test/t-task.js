@@ -1,5 +1,5 @@
 // Bench tasks (docs/BENCH-TASKS.md, protocol version 1; src/66-task.js). Not Sim.task (drive or sketch): a bench task is a
-// graded question from the page around the lab. Reading the address, the set-up code, every lock path and the catch-all,
+// graded question from the page around the bench. Reading the address, the set-up code, every lock path and the catch-all,
 // the state summary for the after-class tasks, the messages, the labels in the tasks' set-ups, and that without task=1
 // nothing changes.
 const L = require('./load.js'), { Sim, Panel, Renderer, Link, BenchParams, BenchSetup, BenchRules, BenchTask, BenchSummary, BenchBridge, ok, near, done } = L;
@@ -35,12 +35,12 @@ const DRIVE = { activity: 'match', match: { task: 'drive', target: 'there-back' 
   const share = BenchSetup.read(BenchSetup.b64('activity=cars&preset=bus')), viaUrl = BenchSetup.read(BenchSetup.b64('https://x.org/motion-lab/?activity=diagram&case=turn'));
   ok(share && share.cars.B.a === 0.5 && share.cars.A.v0 === 6 && viaUrl && viaUrl.diagram.a === -1.6, 'a share link’s query (with or without its address) is a set-up code');
   ok([null, '', 'nonsense!!', BenchSetup.encode({ activity: 'dance' }), BenchSetup.encode([1, 2]), BenchSetup.b64('preset=bus'), 'x'.repeat(30000)].every((c) => BenchSetup.read(c) === null), 'nonsense set-ups give null, never an error');
-  const part = BenchSetup.read(BenchSetup.encode({ activity: 'cars', cars: { B: { a: 0.75 } } })); ok(part && part.cars.B.a === 0.75 && part.cars.A.x0 === 0, 'a partial set-up keeps the rest as the lab has it');
+  const part = BenchSetup.read(BenchSetup.encode({ activity: 'cars', cars: { B: { a: 0.75 } } })); ok(part && part.cars.B.a === 0.75 && part.cars.A.x0 === 0, 'a partial set-up keeps the rest as the bench has it');
   const clamp = BenchSetup.read(BenchSetup.encode({ activity: 'program', program: { pieces: [{ id: 'x', a: 99, d: -3 }, { id: 4, a: 'nope' }] } }));
   ok(clamp && clamp.program.pieces[0].a === 5 && clamp.program.pieces[0].d === 0.5 && clamp.program.pieces[1].a === 0 && clamp.program.pieces.map((p) => p.id).join() === '5,4', 'out-of-range numbers are clamped; bad ids get new ones');
   ok(/^[\w-]+$/.test(BenchSetup.encode({ activity: 'cars', note: 'café ✓ −x' })) && BenchSetup.unb64(BenchSetup.b64('café ✓')) === 'café ✓', 'url-safe, and unicode survives'); }
 
-// ---- without task=1 the lab is the open lab it always was ----
+// ---- without task=1 the bench is the open bench it always was ----
 { for (const act of Sim.ACTIVITIES.map((a) => a[0])) { const s = new Sim(); s.choose(act); const p = new Panel(app(s)).all();
     ok(p.openLab && !p.benchMode && p.menuItems.map((m) => m.label).join() === 'All sims,Info,Share link,Submit bug', act + ': the open menu');
     ok(p.actMenu.items.length === 6 && p.note === (act === 'match' ? Panel.SHORT.match.driveV : Panel.SHORT[act]) && p.noteFull === (act === 'match' ? Panel.NOTES.match.driveV : Panel.NOTES[act]) && p.clockBtns.length === 4 && p.showChips.length === 4, act + ': activities, note, clock and switches as before');
@@ -58,11 +58,11 @@ const DRIVE = { activity: 'match', match: { task: 'drive', target: 'there-back' 
 // ---- task: catch the bus. Only the time may change; the worked meeting is hidden ----
 { const t = open(BUS, BUS_Q), s = t.sim, p = panel(t);
   ok(s.mode === 'cars' && s.cars.B.a === 0.45 && s.cars.time === 5 && !s.playing && s.t === 0, 'opens on its own set-up, paused');
-  ok(p.benchMode && !p.openLab && p.menuItems.map((m) => m.label).join() === 'Info,Reset the task,Open the full lab (ungraded),Submit bug', 'task menu: no all sims, no share link');
+  ok(p.benchMode && !p.openLab && p.menuItems.map((m) => m.label).join() === 'Info,Reset the task,Open the full bench (ungraded),Submit bug', 'task menu: no all sims, no share link');
   ok(p.carRows.every((r) => r.A.isFixed && r.B.isFixed && r.A.fixedText !== '') && p.timeField.isInput, 'the cars are plain values; the time is a box');
   ok(!p.showMeet && p.meetLines.length === 0 && p.carNote === '', 'the meeting’s answers and the preset note are gone');
   s.setTime(9); t.guard(); ok(Renderer.statusText(s) === null && s.show.meet === false, 'and the picture’s status line does not say when they meet'); s.setTime(5); t.guard();
-  { const o = new Sim(); o.choose('cars'); o.setCars('bus'); ok(/meet twice/.test(Renderer.statusText(o).t), 'the open lab still says it'); }
+  { const o = new Sim(); o.choose('cars'); o.setCars('bus'); ok(/meet twice/.test(Renderer.statusText(o).t), 'the open bench still says it'); }
   // every path that could change a car: the panel's box and slider, a preset, the activity, a link, code
   p.carRows[0].A.onType({ target: { value: '9' } }); ok(s.cars.A.x0 === 0, 'typing into a fixed box (were there one) is taken back');
   s.setCar('B', 'a', 2); t.guard(); ok(s.cars.B.a === 0.45 && t.notice === BenchRules.NO, 'any change to a locked car is taken back, with a note');
@@ -129,16 +129,16 @@ const DRIVE = { activity: 'match', match: { task: 'drive', target: 'there-back' 
   t.reset(); s.play(); for (let i = 0; i < 9000 && s.playing; i++) { s.throttle(s.t < 5 ? at(s.t) : s.t < 7 ? 0 : -0.25); s.tick(1 / 60); }
   m = sum(t).derived.match; ok(m.result.pct < 75 && m.pieces[2].rms > 0.3 && m.pieces[0].rms < 0.05 && m.pieces[1].rms < 0.05, 'no third piece: off from there on, right before it (' + m.result.pct + ' %)');
   ok(sum(t).changed.count === 0, 'driving is not a change');
-  // nonsense is refused: the lab keeps its own target
+  // nonsense is refused: the bench keeps its own target
   for (const bad of [{ x0: 1, pieces: [] }, { x0: 1, pieces: [{ d: 10, v: 0.6 }] }, { x0: 9, pieces: [{ d: 4, v: 0 }] }, { x0: 1, pieces: [{ d: 4, v: 1.4 }] }, { x0: 1, pieces: [{ d: 0.1, v: 0 }] },
     { x0: 1, pieces: [{ d: 30, v: 0 }] }, { kind: 'a', x0: 1, pieces: [{ d: 4, v: 0 }] }, { x0: 1, pieces: [{ d: 4, v: 'x' }] }, { x0: 1, pieces: Array(7).fill({ d: 1, v: 0 }) }, [1, 2], 'custom'])
     { const u = new Sim(); u.choose('match'); ok(!u.setTarget(bad) && u.targetKey === 'stand-walk', 'refused: ' + JSON.stringify(bad)); }
-  // the open lab on such a set-up (no task=1): the target is there, the menu says so, the share link leaves it out
-  const o = new Sim(); ok(BenchSetup.put(o, SET) && o.targetKey === 'custom', 'open lab: ?setup= alone opens on the own target');
-  const op = new Panel(app(o)).all(); ok(op.targetMenu.label === 'Your target' && op.targetMenu.icon === 'x–t' && op.targetMenu.items.length === 9, 'open lab: the menu shows the own target as “Your target”, the nine named ones still there');
+  // the open bench on such a set-up (no task=1): the target is there, the menu says so, the share link leaves it out
+  const o = new Sim(); ok(BenchSetup.put(o, SET) && o.targetKey === 'custom', 'open bench: ?setup= alone opens on the own target');
+  const op = new Panel(app(o)).all(); ok(op.targetMenu.label === 'Your target' && op.targetMenu.icon === 'x–t' && op.targetMenu.items.length === 9, 'open bench: the menu shows the own target as “Your target”, the nine named ones still there');
   ok(p.targetMenu.label === 'Your target' && p.targetMenu.icon === 'x–t', 'task: the fixed label says “Your target”');
-  ok(!/target=/.test(Link.url(o)), 'open lab: the share link has no target (it falls back to the first)');
-  op.targetMenu.items[4].onClick(); ok(o.targetKey === 'there-back', 'open lab: a named target can still be picked'); }
+  ok(!/target=/.test(Link.url(o)), 'open bench: the share link has no target (it falls back to the first)');
+  op.targetMenu.items[4].onClick(); ok(o.targetKey === 'there-back', 'open bench: a named target can still be picked'); }
 
 // ---- other words: gravity, position and velocity on a toss and a launch; all ----
 { const t = open({ activity: 'toss', toss: { game: 'free', g: 9.8, y0: 1.5, v0: 8 } }, '&lock=gravity,position'), s = t.sim, p = panel(t);

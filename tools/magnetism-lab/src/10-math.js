@@ -3,7 +3,7 @@
 // (V), the complete elliptic integrals (the loop), Bulirsch's generalised
 // complete elliptic integral cel (the solenoid and the bar magnet, after
 // Derby & Olbert 2010), Gauss–Legendre nodes, and number formatting (Fmt).
-// Inside the lab everything is SI: metres, amperes, tesla, coulombs,
+// Inside the bench everything is SI: metres, amperes, tesla, coulombs,
 // kilograms. The page shows lengths in cm and picks T, mT or µT for B.
 // =====================================================================
 const PHYS = {

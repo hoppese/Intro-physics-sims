@@ -7,7 +7,7 @@
 // the Amperian loop, particles and their paths, forces, P and B at P, the
 // right-hand-rule aid, the read-out box, and last of all the labels. No
 // label is written over another or over the corner controls (the placement
-// is the Electrostatics Lab's).
+// is the Electrostatics Bench's).
 // =====================================================================
 class Renderer {
   memory = new Map();

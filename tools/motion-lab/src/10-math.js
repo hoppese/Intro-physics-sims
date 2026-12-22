@@ -1,5 +1,5 @@
 // =====================================================================
-// Number formatting (Fmt) and a clamp. Motion Lab is one-dimensional: every
+// Number formatting (Fmt) and a clamp. Motion Bench is one-dimensional: every
 // position, velocity and acceleration is a signed component along the track
 // (x, v_x, a_x), positive to the right. Metres, seconds.
 // =====================================================================

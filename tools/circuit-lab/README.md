@@ -1,4 +1,4 @@
-# Circuit Lab sources
+# Circuit Bench sources
 
 `circuit-lab/index.html` is a generated bundle. Its script is the files in
 `src/` joined in filename order. **Edit the files here, never the bundle's
@@ -162,13 +162,13 @@ something out of scope; anything else in that file has to be tried in a browser.
 
 ## Task mode (bench task protocol, version 1)
 
-Circuit Lab follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it nothing below happens
+Circuit Bench follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it nothing below happens
 and the bench is exactly the open bench. The bench never grades: it tells the page around it what is on the bench,
 and the page's goal checks decide. The after-class tasks are in `intro-physics-i/afterclass/tasks/circuits.js`.
 
 ### The address
 
-| parameter | Circuit Lab |
+| parameter | Circuit Bench |
 | --- | --- |
 | `task=1` | Task mode. Gone: Presets, New (it becomes **Reset**: back to the task's circuit, undoable), Share link, Clear circuit, Worked example, All sims. The menu keeps Info, Reset the task, Clean up wires / circuit (unless the wiring is fixed or `hide=tidy`), Submit bug, and "Open the full bench (ungraded)" (a new tab). Presets, worked examples and clearing are refused even by code. |
 | `setup=` | The circuit: a share-link string (what `?net=` takes: `b12.9-12.13@6_w12.8-12.9_...`), or base64url of JSON `{ "net": "<that string>", "ids": [..], "hide": true }`, or that JSON itself. The parts are numbered 1, 2, 3 ... in the order `net` lists them (wires are not parts), unless `ids` gives their ids in that order. A setup with a part on top of another is refused (the bench would drop it and every id after it would name the wrong part). Missing or unreadable: the circuit the bench opened with is the setup. `hide: true` starts with the readings hidden (the Hide-solution switch stays). |

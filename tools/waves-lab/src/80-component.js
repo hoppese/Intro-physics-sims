@@ -19,7 +19,7 @@ class Component extends DCLogic {
   shown = '';
 
   renderVals() { return this.panel.all(); }
-  componentDidMount() { window.__wavesLab = this; if (!document.title || document.title === 'Circuit Lab') document.title = 'Waves Lab';
+  componentDidMount() { window.__wavesLab = this; if (!document.title || document.title === 'Circuit Bench') document.title = 'Waves Bench';
     let link = null; try { link = TaskLink.read(); TaskLink.apply(this.lab, link); } catch (e) { console.error(e); }
     if (link && link.task && this.framed) { this.bridge = new Bridge(this.lab, (m) => { try { window.parent.postMessage(m, '*'); } catch (e) {} }, () => document.querySelector('[data-bench-card]'));
       window.addEventListener('message', this.onMessage); this.bridge.start();
@@ -57,7 +57,7 @@ class Component extends DCLogic {
     if (this.stamp !== this.shown && (!this.pointer.busy || (this.ticks = (this.ticks || 0) + 1) % 3 === 0)) this.refresh();
     if (this.bridge) this.bridge.pump(Date.now()); this.syncAudio(); }
   // Everything on one screen: the graph strip's height follows the window's, and the picture is as tall as its width allows
-  // (560:400) but no taller than leaves room for everything else in its column (Fluids Lab's rule).
+  // (560:400) but no taller than leaves room for everything else in its column (Fluids Bench's rule).
   fitHeight() { const c = this.canvas, gc = this.gcanvas, H = window.innerHeight || 800; if (!c || !c.isConnected || (this._fitN = (this._fitN || 0) + 1) % 6 !== 1) return;
     if (gc) { const gh = Math.round(Math.max(120, Math.min(180, H * 0.21))) + 'px'; if (gc.style.height !== gh) gc.style.height = gh; }
     const col = c.parentElement && c.parentElement.parentElement, other = col && col.nextElementSibling; if (!col) return;

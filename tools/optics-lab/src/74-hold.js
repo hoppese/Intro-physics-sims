@@ -3,7 +3,7 @@
 // A press steps once at once; after DELAY it repeats every RATE ms (8 a second), a little faster (FAST) once it has
 // gone on for FASTER_AFTER, until stop() (release, the pointer leaving the button, the page losing focus) or until the
 // step itself says it can go no further (returns false: the end of the range). One click is exactly one step.
-// Optics Lab's steppers: the ↺ ↻ turn buttons, every zoom − + button, ☀− ☀+, and the − + beside a Thin films number.
+// Optics Bench's steppers: the ↺ ↻ turn buttons, every zoom − + button, ☀− ☀+, and the − + beside a Thin films number.
 // The clock can be swapped for a fake one, so a test can hold a button for two seconds without waiting.
 // (A native number box's own arrows, and the arrow keys in it, repeat by themselves: the browser does that.)
 // =====================================================================

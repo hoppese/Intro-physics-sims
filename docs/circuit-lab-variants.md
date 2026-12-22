@@ -1,13 +1,13 @@
-# Circuit Lab variants
+# Circuit Bench variants
 
 Two experiments in how graphing is offered were built in September 2026 as
 separate forks of `circuit-lab`. Since the class-based rewrite (November 2026)
 neither is a fork any more. Neither is in the catalog.
 
-## `circuit-lab-scope/`: folded into Circuit Lab
+## `circuit-lab-scope/`: folded into Circuit Bench
 
 The scope variant's one idea was to draw the meter graph as a strip under the
-circuit instead of in the side panel. That is now how Circuit Lab itself works:
+circuit instead of in the side panel. That is now how Circuit Bench itself works:
 the graph docks along the bottom of the canvas, the circuit refits above it,
 and clicking the graph (or its ⤢ button) enlarges it over the canvas. So
 `circuit-lab-scope/index.html` is only a page that forwards to
@@ -16,7 +16,7 @@ the git history.
 
 ## `circuit-lab-probe/`: any part can go on the graph
 
-EveryCircuit's model: no meter needed. It is Circuit Lab's own sources plus one
+EveryCircuit's model: no meter needed. It is Circuit Bench's own sources plus one
 line (`tools/circuit-lab/variants/probe.js` sets `Scope.on = true`), built by
 `tools/circuit-lab/build.sh` alongside the main sim, so every fix to the main
 sim reaches it. The behaviour lives in the `Scope` class

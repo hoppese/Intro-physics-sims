@@ -1,4 +1,4 @@
-# Rotation Lab sources
+# Rotation Bench sources
 
 The Physics 1 bench for rotational motion: torque, moment of inertia, rotational kinematics, rotational kinetic
 energy, **angular momentum and its conservation**, rolling without slipping, and static equilibrium. One bench,
@@ -49,7 +49,7 @@ things dimmer and thinner, cone heads that show whether an arrow points at you o
     sh tools/rotation-lab/build.sh        # tests, then write the markup and the script into the bundle
     sh tools/rotation-lab/build.sh test   # tests only
 
-A failing suite stops the build. The first build makes the bundle from Circuit Lab's (`markup.py --create`).
+A failing suite stops the build. The first build makes the bundle from Circuit Bench's (`markup.py --create`).
 
 | File | Classes | Job |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
 | `40-presets.js` | `PRESETS` | Nineteen presets, each with a one-line note; five open in 3D. |
 | `50-view.js` | `View`, `History` | Metres to pixels; undo. |
 | `52-camera.js` | `V3`, `Camera` | 3-vectors; the 3D view's orbit camera and its set views. |
-| `55-renderer.js` | `Renderer` | The three scenes; labels placed clear of each other (Forces Lab's placer) and of lines: every arrow, axis and outline (circles, arcs, polygon edges, the kit's tubes and surfaces in 3D) is kept in `lines`, and a label crossing them costs `LINE_COST` per px; a label still left on a line gets a dark plate under it; ⊙/⊗ marks drawn, never typed. |
+| `55-renderer.js` | `Renderer` | The three scenes; labels placed clear of each other (Forces Bench's placer) and of lines: every arrow, axis and outline (circles, arcs, polygon edges, the kit's tubes and surfaces in 3D) is kept in `lines`, and a label crossing them costs `LINE_COST` per px; a label still left on a line gets a dark plate under it; ⊙/⊗ marks drawn, never typed. |
 | `56-renderer3d.js` | `Renderer3D` | The same scenes in perspective (G3 kit), with the vectors of turning; reuses the label placer. |
 | `57-graphs.js` | `Graphs` | θ ω α / I L K (turntable), speeds / energy (ramp), torque bars / tilt (beam). |
 | `60-lab.js` | `Lab` | The page's state: set-up, world, clock, editing, drags, task rules, **the state summary**. |

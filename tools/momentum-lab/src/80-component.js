@@ -20,7 +20,7 @@ class Component extends DCLogic {
   detail = (() => { try { return localStorage.getItem('momentum-lab:detail') === '1'; } catch (e) { return false; } })();
   toggleDetail() { this.detail = !this.detail; try { localStorage.setItem('momentum-lab:detail', this.detail ? '1' : '0'); } catch (e) {} this.refresh(); }
   renderVals() { return this.panel.all(); }
-  componentDidMount() { window.__momentum = this; if (!document.title) document.title = 'Momentum Lab'; Link.apply(this.lab);
+  componentDidMount() { window.__momentum = this; if (!document.title) document.title = 'Momentum Bench'; Link.apply(this.lab);
     // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was
     const tp = TaskParams.read(); if (tp.on) { this.lab.startTask(tp); this.taskLink(); }
     this.lab.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)

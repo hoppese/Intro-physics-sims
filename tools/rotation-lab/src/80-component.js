@@ -17,7 +17,7 @@ class Component extends DCLogic {
   shown = '';
 
   renderVals() { return this.panel.all(); }
-  componentDidMount() { window.__rotationLab = this; if (!document.title) document.title = 'Rotation Lab';
+  componentDidMount() { window.__rotationLab = this; if (!document.title) document.title = 'Rotation Bench';
     try { TaskLink.apply(this.lab, TaskLink.read()); } catch (e) { console.error(e); }
     this.lab.setStage(Stage.read());   // (after the address, so that it knows what the page or the task opened)
     // (the task protocol: only in a task, and only inside a frame)

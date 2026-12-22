@@ -27,7 +27,7 @@ class Component extends DCLogic {
   // ---- lifecycle ----
   componentDidMount() { window.__opticsLab = this; let link = null;
     // (the bundle's template has no <title>: without this the browser tab shows the bare address)
-    if (!document.title) document.title = 'Optics Lab';
+    if (!document.title) document.title = 'Optics Bench';
     try { link = TaskLink.read(); this.lab.open(link); } catch (e) { console.error(e); if (this.bench.scene.isEmpty) this.bench.loadPreset('lens'); }
     if (link && link.task && this.framed) { this.bridge = new Bridge(this.lab, (m) => { try { window.parent.postMessage(m, '*'); } catch (e) {} }, () => document.querySelector('[data-bench-card]'));
       window.addEventListener('message', this.onMessage); this.bridge.start();

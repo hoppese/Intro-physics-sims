@@ -17,8 +17,8 @@ class Component extends DCLogic {
   shown = '';
 
   renderVals() { return this.panel.all(); }
-  // (the bundle's shell was made from Circuit Lab's, whose <title> it still has)
-  componentDidMount() { window.__fluids = this; if (!document.title || document.title === 'Circuit Lab') document.title = 'Fluids Lab'; const b = this.bench, link = Link.read();
+  // (the bundle's shell was made from Circuit Bench's, whose <title> it still has)
+  componentDidMount() { window.__fluids = this; if (!document.title || document.title === 'Circuit Bench') document.title = 'Fluids Bench'; const b = this.bench, link = Link.read();
     Link.apply(b, link);
     b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     const framed = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();

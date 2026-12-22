@@ -1,5 +1,5 @@
 // =====================================================================
-// Circuit Lab -- model layer.
+// Circuit Bench -- model layer.
 //   P          grid-point helpers (a point is {c, r}: column, row)
 //   Element    base class; one subclass per kind of part. A part owns its
 //              geometry (terminals, body), its transforms (move / rotate /

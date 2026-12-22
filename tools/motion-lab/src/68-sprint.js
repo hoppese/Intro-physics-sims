@@ -1,6 +1,6 @@
 // =====================================================================
 // The Weekly Sprint (only with ?sprint=1 in the address; otherwise none of this runs and nothing is sent anywhere).
-// When Seth makes Motion Lab "the event of the week" on the sprint board (intro-physics-i/board/, event id
+// When Seth makes Motion Bench "the event of the week" on the sprint board (intro-physics-i/board/, event id
 // motion-lab, game 'match'), a sprint is a row of GENERATED graphs to drive, each once, in real time, for the
 // event's seconds. Score: the total of the match percentages; a graph matched at 80 % or better counts as matched.
 //
@@ -95,7 +95,7 @@ const SprintGen = {
     const a = Math.ceil((G.LO - lo) / 0.05 - 1e-9) * 0.05, b = Math.floor((G.HI - hi) / 0.05 + 1e-9) * 0.05; if (a > b + 1e-9) return null;
     const x0 = Math.round((a + Math.floor(r() * (Math.round((b - a) / 0.05) + 1)) * 0.05) * 100) / 100;
     return { kind: g.kind, x0, pieces: g.pieces.map((p) => ({ ...p })) }; },
-  // can a student drive it with its steering? The lab accepts it as a target (customTarget); 10 s; every velocity within
+  // can a student drive it with its steering? The bench accepts it as a target (customTarget); 10 s; every velocity within
   // ±VMAX; the whole motion between LO and HI. An x–t graph (the throttle): no piece shorter than 1 s, every velocity on the
   // throttle's 0.05 m/s steps, every acceleration no more than holding an arrow key gives (Driver.PUSH). A v–t graph (the
   // pedal): no jump in vₓ (only the first piece gives one), its starting vₓ on the throttle's steps, every aₓ on the
@@ -164,7 +164,7 @@ class Sprint {
   static GOOD = 80;             // %: a graph matched at least this well counts as matched
   static LOOK_FIRST = 2.5;      // s: a look at the first graph before its clock starts
   static LOOK = 1.5;            // s: the last graph's score and a look at the next one
-  // sim: the lab's Sim; board: a SprintBoard; opts: { clock () => ms, store, seed () => number, onChange (), link }
+  // sim: the bench's Sim; board: a SprintBoard; opts: { clock () => ms, store, seed () => number, onChange (), link }
   constructor(sim, board, opts) { opts = opts || {}; this.sim = sim; this.board = board; this.clock = opts.clock || (() => Date.now()); this.store = opts.store || SprintStore;
     this.newSeed = opts.seed || (() => 1 + Math.floor(Math.random() * 2147483646)); this.onChange = opts.onChange || (() => {});
     this.link = opts.link || ''; this.practice = false;

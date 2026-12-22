@@ -13,7 +13,7 @@ const L = require('./load.js'), { Sim, SprintGen, SprintParams, Sprint, Driver, 
   for (let seed = 1; seed <= 400; seed++) { const G = SprintGen.list(seed * 7919, 18);
     G.forEach((g, i) => { n++; shapes[g.kind + ' ' + g.shape] = (shapes[g.kind + ' ' + g.shape] || 0) + 1; kinds[g.kind]++; if (g.shape === 'fallback') fall++;
       if (!SprintGen.drivable(g)) { bad++; if (bad < 4) console.log('not drivable', JSON.stringify(g)); }
-      // and by the lab's own rules for a set-up's target, the track's real ends, the drive control's limits
+      // and by the bench's own rules for a set-up's target, the track's real ends, the drive control's limits
       const C = customTarget(g); if (!C) bad++; else for (let k = 0; k <= 500; k++) { const q = C.motion.at(Math.min(10 * k / 500, 10 - 1e-9));
         if (q.x < TRACK.lo || q.x > TRACK.hi || Math.abs(q.v) > Driver.VMAX || Math.abs(q.a) > (g.kind === 'v' ? SprintGen.AMAX : Driver.PUSH) + 1e-9) { bad++; break; } }
       if (i && g.kind === G[i - 1].kind) alt++; });
@@ -27,7 +27,7 @@ const L = require('./load.js'), { Sim, SprintGen, SprintParams, Sprint, Driver, 
     'v one-push', 'v push-then-coast', 'v brake-to-stop', 'v start-cruise-stop', 'v speed-up-ease-off', 'v turn-around', 'v out-and-back', 'v two-pushes'];
   ok(want.every((k) => shapes[k] > n / 60) && Object.keys(shapes).length === want.length, 'all nine x–t shapes and eight v–t shapes come up: ' + JSON.stringify(shapes)); }
 
-// ---- never the same quantity: every sprint graph is steered by another one, and the lab does it that way ----
+// ---- never the same quantity: every sprint graph is steered by another one, and the bench does it that way ----
 { let same = 0, n = 0, drag = 0, noVjump = 0;
   for (let seed = 1; seed <= 200; seed++) for (const g of SprintGen.list(seed * 31337, 12)) { n++; const st = SprintGen.steer(g.kind), s = new Sim(); s.setTarget(g);
     if (st === g.kind || s.steer !== st || s.steer === g.kind) same++;
@@ -89,7 +89,7 @@ const mem = () => { let v = null; return { get: () => v, set: (x) => { v = x; } 
   { const log = [], sp = new Sprint(new Sim(), fakeBoard(false, log), { store: mem() }); await sp.open();
     ok(sp.state === 'closed' && log.join() === 'now motion-lab', 'no sprint this week: closed, and nothing else is asked'); }
   { const sp = new Sprint(new Sim(), { now: async () => ({ ok: false, network: true, why: 'The board could not be reached.' }) }, { store: mem() }); await sp.open();
-    ok(sp.state === 'closed', 'a board that cannot be reached: closed, the lab carries on'); }
+    ok(sp.state === 'closed', 'a board that cannot be reached: closed, the bench carries on'); }
 
   const log = [], sim = new Sim(), store = mem(); let now = 1e9;
   sim.setTarget('there-back'); sim.choose('cars');
@@ -117,7 +117,7 @@ const mem = () => { let v = null; return { get: () => v, set: (x) => { v = x; } 
   ok(c.asked <= Math.floor(40 / 8) && c.score <= 100 * c.asked && c.score >= 80 * c.right, 'the claim passes the board\'s checks');
   ok(log[log.length - 1] === 'finish ' + JSON.stringify(c), 'the score is sent once at the end: ' + log.join(' | '));
   ok(sp.out.best === c.score && sp.out.improved && sp.out.board.players === 1 && sp.out.bronze === true && sp.me.bronze, 'the end screen has the best this week, bronze and the board');
-  ok(sim.mode === 'cars' && sim.targetKey === 'there-back' && !sim.sprintNote, 'after the sprint the lab is back as it was');
+  ok(sim.mode === 'cars' && sim.targetKey === 'there-back' && !sim.sprintNote, 'after the sprint the bench is back as it was');
   // ---- the board's rows on the end screen: however many it sends (today two, `top`; soon `podium`, three, and `me`) ----
   { const app = (P) => ({ sim, sprint: P, bench: null, state: {}, run: (f) => f, refresh() {} }), view = (board, me) => { const P = { state: 'done', me: { nick: me || 'Quiet Heron' }, event: EVT, out: { score: 250, right: 3, asked: 3, best: 250, board }, clock: () => now };
       const pn = new Panel(app(P)); Object.defineProperty(pn, 'sp', { value: P }); return pn.sprint(); };
@@ -131,7 +131,7 @@ const mem = () => { let v = null; return { get: () => v, set: (x) => { v = x; } 
     ok(onPod.spTop.length === 3 && onPod.spTop[1].you === 'you' && !/of 12/.test(onPod.spBestTxt), 'on the podium: no extra row');
     ok(Panel.ordinal(1) === '1st' && Panel.ordinal(2) === '2nd' && Panel.ordinal(3) === '3rd' && Panel.ordinal(11) === '11th' && Panel.ordinal(22) === '22nd', 'ordinals'); }
 
-  sp.close(); ok(sp.state === 'ready', 'Back to the lab: ready for another sprint');
+  sp.close(); ok(sp.state === 'ready', 'Back to the bench: ready for another sprint');
 
   // ---- the link token from the grade page: sent with join; the board's linked token is kept from then on ----
   { const log2 = [], st2 = mem(); st2.set('A'.repeat(22));

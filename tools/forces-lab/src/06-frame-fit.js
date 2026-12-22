@@ -1,7 +1,7 @@
 // =====================================================================
-// FrameFit -- the lab inside a page's frame of a fixed height (a Bridge's ungraded lab): the picture takes the
+// FrameFit -- the bench inside a page's frame of a fixed height (a Bridge's ungraded lab): the picture takes the
 // height the frame leaves, so nothing hangs below the edge and no gray space is left under it. Used only when the
-// lab is framed, is not a graded task (there the page follows the lab's own height), and its panel stands beside
+// lab is framed, is not a graded task (there the page follows the bench's own height), and its panel stands beside
 // the picture. It measures while the page settles and when the frame changes size, and never because of Run: a
 // picture that jumps when the clock starts pushes the graph out of sight.
 // On a phone, with the panel below, it only gives up a few pixels when the card just misses fitting.

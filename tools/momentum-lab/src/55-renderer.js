@@ -26,7 +26,7 @@ class Renderer {
   get kv() { return 0.16 * this.W / this.lab.ref.v; }
   get kF() { return 0.14 * this.W / this.lab.ref.F; }
 
-  // ---- drawing with a little depth (as in Forces Lab): every solid is extruded back along one direction, this.dv,
+  // ---- drawing with a little depth (as in Forces Bench): every solid is extruded back along one direction, this.dv,
   // its faces shaded by how much they face the light (upper left); fronts lighter at the top, a bevel, a soft shadow ----
   static rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   static tone(c, k, a) { const f = (x) => Math.round(k >= 1 ? x + (255 - x) * Math.min(1, k - 1) : x * k); return 'rgba(' + f(c[0]) + ',' + f(c[1]) + ',' + f(c[2]) + ',' + (a == null ? 1 : a) + ')'; }
@@ -47,7 +47,7 @@ class Renderer {
         g.strokeStyle = 'rgba(255,255,255,0.32)'; g.lineWidth = 1; g.stroke(); } }
     g.restore(); }
   rect(x0, y0, x1, y1) { return [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]; }
-  // a coil spring from a to b, seen in depth: its back half darker, its front half bright (a helix, as in Forces Lab)
+  // a coil spring from a to b, seen in depth: its back half darker, its front half bright (a helix, as in Forces Bench)
   helix(a, b, o) { const g = this.g, L = Math.hypot(b.x - a.x, b.y - a.y); if (L < 3) return; const amp = o.amp, coils = Math.max(2, o.coils), lead = Math.min(o.lead || 0, L * 0.2), run = L - 2 * lead, steps = Math.round(coils * 22);
     const u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L }, n = { x: -u.y, y: u.x }, dl = Math.hypot(this.dv.x, this.dv.y) || 1, d = { x: this.dv.x / dl, y: this.dv.y / dl };
     const at = (t) => { const th = 2 * Math.PI * coils * t, x = lead + run * t, si = amp * Math.sin(th), co = amp * 0.55 * Math.cos(th); return { x: a.x + u.x * x + n.x * si + d.x * co, y: a.y + u.y * x + n.y * si + d.y * co, front: Math.cos(th) < 0 }; };

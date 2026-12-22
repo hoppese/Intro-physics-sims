@@ -1,5 +1,5 @@
 // =====================================================================
-// Task mode -- Momentum Lab as the bench for a graded task (docs/BENCH-TASKS.md, protocol version 1).
+// Task mode -- Momentum Bench as the bench for a graded task (docs/BENCH-TASKS.md, protocol version 1).
 // The bench never grades: it opens set up for the task, lets the student change only what the task
 // allows, and tells the page around it what is on the bench. The page decides whether the goal is met.
 //

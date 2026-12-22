@@ -1,4 +1,4 @@
-# Electrostatics Lab sources
+# Electrostatics Bench sources
 
 `electrostatics-lab/index.html` is a generated bundle. Its page markup is `markup.html` and its script is the files in
 `src/` joined in filename order. **Edit the files here, never the bundle**, then from the repo root:
@@ -7,7 +7,7 @@
     sh tools/electrostatics-lab/build.sh test   # tests only
 
 A failing suite stops the build. Then open `electrostatics-lab/?_cb=<new number>` (the browser caches hard).
-Built like Forces Lab (same frame, label placement, undo, share link); the physics is new.
+Built like Forces Bench (same frame, label placement, undo, share link); the physics is new.
 
 | File | Classes | Job |
 | --- | --- | --- |

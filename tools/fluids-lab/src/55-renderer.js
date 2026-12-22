@@ -4,7 +4,7 @@
 // gas box), the force arrows, the handles, and last of all the labels. No
 // label is written over another: each has a few places it would like to go
 // and, failing those, looks further out and draws a thin leader back to what
-// it names (put(), as in Forces Lab). Every label's box ends up in
+// it names (put(), as in Forces Bench). Every label's box ends up in
 // this.boxes, which the tests check for overlaps.
 // =====================================================================
 class Renderer {

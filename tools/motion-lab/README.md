@@ -1,9 +1,9 @@
-# Motion Lab
+# Motion Bench
 
 One-dimensional kinematics, plus free fall and projectiles: match a graph (drive the cart or sketch the graph), two cars
 on one road, program the motion piece by piece, the motion diagram, toss a ball, launch a ball.
 
-- `src/*.js` the lab (10 numbers, 20 the motion itself, 30 the Sim state, 50/55 drawing, 66 bench tasks, 68 the weekly sprint, 70 the panel and
+- `src/*.js` the bench (10 numbers, 20 the motion itself, 30 the Sim state, 50/55 drawing, 66 bench tasks, 68 the weekly sprint, 70 the panel and
   the share link, 80 the component); `markup.html` the page around the canvas.
 - `build.sh` runs `test/t-kin.js`, `test/t-scene.js`, `test/t-task.js`, `test/t-hold.js`, `test/t-sprint.js` and `test/t-steer.js`, then writes the bundle `motion-lab/index.html`
   (never edit the bundle by hand). `build.sh test` runs the tests only.
@@ -24,27 +24,27 @@ Seth, 2026-12-20: in graph matching the student steers **one** quantity and matc
   (`SCORE_LOOSE`): a half-second late start on "Slow down and come back", then a steady −0.1 m/s², scores 83 %.
 
 Choosing a target picks its pairing: an x–t target is steered by velocity, a v–t target by acceleration (the menu says so
-under each name). Any other pairing can still be chosen in the open lab; a same-quantity one says it is "just tracing".
+under each name). Any other pairing can still be chosen in the open bench; a same-quantity one says it is "just tracing".
 `?drive=x|v|a` (or `position`, `velocity`, `acceleration`) in the address chooses the steering after the target; the
 share link writes it. The weekly sprint uses the same pairing for every graph (x–t by the Throttle, v–t by the Pedal; the
 cart cannot be dragged) and shows no switch.
 
 ## Bench tasks (bench task protocol, version 1)
 
-Motion Lab follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one graded task; without it nothing below happens
-and the lab is exactly the open lab. The lab never grades: it tells the page around it what the student has done, and
+Motion Bench follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one graded task; without it nothing below happens
+and the bench is exactly the open bench. The bench never grades: it tells the page around it what the student has done, and
 the page's goal checks decide.
 
 Two things are called "task" here and they are kept apart: `Sim.task` is the Match activity's choice of **drive** or
-**sketch** (part of the lab); a **bench task** is a graded question from the page (`src/66-task.js`, where everything
+**sketch** (part of the bench); a **bench task** is a graded question from the page (`src/66-task.js`, where everything
 is named `Bench…`).
 
 ### The address
 
-| parameter | Motion Lab |
+| parameter | Motion Bench |
 | --- | --- |
-| `task=1` | Bench-task mode. Gone: the activity menu and every preset menu (graph to match, cars setups, motion-diagram cases), the drive/sketch and sketch-x/v switches, the acceleration/velocity-pieces switch, the toss and launch game chips, the target kind chips, ↻ New target, All sims and Share link. The menu keeps Info, **Reset the task** (back to the task's set-up), Open the full lab (ungraded, a new tab) and Submit bug. `simAPI.preset` refuses. |
-| `setup=` | base64url of JSON (UTF-8). Either the plain form below, or the share link's query (`activity=cars&preset=bus`, with or without the address in front). Missing or unreadable: the lab as it opened is the set-up. Without `task=1`, `?setup=` alone opens the open lab on that set-up. |
+| `task=1` | Bench-task mode. Gone: the activity menu and every preset menu (graph to match, cars setups, motion-diagram cases), the drive/sketch and sketch-x/v switches, the acceleration/velocity-pieces switch, the toss and launch game chips, the target kind chips, ↻ New target, All sims and Share link. The menu keeps Info, **Reset the task** (back to the task's set-up), Open the full bench (ungraded, a new tab) and Submit bug. `simAPI.preset` refuses. |
+| `setup=` | base64url of JSON (UTF-8). Either the plain form below, or the share link's query (`activity=cars&preset=bus`, with or without the address in front). Missing or unreadable: the bench as it opened is the set-up. Without `task=1`, `?setup=` alone opens the open bench on that set-up. |
 | `allow=` | `piece` (a program piece) is the only thing that can be added. `allow=` (empty) or `allow=none`: nothing (the + Add a piece button goes). Absent: anything. |
 | `lock=` | Words: `all` (nothing in the set-up may change), `gravity` (g), `time` (the cars' Time shown), `pieces` (no piece added or removed), `remove` (no piece of the set-up removed; one the student added may go), `position` (every x0, y0, launch height H), `velocity` (every v0, piece v, launch speed and angle), `acceleration` (every a), `duration` (every piece's Δt). Part ids, any case: `A`, `B` (the cars), `start` (a program's start), a piece's number (`3`), `cart` (the motion-diagram cart), `ball` (a free toss or launch). One setting of a part: `B.a`, `3.d`, `start.x0`, `ball.speed`. A fixed setting shows as a plain value (dashed, grey), with no box or slider; the launch's vₓ and v_y boxes are fixed unless both speed and angle are free. What defines the task itself (the activity, the target to match, drive or sketch, the game and its target, acceleration or velocity pieces) never changes in a task. |
 | `drive=` | Match only: how the cart is steered, `x` (drag), `v` (throttle) or `a` (pedal), or the words `position`, `velocity`, `acceleration`. Overrides the set-up's `drive`; without either, the target's own pairing (x–t: velocity, v–t: acceleration). Fixed for the task: the Steer with switch is not shown and another steering is taken back. |
@@ -70,13 +70,13 @@ not changes to the set-up.
 
 A match `target` is a name from the target menu, or the task's own graph: `{ "kind": "x" | "v", "x0", "pieces": [ { "d", "v",
 "a" } … ] }`, built as the menu's targets are (`v` sets the velocity at a piece's start, optional after the first; `a`
-optional, 0). It is refused (the lab keeps its target) unless it has 1–6 pieces, each at least 0.5 s, 2–20 s in all, |vₓ| ≤
+optional, 0). It is refused (the bench keeps its target) unless it has 1–6 pieces, each at least 0.5 s, 2–20 s in all, |vₓ| ≤
 1 m/s, |aₓ| ≤ 0.6 m/s², and the whole motion stays on the track: the match graphs' axes are fixed (x 0–5 m, vₓ ±1 m/s). The
 summary then says `target: 'custom'`; the plain form gives the graph back. The menu (and a task's fixed label) shows it as "Your
 target"; the share link leaves it out. "Drive the graph" (afterclass `tasks/motion.js`) gives every student their own.
 
 Any of these may also carry `"values": false` (numbers off the track). Sections may be partial: what is missing stays
-as the lab has it. Numbers are clamped to each box's range. Give program pieces ids (1, 2, 3 …): the checks and the
+as the bench has it. Numbers are clamped to each box's range. Give program pieces ids (1, 2, 3 …): the checks and the
 locks name them, and removing a piece does not renumber the others. Toss and launch keys are the share link's own
 (`h` is the shelf or the meeting height, `H` the roof, cliff, tower or launch height); their targets are made exactly
 as a share link makes them.
@@ -87,8 +87,8 @@ Only in a bench task and only inside a frame. To `window.parent` (target `*`: no
 `{ source: 'bench', v: 1, lab: 'motion-lab' }`:
 
 - `ready`, once.
-- `size { width, height }`: the lab's card (`[data-bench-card]`) in CSS pixels, whenever it changes.
-- `state { state, setup }`: the summary below, and `setup`, the lab as it is now in the plain form (base64url), for the
+- `size { width, height }`: the bench's card (`[data-bench-card]`) in CSS pixels, whenever it changes.
+- `state { state, setup }`: the summary below, and `setup`, the bench as it is now in the plain form (base64url), for the
   page to save and send back with `load`. Sent after `ready`, when anything changes (at most five a second, only when
   the summary changed), at once when a run starts, pauses or ends, and in answer to `get`.
 - `event { name, data }`: `run-start`, `pause`, `run-end` (`data.t`), `scored` (a drive run finished or a sketch
@@ -130,7 +130,7 @@ A Match result exists only for a finished run (drive) or a checked sketch; drivi
 
 "Catch the bus" (afterclass `tasks/motion.js`): a runner at 6.5 m/s (car A at x = 0) and a bus 30 m ahead pulling away
 at 0.45 m/s² (car B). The student sets Time shown to the moment the runner first reaches the bus; only the time can
-change (`lock=A,B`), and the lab's own answer is hidden (`hide=meet`). The page's checks, most important first:
+change (`lock=A,B`), and the bench's own answer is hidden (`hide=meet`). The page's checks, most important first:
 
 ```js
 checks: [
@@ -142,21 +142,21 @@ checks: [
 ]
 ```
 
-By hand: 6.5 t = 30 + 0.225 t², so t = (6.5 − √(6.5² − 2 · 0.45 · 30)) / 0.45 = 5.77 s (the lab's `derived.meet.times`
+By hand: 6.5 t = 30 + 0.225 t², so t = (6.5 − √(6.5² − 2 · 0.45 · 30)) / 0.45 = 5.77 s (the bench's `derived.meet.times`
 says 5.76639 and 23.1225). With Time shown at 7 s, `options.time` is 7, `late` fails, and the student reads "Your run goes on
 past the moment the runner first reaches the bus. Watch the x–t graph: where do the two lines first cross?". At 5.77
 s every check passes.
 
 ## The Weekly Sprint (`?sprint=1`)
 
-`src/68-sprint.js`. Only with `?sprint=1` in the address does the lab call the sprint board
+`src/68-sprint.js`. Only with `?sprint=1` in the address does the bench call the sprint board
 (`https://board.sethhopper.com`, the course repo's `intro-physics-i/board/`); without it nothing changes and nothing is
-sent. It asks `GET /api/now?drill=motion-lab`; if the board cannot be reached or Motion Lab never was a Weekly Sprint,
-one quiet line says "No graph-matching sprint this week" and the lab is the normal lab. Otherwise a Weekly Sprint panel
+sent. It asks `GET /api/now?drill=motion-lab`; if the board cannot be reached or Motion Bench never was a Weekly Sprint,
+one quiet line says "No graph-matching sprint this week" and the bench is as usual. Otherwise a Weekly Sprint panel
 shows when it closes (Friday 5 p.m. New York time, with the time left), this week's nickname (made by the board, new
 each week, cannot be changed), the claim code, the bronze goal (or "Bronze earned this week") and Start.
 
-- **Practice only**: after the Friday 5 p.m. close (until Monday), or when Motion Lab was an earlier week's sprint,
+- **Practice only**: after the Friday 5 p.m. close (until Monday), or when Motion Bench was an earlier week's sprint,
   the panel says so; the sprint runs the same way and nothing is joined, started or sent.
 - **Link to My grade**: a signed link token from the grade service (`?link=` in the address, taken out of the address
   at once; or the thin shell's `init` message field `boardLink`, from a Moodle parent only) is sent with join; the

@@ -68,7 +68,7 @@ for (const p of FP) { const lab = open({ preset: p.key }), m = lab.film, d = m.d
   const wh = open({ preset: 'which' }); ok(wh.values === false && wh.film.ph.verdict === 'dark', 'Which is it?: opens with the values hidden (it is dark)');
   wh.load('soap'); ok(wh.values === true, 'and the next preset shows them again'); }
 
-// ---- the lab: edits, swap, materials, undo ----
+// ---- the bench: edits, swap, materials, undo ----
 { const lab = open({ preset: 'soap' }); ok(lab.setField('film', 't', 103) && Math.abs(lab.setup.film.t - 1.03e-7) < 1e-18, 'thickness typed in nm, stored in m');
   ok(lab.choose('material', '3:glass') && lab.setup.film.n3 === 1.52 && lab.setup.film.m3 === 'glass', 'a material sets its index and name');
   const before = lab.film.flips.count; ok(lab.choose('swap') && lab.setup.film.n1 === 1.52 && lab.setup.film.n3 === 1 && lab.setup.film.m1 === 'glass', 'swap turns the film over');

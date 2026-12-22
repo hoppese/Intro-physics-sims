@@ -47,7 +47,7 @@ class Renderer {
     g.fillStyle = 'rgba(60,40,22,0.92)'; g.strokeStyle = 'rgba(240,200,96,0.55)'; g.lineWidth = 1; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, 26, 7); else g.rect(x, y, w, 26); g.fill(); g.stroke();
     g.fillStyle = '#f6e7c1'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.text, this.W / 2, y + 13); g.restore(); }
 
-  // ---- shading (as in Forces Lab) ----
+  // ---- shading (as in Forces Bench) ----
   static tone(c, k, a) { const f = (x) => Math.round(k >= 1 ? x + (255 - x) * (k - 1) : x * k); return 'rgba(' + f(c[0]) + ',' + f(c[1]) + ',' + f(c[2]) + ',' + (a == null ? 1 : a) + ')'; }
   // a flat shape given depth: its sides that face back along dv, shaded by how much they face the light (upper left),
   // then its front, lighter at the top, with a soft shadow, a crisp edge and a bevel of light along its lit edges
@@ -182,7 +182,7 @@ class Renderer {
     g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); g.setLineDash([]); for (const y of [y0, y1]) { g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.stroke(); } g.restore(); this.lines.push([x, y0, x, y1]);
     this.labels.push({ runs: [{ t: 'h', f: 'italic 600 13px ' + Renderer.SERIF, col: '#8fe3d9' }, ...(sim.show.nums ? [{ t: ' = ' + Fmt.m(n.p.y - sim.vals.y0), f: '600 11px ' + Renderer.MONO, col: '#8fe3d9' }] : [])], at: { x: x - 4, y: (y0 + y1) / 2 }, dir: { x: -1, y: 0 } }); }
 
-  // ---- the vectors, from the ball's centre: flat arrows with a dark edge, as in Forces Lab's free-body diagrams ----
+  // ---- the vectors, from the ball's centre: flat arrows with a dark edge, as in Forces Bench's free-body diagrams ----
   flat(a, c, col, lw, head) { const g = this.g, l = Math.hypot(c.x - a.x, c.y - a.y); if (l < 1) return; const u = { x: (c.x - a.x) / l, y: (c.y - a.y) / l };
     const draw = (w, h, colr) => { const hb = { x: c.x - u.x * h, y: c.y - u.y * h }; g.strokeStyle = colr; g.fillStyle = colr; g.lineWidth = w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(hb.x, hb.y); g.stroke();
       g.beginPath(); g.moveTo(c.x + u.x * (w > lw ? 1 : 0), c.y + u.y * (w > lw ? 1 : 0)); g.lineTo(hb.x - u.y * h * 0.5, hb.y + u.x * h * 0.5); g.lineTo(hb.x + u.y * h * 0.5, hb.y - u.x * h * 0.5); g.closePath(); g.fill(); };

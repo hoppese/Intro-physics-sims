@@ -1,12 +1,12 @@
 // =====================================================================
-// Bench tasks -- Motion Lab as the bench for a graded task (docs/BENCH-TASKS.md, protocol version 1).
+// Bench tasks -- Motion Bench as the bench for a graded task (docs/BENCH-TASKS.md, protocol version 1).
 //
-// Two different things are called "task" around this lab, and they never meet:
-//   * Sim.task is part of the lab itself: in the Match activity, 'drive' (drive the cart) or 'sketch' (sketch the graph).
-//   * A bench task (this file) is a graded question from the page around the lab (an after-class page). The page opens
-//     the lab with ?task=1, set up for the question; the student may change only some things; the lab reports what the
+// Two different things are called "task" around this bench, and they never meet:
+//   * Sim.task is part of the bench itself: in the Match activity, 'drive' (drive the cart) or 'sketch' (sketch the graph).
+//   * A bench task (this file) is a graded question from the page around the bench (an after-class page). The page opens
+//     the bench with ?task=1, set up for the question; the student may change only some things; the bench reports what the
 //     student has done, and the page's goal checks decide. Everything here is named Bench…, never Task…, to keep the
-//     two apart. The lab never grades.
+//     two apart. The bench never grades.
 //
 //   ?task=1                 bench-task mode (without it nothing in this file is used)
 //   &setup=<code>           the starting set-up: base64url of the plain JSON form (README, "Bench tasks"), or of the
@@ -36,7 +36,7 @@ const BenchParams = {
 //   { activity: 'diagram', diagram: { x0, v0, a } }          { activity: 'match', match: { task, target, sketch, drive } }
 //   { activity: 'toss', toss: { game, g, seed, y0, v0, h, H } }
 //   { activity: 'launch', launch: { game, g, seed, entry, H, speed, angle, D, h } }   (the share link's keys)
-// Sections may be partial (what is missing stays as the lab has it); cars also take { preset }, diagram { case }.
+// Sections may be partial (what is missing stays as the bench has it); cars also take { preset }, diagram { case }.
 const BenchSetup = {
   ACTS: ['match', 'cars', 'program', 'diagram', 'toss', 'launch'],
   b64(txt) { return btoa(unescape(encodeURIComponent(txt))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
@@ -50,7 +50,7 @@ const BenchSetup = {
     // (the share link's query, with or without the address in front of it)
     const q = txt.includes('?') ? txt.slice(txt.indexOf('?')) : '?' + txt; if (!/[?&]activity=/.test(q)) return null;
     const s = new Sim(); return Link.apply(s, q) ? BenchSetup.of(s) : null; },
-  // the lab as it is now, in the plain form (every number, so the set-up comes back exactly)
+  // the bench as it is now, in the plain form (every number, so the set-up comes back exactly)
   of(sim) { const o = { activity: sim.mode, values: !!sim.show.nums };
     if (sim.mode === 'match') o.match = { task: sim.task, target: sim.targetKey === 'custom' ? JSON.parse(JSON.stringify(sim.custom.spec)) : sim.targetKey, sketch: sim.sketchOf, drive: sim.steer };
     else if (sim.mode === 'cars') { const c = sim.cars, car = (k) => ({ x0: c[k].x0, v0: c[k].v0, a: c[k].a }); o.cars = { A: car('A'), B: car('B'), time: c.time }; }
@@ -63,7 +63,7 @@ const BenchSetup = {
       if (L.game === 'cliff' && t) Object.assign(o.launch, { H: t.H, D: t.D }); if (L.game === 'target' && t) { Object.assign(o.launch, { D: t.D, angle: t.angle }); if (t.kind === 'wall') o.launch.h = t.h; }
       if (L.game === 'race' && L.want) for (const k of ['H', 'speed', 'angle']) if (L.want[k] != null) o.launch[k] = L.want[k]; }
     return o; },
-  // put a plain set-up into the lab (the clock back to zero). false if it is not a set-up at all.
+  // put a plain set-up into the bench (the clock back to zero). false if it is not a set-up at all.
   put(sim, o) { if (!o || typeof o !== 'object' || !BenchSetup.ACTS.includes(o.activity)) return false;
     const has = (x) => x !== undefined && x !== null && x !== '', sec = (k) => (o[k] && typeof o[k] === 'object' ? o[k] : {}), or = (x, d) => (x == null ? d : x);
     if (o.activity === 'toss' || o.activity === 'launch') {
@@ -239,8 +239,8 @@ const BenchSummary = {
     return { run: sim.playing ? 'on' : sim.t >= sim.T - 1e-9 && sim.t > 0 ? 'end' : 'off', t: sim.t, scored: r && isFinite(r.pct) ? r.pct : null, tries: G ? G.tally.n : 0 }; },
 };
 
-// ---- the messages between the lab in a frame and the page around it ----
-// hooks: { post(msg), card() (the lab's card element), summary(), code(), marks(), reset(), run(), pause(), load(setup) }
+// ---- the messages between the bench in a frame and the page around it ----
+// hooks: { post(msg), card() (the bench's card element), summary(), code(), marks(), reset(), run(), pause(), load(setup) }
 class BenchBridge {
   static GAP = 200;
   constructor(hooks) { this.h = hooks; this.last = ''; this.at = -Infinity; this.wh = ''; this.was = null; }

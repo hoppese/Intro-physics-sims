@@ -6,7 +6,7 @@
 // field at P), the read-out box, and last of all the labels. No label is
 // written over another or over the corner controls: each has a few places
 // it would like to go and, failing those, looks further out and draws a
-// thin leader back to what it names (as in Forces Lab).
+// thin leader back to what it names (as in Forces Bench).
 // =====================================================================
 class Renderer {
   memory = new Map();

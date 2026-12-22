@@ -1,5 +1,5 @@
 #!/bin/sh
-# Circuit Lab: run the node tests, then put src/*.js back into circuit-lab/index.html
+# Circuit Bench: run the node tests, then put src/*.js back into circuit-lab/index.html
 # and rebuild the variants (circuit-lab-<name>/index.html, one for each variants/<name>.js).
 #   sh tools/circuit-lab/build.sh          test + build
 #   sh tools/circuit-lab/build.sh test     tests only

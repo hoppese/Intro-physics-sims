@@ -1,5 +1,5 @@
 #!/bin/sh
-# Electrostatics Lab: run the checks, then rebuild electrostatics-lab/index.html from this folder.
+# Electrostatics Bench: run the checks, then rebuild electrostatics-lab/index.html from this folder.
 #   tools/electrostatics-lab/build.sh          test, then write the markup and the component into the bundle
 #   tools/electrostatics-lab/build.sh test     test only
 # A failing check stops the build: the bundle is left as it was.

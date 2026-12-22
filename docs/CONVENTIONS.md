@@ -33,7 +33,7 @@ audit checklist** at the bottom against the catalog.
   μ₀ (always with its subscript), the micro prefix (µT) and friction
   coefficients μ_s, μ_k; where they share a page and it could confuse, say
   in words that μ is the magnetic moment. Internal code names, URL
-  parameters and saved-state keys (e.g. the Magnetism Lab's `m`) stay as
+  parameters and saved-state keys (e.g. the Magnetism Bench's `m`) stay as
   they are; only what a person reads uses μ.
 - **Object and image distances: d_o and d_i, not s and s′ (decided
   2026-12-07, applied 2026-12-16).** Geometric optics (thin lenses, mirrors,
@@ -50,7 +50,7 @@ audit checklist** at the bottom against the catalog.
   `mirror-ray-tracer`) stay as they are; only what a person reads changes.
   Tests already given (Fall 2026) keep s and s′ as a record.
 
-- **Mechanics force symbols (decided 2026-12-04).** Normal force F_N, force of gravity F_G (say "force of gravity", not "weight", next to the symbol), tension F_T, static and kinetic friction f_s and f_k (lowercase), net force F_net. Never n, w, N or T for these forces. Extra labels go after a comma: F_{N, top}. Forces Lab, Circular Motion and Energy Track follow this; the book, after-class pages, drills and video decks use the same symbols.
+- **Mechanics force symbols (decided 2026-12-04).** Normal force F_N, force of gravity F_G (say "force of gravity", not "weight", next to the symbol), tension F_T, static and kinetic friction f_s and f_k (lowercase), net force F_net. Never n, w, N or T for these forces. Extra labels go after a comma: F_{N, top}. Forces Bench, Circular Motion and Energy Track follow this; the book, after-class pages, drills and video decks use the same symbols.
 
 ## Sim shell / layout
 
@@ -132,7 +132,7 @@ recorded here.
   (Fixed 2026-10-28 in `lorentz-force`: `reset()` was setting `running=true`.)
   Settled in the 2026-11-11 catalog pass:
   - The button reads exactly **"▶ Run"** and **"❚❚ Pause"** (one space), in
-    every sim including Circuit Lab. Not Play, Start, or Go. A button that
+    every sim including Circuit Bench. Not Play, Start, or Go. A button that
     performs one named action keeps its verb (Charge, Discharge, Release,
     "Bring in q₃").
   - Paused means a frozen frame of the same scene, not a blank or a
@@ -536,7 +536,7 @@ it works with each sim's own camera — perspective or orthographic.
   to a wide, short shape, `canvas.width/canvas.height` must equal the
   canvas's on-screen width/height — text is the first thing to look wrong.
 
-## Circuit Lab grid rules
+## Circuit Bench grid rules
 
 - **Every component endpoint lands exactly on a grid point.** No node may
   sit at a fractional/off-grid position — this is what makes the generic
@@ -550,7 +550,7 @@ it works with each sim's own camera — perspective or orthographic.
   allowed to carry one real diagonal segment. Nothing else gets this
   exception — every other component stays axis-aligned end to end.
 
-### Circuit Lab code
+### Circuit Bench code
 
 - **Source of truth is `tools/circuit-lab/src/`**, one class per concern
   (see the README there). Edit those files and run
@@ -567,7 +567,7 @@ it works with each sim's own camera — perspective or orthographic.
   bundle: a variant's markup is the main page's (bindings the main sim
   leaves empty). See `docs/circuit-lab-variants.md`.
 
-### Circuit Lab behaviour (settled 2026-11-10; change deliberately)
+### Circuit Bench behaviour (settled 2026-11-10; change deliberately)
 
 - **Pointer**: click a part's body = select only. Click a terminal or a
   wire = voltage probe. A switch toggles only on its lever or contact
@@ -628,7 +628,7 @@ it works with each sim's own camera — perspective or orthographic.
   "start hidden" box starts at the current mode and the link follows the
   box.
 
-### Circuit Lab behaviour (added 2026-11-17; change deliberately)
+### Circuit Bench behaviour (added 2026-11-17; change deliberately)
 
 - **A wire joins only what its two ends touch.** It is never laid along a
   wire that belongs to neither end (that would join a third node): it takes
@@ -717,7 +717,7 @@ it works with each sim's own camera — perspective or orthographic.
 - **A trace has a gap where there was nothing to read** (a meter not in a
   circuit, sources that clash): the graph lifts the pen there and never
   draws a line across the gap or down to zero; the value axis ignores it.
-- **Tab title**: the page names itself "Circuit Lab" ("Circuit Lab
+- **Tab title**: the page names itself "Circuit Bench" ("Circuit Bench
   (Probe)" in the variant); `openbig.js` appends " — enlarged". The other
   sims still have an empty title in normal mode (their bundles say
   "Bundled Page" and the template has no `<title>`).
@@ -743,7 +743,7 @@ it works with each sim's own camera — perspective or orthographic.
   verification in one step. It cannot see pixels: always open the sim
   afterwards, with a fresh `?v=N` so the browser doesn't serve the old
   bundle. `circuit-lab` is the exception: its script is built from
-  `tools/circuit-lab/src/` (see **Circuit Lab code** above).
+  `tools/circuit-lab/src/` (see **Circuit Bench code** above).
 - **Content audits**: Info-panel formulas + worked examples get hand
   fact-checked in passes; status tracked in `content-audit-status` memory,
   writeups in `docs/*.html`.
@@ -845,7 +845,7 @@ Seen and left alone (small, or needs a decision from Seth):
 - Shell differences never audited: the mechanics sims' "↗ Share link" menu
   row and their `big`-mode "Tools & help" dark sidebar; card widths differ
   between families; `electrostatics-explorer` nests a card in a card; the
-  Circuit Lab family has its own toolbar and extra menu rows.
+  Circuit Bench family has its own toolbar and extra menu rows.
 - Hand-authored pages (`charged-objects-explorer`, `circuit-lab-scope`,
   `master-schedule`, `math-practice/*`) are not bundles and were not
   audited against this doc.

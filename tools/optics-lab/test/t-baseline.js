@@ -35,8 +35,8 @@ for (const p of base.presets) { const P = PRESETS.find((q) => q.key === p.key); 
   ok(revised(p.key, 'panels', sha(panels), sha(p.panels)), p.key + ': the side panel shows the same, whatever is selected or hidden'); }
 for (const l of base.links) { const link = ShareLink.read(l.query), sc = ShareLink.scene(link); ok(link.hide === l.hide, l.name + ': same hide flag');
   ok((sc ? sc.snapshot() : null) === l.snapshot, l.name + ': opens the same scene'); ok(revised(l.name, 'trace', sc ? sha(trace(sc)) : null, l.traceSha), l.name + ': traces the same'); }
-// ... and the lab opens each old link in Rays, exactly as the page used to (ShareLink.read / ShareLink.scene, else the lens preset)
+// ... and the bench opens each old link in Rays, exactly as the page used to (ShareLink.read / ShareLink.scene, else the lens preset)
 for (const l of base.links) { const lab = new M.Lab().open(M.TaskLink.read(l.query)), want = l.snapshot || M.Scene.from({ els: M.PRESET('lens').els }).snapshot();
-  ok(lab.mode === 'rays', l.name + ': the lab opens in Rays'); ok(lab.bench.scene.snapshot() === want, l.name + ': with the same bench'); ok(lab.bench.hidden === l.hide, l.name + ': hidden as before');
+  ok(lab.mode === 'rays', l.name + ': the bench opens in Rays'); ok(lab.bench.scene.snapshot() === want, l.name + ': with the same bench'); ok(lab.bench.hidden === l.hide, l.name + ': hidden as before');
   ok(!lab.task && lab.locks.size === 0 && !lab.bench.ruled, l.name + ': and no task limits'); }
 done('t-baseline');

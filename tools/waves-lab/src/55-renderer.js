@@ -2,7 +2,7 @@
 // Renderer -- paints the bench for whichever scene is loaded, and leaves
 // behind what the pointer needs: `hits` (things to pick) and `handles`
 // (things to drag), both in canvas pixels.
-// Labels go last, through put() (Forces Lab's placer): each label has a few
+// Labels go last, through put() (Forces Bench's placer): each label has a few
 // places it would like, is never written over another label or the corner
 // boxes, and failing its own places looks further out with a thin leader.
 // `boxes` keeps every label's box (the first three are reserved corners).
@@ -56,7 +56,7 @@ class Renderer {
   hatch(a, b, side) { const g = this.g; g.save(); g.strokeStyle = 'rgba(200,214,228,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.lineWidth = 1; const d = V.sub(b, a), l = V.len(d), u = V.mul(d, 1 / (l || 1)), n = V.mul(V.left(u), side || 1);
     for (let s = 4; s < l; s += 7) { const p = V.at(a, u, s); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + n.x * 6 - u.x * 5, p.y + n.y * 6 - u.y * 5); g.stroke(); } g.restore(); this.lines.push([a.x, a.y, b.x, b.y]); }
 
-  // ---- labels: the placer (Forces Lab's) ----
+  // ---- labels: the placer (Forces Bench's) ----
   put(str, cands, o) { const g = this.g, rich = Array.isArray(str); if (o.anchor && (o.anchor.x < -8 || o.anchor.x > this.w + 8 || o.anchor.y < -8 || o.anchor.y > this.h + 8)) return;
     g.font = o.font || Renderer.LABEL; const tw = rich ? this.runsWidth(str) : g.measureText(str).width, th = rich ? 20 : 16, anchor = o.anchor, prev = o.key ? this.memory.get(o.key) : undefined, all = cands.slice();
     if (anchor) for (const r of [24, 38, 54, 74, 98]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, cx = Math.cos(a), cy = Math.sin(a); all.push({ x: anchor.x + cx * (r + tw / 2 * Math.abs(cx)), y: anchor.y + cy * (r + th / 2 * Math.abs(cy)), far: 30 + r, lead: true }); }

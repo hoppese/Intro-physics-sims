@@ -1,4 +1,4 @@
-# Fluids Lab sources
+# Fluids Bench sources
 
 `fluids-lab/index.html` is a generated bundle. Its page markup is `markup.html` and its script is the files
 in `src/` joined in filename order. **Edit the files here, never the bundle**, then from the repo root:
@@ -7,9 +7,9 @@ in `src/` joined in filename order. **Edit the files here, never the bundle**, t
     sh tools/fluids-lab/build.sh test   # tests only
 
 A failing suite stops the build. Then open `fluids-lab/?_cb=<new number>` (the browser caches hard).
-The bundle was first made with `markup.py --create` (Circuit Lab's bundle as the donor, as Forces Lab was).
+The bundle was first made with `markup.py --create` (Circuit Bench's bundle as the donor, as Forces Bench was).
 
-Fluids Lab is the Physics 1 bench for the fluids unit (one bench, many tasks: `docs/BENCH-TASKS.md`), with a
+Fluids Bench is the Physics 1 bench for the fluids unit (one bench, many tasks: `docs/BENCH-TASKS.md`), with a
 small thermal corner. Four scenes share one look and one set of controls:
 
 | Scene | What is on it | Clock |
@@ -28,7 +28,7 @@ small thermal corner. Four scenes share one look and one set of controls:
 | `38-gas.js` | `Gas` | Molecules, wall hits, the measured pressure, Maxwell–Boltzmann. |
 | `40-bench.js` | `Bench` | The setup, clamping (`clean`/`fix`), edits, add/remove, drag handles, the clock, what changed, the **state summary**. |
 | `45-presets.js` | `PRESETS` | Twenty ready-made setups, each with one line on what to notice (its numbers are tested). |
-| `50-view.js`, `55-renderer.js`, `57-graphs.js` | `View`, `Renderer`, `Graphs` | Drawing; labels placed clear of each other (`Renderer.put`, as in Forces Lab); the graph strip. |
+| `50-view.js`, `55-renderer.js`, `57-graphs.js` | `View`, `Renderer`, `Graphs` | Drawing; labels placed clear of each other (`Renderer.put`, as in Forces Bench); the graph strip. |
 | `62-gestures.js` | `PointerTool` | Press, drag, release. |
 | `64-share.js` | `B64`, `Link`, `Task`, `Protocol` | Share links, a task's limits, the postMessage protocol. |
 | `70-panel.js` | `UI`, `Panel` | Everything the markup binds to. |

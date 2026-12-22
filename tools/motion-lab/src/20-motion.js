@@ -81,7 +81,7 @@ TARGETS.forEach((T) => { T.motion = new Motion(T.x0, T.pieces[0].v || 0, T.piece
 const target = (key) => TARGETS.find((T) => T.key === key) || null;
 // ---- a target given by a set-up instead of by name (a bench task gives each student their own graph):
 // { kind: 'x' | 'v', x0, pieces: [{ d, v, a }] } as in TARGETS (v optional after the first piece, a optional, 0). null
-// unless it is a graph the lab can draw and a student can drive: 1–6 pieces, 2–20 s in all, every piece at least 0.5 s,
+// unless it is a graph the bench can draw and a student can drive: 1–6 pieces, 2–20 s in all, every piece at least 0.5 s,
 // |vₓ| ≤ 1 m/s and |aₓ| ≤ 0.6 m/s² (the match graphs' fixed ranges), and the whole motion on the track. ----
 function customTarget(o) { if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const num = (x, lo, hi) => (typeof x === 'number' && isFinite(x) && x >= lo - 1e-9 && x <= hi + 1e-9 ? Math.round(x * 1e6) / 1e6 : null);

@@ -1,5 +1,5 @@
 // =====================================================================
-// Setup -- the one format for the whole lab: presets, share links, ?setup=,
+// Setup -- the one format for the whole bench: presets, share links, ?setup=,
 // undo in the Waves and Polarization modes, and the task protocol's setup
 // and load messages. Plain JSON, SI units:
 //

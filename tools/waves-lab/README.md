@@ -1,4 +1,4 @@
-# Waves Lab sources
+# Waves Bench sources
 
 The Physics 2 bench for oscillations and waves (one bench, many tasks: `docs/BENCH-TASKS.md`). Four scenes share one
 look and one set of controls:
@@ -17,7 +17,7 @@ joined in filename order. **Edit the files here, never the bundle**, then from t
     sh tools/waves-lab/build.sh test   # tests only
 
 A failing suite stops the build. Then open `waves-lab/?_cb=<new number>` (the browser caches hard). The bundle was first
-made with `markup.py --create` (Circuit Lab's bundle as the donor). The 3D view uses the shared G3 kit
+made with `markup.py --create` (Circuit Bench's bundle as the donor). The 3D view uses the shared G3 kit
 (`tools/g3-kit.js`, inlined by `sim-script.py apply`).
 
 | File | Classes | Job |
@@ -30,7 +30,7 @@ made with `markup.py --create` (Circuit Lab's bundle as the donor). The 3D view 
 | `36-sound.js` | `SoundSim` | Tube (travelling or standing), beats, Doppler crests and what each listener counts. |
 | `40-presets.js` | `PRESETS` | 28 presets, each with one line on what to notice. |
 | `50-view.js` | `View`, `History` | Metres to pixels (heights stretched on the string); undo. |
-| `55-renderer.js` | `Renderer` | Every scene; labels placed clear of each other (Forces Lab's placer); the ruler. |
+| `55-renderer.js` | `Renderer` | Every scene; labels placed clear of each other (Forces Bench's placer); the ruler. |
 | `56-ripple3d.js` | `Ripple3D` | The tank as a lit relief (G3 spheres for the posts). |
 | `57-graphs.js` | `Graphs` | The graph strip; drag back in time; hover read-outs. |
 | `60-lab.js` | `Lab` | The page's state: set-up, world, clock, tools (ruler, stopwatch), edits and drags, a task's rules, **the state summary**. |

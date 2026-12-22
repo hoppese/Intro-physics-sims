@@ -18,7 +18,7 @@ class Component extends DCLogic {
   renderVals() { return this.panel.all(); }
 
   componentDidMount() { window.__electrostaticsLab = this; const b = this.bench, link = ShareLink.read(), task = Task.read();
-    if (!document.title) document.title = 'Electrostatics Lab';
+    if (!document.title) document.title = 'Electrostatics Bench';
     if (task.on || task.setup || task.allow || task.lock.size || task.show.size || task.hide.size) { if (!task.setup && link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else if (!task.setup) b.loadPreset('coulomb'); b.applyTask(task); b.fit(); }
     else if (link.setup) { const s = Scene.decode(link.setup); if (s) { b.replace(s); b.base = s.text(); } else b.loadPreset('coulomb'); }
     else if (link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else b.loadPreset('coulomb');

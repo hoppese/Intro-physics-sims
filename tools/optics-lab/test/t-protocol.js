@@ -1,4 +1,4 @@
-// The task protocol (docs/BENCH-TASKS.md, version 1) for the whole Optics Lab: parameters, locks on every path,
+// The task protocol (docs/BENCH-TASKS.md, version 1) for the whole Optics Bench: parameters, locks on every path,
 // the catch-all, allow=, the messages, the state summary of each mode, and the three worked goal tests of the README.
 const L = require('./load-modes.js'), { ok, near, done, Lab, TaskLink, Bridge, Setup, Scene, PRESET, MODE_PRESET, ModePanel, PointerTool, RayRules } = L;
 const q = (o) => '?' + Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');

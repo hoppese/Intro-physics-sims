@@ -1,7 +1,7 @@
 // =====================================================================
 // Small helpers every other file leans on: physical constants, 2D vectors
 // (V), the complete elliptic integrals (for the ring), and number
-// formatting (Fmt). Inside the lab everything is SI: metres, coulombs,
+// formatting (Fmt). Inside the bench everything is SI: metres, coulombs,
 // newtons, volts. The page shows lengths in cm and charges in nC or µC.
 // =====================================================================
 const PHYS = {

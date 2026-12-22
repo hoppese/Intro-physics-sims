@@ -1,5 +1,5 @@
 #!/bin/sh
-# Waves Lab: run the checks, then rebuild waves-lab/index.html from this folder.
+# Waves Bench: run the checks, then rebuild waves-lab/index.html from this folder.
 #   tools/waves-lab/build.sh          test, then write the markup and the component into the bundle
 #   tools/waves-lab/build.sh test     test only
 # A failing check stops the build: the bundle is left as it was.

@@ -19,7 +19,7 @@ class Component extends DCLogic {
   renderVals() { return this.panel.all(); }
 
   componentDidMount() { window.__magnetismLab = this; const b = this.bench, link = ShareLink.read(), task = Task.read();
-    if (!document.title || /bundled|circuit lab/i.test(document.title)) document.title = 'Magnetism Lab';
+    if (!document.title || /bundled|circuit lab/i.test(document.title)) document.title = 'Magnetism Bench';
     if (task.on || task.setup || task.allow || task.lock.size || task.fields.size || task.show.size || task.hide.size) { if (!task.setup && link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else if (!task.setup) b.loadPreset('wire'); b.applyTask(task); }
     else if (link.setup) { const s = Scene.decode(link.setup); if (s) { b.replace(s); b.base = s.text(); } else b.loadPreset('wire'); }
     else if (link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else b.loadPreset('wire');

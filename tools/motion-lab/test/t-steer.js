@@ -59,9 +59,9 @@ for (const T of TARGETS) { const s = new Sim(); s.setTarget(T.key); const m = T.
   else runOut(s, (q) => q.throttle(Math.round(m.at(Math.min(q.t + 1 / 60, T.T - 1e-9)).v / 0.05) * 0.05));
   ok(s.result.pct >= 80, T.key + ': a careful driver with the ' + (s.steer === 'a' ? 'pedal' : 'throttle') + ' scores ' + s.result.pct + ' % (≥ 80)'); }
 
-// ---- the switch: open lab only; a same-quantity pairing is allowed there, but says it is tracing ----
+// ---- the switch: open bench only; a same-quantity pairing is allowed there, but says it is tracing ----
 { const s = new Sim(); s.setTarget('turn-v'); let p = new Panel(app(s)).all();
-  ok(p.hasSteerChips && p.steerChips.map((c) => c.label).join() === 'Position (drag),Velocity,Acceleration', 'the open lab shows Steer with: Position (drag), Velocity, Acceleration');
+  ok(p.hasSteerChips && p.steerChips.map((c) => c.label).join() === 'Position (drag),Velocity,Acceleration', 'the open bench shows Steer with: Position (drag), Velocity, Acceleration');
   ok(p.isSteerA && !p.isSteerV && !p.isSteerX && p.pedText === '0.00 m/s²' && p.steerNote === '', 'the pedal row shows; no tracing note');
   p.steerChips[1].onClick(); ok(s.steer === 'v', 'Velocity chosen'); p = new Panel(app(s)).all(); ok(p.isSteerV && /just tracing/.test(p.steerNote), 'velocity with a v–t graph: allowed, and the note says it is just tracing');
   p.steerChips[0].onClick(); ok(s.steer === 'x' && s.canDrag, 'Position: the cart can be dragged'); s.setSteer('a'); ok(!s.canDrag, 'steering by acceleration, it cannot');

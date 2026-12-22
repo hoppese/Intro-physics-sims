@@ -2,7 +2,7 @@
 """Put tools/momentum-lab/markup.html (the page around the canvas) into momentum-lab/index.html.
 
     python3 tools/momentum-lab/markup.py            write the markup into the bundle
-    python3 tools/momentum-lab/markup.py --create   make the bundle first, from Circuit Lab's
+    python3 tools/momentum-lab/markup.py --create   make the bundle first, from Circuit Bench's
 
 The bundle keeps the page as one JSON string inside <script type="__bundler/template">.
 Inside it, everything from the end of <helmet> to </x-dc> is the markup; the component's

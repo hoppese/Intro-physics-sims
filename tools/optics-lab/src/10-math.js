@@ -1,5 +1,5 @@
 // =====================================================================
-// Optics Lab -- the numbers underneath everything else.
+// Optics Bench -- the numbers underneath everything else.
 //   V         2-D vector helpers (a point or a direction is {x, y}; y points UP)
 //   Angle     degrees: wrapping, snapping, differences
 //   Spectrum  wavelength -> colour, and the wavelengths that stand for white light

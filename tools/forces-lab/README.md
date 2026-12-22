@@ -1,4 +1,4 @@
-# Forces Lab sources
+# Forces Bench sources
 
 `forces-lab/index.html` is a generated bundle. Its page markup is `markup.html` and its script is the files
 in `src/` joined in filename order. **Edit the files here, never the bundle**, then from the repo root:
@@ -7,7 +7,7 @@ in `src/` joined in filename order. **Edit the files here, never the bundle**, t
     sh tools/forces-lab/build.sh test   # tests only
 
 A failing suite stops the build. Then open `forces-lab/?v=<new number>` (the browser caches hard).
-The frame (toolbar, panel, undo, share links, tape and angle tools) follows Optics Lab's.
+The frame (toolbar, panel, undo, share links, tape and angle tools) follows Optics Bench's.
 
 | File | Classes | Job |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `30-scene.js` | `Scene` | The set-up; names ("Ramp 1"); links dropped with what they join; snapshot / share link. |
 | `40-engine.js` | `World` | The bench in motion: contacts, the constrained solve, time steps, read-outs. |
 | `45-presets.js` | `PRESETS`, `Build` | Fifteen classic problems. |
-| `50-view-history.js`, `52-measure.js`, `64-share.js` | `View`, `History`, `Measure`, `ShareLink` | As in Optics Lab, in metres. |
+| `50-view-history.js`, `52-measure.js`, `64-share.js` | `View`, `History`, `Measure`, `ShareLink` | As in Optics Bench, in metres. |
 | `55-renderer.js` | `Renderer` | The bench, free-body arrows (the course's symbols: F_G, F_N, F_T, f_s, f_k), labels placed clear of lines and blocks. |
 | `60-workbench.js` | `Workbench`, `ADD_MENU` | Every change, the clock, joining things with ropes and springs, snapping blocks onto supports. |
 | `62-gestures.js` | `PointerTool` | Drag, handles, joining clicks, tape. |
@@ -97,19 +97,19 @@ same everywhere: μ with a subscript s or k.
 
 ## Stages (`65-stage.js`)
 
-`stage=N` in the address shows only the controls a class has reached (stage 1 forces on a block, 2 graphs, 3 friction, ramps and presets, 4 or nothing the whole lab).
+`stage=N` in the address shows only the controls a class has reached (stage 1 forces on a block, 2 graphs, 3 friction, ramps and presets, 4 or nothing the whole bench).
 An **All controls** button shows the rest and goes back. The table `Stage.FROM` says from which stage each control is there;
 `has('word')` asks it. Which Bridge opens which stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
 
 ## Task mode (bench task protocol, version 1)
 
-Forces Lab is the first bench to follow `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it
+Forces Bench is the first bench to follow `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it
 nothing below happens and the bench is exactly the open bench. The bench never grades: it tells the page around it
 what is on the bench, and the page's goal checks decide.
 
 ### The address
 
-| parameter | Forces Lab |
+| parameter | Forces Bench |
 | --- | --- |
 | `task=1` | Task mode. Gone: Presets, New (it becomes **Reset**: back to the task's set-up, undoable), Share link, Clear bench, All sims. The menu keeps Info, Reset the task, Submit bug, and "Open the full bench (ungraded)" (a new tab). Presets and clearing are refused even by code. |
 | `setup=` | base64url of JSON (UTF-8), either the share-link form (`Scene.encode()`, what `?lab=` takes) or the plain form `{ "els": [...], "opts": { "g": 9.8 }, "view": { "x0", "y0", "x1", "y1" }, "graph": "motion" \| "forces" \| "energy" \| null, "axis": "x" \| "y" \| "s" }`. Each element is what `Element.toJSON()` gives: `{ "t": "block", "id": 2, "x", "y", "mass", "w", "h", "vx", "vy", "muS", "muK" }`, `{ "t": "surface", "id", "x", "y", "angle", "length", "muS", "muK" }`, `{ "t": "push", "id", "on", "F", "angle", "rate" }`, `rope { from, to, via, slack }`, `spring { from, to, k, rest }`, `pulley { x, y, r }`, `anchor { x, y }`. Give every part an id: the checks name them. Missing or unreadable: the bench as it opened (a preset, a share link) is the set-up. |

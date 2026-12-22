@@ -5,7 +5,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#2f9aa3;flex:none;"></span>
         <div>
-          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:15.5px;">Electrostatics Lab</div>
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:15.5px;">Electrostatics Bench</div>
           <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#9fd6da;">{{ variantNote }}</div>
         </div>
       </div>
@@ -163,7 +163,7 @@
     <div sc-camel-on-click="{{ onCloseInfo }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;cursor:pointer;">
       <div sc-camel-on-click="{{ stop }}" style="max-width:860px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.9);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:18px 24px;max-height:100%;overflow:auto;box-sizing:border-box;cursor:default;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.28) transparent;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:19px;color:#fff;">Electrostatics Lab</div>
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:19px;color:#fff;">Electrostatics Bench</div>
           <div style="display:flex;align-items:center;gap:6px;"><button sc-camel-on-click="{{ onShowAbout }}" style="{{ infoTabA }}">About and formulas</button><button sc-camel-on-click="{{ onShowExample }}" style="{{ infoTabB }}">Worked example</button>
           <button sc-camel-on-click="{{ onCloseInfo }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button></div>
         </div>
@@ -173,7 +173,7 @@
             <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#8fe0e6;margin:0 0 8px;">What this shows</div>
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
               <li style="margin-bottom:5px;">The page is a flat slice through ordinary 3D space. A <b>point charge</b> has the real field: it falls off as 1/r². A <b>rod</b> lies in the page; a <b>ring</b> stands across it (you see it edge-on, its axis in the page); <b>plates</b> are long strips seen edge-on, running far into and out of the page.</li>
-              <li style="margin-bottom:5px;">A <b>conductor</b> is solid metal: its free charges move until the field inside is zero. The lab finds where they go (its surface charge, the + and − marks) by solving for the one potential that the whole conductor must have. A shape drawn in the page stands for the 3D body you get by rounding it out (a circle is a sphere), and a cavity is closed all round.</li>
+              <li style="margin-bottom:5px;">A <b>conductor</b> is solid metal: its free charges move until the field inside is zero. The bench finds where they go (its surface charge, the + and − marks) by solving for the one potential that the whole conductor must have. A shape drawn in the page stands for the 3D body you get by rounding it out (a circle is a sphere), and a cavity is closed all round.</li>
               <li style="margin-bottom:5px;">An <b>insulator</b>’s charge stays where it was put, spread evenly through it; it does not shield anything. (The slight polarization of a real insulator is left out.)</li>
               <li><b>Field lines</b> start on + charge and end on − charge, 8 lines for every nC (or µC). The 2D view is a slice: a charge’s lines really spread out over a whole sphere round it, so on the flat slice they only spread as 1/r while the field falls as 1/r². On the slice, closer lines show where the field is stronger, not by how much; the arrows and colors give the values. In <b>3D</b> (<b>3D lines</b>) a few true lines leave each charge evenly in every direction, and there their spacing does follow the field.</li>
             </ul>
@@ -204,7 +204,7 @@
                 <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\vec{E} = \int \dfrac{1}{4\pi\varepsilon_0}\,\dfrac{dq}{r^2}\,\widehat{r}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">spread-out charge (rod, ring, plates): add up the fields of tiny pieces dq</div></div>
                 <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\Delta V = V_B - V_A = -\int_A^B \vec{E}\cdot d\vec{s}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">any path from A to B gives the same answer</div></div>
                 <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">E_x = -\dfrac{\partial V}{\partial x},\quad E_y = -\dfrac{\partial V}{\partial y}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">the field is minus the slope of the potential</div></div>
-                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\Phi_E = \int \vec{E}\cdot d\vec{A} = \dfrac{Q_\text{enc}}{\varepsilon_0}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">over a closed surface (Gauss’s law); the lab adds E·dA over the surface’s pieces</div></div>
+                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\Phi_E = \int \vec{E}\cdot d\vec{A} = \dfrac{Q_\text{enc}}{\varepsilon_0}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">over a closed surface (Gauss’s law); the bench adds E·dA over the surface’s pieces</div></div>
               </div>
             </details>
           </div>

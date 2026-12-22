@@ -23,7 +23,7 @@ class Workbench {
     this.notice = null; this.hidden = false; this.values = true; this.typing = null; this.stroke = null; this.rev = 0; this.jumps = new Set();
     this._world = null; this.playing = false; this.speed = 1; this.link = null; this.dirty = true; this.measure = new Measure(this);
     this.graph = 'motion'; this.axis = 'x';
-    this.stage = 0; this.allControls = false; this.opened = null;   // staged controls (65-stage.js): 0 is the whole lab; how it opened, for Reset
+    this.stage = 0; this.allControls = false; this.opened = null;   // staged controls (65-stage.js): 0 is the whole bench; how it opened, for Reset
     this.task = null; this.trusted = false; }   // task mode (66-task.js): { rules, setup, base }, or null for the open bench   // which graphs show under the bench (null: none), and the axis the motion graphs use
 
   // ---- the bench in motion ----
@@ -96,7 +96,7 @@ class Workbench {
   can(el, key) { return !this.task || this.task.rules.canEdit(el, key); }
   canMove(el) { return !this.task || this.task.rules.canMove(el); }
   canRemove(el) { return !this.task || this.task.rules.canRemove(el); }
-  // (before the lab can be built on, only a part the student added for a task can be deleted)
+  // (before the bench can be built on, only a part the student added for a task can be deleted)
   mayDelete(el) { return this.canRemove(el) && (this.has('build') || !!(this.task && !this.task.rules.own(el))); }
   canAdd(key) { return !this.task || this.task.rules.canAdd(key); }
   // (in a task, what the student adds never takes the id of a part of the task's set-up, even one they deleted)

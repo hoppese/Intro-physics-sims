@@ -1,5 +1,5 @@
 // Staged controls (?stage=N, docs/STAGED-CONTROLS.md): which controls each stage shows, All controls and back, and that
-// without the option (or at the last stage) the lab is the whole lab.
+// without the option (or at the last stage) the bench is the whole bench.
 const L = require('./load.js'), { Workbench, Scene, Panel, Block, Push, Surface, TaskParams, TaskSetup, Stage, PRESETS, ok, done } = L;
 const app = (b) => ({ bench: b, state: {}, big: false, run: (fn) => fn, refresh() {}, setState(s) { Object.assign(this.state, typeof s === 'function' ? s(this.state) : s); }, setCanvas() {}, setGraph() {}, typeField() {}, endField() {} });
 const motion = (b) => { b.setGraph(b.hasGraph('motion') ? 'motion' : null); return b; };
@@ -15,9 +15,9 @@ const controls = (b) => { const out = new Set(), was = b.selId; const add = (v) 
 
 // ---- the address ----
 ok([1, 2, 3].every((n) => Stage.read('?stage=' + n) === n), 'stage=1, 2, 3 are read');
-ok(['', '?preset=push', '?stage=', '?stage=0', '?stage=4', '?stage=9', '?stage=x', '?stage=1.5', '?stage=-1'].every((q) => Stage.read(q) === 0), 'no stage, the last stage and nonsense are the whole lab');
+ok(['', '?preset=push', '?stage=', '?stage=0', '?stage=4', '?stage=9', '?stage=x', '?stage=1.5', '?stage=-1'].every((q) => Stage.read(q) === 0), 'no stage, the last stage and nonsense are the whole bench');
 
-// ---- the whole lab, unchanged ----
+// ---- the whole bench, unchanged ----
 for (const p of PRESETS) { const a = new Workbench(); a.view.resize(560, 400); a.loadPreset(p.key); const b = open(p.key, 0); ok([...controls(a)].join() === [...controls(b)].join() && a.graph === b.graph, p.key + ': stage 0 changes nothing');
   ok(!all(b).showStageBtn && !b.staged, p.key + ': and has no All controls button'); }
 
@@ -43,13 +43,13 @@ for (const p of PRESETS) { const S = [1, 2, 3, 0].map((n) => controls(motion(ope
 
 // ---- All controls, and back ----
 for (const n of [1, 2, 3]) { const b = open('push', n), before = [...controls(b)].join(), g0 = b.graph; b.hide(true); b.setAll(true); ok(b.hidden, n + ': All controls leaves hidden forces hidden');
-  ok([...controls(b)].filter((c) => !/^graph:|^axis|^axes/.test(c)).join() === [...controls(open('push', 0))].filter((c) => !/^graph:|^axis|^axes/.test(c)).join() && all(b).stagePressed === 'true', n + ': All controls is the whole lab, and is lit');
+  ok([...controls(b)].filter((c) => !/^graph:|^axis|^axes/.test(c)).join() === [...controls(open('push', 0))].filter((c) => !/^graph:|^axis|^axes/.test(c)).join() && all(b).stagePressed === 'true', n + ': All controls is the whole bench, and is lit');
   b.setGraph('energy'); b.toggleOpt('components'); b.toggleTape(); b.toggleAngle(); b.speed = 0.25; b.scene.get(3).F = 21; b.setAll(false); b.hide(false);
   ok(b.graph !== 'energy' && !b.measure.tape && !b.measure.angleOn && (n === 3 ? b.speed === 0.25 : b.speed === 1 && !b.scene.opts.components), n + ': back again, nothing is left on without its button');
   ok(b.scene.get(3).F === 21, n + ': and the bench is as the student left it'); b.setGraph(g0); b.speed = 1; ok([...controls(b)].join() === before, n + ': the same controls as before'); }
 // ---- Reset at a stage goes back to the opening set-up, not to an empty bench ----
 { const b = open('push', 1); b.edit((s) => { s.get(3).F = 33; s.get(2).x += 0.4; }); b.clear(); ok(b.scene.get(3).F === 10 && b.scene.els.length === 3 && b.graph === null, 'Reset brings the opening set-up back');
-  const o = open('push', 0); o.clear(); ok(o.scene.isEmpty, 'the whole lab still clears its bench'); ok(b.viewFixed && !open('push', 3).viewFixed && !o.viewFixed, 'no zooming or panning before there is a Fit button'); }
+  const o = open('push', 0); o.clear(); ok(o.scene.isEmpty, 'the whole bench still clears its bench'); ok(b.viewFixed && !open('push', 3).viewFixed && !o.viewFixed, 'no zooming or panning before there is a Fit button'); }
 
 // ---- in a task: hidden stays hidden, and what the task asks for by name is there ----
 const CRATE = { els: [{ t: 'surface', id: 1, x: -4.5, y: 0, angle: 0, length: 9, muS: 0.4, muK: 0.3 }, { t: 'block', id: 2, x: -3.6, y: 0.25, mass: 4.5, w: 0.6, h: 0.5 }, { t: 'push', id: 3, on: 2, F: 24, angle: 0 }], graph: 'motion', axis: 'x' };

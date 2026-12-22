@@ -5,7 +5,7 @@
       <div style="display:flex;align-items:center;gap:10px;">
         <span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#7a5cc7;flex:none;"></span>
         <div>
-          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:15.5px;">Magnetism Lab</div>
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:15.5px;">Magnetism Bench</div>
           <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#c9bdf0;">{{ variantNote }}</div>
         </div>
       </div>
@@ -164,7 +164,7 @@
     <div sc-camel-on-click="{{ onCloseInfo }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;cursor:pointer;">
       <div sc-camel-on-click="{{ stop }}" style="max-width:860px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.9);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:18px 24px;max-height:100%;overflow:auto;box-sizing:border-box;cursor:default;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.28) transparent;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:19px;color:#fff;">Magnetism Lab</div>
+          <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:19px;color:#fff;">Magnetism Bench</div>
           <div style="display:flex;align-items:center;gap:6px;"><button sc-camel-on-click="{{ onShowAbout }}" style="{{ infoTabA }}">About and formulas</button><button sc-camel-on-click="{{ onShowExample }}" style="{{ infoTabB }}">Worked example</button>
           <button sc-camel-on-click="{{ onCloseInfo }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button></div>
         </div>
@@ -203,9 +203,9 @@
               <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#d4c2ff;"><span style="display:inline-block;background:#8a6fd1;color:#fff;border-radius:5px;padding:0 6px;margin-right:6px;font-family:'Source Serif 4',serif;">∫</span>Calculus: where the formulas come from</summary>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 26px;margin-top:8px;">
                 <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\vec{B} = \dfrac{\mu_0}{4\pi}\int \dfrac{I\,d\vec{l}\times\widehat{r}}{r^2}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">Biot–Savart: add up the fields of every tiny piece dl of the circuit</div></div>
-                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">B_\text{axis} = \dfrac{\mu_0 I}{4\pi}\oint \dfrac{R\,dl}{(R^2+z^2)^{3/2}} = \dfrac{\mu_0 I R^2}{2\,(R^2+z^2)^{3/2}}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">on a loop’s axis every piece adds the same amount along the axis; off the axis the integral needs elliptic integrals (the lab uses them)</div></div>
-                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\oint \vec{B}\cdot d\vec{l} = \mu_0 I_\text{enc}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">Ampère’s law; the lab adds B·Δl over 720 pieces of the loop</div></div>
-                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\vec{F} = \int I\,d\vec{l}\times\vec{B},\quad \vec{\tau} = \oint \vec{r}\times(I\,d\vec{l}\times\vec{B})</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">the force and torque on a wire or coil where B is not uniform (the lab adds these up piece by piece)</div></div>
+                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">B_\text{axis} = \dfrac{\mu_0 I}{4\pi}\oint \dfrac{R\,dl}{(R^2+z^2)^{3/2}} = \dfrac{\mu_0 I R^2}{2\,(R^2+z^2)^{3/2}}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">on a loop’s axis every piece adds the same amount along the axis; off the axis the integral needs elliptic integrals (the bench uses them)</div></div>
+                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\oint \vec{B}\cdot d\vec{l} = \mu_0 I_\text{enc}</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">Ampère’s law; the bench adds B·Δl over 720 pieces of the loop</div></div>
+                <div><x-formula style="font-size:15px;color:#fff;display:block;line-height:1.5;">\vec{F} = \int I\,d\vec{l}\times\vec{B},\quad \vec{\tau} = \oint \vec{r}\times(I\,d\vec{l}\times\vec{B})</x-formula><div style="font-size:11.5px;color:#cbbfe8;margin-top:2px;">the force and torque on a wire or coil where B is not uniform (the bench adds these up piece by piece)</div></div>
               </div>
             </details>
           </div>

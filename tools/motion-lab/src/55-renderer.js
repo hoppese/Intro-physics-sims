@@ -41,7 +41,7 @@ class Renderer {
   arrow(x0, y, x1, col, lw, alpha) { const g = this.g, d = x1 - x0, s = Math.sign(d), head = Math.min(8, Math.abs(d) * 0.55); if (Math.abs(d) < 2) return; g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.lineCap = 'round';
     for (const [c, w] of [['rgba(6,10,16,0.7)', lw + 2.2], [col, lw]]) { g.strokeStyle = c; g.fillStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1 - s * head * 0.8, y); g.stroke(); g.beginPath(); g.moveTo(x1 + s * (w - lw) * 0.5, y); g.lineTo(x1 - s * head, y - head * 0.55 - (w - lw) * 0.4); g.lineTo(x1 - s * head, y + head * 0.55 + (w - lw) * 0.4); g.closePath(); g.fill(); }
     g.restore(); }
-  // a fat shaded arrow (as Forces Lab draws its applied force): v and a on the vehicle
+  // a fat shaded arrow (as Forces Bench draws its applied force): v and a on the vehicle
   fat(x0, y, x1, col) { const g = this.g, l = x1 - x0, s = Math.sign(l), L = Math.abs(l); if (L < 3) return; const hw = 2.7, hh = 7.2, hl = Math.min(13, L * 0.6), bx = x1 - s * hl, c = Renderer.rgb(col);
     const pts = [[x0, y - hw], [bx, y - hw], [bx, y - hh], [x1, y], [bx, y + hh], [bx, y + hw], [x0, y + hw]];
     g.save(); g.beginPath(); pts.forEach(([x, yy], i) => (i ? g.lineTo(x, yy) : g.moveTo(x, yy))); g.closePath();
@@ -74,7 +74,7 @@ class Renderer {
     if (ghost) this.say([{ t: 'your sketch', f: 'italic 600 11px ' + Renderer.SANS, col: Sim.COL.sketch }], ghost.x, Renderer.ROW1.lane - 20);
     this.status(sim); }
   facing(b) { const m = b.motion; if (!m) return 1; const v = m.v0, a = m.knots.length ? m.knots[0].a : 0; return v > 1e-9 ? 1 : v < -1e-9 ? -1 : a < 0 ? -1 : 1; }
-  // ---- shading (as in Forces Lab): a flat shape given depth along DV, lit from the upper left ----
+  // ---- shading (as in Forces Bench): a flat shape given depth along DV, lit from the upper left ----
   static DV = { x: 6, y: -5 };
   static rgb(c) { return G.hex(c); }
   static tone(c, k, a) { const f = (x) => Math.round(k >= 1 ? x + (255 - x) * (k - 1) : x * k); return 'rgba(' + f(c[0]) + ',' + f(c[1]) + ',' + f(c[2]) + ',' + (a == null ? 1 : a) + ')'; }

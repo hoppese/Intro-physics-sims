@@ -24,7 +24,7 @@ class Component extends DCLogic {
   // ---- lifecycle ----
   componentDidMount() { window.__circuitLab = this; const b = this.bench, link = ShareLink.read(); let loaded = false;
     // (the bundle's template has no <title>: without this the browser tab shows the bare address)
-    if (!document.title) document.title = 'Circuit Lab' + (Scope.on ? ' (Probe)' : '');
+    if (!document.title) document.title = 'Circuit Bench' + (Scope.on ? ' (Probe)' : '');
     if (link) { try { const c = Circuit.decode(link.net, Workbench.NC, Workbench.NR); if (!c.isEmpty) { b.replace(c); loaded = true; if (link.hide) this.setState({ hide: true }); } } catch (e) {} }
     if (!loaded) b.loadPreset('series');
     b.history.clear();
