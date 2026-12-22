@@ -9,7 +9,7 @@ class Lab {
   static SPEEDS = [1, 0.5, 0.25];
   static SHOW = [['cross', 'r × F', 'The cross product for the picked force (or the first): r, F, the parallelogram they span and τ = r × F with the right-hand rule'], ['forces', 'Forces', 'Forces and torques as arrows'], ['motion', 'Motion', 'Spin, angular momentum and velocity'], ['arms', 'Lever arms', 'The radius r and the lever arm r⊥ of each force (on the beam: its distance from P)'],
     ['values', 'Values', 'Numbers beside the arrows (off: just the symbols)']];
-  constructor() { this.view = new View(); this.show = { cross: false, forces: true, motion: true, arms: false, values: true }; this.is3d = false; this.cam = new Camera(); this.k3 = { w: 0.1, L: 0.1, a: 0.1, t: 0.1, F: 0.01 }; this.hidden = false; this.playing = false; this.speed = 1;
+  constructor() { this.stage = 0; this.allControls = false; this.opened = null; this.view = new View(); this.show = { cross: false, forces: true, motion: true, arms: false, values: true }; this.is3d = false; this.cam = new Camera(); this.k3 = { w: 0.1, L: 0.1, a: 0.1, t: 0.1, F: 0.01 }; this.hidden = false; this.playing = false; this.speed = 1;
     this.graph = 'spin'; this.sel = null; this.rev = 0; this.dirty = true; this.history = new History(); this.task = null; this.locks = new Set(); this.allow = null; this.hideKeys = new Set(); this.showKeys = new Set();
     this.outbox = []; this.notice = null; this.hint = ''; this.k = { F: 0.01, v: 0.2 }; this.load('turntable', 'chair'); }
   get scene() { return this.setup.scene; }
@@ -20,7 +20,7 @@ class Lab {
 
   // ---- choosing what is on the bench ----
   load(scene, key) { if (!SCENES[scene]) return false; const p = PRESET(scene, key) || PRESETS[scene][0]; this.use(presetSetup(scene, p.key), true); this.presetKey = p.key; this.graph = p.graph || Graphs.TABS[scene][0][0];
-    if (p.view === '3d' && !this.locks.has('dimension')) { this.is3d = true; this.fit3d(); } if (p.cam && this.is3d) this.cam.setView(p.cam); if (p.cross) this.show.cross = true; this.bump(); return true; }
+    if (p.view === '3d' && !this.locks.has('dimension')) { this.is3d = true; this.fit3d(); } if (p.cam && this.is3d) this.cam.setView(p.cam); if (p.cross) this.show.cross = true; this.putAway(); this.bump(); return true; }
   // a whole set-up (a preset, a share link, a task); `fresh` makes it the one "changed" is measured from
   use(setup, fresh) { const was = this.setup && this.setup.scene; this.setup = Setup.normalize(setup); if (this.setup.preset && !PRESET(this.setup.scene, this.setup.preset)) delete this.setup.preset;
     if (fresh) { this.origin = Setup.clone(this.setup); this.history.clear(); this.presetKey = this.setup.preset || null; this.cam.pan = { x: 0, y: 0, z: 0 }; }   // (a new bench starts unpanned)
@@ -85,7 +85,27 @@ class Lab {
   canAdd(kind) { const S = SCENES[this.scene], K = S.parts[kind]; if (!K || (this.allow && !this.allow.includes(kind)) || this.locks.has('all')) return false; if (this.scene === 'beam' && kind === 'support' && this.locks.has('supports')) return false;
     return K.lane ? this.setup.parts.length < S.lanes : Setup.ofKind(this.setup, kind).length < K.max; }
   canRemove(id) { const p = Setup.part(this.setup, id); if (!p || !this.canEditPart(id) || this.fieldLocked(id)) return false; const K = SCENES[this.scene].parts[p.kind]; return !(K.min && Setup.ofKind(this.setup, p.kind).length <= K.min); }
-  vis(key) { return !this.hideKeys.has(key); }
+  vis(key) { return !this.hideKeys.has(key) && (!Lab.LATER.has(key) || this.has(key) || this.showKeys.has(key)); }
+
+  // ---- staged controls (65-stage.js): which controls and read-outs are there ----
+  static LATER = new Set(['cross', 'forces', 'arms', 'tau', 'I', 'K', 'L']);
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
+  hasGraph(k) { return k === 'off' || k === 'rotation' || this.has('graph.' + k) || this.opened.graph === k; }
+  // a setting the stage has no box for, unless it is in use: weights that slide, a force out of the plane
+  hasField(part, key) { if (/^slide\./.test(key)) return this.has('slide') || Setup.ofKind(this.setup, 'weight').some((w) => Math.abs(w.to - w.r) > 1e-9);
+    if (part && part.kind === 'weight' && key === 'to') return this.has('slide') || Math.abs(part.to - part.r) > 1e-9; return !(part && part.kind === 'force' && key === 'tilt') || this.has('tilt') || !!part.tilt; }
+  setStage(n) { this.stage = n; this.allControls = false; this.opened = { setup: Setup.clone(this.setup), key: this.presetKey, graph: this.graph, is3d: this.is3d, show: { ...this.show } }; this.putAway(); this.bump(); }
+  setAll(on) { if (!this.stage) return; this.allControls = !!on; const o = this.opened;
+    if (on) { for (const k of ['forces', 'cross', 'arms']) if (!this.hideKeys.has(k) && (Stage.FROM[k] > this.stage)) this.show[k] = o.show[k]; } else this.goBack(); this.putAway(); this.bump(); }
+  // the switches a stage has no button for, as they stand when the bench opens
+  putAway() { if (!this.staged) return; for (const k of ['forces', 'cross', 'arms']) if (!this.vis(k)) this.show[k] = false; if (!this.has('slow')) this.speed = 1;
+    if (!this.hasGraph(this.graph)) this.graph = Graphs.TABS[this.scene].some(([k]) => k === this.opened.graph) ? this.opened.graph : 'off'; }
+  // back from All controls: another scene or preset, parts put on or taken off, the shape, g or the view, when the stage has
+  // no button for them, go back to what the page opened (in a task its own locks look after the set-up)
+  goBack() { const o = this.opened, s = this.setup, ids = (x) => x.parts.map((p) => p.id).join(), kind = (x) => JSON.stringify([x.scene, x.platform && x.platform.shape, x.g]);
+    if (!this.task && (kind(s) !== kind(o.setup) || this.presetKey !== o.key || (!this.has('add') && ids(s) !== ids(o.setup)))) { this.use(Setup.clone(o.setup), true); this.presetKey = o.key; this.graph = o.graph; }
+    if (this.is3d !== o.is3d) this.setDim(o.is3d); }
   // Is the change from set-up a to set-up b allowed by the task's rules? The catch-all behind every edit, whatever made it.
   lawful(a, b) { if (!a || !b || a.scene !== b.scene) return false;
     for (const f of SCENES[b.scene].settings) if (JSON.stringify(Setup.get(a, f.key)) !== JSON.stringify(Setup.get(b, f.key)) && this.lockedKey(f.key)) return false;
@@ -123,7 +143,7 @@ class Lab {
     if (this.task && (next.scene !== this.scene || !this.lawful(this.origin, next))) return false;
     const was = this.scene; this.setup = next; this.playing = false; if (was !== next.scene) this.graph = Graphs.TABS[next.scene][0][0]; this.sel = null; this.history.clear(); this.build(); this.scales(); this.fit(); this.fit3d(); return true; }
   // back to where this bench started: the task's set-up, or the preset
-  restart() { const p = this.preset; if (this.task || !p) this.use(Setup.clone(this.origin), false); else this.load(this.scene, p.key); this.history.clear(); }
+  restart() { const p = this.preset; if (this.task || !p) this.use(Setup.clone(this.origin), false); else this.load(this.scene, p.key); this.putAway(); this.history.clear(); }
 
   // ---- typing into a number box: the bench follows the number as it is typed, and the whole entry is one undo step;
   //      Escape (cancel) puts back what was there before the typing began ----

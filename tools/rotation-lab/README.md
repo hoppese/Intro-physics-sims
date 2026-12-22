@@ -116,6 +116,17 @@ A failing suite stops the build. The first build makes the bundle from Circuit L
 | `sel=<id>` | open with that part picked (`scene`: the platform, ramp or beam) |
 | `view=3d` | open in 3D (absent or `2d`: the 2D view, as before) · `cam=tilt\|flat\|edge` or `cam=yaw,pitch[,zoom]` (degrees) |
 
+## Stages (`?stage=N`, `65-stage.js`)
+
+`stage=N` in the address shows only what a class has reached: 1 spinning (θ, ω, α and the platform), 2 torque, moment of
+inertia and rolling (r × F, Forces, Lever arms, I and K, the other graphs, zoom, slow motion), 3 angular momentum and
+balance (L and its graph, sliding weights, Add and Delete), 4 or nothing the whole bench (also the scene tabs and presets,
+2D and 3D, the platform's shape, g, undo, step). The **All controls** button shows the rest, and goes back.
+`lab.has('word')` asks `Stage.FROM`; `lab.vis('L')` minds it too. Which Bridge opens which stage:
+`docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
+
+In a task, with or without a stage, a choice that is fixed (Disk, Ring, Rod; Earth, Moon, Mars) shows only what it is.
+
 ## Task protocol, version 1 (docs/BENCH-TASKS.md)
 
 - `task=1`: hides the scene tabs, the preset menu, the share link and "All sims"; adds **Start over** (back to the

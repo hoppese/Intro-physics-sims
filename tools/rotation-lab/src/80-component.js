@@ -19,6 +19,7 @@ class Component extends DCLogic {
   renderVals() { return this.panel.all(); }
   componentDidMount() { window.__rotationLab = this; if (!document.title) document.title = 'Rotation Lab';
     try { TaskLink.apply(this.lab, TaskLink.read()); } catch (e) { console.error(e); }
+    this.lab.setStage(Stage.read());   // (after the address, so that it knows what the page or the task opened)
     // (the task protocol: only in a task, and only inside a frame)
     if (this.framed && this.lab.task) { this.protocol = new Protocol(this.lab, (m) => { try { window.parent.postMessage(m, '*'); } catch (e) {} }); window.addEventListener('message', this.onMessage); this.protocol.ready(); this.watchSize(); }
     this.publish(); this.refresh(); }
