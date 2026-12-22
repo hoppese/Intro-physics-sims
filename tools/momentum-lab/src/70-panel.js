@@ -176,6 +176,7 @@ class Panel {
 }
 
 // ---- the address: ?mode=&preset=&restitution=&bodies=A,m,x,y,vx,vy,R;B,…&spring=E,t&rocket=fuel,rate,u,angle,start&hide=1&values=0 (SI units; values=0: arrows without their numbers).
+// hide=forces,velocity,… (the task-mode words for the Show buttons) opens with those buttons off; the student can turn them on. hide=1 is "values hidden".
 // Full names throughout, so a cache-buster like ?v=3 is never read as a setting. Bodies are listed only when the preset was changed. ----
 const Link = {
   num: (x) => String(Number(Number(x).toPrecision(7))),
@@ -184,6 +185,7 @@ const Link = {
       const c = s.charges[0]; if (c) q.set('spring', [c.E, c.at].map(Link.num).join(',')); const r = s.bodies.find((b) => b.rocket); if (r) q.set('rocket', [r.rocket.fuel, r.rocket.rate, r.rocket.u, r.rocket.ang, r.rocket.start].map(Link.num).join(',')); }
     if (hide) q.set('hide', '1'); if (!lab.show.nums) q.set('values', '0'); let base = ''; try { base = location.origin + location.pathname; } catch (e) {} return base + '?' + q.toString(); },
   apply(lab, search) { let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } const mode = q.get('mode'); if (q.get('values') === '0') lab.show.nums = false;
+    for (const w of (q.get('hide') || '').toLowerCase().split(',')) { const k = TaskRules.SWITCH[w.trim()]; if (k) lab.show[k] = false; }
     if (!mode || !MODES[mode]) { if (q.get('hide') === '1') lab.hide(true); return false; } lab.load(mode, PRESET(mode, q.get('preset')) ? q.get('preset') : PRESETS[mode][0].key);
     const bodies = q.get('bodies'), S = lab.setup, fin = (x, lo, hi) => { x = Number(x); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : null; };
     if (bodies || q.get('restitution') != null || q.get('spring') || q.get('rocket')) lab.edit(() => {

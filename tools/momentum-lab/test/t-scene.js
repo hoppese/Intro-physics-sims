@@ -75,6 +75,13 @@ for (const mode of Object.keys(PRESETS)) for (const p of PRESETS[mode]) { const 
     t = text(lab); ok(after.every((x) => !t.includes(x)), q + ': after Run, no after values (' + after.join(', ') + ')');
     ok((given.includes(cm) || !t.includes(cm)) && !labels().some((x) => x.startsWith('Ptotal')), q + ': after Run, still no v_cm or P_total');
     lab.hide(false); t = text(lab); ok(t.includes(cm) && t.includes(P) && after.every((x) => t.includes(x)) && labels().some((x) => x.startsWith('Ptotal')), q + ': Show values brings them all back'); } }
+// ?hide=forces on the open bench (Bridge 36): opens with the Forces button off and no force arrow, and the button turns them on
+{ const forces = (lab) => { lab.view.resize(600, 400); r.draw(g, lab); return r.labels.map((l) => l.runs.map((x) => x.t).join('')).filter((x) => x.startsWith('F')); };
+  const chip = (lab) => new Panel(app(lab)).all().showChips.find((c) => c.label === 'Forces'), open = (q) => { const lab = new Lab(); Link.apply(lab, q); return lab; };
+  const plain = open('?mode=space&preset=moon'), lab = open('?mode=space&preset=moon&hide=forces'); ok(plain.show.forces && forces(plain).length === 2, 'moon: with no option, both forces are drawn');
+  ok(!lab.show.forces && !lab.hidden && forces(lab).length === 0, 'hide=forces: no force arrow, values not hidden'); ok(chip(lab).style !== chip(plain).style, 'hide=forces: the Forces button is there and not lit');
+  chip(lab).onClick(); ok(forces(lab).length === 2 && chip(lab).style === chip(plain).style, 'hide=forces: pressing Forces draws both arrows and lights the button');
+  const two = open('?hide=forces,numbers'); ok(!two.show.forces && !two.show.nums && two.show.p, 'hide=forces,numbers works without a preset'); const one = open('?mode=space&preset=moon&hide=1'); ok(one.hidden && one.show.forces, 'hide=1 is unchanged'); }
 // a lit button means on: what hidden values keep out of the picture is not shown lit
 { const lab = new Lab(); lab.load('track', 'chase'); ok(!lab.veils('p') && !lab.veils('P'), 'nothing veiled on the open bench'); lab.hide(true); ok(lab.veils('P') && !lab.veils('p') && !lab.veils('cm'), 'hidden: no total before Run, but p is there');
   lab.step(); ok(lab.veils('p') && lab.veils('forces') && lab.veils('P'), 'hidden, after Run: p, forces and total are veiled'); }

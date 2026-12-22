@@ -52,6 +52,8 @@ page's goal checks decide.
 | `show=` / `hide=` | The canvas switches `momentum`, `total`, `cm`, `forces`, `velocity`, `paths`, `numbers` (the numbers on the arrows); `graphs` (the strip under the bench and its tabs), `table` (before → now), `bars` (the momentum bars), `values` (hide: the numbers after the start are hidden, as with Hide values, and the Hide/Show values button goes; show: shown, and the button goes), `clock` (Run, ↺, step, speed, and the space bar), `zoom` (the zoom buttons; also fixes the view). Hide removes the switch too; hide wins over show. |
 
 Unknown parameters and words are ignored. A share link's own `hide=1` still means "values hidden" outside task mode.
+Outside task mode the switch words also work, `hide=forces` or `hide=forces,numbers`: the bench opens with those **Show**
+buttons off, and the student can turn them on (Bridge 36: predict which pull is bigger, then press **Forces**).
 
 "Values hidden" (the Hide values button, a share link's `hide=1`, task `hide=values`) keeps the givens: each body's mass, v₀ and p₀, with their arrows and numbers before the start. It hides whatever gives the outcome away, from the start: the total momentum (table, bar and the P_total arrow) and the center-of-mass velocity, since momentum is kept and a stuck pair moves at v_cm. After the start it also hides every "now" value, the momentum and force arrows, the velocity arrows' numbers and the graphs. Show values brings them all back.
 
