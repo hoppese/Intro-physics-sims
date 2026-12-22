@@ -60,7 +60,7 @@ class PointerTool {
       b.carry(el, () => { b.moveTo(el, Math.round(t.x / step) * step, Math.round(t.y / step) * step); if (el instanceof Block && !p.shift) { b.snap(el, 0.18); b.touch(); } });
       // (and never into a ramp, a floor or another block: it slides along their faces instead, Shift or not)
       b.tidy(el instanceof Block ? el : null, from); }
-    else if (this.mode === 'pan' && !(b.task && b.task.rules.viewLocked)) { b.view.panBy(p.sx - this.last.sx, p.sy - this.last.sy); b.dirty = true; }
+    else if (this.mode === 'pan' && !b.viewFixed) { b.view.panBy(p.sx - this.last.sx, p.sy - this.last.sy); b.dirty = true; }
     this.last = p; }
   // a surface's handle sets where its far end is (angle in 5 degree steps, length in 0.1 m); a force's handle aims it
   aim(el, p) { const fine = p.shift;
@@ -90,7 +90,7 @@ class PointerTool {
   span() { const [a, c] = [...this.touches.values()]; return { d: Math.hypot(a.sx - c.sx, a.sy - c.sy) || 1, mx: (a.sx + c.sx) / 2, my: (a.sy + c.sy) / 2 }; }
   touchDown(id, p) { this.touches.set(id, p); if (this.touches.size === 1) this.down(p); else if (this.touches.size === 2) { this.cancel(); this.pinch = this.span(); } }
   touchMove(id, p) { if (!this.touches.has(id)) return false; this.touches.set(id, p);
-    if (this.pinch && this.touches.size >= 2) { if (this.b.task && this.b.task.rules.viewLocked) return true; const n = this.span(), v = this.b.view; v.panBy(n.mx - this.pinch.mx, n.my - this.pinch.my); v.zoomAbout(n.mx, n.my, n.d / this.pinch.d); this.pinch = n; this.b.dirty = true; return true; }
+    if (this.pinch && this.touches.size >= 2) { if (this.b.viewFixed) return true; const n = this.span(), v = this.b.view; v.panBy(n.mx - this.pinch.mx, n.my - this.pinch.my); v.zoomAbout(n.mx, n.my, n.d / this.pinch.d); this.pinch = n; this.b.dirty = true; return true; }
     if (this.mode) { this.move(p); return true; } return false; }
   touchUp(id, p, cancelled) { if (!this.touches.delete(id)) return false;
     if (this.pinch) { if (this.touches.size < 2) this.pinch = null; } else if (cancelled) this.cancel(); else this.up(p);

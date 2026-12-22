@@ -16,7 +16,23 @@ class Lab {
   constructor() { this.view = new View(); this.show = { p: true, P: true, cm: true, forces: true, v: false, trails: true, nums: true }; this.hidden = false; this.playing = false; this.speed = 1;
     this.graph = 'momentum'; this.axis = 'x'; this.close = false; this.sel = null; this.rev = 0; this.dirty = true;
     this.task = null; this.trusted = false;   // task mode (66-task.js): { rules, setup, base }, or null for the open bench
+    this.stage = 0; this.allControls = false; this.opened = null; this.shows = null;   // staged controls (65-stage.js): 0 is the whole lab
     this.load('track', 'equal'); }
+  // ---- staged controls (65-stage.js): which controls are there ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
+  // the picture may not be zoomed or panned: the task fixes it, or there is no Fit button yet to bring it back
+  get viewFixed() { return !!(this.task && this.task.rules.viewLocked) || !this.has('zoom'); }
+  setStage(n) { this.stage = n; this.allControls = false; this.shows = { ...this.show }; this.opened = { setup: JSON.parse(JSON.stringify(this.setup)), graph: this.graph, axis: this.axis }; this.toStage(); }
+  // (All controls, and back: the Show switches go back to what the page opened with, so nothing stays on without its button)
+  setAll(on) { if (!this.stage) return; this.allControls = !!on; if (Stage.FROM.show > this.stage) this.show = { ...this.shows }; this.toStage(); this.bump(); }
+  toStage() { if (!this.staged) return; if (this.graph === 'energy' && !this.has('graph.energy')) this.graph = 'momentum';
+    // (the center of mass, and the total momentum drawn from it, come with the Show buttons)
+    if (!this.has('show')) for (const [w, k] of [['cm', 'cm'], ['total', 'P']]) if (!(this.task && this.task.rules.shows(w))) this.show[k] = false;
+    if (!this.has('zoom')) this.view.frame(this.view.home); this.bump(); }
+  // Reset at a stage with no preset menu: the setup the page opened
+  reopen() { const o = this.opened; if (!o || this.task) return false; this.mode = o.setup.mode; this.setup = JSON.parse(JSON.stringify(o.setup)); this.sel = null; this.playing = false; this.close = false; this.graph = o.graph; this.axis = o.axis;
+    this.build(); this.scales(); this.view.frame(this.setup.view); this.toStage(); this.bump(); return true; }
   get M() { return MODES[this.mode]; }
   get oneD() { return this.M.oneD; }
   bump() { this.rev++; this.dirty = true; }
@@ -61,7 +77,7 @@ class Lab {
   // back to the task's own set-up (the menu, or the page's reset message)
   resetTask() { const t = this.task; if (!t) return false; const s = t.setup; this.mode = s.setup.mode; this.setup = JSON.parse(JSON.stringify(s.setup)); this.sel = null; this.playing = false; this.close = false;
     if (this.oneD) this.axis = 'x'; else if (s.axis) this.axis = s.axis; if (s.graph) this.graph = s.graph; if (t.rules.hides('graphs')) this.graph = 'off';
-    this.build(); this.scales(); this.view.frame(this.setup.view); this.bump(); return true; }
+    this.build(); this.scales(); this.view.frame(this.setup.view); this.toStage(); this.bump(); return true; }
   // a set-up sent by the page (a student's saved work): it replaces the bench if the task allows it; Reset still goes back to the task's
   loadTask(code) { const t = this.task, s = TaskSetup.read(code); if (!t || !s || s.setup.mode !== t.base.mode || !t.rules.lawful(t.base, s.setup)) return false;
     this.setup = s.setup; this.sel = null; this.playing = false; this.build(); this.bump(); return true; }

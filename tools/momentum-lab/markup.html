@@ -18,7 +18,7 @@
           <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">Collisions, explosions, rockets and orbits</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showHideBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button></sc-if><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showStageBtn }}" hint-placeholder-val="{{ false }}"><button data-stage-btn="1" aria-pressed="{{ stagePressed }}" sc-camel-on-click="{{ onToggleStage }}" title="{{ stageTitle }}" style="{{ stageBtnStyle }}">All controls</button></sc-if><sc-if value="{{ showHideBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button></sc-if><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
         <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
           <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="5">
@@ -65,9 +65,9 @@
 
     <div data-panel="1" style="flex:1;border-left:1px solid #e8ebee;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:294px;">
       <div data-panel-head="" style="display:flex;flex-direction:column;gap:6px;">
-        <sc-if value="{{ isTask }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;font-weight:600;color:#525a63;">{{ taskWhat }}</div></sc-if>
+        <sc-if value="{{ isTask }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;font-weight:600;color:#525a63;display:flex;align-items:center;gap:8px;"><span style="flex:1;min-width:0;">{{ taskWhat }}</span><sc-if value="{{ showReopen }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ onReopen }}" title="Back to the set-up you started from" style="font-size:11px;font-weight:600;padding:4px 10px;border-radius:8px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;flex:none;">Reset</button></sc-if></div></sc-if>
         <sc-if value="{{ showWorlds }}" hint-placeholder-val="{{ true }}">
-        <div style="display:flex;gap:4px;"><sc-for list="{{ modeTabs }}" as="mt" hint-placeholder-count="3"><button sc-camel-on-click="{{ mt.onClick }}" title="{{ mt.title }}" style="{{ mt.style }}">{{ mt.label }}</button></sc-for></div>
+        <sc-if value="{{ showTabs }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:4px;"><sc-for list="{{ modeTabs }}" as="mt" hint-placeholder-count="3"><button sc-camel-on-click="{{ mt.onClick }}" title="{{ mt.title }}" style="{{ mt.style }}">{{ mt.label }}</button></sc-for></div></sc-if>
         <div style="position:relative;">
           <button sc-camel-on-click="{{ onTogglePresets }}" title="Choose a preset" style="{{ presetBtnStyle }}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ presetName }}</span><span style="font-size:10px;color:#8a929b;">▾</span></button>
           <sc-if value="{{ presetsOpen }}" hint-placeholder-val="{{ false }}">
@@ -83,9 +83,9 @@
 
       <sc-if value="{{ hasE }}" hint-placeholder-val="{{ true }}">
         <div title="{{ eNote }}" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;">
-          <span style="display:flex;align-items:baseline;gap:4px;font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;">Collisions <x-formula data-tex="e" style="font-size:12.5px;color:#3a414a;"></x-formula></span>
+          <span style="display:flex;align-items:baseline;gap:4px;font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;">Collisions<sc-if value="{{ eNum }}" hint-placeholder-val="{{ true }}"><x-formula data-tex="e" style="font-size:12.5px;color:#3a414a;"></x-formula></sc-if></span>
           <sc-if value="{{ eFree }}" hint-placeholder-val="{{ true }}"><input type="range" min="0" max="1" step="0.05" value="{{ eValue }}" sc-camel-on-input="{{ onE }}" style="flex:1;min-width:70px;accent-color:#bf8a1e;"></sc-if>
-          <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#8a6310;">{{ eText }}</span><sc-if value="{{ eFixed }}" hint-placeholder-val="{{ false }}"><span style="font-size:10.5px;color:#6f7781;">{{ eNote }} (fixed for this task)</span></sc-if>
+          <sc-if value="{{ eNum }}" hint-placeholder-val="{{ true }}"><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#8a6310;">{{ eText }}</span></sc-if><sc-if value="{{ eFixed }}" hint-placeholder-val="{{ false }}"><span style="font-size:10.5px;color:#6f7781;">{{ eNote }} (fixed for this task)</span></sc-if>
           <div style="display:flex;flex-wrap:wrap;gap:4px;width:100%;"><sc-for list="{{ eChips }}" as="ec" hint-placeholder-count="3"><button sc-camel-on-click="{{ ec.onClick }}" title="{{ ec.title }}" style="{{ ec.style }}">{{ ec.label }}</button></sc-for></div>
         </div>
       </sc-if>
@@ -151,7 +151,7 @@
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#3a414a;"><x-formula data-tex="{{ ck.tex }}" style="font-size:12px;"></x-formula><span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;">{{ ck.val }}</span><span style="font-size:10.5px;color:#2f8f56;font-weight:600;">{{ ck.mark }}</span><span style="font-size:10.5px;color:#8a929b;">{{ ck.text }}</span></div>
           </sc-for>
         </div>
-        <button sc-camel-on-click="{{ onToggleDetail }}" style="margin-top:4px;font-size:10.5px;font-weight:700;padding:0;border:none;background:none;color:#8a6310;cursor:pointer;">{{ detailLabel }}</button>
+        <sc-if value="{{ showDetailBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onToggleDetail }}" style="margin-top:4px;font-size:10.5px;font-weight:700;padding:0;border:none;background:none;color:#8a6310;cursor:pointer;">{{ detailLabel }}</button></sc-if>
         <sc-if value="{{ showDetail }}" hint-placeholder-val="{{ false }}">
           <div style="display:grid;grid-template-columns:{{ tableCols }};column-gap:6px;row-gap:2px;align-items:baseline;font-size:11px;margin-top:3px;">
             <span></span><span style="font-size:10px;color:#9aa2ab;font-weight:600;text-align:right;">{{ beforeHead }}</span><span style="font-size:10px;color:#9aa2ab;font-weight:600;text-align:right;">{{ nowHead }}</span>

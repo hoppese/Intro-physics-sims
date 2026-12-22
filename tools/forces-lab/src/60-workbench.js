@@ -23,6 +23,7 @@ class Workbench {
     this.notice = null; this.hidden = false; this.values = true; this.typing = null; this.stroke = null; this.rev = 0; this.jumps = new Set();
     this._world = null; this.playing = false; this.speed = 1; this.link = null; this.dirty = true; this.measure = new Measure(this);
     this.graph = 'motion'; this.axis = 'x';
+    this.stage = 0; this.allControls = false; this.opened = null;   // staged controls (65-stage.js): 0 is the whole lab; how it opened, for Reset
     this.task = null; this.trusted = false; }   // task mode (66-task.js): { rules, setup, base }, or null for the open bench   // which graphs show under the bench (null: none), and the axis the motion graphs use
 
   // ---- the bench in motion ----
@@ -49,6 +50,25 @@ class Workbench {
     this.dirty = true; return true; }
   // back (or on) to a moment already run: the clock stops there, and runs on from there when played
   seek(t) { const w = this._world; if (!w || !w.rec.length) return false; this.playing = false; w.restore(w.at(Math.max(0, t))); this.told = w.notes.length; this.rev++; this.dirty = true; return true; }
+  // ---- staged controls (65-stage.js): which controls are there ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
+  // (a task that asks for its graphs gets the one it opens on, whatever the stage)
+  hasGraph(k) { return this.has('graph.' + k) || !!(this.task && this.task.rules.shows('graphs') && (this.task.setup.graph || 'motion') === k); }
+  // the picture may not be zoomed or panned: the task fixes it, or there is no Fit button yet to bring it back
+  get viewFixed() { return !!(this.task && this.task.rules.viewLocked) || !this.has('zoom'); }
+  setStage(n) { this.stage = n; this.allControls = false; this.keepOpening(); this.toStage(); }
+  setAll(on) { if (!this.stage) return; this.endTyping(); this.allControls = !!on; this.toStage(); this.rev++; this.dirty = true; }
+  // put away whatever the stage has no control for, so that nothing is left on that cannot be turned off
+  toStage() { if (!this.staged) return;
+    if (this.graph && !this.hasGraph(this.graph)) { this.graph = this.hasGraph('motion') ? 'motion' : null; this.axis = this.bestAxis(); }
+    if (this.axis === 's' && !this.has('axis.s')) this.axis = this.bestAxis();
+    if (!this.has('tools')) { if (this.measure.tape) this.toggleTape(); if (this.measure.angleOn) this.toggleAngle(); }
+    if (!this.has('slow')) this.speed = 1; for (const k of Workbench.LOOKS) if (!this.has('view.' + k)) this.scene.opts[k] = this.opened.looks[k];
+    this.rev++; this.dirty = true; }
+  keepOpening() { this.opened = { scene: this.scene.clone(), frame: this.frame || null, graph: this.graph, axis: this.axis, looks: { ...this.scene.opts } }; }
+  // Reset at a stage with no New and no presets: the set-up the page opened (or the preset last picked)
+  reopen() { const o = this.opened; if (!o) return false; this.replace(o.scene.clone()); if (o.frame) { this.frame = o.frame; } this.fit(); this.graph = o.graph; this.axis = o.axis; this.toStage(); return true; }
   setGraph(kind) { this.graph = kind || null; this.rev++; this.dirty = true; }
   // the axis the motion graphs open on for a set-up that does not say: up, when everything starts out moving straight up or down
   bestAxis() { const w = this.world, side = (p) => Math.abs(p.x) > 1e-6, go = (p) => Math.abs(p.y) > 1e-6; return w.bodies.length && w.bodies.every((x) => !side(x.v) && !side(w.accel(x.id))) && w.bodies.some((x) => go(x.v) || go(w.accel(x.id))) ? 'y' : 'x'; }
@@ -76,6 +96,8 @@ class Workbench {
   can(el, key) { return !this.task || this.task.rules.canEdit(el, key); }
   canMove(el) { return !this.task || this.task.rules.canMove(el); }
   canRemove(el) { return !this.task || this.task.rules.canRemove(el); }
+  // (before the lab can be built on, only a part the student added for a task can be deleted)
+  mayDelete(el) { return this.canRemove(el) && (this.has('build') || !!(this.task && !this.task.rules.own(el))); }
   canAdd(key) { return !this.task || this.task.rules.canAdd(key); }
   // (in a task, what the student adds never takes the id of a part of the task's set-up, even one they deleted)
   fresh(s) { if (this.task) s.nextId = Math.max(s.nextId, this.task.rules.nextFree); return s; }
@@ -225,8 +247,8 @@ class Workbench {
   replace(scene) { this.frame = null; this.reset(); Workbench.tidy(scene); const before = this.scene.snapshot(), was = this.trusted; this.trusted = true; try { this.edit(() => { this.scene = scene; }); } finally { this.trusted = was; } const after = this.scene.snapshot();
     if (after !== before) { if (this.jumps.size > 300) this.jumps.clear(); this.jumps.add(before + '\n' + after); }
     this.selId = 0; this.hoverId = 0; this.link = null; this.fit(); }
-  loadPreset(key) { const p = PRESET(key); if (!p || this.task) return false; this.replace(Scene.from({ els: p.els, opts: p.opts })); if (p.view) { this.frame = p.view; this.fit(); } this.graph = p.graph === undefined ? 'motion' : p.graph; this.axis = p.axis || 'x'; return true; }
-  clear() { if (this.task) return this.resetTask(); this.replace(new Scene()); return true; }
+  loadPreset(key) { const p = PRESET(key); if (!p || this.task) return false; this.replace(Scene.from({ els: p.els, opts: p.opts })); if (p.view) { this.frame = p.view; this.fit(); } this.graph = p.graph === undefined ? 'motion' : p.graph; this.axis = p.axis || 'x'; if (this.stage) { this.keepOpening(); this.toStage(); } return true; }
+  clear() { if (this.task) return this.resetTask(); if (this.staged) return this.reopen(); this.replace(new Scene()); return true; }
 
   // ---- task mode (docs/BENCH-TASKS.md): open set up for a task; Reset goes back to that set-up ----
   // p: TaskParams.read(). With no usable setup= the bench as it opened (a preset, a share link) is the task's set-up.
@@ -236,13 +258,13 @@ class Workbench {
     if (R.hides('values')) this.values = false; else if (R.shows('values')) this.values = true; return true; }
   resetTask() { const t = this.task; if (!t) return false; this.replace(t.setup.scene.clone()); this.looks();
     if (t.setup.view) { this.frame = t.setup.view; this.fit(); } if (t.setup.graph !== undefined) this.graph = t.setup.graph; if (t.setup.axis) this.axis = t.setup.axis;
-    if (t.rules.hides('graphs')) this.graph = null; else if (t.rules.shows('graphs') && !this.graph) this.graph = 'motion'; return true; }
+    if (t.rules.hides('graphs')) this.graph = null; else if (t.rules.shows('graphs') && !this.graph) this.graph = 'motion'; this.toStage(); return true; }
   // the task's show= / hide= words for the switches that live in the set-up's options
   looks() { const R = this.task && this.task.rules; if (!R) return; for (const k of ['fbd', 'grid', 'components', 'trails']) { if (R.hides(k)) this.scene.opts[k] = false; else if (R.shows(k)) this.scene.opts[k] = true; } }
   // a set-up sent by the page (a student's saved work): it replaces the bench, and Reset still goes back to the task's
   // (one the task's rules would not have allowed -- an old save from before the task was changed, or one made by hand -- is
   // refused: the bench stays as it is)
-  loadTask(code) { const s = TaskSetup.read(code); if (s) Workbench.tidy(s.scene); if (!s || !this.task || !this.task.rules.lawful(this.task.setup.scene, s.scene)) return false; this.replace(s.scene); this.looks(); if (this.task.setup.view) { this.frame = this.task.setup.view; this.fit(); } this.history.clear(); return true; }
+  loadTask(code) { const s = TaskSetup.read(code); if (s) Workbench.tidy(s.scene); if (!s || !this.task || !this.task.rules.lawful(this.task.setup.scene, s.scene)) return false; this.replace(s.scene); this.looks(); if (this.task.setup.view) { this.frame = this.task.setup.view; this.fit(); } this.toStage(); this.history.clear(); return true; }
   step(snap) { if (snap == null) return false; const now = this.scene.snapshot(); this.scene = Scene.restore(snap); if (!this.selected) this.selId = 0; this.hoverId = 0; this.touch();
     if (this.jumps.has(snap + '\n' + now) || this.jumps.has(now + '\n' + snap)) this.fit(); return true; }
   undo() { this.endTyping(); this.link = null; return this.step(this.history.undo(this.scene.snapshot())); }

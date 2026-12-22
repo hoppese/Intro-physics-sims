@@ -305,8 +305,9 @@ class Renderer {
       { color: selected ? '#f6e3ad' : Renderer.C.text, anchor: c, key: 'n' + b.id }); }
   surfaceName(s, name, selected) { const a = this.P(s.a), b = this.P(s.b), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, n = this.D(s.n), tag = s.el.tag, mono = '600 11px ' + Renderer.MONO, txt = (t) => ({ t, f: mono });
     // Ramp 1  30°  μ_s = 0.4, μ_k = 0.3   (the coefficients set as symbols)
-    const str = [txt(name + (tag ? '  ' + tag : '') + (s.muS || s.muK ? '  ' : s.el.kind === 'Ceiling' ? '' : '  frictionless'))];
-    if (s.muS || s.muK) str.push(...Renderer.sym('μ', 's', { px: 13 }), txt(' = ' + Fmt.num(s.muS, 2) + ', '), ...Renderer.sym('μ', 'k', { px: 13 }), txt(' = ' + Fmt.num(s.muK, 2)));
+    // (before the coefficients are taught, at the first stages, a floor is just rough or frictionless)
+    const mu = this.bench.has('friction'), str = [txt(name + (tag ? '  ' + tag : '') + (s.muS || s.muK ? (mu ? '  ' : '  rough') : s.el.kind === 'Ceiling' ? '' : '  frictionless'))];
+    if (mu && (s.muS || s.muK)) str.push(...Renderer.sym('μ', 's', { px: 13 }), txt(' = ' + Fmt.num(s.muS, 2) + ', '), ...Renderer.sym('μ', 'k', { px: 13 }), txt(' = ' + Fmt.num(s.muK, 2)));
     this.put(str, [{ x: m.x - n.x * 18, y: m.y - n.y * 18 }, { x: m.x - n.x * 34, y: m.y - n.y * 34 }, { x: a.x - n.x * 18, y: a.y - n.y * 18 }], { font: '600 11px ' + Renderer.MONO, color: selected ? '#f6e3ad' : Renderer.C.dim, anchor: m, key: 's' + s.id }); }
   ropeName(r, name) { const geo = r.rope.geo; if (!geo || geo.pts.length < 2) return; let best = null, bl = 0; for (let i = 0; i + 1 < geo.pts.length; i++) { const l = V.dist(geo.pts[i], geo.pts[i + 1]); if (l > bl) { bl = l; best = i; } }
     if (best === null || bl * this.s < 40) return; const a = this.P(geo.pts[best]), b = this.P(geo.pts[best + 1]), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, u = { x: (b.x - a.x) / (bl * this.s), y: (b.y - a.y) / (bl * this.s) };

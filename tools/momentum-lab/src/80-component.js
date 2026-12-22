@@ -23,6 +23,7 @@ class Component extends DCLogic {
   componentDidMount() { window.__momentum = this; if (!document.title) document.title = 'Momentum Lab'; Link.apply(this.lab);
     // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was
     const tp = TaskParams.read(); if (tp.on) { this.lab.startTask(tp); this.taskLink(); }
+    this.lab.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
   componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
@@ -58,7 +59,7 @@ class Component extends DCLogic {
   drawGraphs() { const c = this.gcanvas, g = this.gctx, s = this.lab; if (!c || !g || s.graph === 'off') return; if (c.style.maxWidth) c.style.removeProperty('max-width'); const dpr = window.devicePixelRatio || 1, w = Math.round(c.clientWidth) || 560, h = this.fit.g || Graphs.H;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); this.graphs.draw(g, s, w, h); }
-  zoom(k) { if (this.lab.task && this.lab.task.rules.viewLocked) return; const v = this.lab.view; v.zoomAt(k, v.W / 2, v.mid); this.lab.bump(); this.refresh(); }
+  zoom(k) { if (this.lab.viewFixed) return; const v = this.lab.view; v.zoomAt(k, v.W / 2, v.mid); this.lab.bump(); this.refresh(); }
 
   // ---- pointer: drag an arrow's tip (v⃗₀), drag a body (r⃗₀), or drag empty space to pan ----
   at(e) { const r = this.canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (this._cw / (r.width || this._cw)), y: (e.clientY - r.top) * (this._ch / (r.height || this._ch)) }; }
@@ -68,7 +69,7 @@ class Component extends DCLogic {
     // (in a task, a body the task keeps in place can be clicked but not dragged, and a fixed view does not pan)
     if (h && s.canV(h.id)) { this.drag = { kind: 'v', ...h, moved: false }; s.select(h.id); }
     else { const under = R.hits.slice().reverse(), b = under.find((q) => near(q, q.r)) || (finger && under.find((q) => near(q, 24))); if (b) { const sb = s.body(b.id), w = s.view.toWorld(p.x, p.y); this.drag = { kind: 'body', id: b.id, fixed: !s.canMove(b.id), off: sb ? { x: w.x - sb.x, y: w.y - sb.y } : V.O, x: p.x, y: p.y, moved: false, was: s.sel === b.id }; s.select(b.id); }
-      else this.drag = { kind: 'pan', fixed: !!(s.task && s.task.rules.viewLocked), x: p.x, y: p.y, moved: false, sel: s.sel }; }
+      else this.drag = { kind: 'pan', fixed: s.viewFixed, x: p.x, y: p.y, moved: false, sel: s.sel }; }
     this.canvas.style.cursor = 'grabbing'; this.refresh(); };
   onMove = (e) => { const d = this.drag; if (!d || !this.canvas) return; const p = this.at(e), s = this.lab;
     if (d.fixed) return;
@@ -80,7 +81,7 @@ class Component extends DCLogic {
   onUp = () => { const d = this.drag; if (!d) return; this.drag = null; if (this.canvas) this.canvas.style.cursor = 'grab'; const s = this.lab;
     if (d.kind === 'body' && !d.moved && d.was) s.select(null); if (d.kind === 'pan' && !d.moved) s.select(null); this.refresh(); };
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
-  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; if (this.lab.task && this.lab.task.rules.viewLocked) return; e.preventDefault(); const p = this.at(e); this.lab.view.zoomAt(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004), p.x, p.y); this.lab.bump(); this.refresh(); };
+  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; if (this.lab.viewFixed) return; e.preventDefault(); const p = this.at(e); this.lab.view.zoomAt(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004), p.x, p.y); this.lab.bump(); this.refresh(); };
 
   get overlayOpen() { const s = this.state; return s.showShare || s.showInfo || s.showBug; }
   onKeyDown = (e) => { const tag = (e.target && e.target.tagName) || '', key = e.key;

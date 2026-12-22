@@ -33,6 +33,7 @@ class Component extends DCLogic {
     const tp = TaskParams.read();
     if (link.hide && !tp.on) b.hide(true); if (link.values === false) b.showValues(false);
     if (tp.on) { b.startTask(tp); this.taskLink(); }
+    b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     b.history.clear(); this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
   componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
@@ -119,7 +120,7 @@ class Component extends DCLogic {
   // The wheel zooms -- except inside a frame (a Moodle page), where a plain wheel
   // has to stay the page's scroll: there only a pinch or Ctrl/Cmd+wheel zooms.
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
-  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; if (this.bench.task && this.bench.task.rules.viewLocked) return; e.preventDefault(); const p = this.at(e);
+  onWheel = (e) => { if (this.framed && !e.ctrlKey && !e.metaKey) return; if (this.bench.viewFixed) return; e.preventDefault(); const p = this.at(e);
     this.bench.view.zoomAbout(p.sx, p.sy, Math.exp(e.ctrlKey ? -Math.max(-25, Math.min(25, e.deltaY)) * 0.01 : -e.deltaY * 0.0015));
     // (the bench has moved under a pointer that has not: the hover goes to whatever is under it now)
     if (!this.tool.busy) this.tool.move(this.at(e)); this.bench.dirty = true; };
@@ -142,9 +143,10 @@ class Component extends DCLogic {
     if (key === 'Escape') { if (!this.tool.cancel()) { if (this.menuOpen) this.setState({ menuOpen: false, addOpen: false, presetsOpen: false, viewOpen: false }); else if (b.measure.angleOn && b.measure.fresh().length) { b.measure.lines = []; b.dirty = true; } else if (b.measure.angleOn) b.toggleAngle(); else b.select(null); } return done(); }
     if (!b.selected || this.tool.busy) return;
     const step = e.shiftKey ? 0.01 : 0.05;
-    if (key === 'Delete' || key === 'Backspace') { b.remove(); done(); }
+    if (key === 'Delete' || key === 'Backspace') { if (b.mayDelete(b.selected)) b.remove(); done(); }
     else if (key === 'ArrowUp') { b.nudge(0, step); done(); } else if (key === 'ArrowDown') { b.nudge(0, -step); done(); }
     else if (key === 'ArrowLeft') { b.nudge(-step, 0); done(); } else if (key === 'ArrowRight') { b.nudge(step, 0); done(); }
+    else if (!b.has('build')) return;
     else if (key === 'r' || key === 'R') { b.rotate(e.shiftKey ? -15 : 15); done(); }
     else if (key === 'd' || key === 'D') { b.duplicate(); done(); } };
 

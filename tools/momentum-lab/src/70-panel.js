@@ -36,22 +36,27 @@ class Panel {
       mk('↗', 'Open the full bench (ungraded)', () => { try { window.open(location.origin + location.pathname, '_blank', 'noopener'); } catch (e) {} app.setState({ menuOpen: false }); }), bug]
       : [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), info,
       mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false, shareHide: s.hidden })), bug];
-    return { big: app.big, menuItems, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
+    const all = s.allControls;
+    return { showStageBtn: s.stage > 0, stagePressed: all ? 'true' : 'false', stageTitle: all ? 'Back to the controls this page needs' : 'Show every control of the lab', onToggleStage: app.run(() => { s.setAll(!s.allControls); if (app.fit) app.fit.again(); app.setState({ presetsOpen: false, draft: null }); }),
+      stageBtnStyle: "display:flex;align-items:center;justify-content:center;font-family:'Source Sans 3',sans-serif;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid " + (all ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.22)') + ';background:' + (all ? 'rgba(191,138,30,0.45)' : 'transparent') + ';color:' + (all ? '#fff3cf' : '#cfe0f2') + ';',
+      big: app.big, menuItems, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;',
       showHideBtn: !T || (!T.rules.hides('values') && !T.rules.shows('values')), hideLabel: s.hidden ? 'Show values' : 'Hide values', hideTitle: s.hidden ? 'Show what happens: the arrows, the numbers after the start, and the graphs' : 'Hide what happens after the start (arrows, numbers, graphs), so students predict first', onToggleHide: app.run(() => s.hide(!s.hidden)) }; }
 
   worlds() { const app = this.app, s = this.lab, open = !!this.ui.presetsOpen;
-    const modeTabs = Object.entries(MODES).map(([k, M]) => ({ label: M.icon + ' ' + M.label, title: M.what, style: UI.tab(k === s.mode), onClick: () => { s.load(k, PRESETS[k][0].key); app.setState({ presetsOpen: false }); app.refresh(); } }));
+    const modeTabs = Object.entries(MODES).filter(([k]) => k !== 'space' || k === s.mode || s.has('space')).map(([k, M]) => ({ label: M.icon + ' ' + M.label, title: M.what, style: UI.tab(k === s.mode), onClick: () => { s.load(k, PRESETS[k][0].key); app.setState({ presetsOpen: false }); app.refresh(); } }));
     const presetItems = PRESETS[s.mode].map((p) => ({ label: p.label, title: p.note, style: UI.pick(p.key === s.setup.preset && !s.setup.edited).replace('border:1px solid #e4e8ec', 'border:1px solid transparent'), onClick: () => { s.load(s.mode, p.key); app.setState({ presetsOpen: false }); app.refresh(); } }));
-    const p = s.preset; return { showWorlds: !s.task, isTask: !!s.task, taskWhat: s.M.what + (s.mode === 'space' && !s.setup.gravity ? ', far from everything' : ''), modeTabs: s.task ? [] : modeTabs, presetItems: s.task ? [] : presetItems, presetsOpen: open, presetName: s.setup.linked ? 'Set up for this page' : (p ? p.label : 'Preset') + (s.setup.edited ? ' (changed)' : ''), onTogglePresets: () => app.setState((x) => ({ presetsOpen: !x.presetsOpen, menuOpen: false })), onClosePresets: () => app.setState({ presetsOpen: false }),
+    const p = s.preset, menu = !s.task && s.has('presets'), name = s.setup.linked ? 'Set up for this page' : (p ? p.label : 'Preset') + (s.setup.edited ? ' (changed)' : '');
+    return { showWorlds: menu, showTabs: menu && s.has('worlds'), isTask: !menu, showReopen: !s.task && !menu, onReopen: app.run(() => s.reopen()), taskWhat: !s.task ? s.M.label + ': ' + name : s.M.what + (s.mode === 'space' && !s.setup.gravity ? ', far from everything' : ''), modeTabs: s.task ? [] : modeTabs, presetItems: s.task ? [] : presetItems, presetsOpen: open, presetName: name, onTogglePresets: () => app.setState((x) => ({ presetsOpen: !x.presetsOpen, menuOpen: false })), onClosePresets: () => app.setState({ presetsOpen: false }),
       presetBtnStyle: "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
       modeWhat: s.M.what, presetNote: s.setup.linked ? 'The link that opened this lab set these bodies up. Pick a preset for another start.' : s.setup.edited ? 'Changed from the preset. Pick it again to start afresh.' : p ? p.note : '' }; }
 
   collisions() { const app = this.app, s = this.lab, e = s.setup.e, sp = s.mode === 'space';
-    const chips = (s.oneD ? [['Spring bumpers', 1], ['Soft bumpers', 0.6], ['Velcro', 0]] : [['Bouncy', 1], ['Partly', 0.7], ['Sticky', 0]]).map(([label, v]) => ({ label: label + (v === 1 || v === 0 ? '' : ' e = ' + v), title: 'e = ' + v, style: UI.chip(Math.abs(e - v) < 1e-9), onClick: app.run(() => s.setE(v)) }));
+    const chips = (s.oneD ? [['Spring bumpers', 1], ['Soft bumpers', 0.6], ['Velcro', 0]] : [['Bouncy', 1], ['Partly', 0.7], ['Sticky', 0]]).map(([label, v]) => ({ label: label + (v === 1 || v === 0 || !s.has('e') ? '' : ' e = ' + v), title: 'e = ' + v, style: UI.chip(Math.abs(e - v) < 1e-9), onClick: app.run(() => s.setE(v)) }));
     const what = e >= 0.995 ? 'Elastic: all the kinetic energy comes back.' : e <= 0.005 ? 'Perfectly inelastic: they stick together.' : 'Inelastic: they separate at ' + Math.round(e * 100) + '% of the speed they came together at.';
     const free = s.can(null, 'e');
-    return { hasE: !sp, eFree: free, eFixed: !free, eChips: free ? chips : [], eValue: String(e), eText: Fmt.fix(e, 2), onE: (ev) => { s.setE(ev.target.value); app.refresh(); }, eNote: what,
+    // (before e itself: only the bumpers to choose from, and nothing at all when the task fixes them)
+    const num = s.has('e'); return { hasE: !sp && (num || free), eNum: num, eFree: free && num, eFixed: !free, eChips: free ? chips : [], eValue: String(e), eText: Fmt.fix(e, 2), onE: (ev) => { s.setE(ev.target.value); app.refresh(); }, eNote: what,
       hasSpaceNote: sp, spaceNote: sp ? (s.setup.gravity ? 'Gravity acts between every pair of bodies. If two bodies touch, they stick.' : 'Far from everything: no gravity worth counting.') : '' }; }
 
   charge() { const app = this.app, s = this.lab, c = s.setup.charges[0], d = this.ui.draft; if (!c) return { hasCharge: false, chargeFields: [] };
@@ -61,22 +66,22 @@ class Panel {
   // ---- the bodies, and the one selected ----
   bodies() { const app = this.app, s = this.lab, st = this.ui, d = st.draft, M = s.M, sel = s.sel ? s.body(s.sel) : null;
     const bodyChips = s.setup.bodies.map((b) => ({ label: b.name, style: UI.body(b.id === s.sel, Panel.ink(b.col)), onClick: app.run(() => s.select(b.id === s.sel ? null : b.id)) }));
-    const out = { bodyChips, canAdd: s.setup.bodies.length < Lab.MAX && s.canAdd(), onAdd: app.run(() => s.add()), hasSel: !!sel, noSel: !sel, selNote: s.task ? Panel.TASK_INFO : Panel.INFO, selFields: [], vecFields: [], selTitle: '', selCol: '#3a414a', canDelete: false, onDelete: () => {}, onDeselect: app.run(() => s.select(null)) };
+    const out = { bodyChips, canAdd: s.setup.bodies.length < Lab.MAX && s.canAdd() && (s.has('add') || !!(s.task && s.task.rules.allow)), onAdd: app.run(() => s.add()), hasSel: !!sel, noSel: !sel, selNote: s.task ? Panel.TASK_INFO : Panel.INFO, selFields: [], vecFields: [], selTitle: '', selCol: '#3a414a', canDelete: false, onDelete: () => {}, onDeselect: app.run(() => s.select(null)) };
     if (!sel) return out;
     const key = (k) => sel.id + '.' + k, text = (k, v) => (d && d.key === key(k) ? d.text : v), type = (k) => (e) => app.setState({ draft: { key: key(k), text: e.target.value } });
     // (a value is used when the box loses focus, or on Enter, and only if it was typed in)
     const done = (k, fn) => (e) => { const dr = app.state.draft; if (!dr || dr.key !== key(k)) return; fn(e.target.value); app.setState({ draft: null }); app.refresh(); };
-    out.selTitle = sel.name + (sel.kind === 'rocket' ? ' (rocket)' : ''); out.selCol = Panel.ink(sel.col); out.canDelete = s.setup.bodies.length > 1 && s.canRemove(sel.id); out.onDelete = app.run(() => s.remove(sel.id));
-    out.selFields = s.fields(sel).map((f) => { const raw = f.rk ? sel.rocket[f.key] : sel[f.key], free = s.can(sel.id, f.key); return { label: f.label + (free ? '' : ' (fixed for this task)'), isInput: free, isFixed: !free, fixedText: Fmt.plain(raw / f.k), tex: f.sym + (f.sub ? '_{\\text{' + f.sub + '}}' : ''), unit: f.unit, text: text(f.key, Fmt.plain(raw / f.k)), onType: type(f.key), onCommit: done(f.key, (v) => s.setField(sel.id, f.key, v)) }; });
+    out.selTitle = sel.name + (sel.kind === 'rocket' ? ' (rocket)' : ''); out.selCol = Panel.ink(sel.col); out.canDelete = s.setup.bodies.length > 1 && s.canRemove(sel.id) && (s.has('add') || !!(s.task && !s.task.rules.setupIds.has(sel.id))); out.onDelete = app.run(() => s.remove(sel.id));
+    out.selFields = s.fields(sel).filter((f) => f.key !== 'R' || s.has('size')).map((f) => { const raw = f.rk ? sel.rocket[f.key] : sel[f.key], free = s.can(sel.id, f.key); return { label: f.label + (free ? '' : ' (fixed for this task)'), isInput: free, isFixed: !free, fixedText: Fmt.plain(raw / f.k), tex: f.sym + (f.sub ? '_{\\text{' + f.sub + '}}' : ''), unit: f.unit, text: text(f.key, Fmt.plain(raw / f.k)), onType: type(f.key), onCommit: done(f.key, (v) => s.setField(sel.id, f.key, v)) }; });
     const vec = (l, which, keys, unit, what) => ({ tex: '\\vec ' + l + '_{0}', unit, title: what, comps: ['x', 'y', 'z'].map((c, i) => {
       const fixed = c === 'z' || (s.oneD && c === 'y'), locked = !fixed && !s.can(sel.id, which === 'r' ? c : 'v' + c), raw = c === 'z' ? 0 : sel[keys[i]] / M.L;
       return { isInput: !fixed && !locked, isFixed: fixed || locked, value: fixed ? '0' : locked ? Fmt.plain(raw) : text(which + c, Fmt.plain(raw)), title: locked ? 'Fixed for this task' : c === 'z' ? 'Everything here is in a plane: z is always 0' : 'Carts on the track move along x only', onType: type(which + c), onCommit: done(which + c, (v) => s.setVec(sel.id, which, c, v)), sep: i < 2 ? ',' : '' }; }) });
-    out.vecFields = [vec('r', 'r', ['x', 'y'], M.lu, 'starting position (of its center)'), vec('v', 'v', ['vx', 'vy'], M.vu, 'starting velocity')];
+    out.vecFields = [...(s.has('position') ? [vec('r', 'r', ['x', 'y'], M.lu, 'starting position (of its center)')] : []), vec('v', 'v', ['vx', 'vy'], M.vu, 'starting velocity')];
     return out; }
 
   // ---- before and now ----
-  // (values hidden: what happens after the start is hidden; the totals (P, v_cm) are hidden from the start too, since
-  //  momentum is kept and the stuck pair moves at v_cm, so they would give the prediction away)
+  // (values hidden: what happens after the start is hidden; the totals (P, v_CoM) are hidden from the start too, since
+  //  momentum is kept and the stuck pair moves at v_CoM, so they would give the prediction away)
   table() { const s = this.lab, w = s.world, B = s.before, hide = s.hidden && !s.atStart, veil = s.hidden, L = s.M.L, oneD = s.oneD, H = Fmt.HIDE;
     // (anything below a billionth of the biggest value of its kind is round-off: shown as 0)
     const pbig = Math.max(1e-30, V.len(B.P), ...B.bodies.map((b) => V.len(b.p)), ...w.main.map((b) => b.m * V.len(b.v)), V.len(w.Pex)), vbig = Math.max(1e-30, ...B.bodies.map((b) => V.len(b.v)), ...w.main.map((b) => V.len(b.v)));
@@ -99,7 +104,7 @@ class Panel {
       else if (!s.setup.gravity && !w.busy && B.K > 0) checks.push({ tex: '\\Delta K', val: '0', mark: '✓ elastic' });
       if (!oneD && w.main.length === 2 && V.len(w.main[0].v) > 1e-9 && V.len(w.main[1].v) > 1e-9 && !w.busy && !s.setup.gravity && w.main[0].g !== w.main[1].g) { let a = Math.abs(V.deg(w.main[0].v) - V.deg(w.main[1].v)); if (a > 180) a = 360 - a; checks.push({ tex: '\\text{angle between } \\vec v' + Panel.sub(w.main[0]) + ',\\ \\vec v' + Panel.sub(w.main[1]), val: Fmt.deg(a), mark: '' }); }
       for (const b of w.main) if (b.rk) { const dv = V.len(V.sub(b.v, b.rk.v0)) / L, ideal = b.rk.u * Math.log(b.rk.m0 / b.m) / L; checks.push({ tex: '\\Delta v' + Panel.sub(b) + ' \\;\\text{vs}\\; u \\ln\\frac{m_0}{m}', val: Fmt.q(dv, s.M.vu) + ' vs ' + Fmt.q(ideal, s.M.vu), mark: Math.abs(dv - ideal) < 1e-3 * Math.max(ideal, 1e-12) ? '✓ equal' : '' }); } }
-    const cmv = V.mul(B.P, 1 / w.M); checks.push({ tex: '\\vec v_{\\text{cm}} = \\vec P/M', val: veil ? H : (oneD ? Fmt.sig(cmv.x / L) : Fmt.vec(cmv, L, false, 1e-9)) + ' ' + s.M.vu, mark: '' });
+    const cmv = V.mul(B.P, 1 / w.M); checks.push({ tex: '\\vec v_{\\text{CoM}} = \\vec P/M', val: veil ? H : (oneD ? Fmt.sig(cmv.x / L) : Fmt.vec(cmv, L, false, 1e-9)) + ' ' + s.M.vu, mark: '' });
     // the brief table: one row per body on the track (v and p, before → now); on the table and in space, a v row and a p row per body
     // (speeds with their directions on the table; sizes only in space, where the numbers are long and the arrows show the directions)
     const arrow = (a, b) => a + ' → ' + (hide ? H : b), sp = s.mode === 'space', brief = [], nm = (b, m) => ({ name: Panel.tag(b), title: b.name + ', ' + Fmt.q(m, 'kg'), nameStyle: "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;color:" + Panel.ink(b.col) + ';white-space:nowrap;' });
@@ -109,16 +114,17 @@ class Panel {
       else brief.push({ ...nm(b, b0.m), isTex: true, isText: false, tex: '\\vec v', p: arrow(vdir(b0.v), vdir(b.v)) + ' ' + s.M.vu }, { name: '', title: '', nameStyle: '', isTex: true, isText: false, tex: '\\vec p', p: arrow(pmag(b0.p), pmag(pn)) }); });
     if (w.hasRocket) brief.push({ name: 'exhaust', title: 'The exhaust: ' + (hide ? H : Fmt.q(w.mex, 'kg')), nameStyle: "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;color:#c07a2c;", isTex: !oneD, isText: oneD, tex: '\\vec p', v: '', p: arrow('0', oneD ? vec(w.Pex, 1) : pmag(w.Pex)) });
     const dP = V.len(V.sub(w.P, B.P)), kept = !hide && !s.atStart && dP < 1e-9 * pbig, tot = { name: 'Total', title: oneD ? 'Everything together: its velocity is that of the center of mass' : 'Everything together', nameStyle: "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;color:#3a414a;" };
-    if (oneD) brief.push({ ...tot, isTex: false, isText: true, v: (veil ? H : Fmt.sig(B.cmv.x / L)), p: veil ? H + ' → ' + H : arrow(vec(B.P, 1), vec(w.P, 1)) + (kept ? ' ✓' : '') });
+    if (oneD) brief.push({ ...tot, isTex: false, isText: true, v: !s.has('show') ? '' : veil ? H : Fmt.sig(B.cmv.x / L),   // (the center of mass's velocity: it comes with its marker)
+      p: veil ? H + ' → ' + H : arrow(vec(B.P, 1), vec(w.P, 1)) + (kept ? ' ✓' : '') });
     else brief.push({ ...tot, isTex: true, isText: false, tex: '\\vec P', p: veil ? H + ' → ' + H : arrow(pmag(B.P), pmag(w.P)) + (kept ? ' ✓' : '') });
-    brief.push({ name: 'K', title: 'Total kinetic energy', nameStyle: "font-family:'Source Serif 4',serif;font-style:italic;font-size:12px;font-weight:600;color:#3a414a;", isTex: false, isText: true, v: '', p: arrow(Fmt.q(B.K, 'J'), Fmt.q(w.K + (w.hasRocket ? w.Kex : 0), 'J')) });
+    if (s.has('energy')) brief.push({ name: 'K', title: 'Total kinetic energy', nameStyle: "font-family:'Source Serif 4',serif;font-style:italic;font-size:12px;font-weight:600;color:#3a414a;", isTex: false, isText: true, v: '', p: arrow(Fmt.q(B.K, 'J'), Fmt.q(w.K + (w.hasRocket ? w.Kex : 0), 'J')) });
     // (a long value, 1.00 × 10⁻⁴, may break onto a second line at its arrow, never inside a number, so it never runs off the panel)
     const wrap = (t) => (typeof t === 'string' ? t.split(' → ').map((x) => x.replace(/ /g, '\u00a0')).join(' → ') : t); for (const r of brief) { r.p = wrap(r.p); r.v = wrap(r.v); }
     const out = { briefRows: brief, briefCols: oneD ? 'auto 1fr 1.1fr' : 'auto auto 1fr', vHead: oneD ? 'v (' + s.M.vu + ')' : '', pHead: oneD ? 'p (kg·m/s)' : 'before → now' + (sp ? ' (magnitudes; p in kg·m/s)' : ' (magnitude ∠ angle from +x; p in kg·m/s)'),
-      showDetail: !!this.app.detail, detailLabel: (this.app.detail ? '▾ Hide' : '▸ Show') + ' every component', onToggleDetail: () => this.app.toggleDetail() };
-    // (v_cm is in the full list below, one click away: on the track it is in the Total row)
-    const cmRow = checks.find((c) => /v_{\\text{cm}}/.test(c.tex)); if (cmRow && !oneD) rows.push({ isTex: false, isPair: false, isHead: false, isRow: true, tex: '\\vec v_{\\text{cm}}', before: '', now: cmRow.val });
-    return { ...out, showTable: s.looks('table'), tableRows: rows, tableChecks: checks.filter((c) => !/Delta \\vec P/.test(c.tex) && !/v_{\\text{cm}}/.test(c.tex)), beforeHead: oneD ? 'before (t = 0)' : '', nowHead: oneD ? (s.atStart ? 'now (t = 0)' : 'now') : '', tableCols: oneD ? 'auto 1fr 1fr' : '46px 1fr', tableNote: hide ? 'values hidden: predict first' : '' }; }
+      showDetailBtn: s.has('detail'), showDetail: !!this.app.detail && s.has('detail'), detailLabel: (this.app.detail ? '▾ Hide' : '▸ Show') + ' every component', onToggleDetail: () => this.app.toggleDetail() };
+    // (v_CoM is in the full list below, one click away: on the track it is in the Total row)
+    const cmRow = checks.find((c) => /v_{\\text{CoM}}/.test(c.tex)); if (cmRow && !oneD) rows.push({ isTex: false, isPair: false, isHead: false, isRow: true, tex: '\\vec v_{\\text{CoM}}', before: '', now: cmRow.val });
+    return { ...out, showTable: s.looks('table'), tableRows: rows, tableChecks: checks.filter((c) => !/Delta \\vec P/.test(c.tex) && !/v_{\\text{CoM}}/.test(c.tex) && (s.has('energy') || !/Delta K/.test(c.tex))), beforeHead: oneD ? 'before (t = 0)' : '', nowHead: oneD ? (s.atStart ? 'now (t = 0)' : 'now') : '', tableCols: oneD ? 'auto 1fr 1fr' : '46px 1fr', tableNote: hide ? 'values hidden: predict first' : '' }; }
 
   // ---- momentum bars: before (faint) and now (solid), for x (and y) ----
   bars() { const s = this.lab, w = s.world, B = s.before, hide = s.hidden && !s.atStart, comps = s.oneD ? ['x'] : ['x', 'y'], groups = [];
@@ -129,22 +135,22 @@ class Panel {
         const look = faint ? 'top:1px;height:6px;background:' + G3.alpha(ink, 0.16) + ';box-shadow:inset 0 0 0 1px ' + G3.alpha(ink, 0.45) + ';' : 'top:8px;height:8px;background:linear-gradient(180deg,' + G3.lite(ink, 0.3) + ',' + ink + ');box-shadow:0 1px 1.5px rgba(0,0,0,0.25);';
         return 'position:absolute;border-radius:3px;' + look + (v >= 0 ? 'left:50%;' : 'left:' + (50 - pc) + '%;') + 'width:' + pc + '%;' + (pc === 0 ? 'display:none;' : ''); };
       groups.push({ title: s.oneD ? 'Momentum p: before faint, now solid' : 'p' + c + ': before faint, now solid', rows: items.map((x) => ({ name: x.name === 'exhaust' ? 'exh.' : x.name, nameStyle: 'width:' + (s.oneD ? 40 : 30) + 'px;flex:none;font-size:10.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + Panel.ink(x.col) + ';', wasStyle: bar(x.was, x.col, true), nowStyle: hide ? 'display:none;' : bar(x.now, x.col, false) })) }); }
-    if (!s.looks('bars')) groups.length = 0;
-    return { showBars: s.looks('bars'), barGroups: groups, barCols: groups.length > 1 ? '1fr 1fr' : '1fr' }; }
+    const on = s.looks('bars') && s.has('bars'); if (!on) groups.length = 0;
+    return { showBars: on, barGroups: groups, barCols: groups.length > 1 ? '1fr 1fr' : '1fr' }; }
 
   canvas() { const app = this.app, s = this.lab, sp = s.speed;
     const box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
     const graphs = [['momentum', 'Momentum', 'Each body’s momentum and the total, against time'], ['force', 'Force', 'The force on each body from the others: equal and opposite, so the impulses cancel'], ['energy', 'Energy', 'Kinetic, stored and heat'], ['off', 'Off', 'No graphs']];
     const canClose = app.graphs.canClose(s) && s.graph === 'force', R = s.task && s.task.rules, look = Object.fromEntries(Object.entries(TaskRules.SWITCH).map(([w, k]) => [k, w]));
-    const chips = Lab.SHOW.filter(([k]) => !(s.oneD && k === 'trails') && (!R || !R.hides(look[k]))), noGraphs = R && R.hides('graphs'), noClock = R && R.hides('clock'), noView = R && R.viewLocked;
-    return { setCanvas: app.setCanvas, setGraph: app.setGraph, clockBoxStyle: box('left') + (noClock ? 'display:none;' : ''), viewBoxStyle: box('right') + (app.stackBoxes ? 'bottom:50px;' : '') + (noView ? 'display:none;' : ''), showChipRow: chips.length > 0, showGraphRow: !noGraphs,
+    const chips = Lab.SHOW.filter(([k]) => !(s.oneD && k === 'trails') && (!R || !R.hides(look[k]))), noGraphs = R && R.hides('graphs'), noClock = R && R.hides('clock'), noView = s.viewFixed;
+    return { setCanvas: app.setCanvas, setGraph: app.setGraph, clockBoxStyle: box('left') + (noClock ? 'display:none;' : ''), viewBoxStyle: box('right') + (app.stackBoxes ? 'bottom:50px;' : '') + (noView ? 'display:none;' : ''), showChipRow: chips.length > 0 && s.has('show'), showGraphRow: !noGraphs,
       clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing) + 'width:74px;box-sizing:border-box;justify-content:center;', onClick: app.run(() => s.toggle()) },
-        { label: '↺', title: 'Back to the start', style: UI.zoom, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on a little', style: UI.zoom, onClick: app.run(() => s.step()) },
+        { label: '↺', title: 'Back to the start', style: UI.zoom, onClick: app.run(() => s.reset()) }, ...(s.has('step') ? [{ label: '⏭', title: 'Step on a little', style: UI.zoom, onClick: app.run(() => s.step()) }] : []),
         { label: sp === 1 ? '1×' : sp === 0.25 ? '¼×' : '¹⁄₂₀×', title: 'Speed: full, a quarter, or a twentieth (to watch a collision happen)', style: UI.tool(sp < 1) + 'width:42px;box-sizing:border-box;padding:0;justify-content:center;', onClick: app.run(() => { const k = Lab.SPEEDS.indexOf(sp); s.speed = Lab.SPEEDS[(k + 1) % 3]; s.bump(); }) }],
       timeStr: 't = ' + Fmt.dur(s.time),
       viewBtns: [{ label: '−', hold: 'free', title: 'Zoom out', style: UI.zoom, onClick: () => app.zoom(1 / 1.25) }, { label: '+', hold: 'free', title: 'Zoom in', style: UI.zoom, onClick: () => app.zoom(1.25) }, { label: 'Fit', hold: '0', title: 'Back to the whole picture', style: UI.zoom, onClick: app.run(() => { s.view.frame(s.view.home); s.bump(); }) }],
       showChips: chips.map(([k, label, title]) => (s.veils(k) ? { label, title: s.task ? 'Hidden for this task' : 'Hidden for now: it would give the answer away (press Show values)', style: UI.chip(false) + 'border-style:dashed;opacity:0.55;cursor:default;', onClick: () => {} } : { label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })),
-      graphTabs: (noGraphs ? [] : graphs).map(([k, label, title]) => ({ label, title, style: UI.chip(s.graph === k), onClick: app.run(() => s.setGraph(k)) })),
+      graphTabs: (noGraphs ? [] : graphs).filter(([k]) => k !== 'energy' || s.has('graph.energy')).map(([k, label, title]) => ({ label, title, style: UI.chip(s.graph === k), onClick: app.run(() => s.setGraph(k)) })),
       hasAxes: !s.oneD && s.graph !== 'energy' && s.graph !== 'off', axisChips: ['x', 'y'].map((k) => ({ label: k, title: 'The ' + k + ' parts', style: UI.chip(s.axis === k), onClick: app.run(() => { s.axis = k; s.bump(); }) })),
       hasClose: canClose, closeLabel: s.close ? '◂ Whole run' : '🔍 Close-up', closeStyle: UI.chip(s.close), onClose: app.run(() => { s.close = !s.close; s.bump(); }),
       graphStyle: (s.graph !== 'off' && !noGraphs ? 'display:block;' : 'display:none;') + 'width:100%;height:' + (app.fit && app.fit.g || Graphs.H) + 'px;margin-top:7px;border-radius:10px;',
@@ -163,7 +169,7 @@ class Panel {
       { expr: '\\vec J = \\int \\vec F\\,dt = \\Delta \\vec p', desc: 'impulse: the area under a force–time graph is the change of momentum it makes' },
       { expr: '\\vec F_{A\\text{ on }B} = -\\vec F_{B\\text{ on }A}', desc: 'Newton’s third law: so the two impulses in a collision cancel' },
       { expr: '\\vec P_{\\text{total}} = \\textstyle\\sum m\\vec v = \\text{constant}', desc: 'conservation of momentum, for a system with no outside force (each component on its own)' },
-      { expr: '\\vec v_{\\text{cm}} = \\dfrac{\\vec P_{\\text{total}}}{M}', desc: 'the center of mass moves in a straight line at a steady speed' },
+      { expr: '\\vec v_{\\text{CoM}} = \\dfrac{\\vec P_{\\text{total}}}{M}', desc: 'the center of mass moves in a straight line at a steady speed' },
       { expr: 'e = \\dfrac{\\text{speed apart}}{\\text{speed together}}', desc: 'coefficient of restitution: 1 elastic (K kept), 0 perfectly inelastic (they stick)' },
       { expr: 'v_{A,f} = \\dfrac{m_A - m_B}{m_A + m_B}\\, v_{A,i}', desc: '1D elastic collision with B at rest; then v_{B,f} = 2 m_A v_{A,i}/(m_A + m_B)' },
       { expr: '\\Delta v = u \\ln\\dfrac{m_0}{m}', desc: 'rocket: exhaust speed u, mass m₀ at the start and m now' }] }; }

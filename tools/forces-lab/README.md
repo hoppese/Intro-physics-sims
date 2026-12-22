@@ -83,6 +83,12 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `t-bench.js` | Building by hand (snap, rope by clicks, springs, applied force, delete/undo), the surface handle, nothing put inside a solid on every path, the panel and renderer in every state of every preset, and no label over another label or over any force's arrow but its own (free-body arrows and the fat applied-force arrows). |
 | `t-hold.js` | Holding a stepper (a fake page and a fake clock): one click one step, a 1.5 s hold about ten, stops on release, leaving, blur, the end of the range. (Same file as the other benches'.) |
 
+## Stages (`65-stage.js`)
+
+`stage=N` in the address shows only the controls a class has reached (stage 1 forces on a block, 2 graphs, 3 friction, ramps and presets, 4 or nothing the whole lab).
+An **All controls** button shows the rest and goes back. The table `Stage.FROM` says from which stage each control is there;
+`has('word')` asks it. Which Bridge opens which stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
+
 ## Task mode (bench task protocol, version 1)
 
 Forces Lab is the first bench to follow `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it

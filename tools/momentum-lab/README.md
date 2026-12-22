@@ -35,6 +35,12 @@ Numerical care in the model (`20-world.js`, `60-lab.js`):
 Tests: `t-physics.js` (the World against closed forms, and the reliability cases above), `t-scene.js` (every preset draws, labels clear, editing,
 share links), `t-task.js` (task mode, below).
 
+## Stages (`65-stage.js`)
+
+`stage=N` in the address shows only the controls a class has reached (stage 1 two carts, 2 kinds of collision, 3 two dimensions and the center of mass, 4 or nothing the whole lab).
+An **All controls** button shows the rest and goes back. The table `Stage.FROM` says from which stage each control is there;
+`has('word')` asks it. Which Bridge opens which stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
+
 ## Task mode (bench task protocol, version 1)
 
 Momentum Lab follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it nothing below happens and
@@ -55,7 +61,7 @@ Unknown parameters and words are ignored. A share link's own `hide=1` still mean
 Outside task mode the switch words also work, `hide=forces` or `hide=forces,numbers`: the bench opens with those **Show**
 buttons off, and the student can turn them on (Bridge 36: predict which pull is bigger, then press **Forces**).
 
-"Values hidden" (the Hide values button, a share link's `hide=1`, task `hide=values`) keeps the givens: each body's mass, v₀ and p₀, with their arrows and numbers before the start. It hides whatever gives the outcome away, from the start: the total momentum (table, bar and the P_total arrow) and the center-of-mass velocity, since momentum is kept and a stuck pair moves at v_cm. After the start it also hides every "now" value, the momentum and force arrows, the velocity arrows' numbers and the graphs. Show values brings them all back.
+"Values hidden" (the Hide values button, a share link's `hide=1`, task `hide=values`) keeps the givens: each body's mass, v₀ and p₀, with their arrows and numbers before the start. It hides whatever gives the outcome away, from the start: the total momentum (table, bar and the P_total arrow) and the center-of-mass velocity, since momentum is kept and a stuck pair moves at v_CoM. After the start it also hides every "now" value, the momentum and force arrows, the velocity arrows' numbers and the graphs. Show values brings them all back.
 
 The plain form (SI units; ids are the letters A to F the bench draws on each body):
 

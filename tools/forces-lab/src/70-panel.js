@@ -87,11 +87,14 @@ class Panel {
     ] : [
       mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }),
       mk('ⓘ', 'Info', () => app.setState((s) => ({ showInfo: !s.showInfo, menuOpen: false })), !!st.showInfo),
-      mk('↺', 'Clear bench', () => { b.clear(); app.setState({ menuOpen: false }); }),
+      ...(b.staged ? [] : [mk('↺', 'Clear bench', () => { b.clear(); app.setState({ menuOpen: false }); })]),
       mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false, shareHide: b.hidden })),
       mk('🐞', 'Submit bug', set({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false })),
     ];
-    return { big: app.big, menuItems, variantNote: task ? 'A task: the page around this bench checks your work' : 'An open bench for forces and motion', showHideBtn: !(R && R.hides('forces')), menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((s) => ({ menuOpen: !s.menuOpen, addOpen: false, presetsOpen: false, viewOpen: false })), onCloseMenu: set({ menuOpen: false }),
+    const all = b.allControls;
+    return { showStageBtn: b.stage > 0, stagePressed: all ? 'true' : 'false', stageTitle: all ? 'Back to the controls this page needs' : 'Show every control of the lab', onToggleStage: app.run(() => { b.setAll(!b.allControls); if (app.fit) app.fit.again(); app.setState({ addOpen: false, presetsOpen: false, viewOpen: false }); }),
+      stageBtnStyle: "display:flex;align-items:center;justify-content:center;font-family:'Source Sans 3',sans-serif;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid " + (all ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.22)') + ';background:' + (all ? 'rgba(191,138,30,0.45)' : 'transparent') + ';color:' + (all ? '#fff3cf' : '#cfe0f2') + ';',
+      big: app.big, menuItems, variantNote: task ? 'A task: the page around this bench checks your work' : 'An open bench for forces and motion', showHideBtn: !(R && R.hides('forces')), menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((s) => ({ menuOpen: !s.menuOpen, addOpen: false, presetsOpen: false, viewOpen: false })), onCloseMenu: set({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;',
       hideLabel: b.hidden ? 'Show forces' : 'Hide forces', hideTitle: b.hidden ? 'Show the forces and the numbers' : 'Hide every force and its value, to draw the free-body diagram first', onToggleHide: app.run(() => b.hide(!b.hidden)) }; }
 
@@ -106,11 +109,11 @@ class Panel {
     const task = b.task, R = task && task.rules; for (let i = addItems.length - 1; i >= 0; i--) { const it = addItems[i], m = ADD_MENU.find((x) => x.label === it.label && it.isBtn); if (m && !b.canAdd(m.key)) addItems.splice(i, 1); }
     // (a group heading with nothing left under it goes too; the rest keep their places in the two columns)
     for (let i = addItems.length - 1; i >= 0; i--) if (addItems[i].header && (i + 1 >= addItems.length || addItems[i + 1].header)) addItems.splice(i, 1);
-    const presetItems = PRESETS.map((p) => ({ label: p.label, title: p.note, rowStyle: UI.row, onClick: () => { b.loadPreset(p.key); close(); app.refresh(); } }));
-    const viewItems = Panel.VIEW.filter(([key]) => !(R && R.hides(key))).map(([key, label, title]) => ({ label, title, mark: b.scene.opts[key] ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.toggleOpt(key)) }));
+    const presetItems = PRESETS.filter((p) => b.has(Stage.preset(p.key))).map((p) => ({ label: p.label, title: p.note, rowStyle: UI.row, onClick: () => { b.loadPreset(p.key); close(); app.refresh(); } }));
+    const viewItems = Panel.VIEW.filter(([key]) => !(R && R.hides(key)) && b.has('view.' + key)).map(([key, label, title]) => ({ label, title, mark: b.scene.opts[key] ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.toggleOpt(key)) }));
     // (after the arrows: their numbers, which can go while the arrows stay)
-    if (!(R && R.hides('values'))) viewItems.splice(Math.min(1, viewItems.length), 0, { label: 'Values', title: 'The magnitude of each force written beside its arrow (off: just the symbol, F_G, F_N, F_T, f …)', mark: b.values ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });
-    return { showAdd: addItems.some((x) => x.isBtn), showPresets: !task, showUndo: !(R && R.hides('undo')), newLabel: task ? 'Reset' : 'New', newTitle: task ? 'Back to the task’s starting set-up' : 'Clear the bench and start again',
+    if (!(R && R.hides('values')) && b.has('view.values')) viewItems.splice(Math.min(1, viewItems.length), 0, { label: 'Values', title: 'The magnitude of each force written beside its arrow (off: just the symbol, F_G, F_N, F_T, f …)', mark: b.values ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });
+    return { showAdd: addItems.some((x) => x.isBtn) && (b.has('build') || !!(R && R.allow)), showPresets: !task && b.has('presets'), showUndo: !(R && R.hides('undo')) && b.has('undo'), showView: b.has('view'), newLabel: task || b.staged ? 'Reset' : 'New', newTitle: task ? 'Back to the task’s starting set-up' : b.staged ? 'Back to the set-up you started from' : 'Clear the bench and start again',
       addBtnStyle: UI.drop(!!st.addOpen), addOpen: !!st.addOpen, onToggleAdd: open('addOpen'), onCloseAdd: close, addItems,
       presetBtnStyle: UI.drop(!!st.presetsOpen), presetsOpen: !!st.presetsOpen, onTogglePresets: open('presetsOpen'), onClosePresets: close, presetItems,
       viewBtnStyle: UI.drop(!!st.viewOpen), viewOpen: !!st.viewOpen, onToggleView: open('viewOpen'), onCloseView: close, viewItems,
@@ -122,7 +125,7 @@ class Panel {
     // (the clock keeps one width, running or not: a box that grows on Run would push the graph down the page)
     const wide = (style, px) => style + 'min-width:' + px + 'px;box-sizing:border-box;justify-content:center;';
     const sp = b.speed, speedLabel = sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×';
-    const R = b.task && b.task.rules, noTools = !!(R && R.hides('tools')), noZoom = !!(R && R.viewLocked), noClock = !!(R && R.hides('clock'));
+    const R = b.task && b.task.rules, noTools = !!(R && R.hides('tools')) || !b.has('tools'), noZoom = b.viewFixed, noClock = !!(R && R.hides('clock'));
     return { setCanvas: app.setCanvas, zoomBoxStyle: box('right') + (app.stackBoxes ? 'bottom:50px;' : '') + (noTools && noZoom ? 'display:none;' : ''), clockBoxStyle: box('left') + (noClock ? 'display:none;' : ''), toolSepStyle: 'width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;' + (noTools || noZoom ? 'display:none;' : ''),
       toolBtns: noTools ? [] : [{ label: '📏 Tape', title: b.measure.tape ? 'Put the tape measure away' : 'A tape measure: drag either end to pull it out, drag the tape to move it', style: UI.tool(!!b.measure.tape), onClick: app.run(() => b.toggleTape()) },
         { label: '∠ Angle', title: b.measure.angleOn ? 'Stop measuring angles' : 'Measure an angle: click two lines (surfaces, ropes, springs or the tape)', style: UI.tool(b.measure.angleOn), onClick: app.run(() => b.toggleAngle()) }],
@@ -130,8 +133,8 @@ class Panel {
       zoomPct: noZoom ? '' : b.view.percent,
       clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: wide(UI.tool(b.playing), 74), onClick: app.run(() => b.toggle()) },
         { label: '↺', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => b.reset()) },
-        { label: '⏭', title: 'Step on 1/30 s (hold to keep stepping)', style: UI.zoom, onClick: app.run(() => b.stepOnce()), hold: 'free' },
-        { label: speedLabel, title: 'Speed: full, half or quarter (slow motion)', style: wide(UI.tool(sp < 1), 32), onClick: app.run(() => { const k = Workbench.SPEEDS.indexOf(sp); b.speed = Workbench.SPEEDS[(k + 2) % 3]; b.rev++; }) }],
+        ...(b.has('step') ? [{ label: '⏭', title: 'Step on 1/30 s (hold to keep stepping)', style: UI.zoom, onClick: app.run(() => b.stepOnce()), hold: 'free' }] : []),
+        ...(!b.has('slow') ? [] : [{ label: speedLabel, title: 'Speed: full, half or quarter (slow motion)', style: wide(UI.tool(sp < 1), 32), onClick: app.run(() => { const k = Workbench.SPEEDS.indexOf(sp); b.speed = Workbench.SPEEDS[(k + 2) % 3]; b.rev++; }) }])],
       timeStr: 't = ' + Fmt.time(b.time), ...this.graphBar() }; }
 
   // ---- the graphs' controls: which graphs, and (for motion) along which axis ----
@@ -139,27 +142,27 @@ class Panel {
   static AXES = [['x', 'x', 'Components along x (across)'], ['y', 'y', 'Components along y (up)'], ['s', 'along surface', 'Along the surface the block starts on, pointing the way it first speeds up']];
   graphBar() { const app = this.app, b = this.bench, sub = Graphs.subject(b);
     const R = b.task && b.task.rules;
-    return { hasGraph: !!b.graph, showGraphBar: !(R && R.hides('graphs')), setGraph: app.setGraph, graphStyle: (b.graph ? 'display:block;' : 'display:none;') + 'width:100%;height:' + ((app.fit && app.fit.g) || Graphs.H) + 'px;margin-top:7px;border-radius:10px;cursor:ew-resize;touch-action:none;',
-      graphTabs: Panel.GRAPHS.map(([k, label, title]) => ({ label, title, style: UI.chip(b.graph === k), onClick: app.run(() => b.setGraph(k)) })),
-      hasAxes: b.graph === 'motion', axisChips: Panel.AXES.map(([k, label, title]) => ({ label, title, style: UI.chip(b.axis === k), onClick: app.run(() => b.setAxis(k)) })),
+    return { hasGraph: !!b.graph, showGraphBar: !(R && R.hides('graphs')) && Panel.GRAPHS.some(([k]) => k && b.hasGraph(k)), setGraph: app.setGraph, graphStyle: (b.graph ? 'display:block;' : 'display:none;') + 'width:100%;height:' + ((app.fit && app.fit.g) || Graphs.H) + 'px;margin-top:7px;border-radius:10px;cursor:ew-resize;touch-action:none;',
+      graphTabs: Panel.GRAPHS.filter(([k]) => !k || b.hasGraph(k)).map(([k, label, title]) => ({ label, title, style: UI.chip(b.graph === k), onClick: app.run(() => b.setGraph(k)) })),
+      hasAxes: b.graph === 'motion' && b.has('axes'), axisChips: Panel.AXES.filter(([k]) => k !== 's' || b.has('axis.s')).map(([k, label, title]) => ({ label, title, style: UI.chip(b.axis === k), onClick: app.run(() => b.setAxis(k)) })),
       graphHint: !b.graph ? '' : (b.graph === 'energy' ? 'Every block on the bench; U_g is zero at the lowest point each reaches. ' : sub ? 'Of ' + b.scene.label(sub.el) + (b.scene.blocks.length > 1 ? ' (click another block to switch)' : '') + '. ' : '') + 'Drag along the graphs to go back in time.' }; }
 
   // ---- the selected element ----
   inspector() { const app = this.app, b = this.bench, el = b.selected, st = this.ui, hide = b.hidden, w = b.world;
     const none = { hasSel: false, noSel: true, selKind: '', selLabel: '', selFields: [], vecFields: [], hasVecs: false, selChips: [], hasChips: false, selNote: '', hasForces: false, forceRows: [], forceHead: '', netText: '', motionRows: [], canTurn: false, canCopy: false, canDelete: false,
-      noSelText: b.task ? 'Click a block to see every force on it, and anything you may change.' : b.scene.isEmpty ? 'Use + Add to put a floor or ramp on the bench and a block on it, then press Run. Or start from a preset.' : 'Click a block to see every force on it. Drag things to move them; a block settles onto whatever it is dropped on.',
+      noSelText: b.task ? 'Click a block to see every force on it, and anything you may change.' : b.staged ? 'Click a block to see every force on it. Click a push (orange arrow) to change it.' : b.scene.isEmpty ? 'Use + Add to put a floor or ramp on the bench and a block on it, then press Run. Or start from a preset.' : 'Click a block to see every force on it. Drag things to move them; a block settles onto whatever it is dropped on.',
       onRotL: () => {}, onRotR: () => {}, onDup: () => {}, onDelete: () => {} };
     if (!el) return none;
     const d = st.draft, text = (k) => (d && d.id === el.id && d.field === k ? d.text : String(Math.round(el[k] * 1000) / 1000));      // (three decimals in the box; the value itself keeps its precision)
     // (a setting the task fixes shows as a plain value, not a box)
     const box = (s) => { const on = b.can(el, s.key); return { label: s.label, unit: s.unit || '', value: text(s.key), min: s.min, max: s.max, step: s.step, onChange: (e) => app.typeField(s.key, e.target.value), onBlur: () => app.endField(false), isInput: on, isFixed: !on, title: on ? '' : 'Fixed for this task' }; };
     // (a block's starting position and velocity are vectors: one row each, ⟨ x, y, z ⟩, the z box fixed at 0 since the bench is a plane)
-    const specs = el.fields(), byKey = new Map(specs.map((s) => [s.key, s])), vecKeys = el instanceof Block ? [['r', ['x', 'y'], 'm', 'starting position (of its center)'], ['v', ['vx', 'vy'], 'm/s', 'starting velocity']] : [];
+    const specs = el.fields().filter((s) => b.has(Stage.field(el, s.key))), byKey = new Map(specs.map((s) => [s.key, s])), vecKeys = el instanceof Block ? [['r', ['x', 'y'], 'm', 'starting position (of its center)'], ['v', ['vx', 'vy'], 'm/s', 'starting velocity']] : [];
     const vecFields = vecKeys.filter(([, ks]) => ks.every((k) => byKey.has(k))).map(([l, ks, unit, what]) => ({ tex: Panel.tex(l, '0'), unit, title: what,
       comps: [...ks.map((k) => box(byKey.get(k))), { isInput: false, isFixed: true, value: '0', title: 'The bench is a plane: z is always 0' }].map((c, i) => ({ ...c, sep: i < 2 ? ',' : '' })) }));
     const inVec = new Set(vecFields.length ? vecKeys.flatMap(([, ks]) => ks) : []);
     const selFields = specs.filter((s) => !inVec.has(s.key)).map(box);
-    const selChips = []; for (const g of el.choices()) { if (!b.can(el, 'muS') || !b.can(el, 'muK')) continue; selChips.push({ isHead: true, isChip: false, label: g.label, style: UI.chipHead });
+    const selChips = []; for (const g of el.choices()) { if (!b.can(el, 'muS') || !b.can(el, 'muK') || !b.has('friction')) continue; selChips.push({ isHead: true, isChip: false, label: g.label, style: UI.chipHead });
       for (const it of g.items) selChips.push({ isHead: false, isChip: true, label: it.label, title: it.title || '', style: UI.chip(!!it.on), onClick: app.run(() => b.pick(it)) }); }
     const tip = st.tip || null, setTip = (k) => { if ((this.ui.tip || null) !== k) app.setState({ tip: k }); };
     let note = Panel.NOTES[el.type] || '', forceRows = [], netText = '', motionRows = [], forceHead = '';
@@ -181,7 +184,7 @@ class Panel {
     if (el instanceof Surface && el.kind === 'Ramp') note += '  Slope ' + Fmt.deg(el.slope, 1) + '.';
     return { ...none, hasSel: true, noSel: false, selKind: el.kind, selLabel: b.scene.label(el), selFields, vecFields, hasVecs: vecFields.length > 0, selChips, hasChips: selChips.length > 0, selNote: note,
       hasForces: el instanceof Block, forceRows, forceHead, netText, motionRows, canTurn: el instanceof Surface || el instanceof Push, canCopy: !el.isLink,
-      canTurn: (el instanceof Surface || el instanceof Push) && b.can(el, 'angle'), canCopy: !el.isLink && b.canAdd(el instanceof Surface ? 'floor' : el.type), canDelete: b.canRemove(el),
+      canTurn: (el instanceof Surface || el instanceof Push) && b.can(el, 'angle') && b.has('build'), canCopy: b.has('build') && !el.isLink && b.canAdd(el instanceof Surface ? 'floor' : el.type), canDelete: b.mayDelete(el),
       onRotL: app.run(() => b.rotate(15)), onRotR: app.run(() => b.rotate(-15)), onDup: app.run(() => b.duplicate()), onDelete: app.run(() => b.remove()) }; }
 
   // ---- every block's motion, and gravity ----
@@ -191,19 +194,19 @@ class Panel {
       return { label: L.get(body.id), mass: Fmt.kg(body.m), gone: body.gone ? 'gone' : '', vecs,
         swatch: 'width:11px;height:11px;border-radius:3px;flex:none;background:' + body.el.colour + ';', onSelect: app.run(() => b.select(body.el)),
         rowStyle: 'display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:1px;padding:5px 9px;border-radius:9px;cursor:pointer;border:1px solid ' + (sel ? '#bf8a1e' : '#eceef0') + ';background:#fff;' }; });
-    const gFixed = !b.can(null, 'g'), gItems = gFixed ? [] : Panel.G.map(([g, name]) => ({ label: name, title: 'g = ' + g + ' m/s²', style: UI.chip(Math.abs(b.scene.opts.g - g) < 1e-9).replace('padding:4px 10px', 'padding:2px 7px').replace('font-size:11px', 'font-size:10.5px'), onClick: app.run(() => b.setG(g)) }));
-    return { hasBlocks: blockList.length > 0, noBlocks: blockList.length === 0, blockList, gItems, gFixed, gShow: !gFixed, gText: 'g = ' + Fmt.num(b.scene.opts.g, 2) + ' m/s²' }; }
+    const gFixed = !b.can(null, 'g') || !b.has('gravity'), gItems = gFixed ? [] : Panel.G.map(([g, name]) => ({ label: name, title: 'g = ' + g + ' m/s²', style: UI.chip(Math.abs(b.scene.opts.g - g) < 1e-9).replace('padding:4px 10px', 'padding:2px 7px').replace('font-size:11px', 'font-size:10.5px'), onClick: app.run(() => b.setG(g)) }));
+    return { hasBlocks: blockList.length > 0, noBlocks: blockList.length === 0, blockList, gItems, gShow: !gFixed, gFixed: gFixed && (b.has('g') || Math.abs(b.scene.opts.g - 9.8) > 1e-9), gTitle: b.can(null, 'g') ? 'The strength of gravity here' : 'Fixed for this task', gText: 'g = ' + Fmt.num(b.scene.opts.g, 2) + ' m/s²' }; }
 
-  summary() { const b = this.bench, sc = b.scene, w = b.world; if (sc.isEmpty) return { statusText: 'empty', summaryText: 'Nothing on the bench yet.' };
+  summary() { const b = this.bench, sc = b.scene, w = b.world, head = b.has('summary'); if (sc.isEmpty) return { showSummary: true, showSummaryHead: head, statusText: 'empty', summaryText: 'Nothing on the bench yet.' };
     const counts = new Map(); for (const el of sc.els) counts.set(el.kind, (counts.get(el.kind) || 0) + 1);
-    let text = 'On the bench: ' + [...counts].map(([k, n]) => n + ' ' + (n === 1 ? k.toLowerCase() : k.toLowerCase().replace(/y$/, 'ie') + 's')).join(', ') + '.';
+    let text = !head ? '' : 'On the bench: ' + [...counts].map(([k, n]) => n + ' ' + (n === 1 ? k.toLowerCase() : k.toLowerCase().replace(/y$/, 'ie') + 's')).join(', ') + '.';
     if (!sc.blocks.length) text += ' Add a block: nothing here can move.';
     else if (w.stopped) text += ' The clock has stopped: ' + w.stopped.text + '.';
     else if (!b.started) text += ' Press ▶ Run to let go.';
     const still = w.bodies.some((x) => !x.gone) && w.bodies.every((x) => x.gone || (V.len(x.v) < 1e-6 && V.len(w.accel(x.id)) < 1e-6));
     // (a task that hides the motion read-outs hides this too: it says the net force is zero)
     if (still && !b.hidden && !(b.task && b.task.rules.hides('motion'))) text += ' Everything is in equilibrium: the forces on each block add to zero.';
-    return { statusText: b.playing ? 'running' : b.started ? 'paused' : 'set up', summaryText: text }; }
+    return { showSummary: head || (!b.selected && !!text.trim()), showSummaryHead: head, statusText: b.playing ? 'running' : b.started ? 'paused' : 'set up', summaryText: text }; }
 
   share() { const app = this.app, st = this.ui;
     return { showShare: !!st.showShare, onCloseShare: () => app.setState({ showShare: false }), shareUrl: st.showShare ? ShareLink.url(this.bench.scene, st.shareHide, this.bench.values) : '', onCopyShare: () => app.copyShare(), copyLabel: st.shareCopied ? 'Copied' : 'Copy',
