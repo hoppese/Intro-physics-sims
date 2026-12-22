@@ -38,7 +38,10 @@ class Renderer {
     this.shownFbd = plan.shown;
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     this.ground(opts.grid);
-    for (const s of w.surfaces) this.surface(s);
+    // (a surface whose solid lies behind its face in the bench's depth, such as a wall facing left or a ceiling, hides the far
+    // side of whatever touches it: it is drawn after the blocks. The others, floors among them, are drawn before.)
+    const hides = (s) => { const n = this.D(s.n); return n.x * this.dv.x + n.y * this.dv.y <= 0; };
+    for (const s of w.surfaces) if (!hides(s)) this.surface(s);
     for (const el of sc.els) if (el instanceof Pulley) this.pulley(el);
     for (const r of w.ropes) this.rope(r, w);
     for (const s of w.springs) this.spring(s, w);
@@ -48,6 +51,7 @@ class Renderer {
     // (every block's sides first, then every front: a front is nearer than any side)
     for (const b of w.bodies) if (!b.gone) this.solid(b.el.corners(b.p, b.ang).map((p) => this.P(p)), Renderer.rgb(b.el.colour), { sides: true });
     for (const b of w.bodies) this.block(b);
+    for (const s of w.surfaces) if (hides(s)) this.surface(s);
     for (const p of w.pushes) this.push(p, w);
     if (bench.link) this.linking(bench);
     this.fbdLabels = [];
