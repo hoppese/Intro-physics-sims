@@ -33,6 +33,7 @@
     <div style="padding:13px 14px;flex:10 1 400px;max-width:588px;min-width:min(330px,100%);align-self:flex-start;">
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
         <canvas ref="{{ setCanvas }}" width="560" height="400" style="display:block;width:100%;height:auto;aspect-ratio:560/400;border-radius:10px;cursor:grab;touch-action:none;"></canvas>
+        <div style="{{ toolsStyle }}">
         <div style="{{ clockBoxStyle }}">
           <sc-for list="{{ clockBtns }}" as="cb" hint-placeholder-count="4">
             <button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button>
@@ -49,6 +50,7 @@
             <button data-hold="{{ vb.hold }}" sc-camel-on-click="{{ vb.onClick }}" title="{{ vb.title }}" style="{{ vb.style }}">{{ vb.label }}</button>
           </sc-for>
         </div>
+        </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px;">
         <span style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-right:3px;">Show</span>
@@ -61,7 +63,7 @@
       <div style="font-size:10.5px;color:#9aa2ab;margin-top:3px;text-align:right;">{{ graphHint }}</div>
     </div>
 
-    <div style="flex:1;border-left:1px solid #e8ebee;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:294px;">
+    <div data-panel-scroll="{{ panelScroll }}" style="flex:1;border-left:1px solid #e8ebee;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:294px;">
       <div data-panel-head="" style="display:flex;flex-direction:column;gap:6px;">
         <sc-if value="{{ notTask }}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;gap:4px;"><sc-for list="{{ sceneTabs }}" as="st" hint-placeholder-count="3"><button sc-camel-on-click="{{ st.onClick }}" title="{{ st.title }}" style="{{ st.style }}">{{ st.label }}</button></sc-for></div>
@@ -81,7 +83,7 @@
           <div style="display:flex;align-items:center;gap:8px;"><span style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;flex:1;">Task</span>
             <button sc-camel-on-click="{{ onUndo }}" title="Undo (Ctrl/⌘ + Z)" style="{{ undoStyle }}">↶</button>
             <button sc-camel-on-click="{{ onRedo }}" title="Redo (Shift + Ctrl/⌘ + Z)" style="{{ redoStyle }}">↷</button>
-            <button sc-camel-on-click="{{ onRestart }}" title="Back to the task's starting set-up" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;">Start over</button></div>
+            <button sc-camel-on-click="{{ onRestart }}" title="Back to the task's starting set-up" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;cursor:pointer;border:1px solid #d3d8dd;background:#fff;color:#525a63;">↺ Reset</button></div>
         </sc-if>
         <div title="{{ presetNote }}" style="font-size:11px;line-height:1.35;color:#6f7781;">{{ presetNote }}</div>
       </div>
@@ -110,7 +112,7 @@
             </sc-for>
           </div>
         </sc-if>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px;">
           <sc-for list="{{ cardBoxes }}" as="cf" hint-placeholder-count="4">
             <div title="{{ cf.title }}" style="display:flex;align-items:center;gap:4px;min-width:0;">
               <x-formula data-tex="{{ cf.tex }}" style="font-size:12.5px;color:#3a414a;flex:none;min-width:16px;"></x-formula>

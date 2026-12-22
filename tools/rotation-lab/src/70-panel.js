@@ -68,7 +68,9 @@ class Panel {
         onType: (e) => { const t = String(e.target.value).trim().replace(Fmt.MINUS, '-'); let v = Number(t); app.setState({ draft: { key: key(f.key), text: e.target.value } }); s.typeStart();
           if (t === '' || !isFinite(v) || /^ramp\.mu/.test(f.key)) return; if (!sel && f.key === 'platform.R' && set.platform.shape === 'rod') v /= 2;
           if (v >= Setup.limit(f.min, set) && v <= Setup.limit(f.max, set)) { s.setField(sel ? sel.id : null, f.key, v); app.refresh(); } },
-        onCommit: (e) => { const dr = app.state.draft; if (!dr || dr.key !== key(f.key)) { s.typeEnd(); return; } let v = parseFloat(String(e.target.value).replace(Fmt.MINUS, '-')); if (!sel && f.key === 'platform.R' && set.platform.shape === 'rod') v /= 2; s.setField(sel ? sel.id : null, f.key, v); s.typeEnd(); app.setState({ draft: null }); app.refresh(); } }); }
+        onCommit: (e) => { const dr = app.state.draft; if (!dr || dr.key !== key(f.key)) { s.typeEnd(); return; } let v = parseFloat(String(e.target.value).replace(Fmt.MINUS, '-')); if (!sel && f.key === 'platform.R' && set.platform.shape === 'rod') v /= 2; s.setField(sel ? sel.id : null, f.key, v); s.typeEnd(); app.setState({ draft: null });
+          // (a number outside the range is not changed in silence)
+          const k = !sel && f.key === 'platform.R' && set.platform.shape === 'rod' ? 2 : 1, lo = Setup.limit(f.min, set), hi = Setup.limit(f.max, set); if (isFinite(v) && (v < lo - 1e-9 || v > hi + 1e-9)) s.say(label + ' goes from ' + Fmt.plain(lo * k) + ' to ' + Fmt.plain(hi * k) + (f.unit === '°' ? '°' : ' ' + f.unit) + ' here.'); app.refresh(); } }); }
     if (!sel && s.scene !== 'turntable') { const locked = !s.canEdit('g'); chips.push({ isHead: true, isChip: false, label: 'g', style: 'font-size:10.5px;font-weight:700;font-style:italic;color:#8a929b;margin:0 2px 0 6px;' });
       for (const [g, nm] of G_CHOICES) chips.push({ isHead: false, isChip: true, label: nm, title: 'g = ' + g + ' m/s²', style: UI.chip(Math.abs(set.g - g) < 1e-9) + (locked ? 'opacity:0.5;cursor:default;' : ''), onClick: locked ? () => {} : app.run(() => s.setField(null, 'g', g)) }); }
     const L = s.labels, title = sel ? L.get(sel.id).name : { turntable: 'Platform', ramp: 'Ramp', beam: 'Beam' }[s.scene];
@@ -93,7 +95,7 @@ class Panel {
     if (p.kind === 'weight') return 'Gravity on it, mg' + (show ? ' = ' + n(p.m * set.g, 'N') : '') + ', acts ' + Fmt.q(Math.abs(p.x - set.pivot), 'm') + ' from P. Drag it along the beam.';
     if (p.kind === 'support') return s.world.isPin(p.id) ? 'A pin: it pushes up on the beam, and sideways too when something pulls the beam sideways, so its force F_pin need not point straight up. Drag it along the beam.'
       : 'A roller: it can only push straight up on the beam, a normal force F_N. Drag it along the beam.';
-    return 'Its torque about P: τ = r F sin θ. Drag the gold dots to aim it or move it.'; }
+    return 'Its torque about P: τ = r F sin θ. In the box, θ is the force’s direction, counterclockwise from +x (90° is straight up, 180° points left). Drag the gold dots to aim it or move it.'; }
 
   // ---- the read-outs for the scene ----
   readouts() { const s = this.lab, w = s.world, show = this.shown, H = Fmt.HIDE, val = (x, u) => (show ? Fmt.q(x, u) : H), sc = s.scene, out = { isTT: sc === 'turntable', isRamp: sc === 'ramp', isBeam: sc === 'beam', status: this.status() };
@@ -127,13 +129,15 @@ class Panel {
   status() { const s = this.lab, w = s.world; return s.playing ? 'running' : w.ended ? 'finished' : s.time > 0 ? 'paused' : 'set up'; }
 
   // ---- the canvas: clock (bottom left), zoom (bottom right), what is drawn, the graph tabs ----
-  canvas() { const app = this.app, s = this.lab, sp = s.speed, box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
+  canvas() { const app = this.app, s = this.lab, sp = s.speed, narrow = (app._cw || 560) < 360, box = (side) => (narrow ? '' : 'position:absolute;bottom:10px;' + side + ':10px;') + 'display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
     const zoom = (label, title, fn) => ({ label, title, hold: label === '−' || label === '+' ? 'free' : '0', style: UI.zoom, onClick: app.run(fn) }), canView = !s.locks.has('view');
     const top = 'position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
     const dimBtns = s.canDim ? [['2d', '2D', 'The flat picture: ⊙ and ⊗ for what points out of or into the page'], ['3d', '3D', 'In perspective: drag to turn it, Shift+drag to slide it across, scroll to zoom; spin, torque and angular momentum as arrows']].map(([k, label, title]) => ({ label, title, style: UI.tool(s.is3d === (k === '3d')), onClick: app.run(() => s.setDim(k === '3d')) })) : [];
     const camBtns = s.is3d && canView ? Camera.NAMES[s.cam.kind].map(([k, label, title]) => ({ label, title, style: UI.tool(s.cam.view === k), onClick: app.run(() => s.camView(k)) })) : [];
-    return { setCanvas: app.setCanvas, setGraph: app.setGraph, clockBoxStyle: box('left'), viewBoxStyle: box('right') + (canView ? '' : 'display:none;'), topBoxStyle: top + (dimBtns.length || camBtns.length ? '' : 'display:none;'), dimBtns, camBtns, hasCam: camBtns.length > 0,
-      clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) },
+    // (panelScroll: in a task the page follows the lab's height, so the panel is never cut to the frame; a small picture
+    // is not covered: there the two rows of buttons stand under it)
+    return { panelScroll: s.task ? 'off' : 'auto', toolsStyle: narrow ? 'display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;' : 'display:contents;', setCanvas: app.setCanvas, setGraph: app.setGraph, clockBoxStyle: box('left'), viewBoxStyle: box('right') + (canView ? '' : 'display:none;'), topBoxStyle: top + (dimBtns.length || camBtns.length ? '' : 'display:none;'), dimBtns, camBtns, hasCam: camBtns.length > 0,
+      clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing) + 'width:68px;justify-content:center;', onClick: app.run(() => s.toggle()) },
         { label: '↺', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) },
         { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Lab.SPEEDS.indexOf(sp); s.speed = Lab.SPEEDS[(k + 1) % 3]; s.bump(); }) }],
       timeStr: 't = ' + Fmt.time(s.time),

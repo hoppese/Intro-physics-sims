@@ -26,7 +26,9 @@ function typedBox(app, p, slot, draft, set) {
   return {
     onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
     onCommit: (e) => { if (app.state[slot] == null) return; let v = parseFloat(String(e.target.value).replace('−', '-'));
-      if (isFinite(v)) set(Math.max(p.min, Math.min(p.max, v)));
+      if (isFinite(v)) { set(Math.max(p.min, Math.min(p.max, v)));
+        // (a number outside the range is not changed in silence: a line under the boxes says what the range is)
+        if (v < p.min || v > p.max) { const note = (p.label || 'This') + ' goes from ' + p.min + ' to ' + p.max + (p.unit ? ' ' + p.unit : '') + ' here.'; app.setState({ limitNote: note }); setTimeout(() => { if (app.state.limitNote === note) app.setState({ limitNote: '' }); }, 7000); } }
       app.setState({ [slot]: null }); app.refresh(); } };
 }
 
@@ -65,7 +67,7 @@ class Panel {
     const planetChips = glock || roof ? [] : PLANETS.map(([k, name, g, p0]) => ({ label: name, title: name + ': g = ' + g + ' m/s², p₀ = ' + Fmt.p(p0) + ' at the surface', style: UI.chip(e.planet === k), onClick: app.run(() => b.setPlanet(k)) }));
     return { showEnv: sc !== 'gas', liquidHead: roof ? 'Air ' + Fmt.rho(AIR) : lock ? e.liquidName : 'Liquid', liquidChips, planetChips, rhoText: st.rhoDraft != null ? st.rhoDraft : String(roof ? AIR : e.rho),
       rhoStyle: 'width:72px;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:' + (lock || roof ? '#f3f4f6' : '#fff') + ';outline:none;',
-      ...(({ onType, onCommit }) => ({ onRhoType: (e2) => { if (!lock && !roof) onType(e2); }, onRhoCommit: onCommit }))(typedBox(app, { min: 500, max: 14000, step: 10 }, 'rhoDraft', (text) => text, (v) => { if (!lock && !roof) b.setRho(v); })) }; }
+      ...(({ onType, onCommit }) => ({ onRhoType: (e2) => { if (!lock && !roof) onType(e2); }, onRhoCommit: onCommit }))(typedBox(app, { min: 500, max: 14000, step: 10, label: 'Density', unit: 'kg/m³' }, 'rhoDraft', (text) => text, (v) => { if (!lock && !roof) b.setRho(v); })) }; }
 
   adds() { const app = this.app, b = this.b, names = { probe: '+ Probe', straight: '+ Straight', funnel: '+ Funnel', bottle: '+ Bottle', slant: '+ Slanted', utube: '+ U-tube', block: '+ Block', gauge: '+ Gauge', section: '+ Section', hole: '+ Hole' };
     const tips = { probe: 'A pressure probe: drag it anywhere', utube: 'A U-tube manometer', block: 'Another block (up to three)', gauge: 'A pressure gauge on the pipe', section: 'Another length of pipe', hole: 'Another hole in the tank' };
@@ -98,7 +100,7 @@ class Panel {
     if (f.kind === 'section' || f.kind === 'gauge') for (const p of b.fields('pipe').filter((x) => !b.task.lockedField('pipe', x.key))) { const dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2, v = clamp(p.value, p.min, p.max);
       fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'pipe' && d.key === p.key ? d.text : boxText(v, dec), onSlide: (e) => { b.edit('pipe', p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id: 'pipe', key: p.key, text }), (v) => b.edit('pipe', p.key, v)) }); }
     if (f.kind === 'hole') for (const p of b.fields('tank').filter((x) => !b.task.lockedField('leak', x.key))) { const v = clamp(p.value, p.min, p.max); fields.push({ label: p.label, tex: p.tex, unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.id === 'tank' && d.key === p.key ? d.text : boxText(v, 2), onSlide: (e) => { b.edit('tank', p.key, parseFloat(e.target.value)); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ id: 'tank', key: p.key, text }), (v) => b.edit('tank', p.key, v)) }); }
-    return { hasCard: true, cardTitle: title, cardChips: chips, hasCardChips: chips.length > 0, fields, canRemove: b.canRemove(id), onRemove: app.run(() => b.remove(id)), cardDotStyle: 'display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:' + col + ';border:1px solid rgba(0,0,0,0.2);' }; }
+    return { hasCard: true, limitNote: this.app.state.limitNote || '', hasLimitNote: !!this.app.state.limitNote, cardTitle: title, cardChips: chips, hasCardChips: chips.length > 0, fields, canRemove: b.canRemove(id), onRemove: app.run(() => b.remove(id)), cardDotStyle: 'display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:' + col + ';border:1px solid rgba(0,0,0,0.2);' }; }
 
   // ---- the numbers: rows of { tex, val, what, col } ----
   readouts() { const b = this.b, m = b.model, e = b.env, f = b.selected, rows = [], R = (tex, word, text, what, col) => rows.push({ tex, val: b.val(word, text), what, col: col || '#3a414a' }); let head = 'Numbers', note = '', full = '', ncol = '#8a929b';
@@ -171,11 +173,11 @@ class Panel {
       if (out.length) { out[0] = out[0][0].toUpperCase() + out[0].slice(1); hints[b.scene === 'flow' ? b.sub.kind : b.scene] = out.join(' · '); } }
     const k = b.scene === 'flow' ? b.sub.kind : b.scene, tStr = b.scene === 'gas' ? 't = ' + Fmt.fix(b.time * 1e12, 1) + ' ps' : 't = ' + Fmt.time(b.time);
     return { setCanvas: app.setCanvas, setGraphCanvas: app.setGraphCanvas, hasClock: b.hasClock && !b.task.locked('run'), hint: hints[k],
-      clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(b.playing), onClick: app.run(() => b.toggle()) },
+      clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(b.playing) + 'width:68px;justify-content:center;', onClick: app.run(() => b.toggle()) },
         { label: '↺', title: 'Back to t = 0', style: UI.tool(false), onClick: app.run(() => b.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.tool(false), onClick: app.run(() => b.step()) },
         { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : sp === 4 ? '4×' : '¼×', title: 'Speed: full, half, a quarter, or four times', style: UI.tool(sp < 1), onClick: app.run(() => { const i = Bench.SPEEDS.indexOf(sp); b.speed = Bench.SPEEDS[(i + 1) % Bench.SPEEDS.length]; b.bump(); }) }],
       timeStr: tStr, showChips: (b.task.shows('forces') && (b.scene === 'float' || k === 'roof') ? [{ label: 'Forces', title: 'Show or hide the force arrows', style: UI.chip(b.forces), onClick: app.run(() => { b.forces = !b.forces; b.bump(); }) }] : []),
-      graphTabs: gt.map(([key, label]) => ({ label, style: UI.tab(b.graph === key), onClick: app.run(() => { b.graph = key; b.bump(); }) })), graphBoxStyle: 'background:#0f1722;border-radius:0 0 10px 10px;overflow:hidden;' + (b.graph === 'off' || !b.graph ? 'display:none;' : '') }; }
+      hasGraphs: gt.length > 1, graphTabs: gt.map(([key, label]) => ({ label, style: UI.tab(b.graph === key), onClick: app.run(() => { b.graph = key; b.bump(); }) })), graphBoxStyle: 'background:#0f1722;border-radius:0 0 10px 10px;overflow:hidden;' + (b.graph === 'off' || !b.graph ? 'display:none;' : '') }; }
 
   share() { const app = this.app, st = this.ui;
     return { showShare: !!st.showShare, onCloseShare: () => app.setState({ showShare: false }), shareUrl: st.showShare ? Link.url(this.b, { hideValues: st.shareHide }) : '', onCopyShare: () => app.copyShare(), copyLabel: st.shareCopied ? 'Copied' : 'Copy',
