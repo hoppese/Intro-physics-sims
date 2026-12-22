@@ -18,13 +18,18 @@ export function mountDrill(drill, opts = {}) {
   const wk = opts.lms ? null : weeklyConfig(document);
   const base = opts.lms || connect(wk ? 'sprint-' + wk.week : 'drill-' + drill.id, { what: 'drill' });
   const lms = wk ? weeklyStore(base, wk, { api: base.inLMS ? findAPI(window) : null }) : base;
+  // Ungraded practice: not opened from Moodle, not a streak inside a Bridge. No credit, so no lock either, and nothing on
+  // the page speaks of credit (audit of 2026-12-22: "0% of the credit" inside a Bridge read as a grade).
+  const free = !opts.lms && !wk && !lms.inLMS;
+  if (free) drill = { ...drill, open: true };
   const st = S.restore(lms.load(), drill);
   const $ = (s) => document.querySelector(s);
   document.title = drill.title;
   $('#title').textContent = drill.title;
   $('#lmsnote').textContent = lms.inLMS
     ? 'Your progress is saved in Moodle after every answer.'
-    : 'Not opened from Moodle: your progress is saved in this browser only, and no grade is recorded.';
+    : free ? 'Practice: not graded. Every level is open; your medals are kept in this browser only.' : 'Your progress is saved in this browser only, and no grade is recorded.';
+  if (free) for (const n of document.querySelectorAll('.top .note:not(#lmsnote)')) n.textContent = 'Each level gives medals for your best streak: 3 right in a row is bronze, 4 is silver, 5 is gold. A miss only starts the count again, and you keep any medal you have earned.';
   const head = wk ? weeklyHeader(document, wk, lms) : null;
 
   let q = null, phase = 'ask', input = null, view = null, timer = 0;
@@ -37,7 +42,7 @@ export function mountDrill(drill, opts = {}) {
   }
   function paintHeader() {
     const sc = S.score(st, drill);
-    $('#score').textContent = `${sc.raw}% of the credit`;
+    $('#score').textContent = free ? `Medals: ${st.lv.filter((_, i) => S.medal(st, drill, i)).length} of ${st.lv.length} levels` : `${sc.raw}% of the credit`;
     $('#scorebar i').style.width = `${sc.raw}%`;
     paintLevels();
   }
@@ -68,7 +73,7 @@ export function mountDrill(drill, opts = {}) {
     const nav = $('#levels');
     const btns = drill.levels.map((lv, i) => {
       const L = S.level(st, i), open = S.isUnlocked(st, i, drill), cur = i === st.cur, md = S.medal(st, drill, i), extra = i >= R;
-      const state = extra && L.mastered ? 'Extra credit earned' : md ? `${md.name} (${Math.round(md.credit * 100)}%)` : open ? (cur ? 'Working on it' : extra ? 'Extra credit: open' : 'Open') : `Locked: earn a medal on level ${num(i - 1)} first`;
+      const state = extra && L.mastered ? 'Extra credit earned' : md ? free ? md.name : `${md.name} (${Math.round(md.credit * 100)}%)` : open ? (cur ? 'Working on it' : extra ? 'Extra credit: open' : 'Open') : `Locked: earn a medal on level ${num(i - 1)} first`;
       return h('button', { type: 'button', class: `lvbtn${cur ? ' cur' : ''}${md ? ' done medal-' + md.id : ''}${extra ? ' extra' : ''}`, disabled: !open, 'aria-current': cur ? 'step' : null,
         onclick: () => { if (i !== st.cur) { st.cur = i; lms.save(st); show(); } } },
         h('span', { class: 'lvn' }, String(num(i))), h('span', { class: 'lvt' }, h('b', {}, lv.title), h('small', {}, state)));
@@ -123,7 +128,7 @@ export function mountDrill(drill, opts = {}) {
     if (res.right && rec.medalNow && !rec.masteredNow) {
       const nx = S.nextMedal(st, drill, i), nextLevel = i + 1 < drill.levels.length && !S.medal(st, drill, i + 1) ? i + 1 : null;
       fb.append(h('b', {}, 'Right. '), h('span', { html: res.reason || '' }),
-        h('p', { class: 'win' }, h('b', {}, `${rec.streak} in a row: ${rec.medalNow.name.toLowerCase()}!`), ` That is ${Math.round(rec.medalNow.credit * 100)}% of this level's credit, and it is yours to keep.` + (nx ? ` Keep the streak going for ${nx.name.toLowerCase()} (${nx.streak} in a row).` : '')));
+        h('p', { class: 'win' }, h('b', {}, `${rec.streak} in a row: ${rec.medalNow.name.toLowerCase()}!`), (free ? ' It is yours to keep.' : ` That is ${Math.round(rec.medalNow.credit * 100)}% of this level's credit, and it is yours to keep.`) + (nx ? ` Keep the streak going for ${nx.name.toLowerCase()} (${nx.streak} in a row).` : '')));
       view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false; btn.textContent = nx ? `Keep going for ${nx.name.toLowerCase()}` : 'Next question'; btn.focus();
       if (i < R && R < N && rec.medalNow === S.medalsOf(drill)[0] && S.score(st, drill).done) fb.append(h('p', { class: 'win' }, h('b', {}, 'Streak done: every required level has a medal. '), 'Keep going for gold for full points.'));
       if (nextLevel != null) fb.append(h('p', {}, h('button', { type: 'button', class: 'btn', onclick: () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); } }, nextLevel >= R ? `Or try extra credit: level ${num(nextLevel)}` : `Or go on to level ${num(nextLevel)}`)));
@@ -135,8 +140,9 @@ export function mountDrill(drill, opts = {}) {
         fb.append(h('p', { class: 'win' }, h('b', {}, `${need} in a row: gold on level ${num(i)}!`),
           i >= R ? ` Extra credit earned: level ${num(i)}. It is saved with your streak.`
             : full ? ' Streak complete: full points. Levels after this one are extra credit, if you want more.'
-              : last && S.allMastered(st) ? ' You have gold on every level. Your credit is saved; you can keep practicing any level.' : ' Full credit for this level.'));
-        const nextLevel = S.allMastered(st) ? null : S.firstOpen(st);
+              : last && S.allMastered(st) ? ' You have gold on every level. You can keep practicing any level.' : free ? '' : ' Full credit for this level.'));
+        // the next level without gold after this one; only when there is none, an earlier one
+        const later = st.lv.findIndex((r, k) => k > i && !r[2]), nextLevel = S.allMastered(st) ? null : later >= 0 ? later : S.firstOpen(st);
         const btn = view.nextBtn;
         if (nextLevel != null && nextLevel !== i) {
           btn.textContent = nextLevel >= R ? `Try extra credit: level ${num(nextLevel)}` : `Go on to level ${num(nextLevel)}`;

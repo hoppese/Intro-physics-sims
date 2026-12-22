@@ -16,7 +16,8 @@
 import { dealer } from './rand.js';
 import { v, c, i, hat, MINUS } from './math.js';
 
-export const XH = hat('x'), YH = hat('y');
+export const XH = hat('x');
+export const YH = hat('y');   // (one name per `export const`: the page bundler, afterclass/build.py, reads one)
 export const GIVEN_FORMS = ['pic', 'sep', 'ang', 'hat'];
 export const SYMBOL_FORMS = ['sep', 'ang', 'hat'];
 export const ANSWER_FORMS = ['plain', 'ang', 'hat'];

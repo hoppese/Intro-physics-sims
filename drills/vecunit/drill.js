@@ -150,7 +150,7 @@ const L3 = {
       return { key: `cards|${x}|${y}|${unit}`, kind, unit, x, y, M, ux, uy, form, ans,
         given: givenLines('A', n(x, 1), n(y, 1), unit, form),
         prompt: `Write ${v('A')} as its magnitude times its unit vector: drag the cards into place.`,
-        view: [-7.2, -7.2, 7.2, 7.2],
+        view: [-7.9, -7.9, 7.9, 7.9],
         scene: [{ t: 'axes', len: 6.6, both: true }, { t: 'arrow', from: [0, 0], to: [x * sc, y * sc], c: 'vec', label: '{v:A}', lpos: 'tip' }], sc,
         input: { type: 'sort', cards, equation: ans === 'hat' ? `${v('A')} = ${slot('P')} (${slot('Q')} ${XH} + ${slot('R')} ${YH})` : `${v('A')} = ${slot('P')} ⟨${slot('Q')}, ${slot('R')}⟩`, targets: [{ id: 'P', html: 'the magnitude' }, { id: 'Q', html: 'the x part of the unit vector' }, { id: 'R', html: 'the y part of the unit vector' }], solution: { P: 'm', Q: 'ux', R: 'uy' }, tray: 'Cards (not all are used)' } };
     }

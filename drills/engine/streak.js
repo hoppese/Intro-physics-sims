@@ -65,7 +65,9 @@ export function restore(saved, drill) {
 }
 
 export const level = (st, i) => { const [streak, best, mastered, asked, lastKey] = st.lv[i]; return { streak, best, mastered: !!mastered, asked, lastKey }; };
-export const isUnlocked = (st, i, drill) => st.lv.slice(0, i).every((r) => r[2] || r[1] >= medalsOf(drill)[0].streak);
+// (drill.open: ungraded practice, ui.js: every level is open from the start, so a page can send a student straight to
+// the level it is about)
+export const isUnlocked = (st, i, drill) => !!drill?.open || st.lv.slice(0, i).every((r) => r[2] || r[1] >= medalsOf(drill)[0].streak);
 /** The first level not yet mastered (or the last level once all are). */
 export const firstOpen = (st) => { const i = st.lv.findIndex((r) => !r[2]); return i < 0 ? st.lv.length - 1 : i; };
 export const masteredCount = (st) => st.lv.filter((r) => r[2]).length;

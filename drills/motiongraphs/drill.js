@@ -89,6 +89,7 @@ export const WHO = [
 ];
 // s still, a away, b back; S slowly, F quickly (the only stories where one moving piece is steeper than another)
 export const STORIES = ['s a s', 'a s b', 's b s', 'a b', 'b a', 'aS aF', 'aF aS s', 'bF s aS', 's aF bS', 'a s a', 'b s b'].map((s) => s.split(' '));
+const THE = (who) => who.replace(/^a /, 'the ');   // "a student" -> "the student" (never "it")
 const SPEED = { S: 0.5, F: 1.5 };
 function storyPieces(rng, tpl) {
   for (let tries = 0; tries < 400; tries++) {
@@ -143,7 +144,7 @@ const L1 = {
       const list = parts.length === 2 ? `${parts[0]}, then ${parts[1]}` : `${parts[0]}, then ${parts[1]}, then ${parts[2]}`;
       return {
         key, kind: 'story', who: WHO.indexOf(P), tpl, pieces: made.pieces, x0: made.x0, geo: g, view: viewOf(g, g), scene: frameShapes(g),
-        prompt: `${X} is the distance from ${P.ref}. At ${TT} = 0, ${P.who} is at ${X} = ${made.x0} m. Then it ${list}. Draw the ${XT} graph.`,
+        prompt: `${X} is the distance from ${P.ref}. At ${TT} = 0, ${P.who} is at ${X} = ${made.x0} m. Then ${THE(P.who)} ${list}. Draw the ${XT} graph.`,
         alt: `An empty graph of x in meters against t in seconds, with the first dot at ${made.x0} m.`,
         input: plotSpec(g, 'line', { fixFirst: true, start: made.x0, aria: 'Position dot', hint: 'Drag across the graph from left to right: each dot follows your finger. The first dot is given.' }),
       };
@@ -154,7 +155,7 @@ const L1 = {
     return {
       key, kind: 'mark', feature, pieces: made.pieces, target: made.target, geo: g, view: viewOf(g, g),
       scene: [...frameShapes(g), curveOf(made.pieces, g, 'gplot')],
-      prompt: `The graph shows the position ${X} of ${P.who} (${X} is the distance from ${P.ref}). Put the dot on the graph at a time when it is <b>${FEATURE_ASK[feature]}</b>.`,
+      prompt: `The graph shows the position ${X} of ${P.who} (${X} is the distance from ${P.ref}). Put the dot on the graph at a time when ${THE(P.who)} is <b>${FEATURE_ASK[feature]}</b>.`,
       alt: 'A graph of x in meters against t in seconds made of four straight pieces.',
       input: { type: 'point', box: [0, g.yb, T, g.yt], step: 0.5, start: [5, Y(g, 4)], aria: 'Dot on the graph', hint: 'Tap the graph line, or drag the dot along it.' },
     };
@@ -182,8 +183,8 @@ const L1 = {
       ? [{ t: 'circle', at: [p.a, Y(g, p.y0)], r: 0.3, c: 'dot ans' }]
       : [{ t: 'line', from: [p.a, Y(g, p.y0)], to: [p.b, Y(g, p.y1)], c: 'ans thick' }];
     let lead = '';
-    if (q.feature === 'fast' && q.pieces.some((r) => t > r.a && t < r.b && slopeOf(r) === 0)) lead = 'There it is not moving at all. ';
-    if (q.feature === 'rest' && q.pieces.some((r) => t > r.a && t < r.b && slopeOf(r) !== 0)) lead = `There ${X} is changing, so it is moving. `;
+    if (q.feature === 'fast' && q.pieces.some((r) => t > r.a && t < r.b && slopeOf(r) === 0)) lead = 'Nothing moves there at all. ';
+    if (q.feature === 'rest' && q.pieces.some((r) => t > r.a && t < r.b && slopeOf(r) !== 0)) lead = `There ${X} is changing, so that is not at rest. `;
     return { right, reveal, reason: lead + what };
   },
 };

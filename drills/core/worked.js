@@ -93,7 +93,7 @@ export const WORKED = {
 
   // ------------------------------------------------------------------ free-body diagrams
   'forces.aim': ex('A block slides up a rough ramp after a shove. Which way does each force point?',
-    `Weight ${FG}: straight down, always.`, `Normal force ${FN}: straight out of the ramp's surface, square to it (not straight up).`,
+    `Force of gravity ${FG}: straight down, always.`, `Normal force ${FN}: straight out of the ramp's surface, square to it (not straight up).`,
     `Kinetic friction ${fk}: along the surface, against the sliding: down the ramp here, because the block slides up. A rope's tension ${FT} pulls along the rope, away from the object.`),
   'forces.static': ex('Which way is the static friction on a box riding on a truck bed while the truck brakes?',
     'Ask: if the bed were ice, which way would the box slip? Forward, toward the cab.',

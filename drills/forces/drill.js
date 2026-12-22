@@ -150,7 +150,7 @@ function judge(q, a) {
 }
 
 // ------------------------------------------------------------------ level 1: name it and aim it
-const W_MSG = `Weight always points straight down, toward the center of the Earth, whatever the object is doing and whatever it sits on.`;
+const W_MSG = `The force of gravity always points straight down, toward the center of the Earth, whatever the object is doing and whatever it sits on.`;
 const N_UP = `Not straight up: a normal force points straight out of the surface, perpendicular to it.`;
 const N_IN = `Surfaces push and never pull, so the normal force points out of the surface, not into it.`;
 const T_IN = `A rope can only pull, never push: tension points along the rope, away from the object.`;
@@ -158,22 +158,22 @@ const FK_WITH = `Kinetic friction never helps the sliding: it points against the
 export const LEVEL1 = {
   'w-ball': { build(rng) {
     const P = parabola(-6.5, 5.5, 0, 2.6, GY), x = int(rng, -4, -2) - 0.5, at = [x, P.y(x)], d = dirOf(1, P.slope(x));
-    return { k: x, P: at, want: 270, label: LBL.w, ok: `Weight points straight down, even in flight.`,
-      prompt: `A ball has been thrown and is flying through the air (air resistance is small enough to ignore). Draw the <b>force of gravity</b> ${VEC.w} of the ball.`,
-      why: `Weight always points straight down, even while the ball moves up and sideways: nothing pushes it along once it leaves the hand.`,
+    return { k: x, P: at, want: 270, label: LBL.w, ok: `The force of gravity points straight down, even in flight.`,
+      prompt: `A ball has been thrown and is flying through the air (air resistance is small enough to ignore). Draw the <b>force of gravity</b> ${VEC.w} on the ball.`,
+      why: `The force of gravity always points straight down, even while the ball moves up and sideways: nothing pushes it along once it leaves the hand.`,
       traps: [[d, `That is the direction it is moving, not a force on it.`]],
       scene: [...floor(), { t: 'curve', pts: P.pts, c: 'path', dash: true }, ball(at), mute(at, add(at, dirv(d), 2.8), '{v:v}', 1)] };
   } },
   'w-ramp': { build(rng) {
     const th = int(rng, 15, 40), R = ramp(th), B = onRamp(R, 6.6);
     return { k: th, P: B.c, want: 270, label: LBL.w, ok: `Straight down, even on a ramp.`,
-      prompt: `A block sits on a ramp tilted ${th}°. Draw the <b>force of gravity</b> ${VEC.w} of the block.`, why: W_MSG,
+      prompt: `A block sits on a ramp tilted ${th}°. Draw the <b>force of gravity</b> ${VEC.w} on the block.`, why: W_MSG,
       traps: [[th + 270, `Not square to the ramp: tilting the ramp does not tilt gravity.`]], scene: [...R.shapes, B.box] };
   } },
   'w-bob': { build(rng) {
     const phi = int(rng, 4, 8) * 5, piv = [-1.5, 4], bob = add(piv, dirv(270 + phi), 5.2);
     return { k: phi, P: bob, want: 270, label: LBL.w, ok: `Straight down, wherever the swing is.`,
-      prompt: `A ball on a string swings back and forth like a pendulum. Draw the <b>force of gravity</b> ${VEC.w} of the ball at the moment shown.`, why: W_MSG,
+      prompt: `A ball on a string swings back and forth like a pendulum. Draw the <b>force of gravity</b> ${VEC.w} on the ball at the moment shown.`, why: W_MSG,
       traps: [[90 + phi, `That is along the string: the string's pull (the tension), not the weight.`], [270 + phi, `Not along the string: weight points straight down.`]],
       scene: [...ceiling(4, -3.5, 0.5), { t: 'line', from: piv, to: bob, c: 'rope' }, { t: 'line', from: piv, to: add(piv, [0, -5.6]), c: 'tiltln' }, ball(bob, 0.5)] };
   } },
@@ -274,7 +274,7 @@ function caseLevel(cases, extra = {}) {
 }
 const L1 = caseLevel(LEVEL1, {
   id: 'aim', title: 'Name it and aim it',
-  intro: `Each force has a rule for its direction. ${i('Weight')}: straight down. ${i('Normal force')}: straight out of the surface, perpendicular to it. ${i('Tension')}: along the rope, away from the object. ${i('Kinetic friction')}: along the surface, against the sliding. Draw the one force asked for, starting at the dot; only its direction counts.`,
+  intro: `Each force has a rule for its direction. ${i('Force of gravity')} (the weight): straight down. ${i('Normal force')}: straight out of the surface, perpendicular to it. ${i('Tension')}: along the rope, away from the object. ${i('Kinetic friction')}: along the surface, against the sliding. Draw the one force asked for, starting at the dot; only its direction counts.`,
 });
 
 // ------------------------------------------------------------------ level 2: static friction, the surprising cases
@@ -537,7 +537,7 @@ const L4 = {
     if (!onB && !onA) return { incomplete: 'Draw an arrow first: drag from the dot on the object the force acts on.' };
     const reveal = [{ t: 'arrow', from: q.dots[q.B], to: add(q.dots[q.B], dirv(q.want), q.L), c: 'ans halo', label: flbl(q.B, q.A), lpos: 0.5, off: 0.65 }];
     const dirOK = onB && angleDiff(onB.dir, q.want) <= TOL, lenOK = onB && Math.abs(onB.len - q.L) <= LEN_TOL * q.L + 1e-9;
-    if (dirOK && lenOK) return { right: true, reason: `Same size, opposite direction, on the ${q.B}.` };
+    if (dirOK && lenOK) return { right: true, reason: `Same magnitude, opposite direction, on the ${q.B}.` };
     let lead;
     if (onA) lead = angleDiff(onA.dir, q.want) <= 45
       ? `That arrow is on the ${q.A}, but a third-law partner never acts on the same object as its pair: it acts on the ${q.B}.`

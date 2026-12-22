@@ -66,13 +66,13 @@ export const EQ = {
 // word: "as ___"; vName: what changes; ks: the factors used (ladder questions take whole-number powers of a base only).
 const K1 = [2, 3, 4, 1 / 2, 1 / 3, 1 / 4, 3 / 2, 3 / 4];
 export const LEVEL1 = [
-  { id: 'Km', p: 1, eq: EQ.K, sym: 'K', vName: 'mass', qty: 'kinetic energy', word: 'big', ks: K1,
+  { id: 'Km', cmp: ['A', 'B'], p: 1, eq: EQ.K, sym: 'K', vName: 'mass', qty: 'kinetic energy', word: 'big', ks: K1,
     prompt: (k) => `Cart B has ${change(k, 'the mass')} of cart A, and they move at the same speed. By what factor is B's kinetic energy different from A's?` },
   { id: 'Ugh', p: 1, eq: EQ.Ug, sym: 'U', vName: 'height', qty: 'gravitational potential energy', word: 'big', ks: K1,
     prompt: (k) => `A box is moved to a shelf at ${change(k, 'the height')} above the floor (the zero of ${i('U')}<sub>g</sub> is the floor). By what factor does its gravitational potential energy change?` },
   { id: 'depth', p: 1, eq: EQ.P, sym: 'ΔP', vName: 'depth', qty: 'extra pressure from the water', word: 'big', ks: K1,
     prompt: (k) => `A diver goes down to ${change(k, 'her depth')}. By what factor does the extra pressure from the water (the pressure beyond the air's, ${i('ρgh')}) change?` },
-  { id: 'FGm', p: 1, eq: EQ.FG, sym: 'F', vName: 'mass', qty: 'force of gravity', word: 'strong', ks: K1,
+  { id: 'FGm', cmp: ['A', 'B'], p: 1, eq: EQ.FG, sym: 'F', vName: 'mass', qty: 'force of gravity', word: 'strong', ks: K1,
     prompt: (k) => `Suitcase B has ${change(k, 'the mass')} of suitcase A. By what factor is the force of gravity on B different from that on A?` },
   { id: 'pv', p: 1, eq: EQ.p, sym: 'p', vName: 'speed', qty: 'momentum', word: 'big', ks: K1,
     prompt: (k) => `A puck slides at ${change(k, 'its old speed')}. By what factor does the magnitude of its momentum change?` },
@@ -87,7 +87,7 @@ export const LEVEL2 = [
   { id: 'stopa', p: -1, eq: EQ.stop, sym: 'd', vName: 'braking acceleration', qty: 'stopping distance', word: 'far', ks: [2, 3, 4, 1 / 2, 1 / 3, 1 / 4],
     prompt: (k) => `A car starts braking at the same speed, on a road where its braking acceleration has ${change(k, 'the magnitude')} it had before. By what factor does its stopping distance change?` },
   { id: 'Kv', p: 2, eq: EQ.K, sym: 'K', vName: 'speed', qty: 'kinetic energy', word: 'big', ks: [2, 3, 1 / 2, 3 / 2, 1 / 3],
-    prompt: (k) => `A runner speeds up to ${change(k, 'her speed')}. By what factor does her kinetic energy change?` },
+    prompt: (k) => `A runner's speed changes to ${change(k, 'its old value')}. By what factor does her kinetic energy change?` },
   { id: 'fall', p: 2, eq: EQ.fall, sym: 'd', vName: 'time', qty: 'distance fallen', word: 'far', ks: [2, 3, 1 / 2, 3 / 2, 1 / 3],
     prompt: (k) => `A stone is dropped from rest (air resistance small enough to ignore). By what factor is the distance it has fallen after ${change(k, 'the time')} different?` },
   { id: 'acv', p: 2, eq: EQ.ac, sym: 'a', vName: 'speed', qty: 'centripetal acceleration', word: 'big', ks: [2, 3, 1 / 2, 3 / 2],
@@ -113,7 +113,7 @@ export const LEVEL3 = [
     prompt: ([v0, r0]) => `A car goes around a curve with ${change(r0, 'the radius')} at ${change(v0, 'the speed')}. By what factor does the magnitude of its centripetal acceleration change?` },
   { id: 'grav2', eq: EQ.grav, sym: 'F', qty: 'force of gravity', word: 'strong', parts: [['mass', 1], ['distance', -2]],
     prompt: ([m0, r0]) => `A moon with ${change(m0, 'the mass')} orbits at ${change(r0, 'the distance')} from the planet's center. By what factor is the planet's force of gravity on it different?` },
-  { id: 'K2', eq: EQ.K, sym: 'K', qty: 'kinetic energy', word: 'big', parts: [['mass', 1], ['speed', 2]],
+  { id: 'K2', cmp: ['A', 'B'], eq: EQ.K, sym: 'K', qty: 'kinetic energy', word: 'big', parts: [['mass', 1], ['speed', 2]],
     prompt: ([m0, v0]) => `Cart B has ${change(m0, 'the mass')} of cart A and moves at ${change(v0, 'the speed')}. By what factor is B's kinetic energy different from A's?` },
   { id: 'a2', eq: EQ.a, sym: 'a', qty: 'acceleration', word: 'big', parts: [['net force', 1], ['mass', -1]],
     prompt: ([f0, m0]) => `A cart is loaded to ${change(m0, 'the mass')} and pushed with ${change(f0, 'the net force')}. By what factor does its acceleration change?` },
@@ -162,7 +162,8 @@ function ladderScene(B, J) {
 // ------------------------------------------------------------------ the bars: "before" (fixed) and "after" (dragged)
 export const BAR = { step: 0.25, max: 4.5, unitH: 1.1 }; // the old bar is 1.1 units tall; the new one moves in quarters
 export const barFits = (x) => x >= BAR.step - 1e-9 && x <= 4 + 1e-9 && Math.abs(x / BAR.step - Math.round(x / BAR.step)) < 1e-9;
-function barScene(qty) {
+// cmp ['A', 'B']: the question compares two things (cart A and cart B), not one thing before and after a change
+function barScene(qty, cmp) {
   const ky = BAR.unitH, sc = [], x0 = 2.0, x1 = 6.6;
   for (let k = 0; k <= Math.round(BAR.max / BAR.step); k++) {
     const v = k * BAR.step, y = v * ky, whole = Math.abs(v - Math.round(v)) < 1e-9;
@@ -171,10 +172,10 @@ function barScene(qty) {
   }
   sc.push({ t: 'line', from: [x0, 0], to: [x0, BAR.max * ky], c: 'axisv' });
   sc.push({ t: 'poly', pts: [[2.6, 0], [3.8, 0], [3.8, ky], [2.6, ky]], c: 'barOld' });
-  sc.push({ t: 'label', at: [3.2, -0.5], s: 'before', c: 'coll' }, { t: 'label', at: [5.4, -0.5], s: 'after', c: 'coll' });
+  sc.push({ t: 'label', at: [3.2, -0.5], s: cmp ? cmp[0] : 'before', c: 'coll' }, { t: 'label', at: [5.4, -0.5], s: cmp ? cmp[1] : 'after', c: 'coll' });
   // the quantity's name (wrapped to short lines) and what the thin lines mean, to the right of the bars
   const lines = []; for (const w of qty.split(' ')) { if (lines.length && (lines[lines.length - 1] + ' ' + w).length <= 16) lines[lines.length - 1] += ' ' + w; else lines.push(w); }
-  [...lines, '', 'thin lines: quarters', 'of the bar before'].forEach((t, n) => { if (t) sc.push({ t: 'label', at: [7.0, 4.4 - n * 0.6], s: t, c: n < lines.length ? 'coll' : 'small', anchor: 'start' }); });
+  [...lines, '', 'thin lines: quarters', cmp ? `of bar ${cmp[0]}` : 'of the bar before'].forEach((t, n) => { if (t) sc.push({ t: 'label', at: [7.0, 4.4 - n * 0.6], s: t, c: n < lines.length ? 'coll' : 'small', anchor: 'start' }); });
   return sc;
 }
 
@@ -206,14 +207,14 @@ function makeQ(level, rel, ks, ps, kind, why) {
   const base = { key: `${rel.id}|${ks.map((k) => rat(k).join('/')).join(',')}|${kind}`, id: rel.id, level, kind, ks, ps, ans, why,
     prompt: `${rel.prompt(ks.length === 1 ? ks[0] : ks)} <span class="hint">(${rel.eq})</span>`, right: `The ${rel.qty} is ${asMuch(ans, rel.word)}.` };
   if (kind === 'bar') {
-    return { ...base, view: [0.6, -1.0, 12.4, BAR.max * BAR.unitH + 0.6], scene: barScene(cap(rel.qty)), want: { n: ans },
-      input: { type: 'bars', bars: [{ id: 'n', x: 5.4, w: 1.2, name: `The ${rel.qty} after`, start: 1 }], lo: BAR.step, hi: BAR.max, step: BAR.step, ky: BAR.unitH, oy: 0, unit: ' times the bar before', show: false,
-        aria: 'The bar after', hint: `Drag the “after” bar to its height. Each thin line is a quarter of the “before” bar.` } };
+    return { ...base, view: [0.6, -1.0, 12.4, BAR.max * BAR.unitH + 0.6], scene: barScene(cap(rel.qty), rel.cmp), want: { n: ans },
+      input: { type: 'bars', bars: [{ id: 'n', x: 5.4, w: 1.2, name: rel.cmp ? `${rel.cmp[1]}'s ${rel.qty}` : `The ${rel.qty} after`, start: 1 }], lo: BAR.step, hi: BAR.max, step: BAR.step, ky: BAR.unitH, oy: 0, unit: rel.cmp ? ` times bar ${rel.cmp[0]}` : ' times the bar before', show: false,
+        aria: rel.cmp ? `Bar ${rel.cmp[1]}` : 'The bar after', hint: rel.cmp ? `Drag bar ${rel.cmp[1]} to its height. Each thin line is a quarter of bar ${rel.cmp[0]}.` : `Drag the “after” bar to its height. Each thin line is a quarter of the “before” bar.` } };
   }
   const B = ladderBase(ks, ps), J = LADDER[level], st = ladderStops(B, J);
   return { ...base, B, J, view: [-0.9, -2.3, WIDE + 0.9, 2.1], scene: ladderScene(B, J),
     input: { type: 'track', start: J, stops: st.map((s) => ({ at: [s.x, 0], v: s.v, say: `The ${rel.qty} is ${asMuch(s.v, rel.word)}` })), aria: 'Factor marker',
-      idle: `Slide the marker to the new ${rel.qty}, compared with the old.`, hint: `Each step to the right multiplies by ${+B.toFixed(2)}; each step to the left divides by ${+B.toFixed(2)}.` } };
+      idle: rel.cmp ? `Slide the marker to ${rel.cmp[1]}'s ${rel.qty}, compared with ${rel.cmp[0]}'s.` : `Slide the marker to the new ${rel.qty}, compared with the old.`, hint: `Each step to the right multiplies by ${+B.toFixed(2)}; each step to the left divides by ${+B.toFixed(2)}.` } };
 }
 function onLadder(level, ks, ps) {
   const B = ladderBase(ks, ps); if (!B) return false;
@@ -273,7 +274,7 @@ export function lead(q, got) {
 }
 export function check(q, a) {
   let got;
-  if (q.kind === 'bar') { if (!a) return { incomplete: 'Drag the “after” bar to its height first.' }; got = a.n; }
+  if (q.kind === 'bar') { if (!a) return { incomplete: 'Drag the second bar to its height first.' }; got = a.n; }
   else { if (a == null) return { incomplete: 'Slide the marker to your answer first.' }; got = a; }
   const right = same(got, q.ans);
   let after;
@@ -289,7 +290,7 @@ export function check(q, a) {
   return { right, reason: lead(q, got) + q.why, after, reveal: after };
 }
 
-const L1 = { id: 'one', title: 'One change, direct', intro: `In these relations the changing quantity is on top, to the first power: the answer changes by the same factor. Constants never matter. Sometimes you slide the marker on the factor ladder, sometimes you drag the “after” bar.`, gen: gen12(1, LEVEL1), check };
+const L1 = { id: 'one', title: 'One change, direct', intro: `In these relations the changing quantity is on top, to the first power: the answer changes by the same factor. Constants never matter. Sometimes you slide the marker on the factor ladder, sometimes you drag a bar.`, gen: gen12(1, LEVEL1), check };
 const L2 = { id: 'powers', title: 'Inverse, squares and roots', intro: `If the quantity is <b>squared</b>, square the factor; if it is <b>on the bottom</b>, take 1 divided by the factor; under a <b>square root</b>, take the square root. Twice the speed: 4 times the stopping distance.`, gen: gen12(2, LEVEL2), check };
 const L3 = { id: 'two', title: 'Two changes at once', intro: `Work out the factor from each change, then multiply them (a quantity on the bottom gives 1 divided by its factor). `, gen: gen3, check };
 
