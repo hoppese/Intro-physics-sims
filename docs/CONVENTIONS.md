@@ -94,6 +94,24 @@ recorded here.
   applies the same rule itself in `setPanelScroll`, keeping its fixed top
   block). Condensing is still the first fix; the scroll is the backstop.
   `__panelfit` in the console shows the panel, column, height and state.
+  In a graded task (`task=1`) the page follows the lab's own height, so a
+  tall panel must be opted out there (`rotation-lab` does), or the two
+  chase each other and the last rows are cut.
+- **A lab inside a page's fixed frame fills it and stays put** (2026-12-22).
+  `FrameFit` (`src/06-frame-fit.js`, the same file in `forces-lab`,
+  `momentum-lab` and `circular-motion`) gives the picture the height that is
+  there; `energy-track` and `motion-lab` do it in their own height code. It
+  settles in the first seconds and never reacts to Run. Run and Pause have
+  the same width, so nothing wraps when the clock starts.
+- **Lit means on** (2026-12-22): a toggle is lit only while the thing is
+  drawn, whatever set it (a click, a URL, Hide values). While something is
+  hidden its toggle is not lit, and pressing it shows it.
+- **Hidden means hidden everywhere** (2026-12-22): panel, picture, graph
+  read-outs and axis numbers, notes and summaries. `hide=1` is for
+  predicting first, so nothing may give the answer before Run.
+- **On a narrow picture the buttons stand under it**, not on it.
+- **A typed number out of range says so** ("Diameter goes from 4 to 40 cm
+  here."), and a typed number keeps its decimals whatever the slider's step.
 - **Sign-carrying magnitude stepper**: one bidirectional stepper (▲/▼) that
   can cross zero to flip sign — never two separate +/− object types or a
   separate sign toggle.

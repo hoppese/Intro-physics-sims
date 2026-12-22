@@ -277,7 +277,7 @@ class Panel {
       : game === 'target' ? 'The launcher on the ground fires at the angle θ above the horizontal. What launch speed lands the ball in the bucket a distance D away?'
       : 'Two balls leave the top of the tower at the same moment. The left one is ' + how(tg.L, 'L') + '; the right one is ' + how(tg.R, 'R') + '. Which one lands first?';
     const hint = free ? '\\text{In flight, } v_x \\text{ never changes and } a_y = -g.' : game === 'cliff' ? '\\text{The fall alone sets the time in the air.}' : wall ? '\\text{The horizontal velocity never changes.}'
-      : game === 'target' ? '\\text{Split the launch velocity into its } x \\text{ and } y \\text{ parts.}' : '\\text{Think about each ball’s vertical motion.}';
+      : game === 'target' ? '\\text{Split the velocity into } x \\text{ and } y \\text{ parts.}' : '\\text{Think about each ball’s vertical motion.}';
     const G = { tex: 'g', val: Fmt.num(L.g, 3) + ' m/s²' }, given = free ? [] : game === 'cliff' ? [{ tex: 'H', val: n2(tg.H) + ' m' }, { tex: 'D', val: n2(tg.D) + ' m' }, G]
       : game === 'target' ? [{ tex: '\\theta', val: Fmt.num(tg.angle, 1) + '°' }, { tex: 'D', val: n2(tg.D) + ' m' }, ...(wall ? [{ tex: 'h', val: n2(tg.h) + ' m' }] : []), G] : [{ tex: 'H', val: n2(tg.H) + ' m' }, G];
     // the result: the scored try (once the ball has got there), then any practice
