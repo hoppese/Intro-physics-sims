@@ -38,25 +38,25 @@ class Graphs {
     g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
     const sub = Graphs.subject(bench); if (!sub || !R.length) { this.note('Put a block on the bench and press Run: its graphs appear here.'); return; }
     const tEnd = R[R.length - 1].t, ts = Graphs.step(Math.max(tEnd, 2), 6), tmax = Math.max(2, Math.ceil(tEnd / ts - 1e-9) * ts);
-    const M = Graphs.M, kind = bench.graph, x1 = W - M.r - (kind === 'energy' ? Math.min(170, W * 0.26) : 0);
+    const M = Graphs.M, kind = bench.graph, x1 = W - M.r - (kind === 'energy' ? Math.min(170, Math.max(118, W * 0.26)) : 0);
     this.area = { x0: M.l, x1, tmax, tEnd }; this.cur = w.t; this.idx = Graphs.index(R, w.t);
     if (kind === 'motion') { const ax = Graphs.along(bench, R, sub.i), u = ax.u, at = (f) => R.map((r) => (r.b[sub.i].gone ? NaN : f(r.b[sub.i])));
       const rows = [{ vals: at((b) => V.dot(V.sub(b.p, ax.o), u)), l: ax.l, s: '', unit: 'm' }, { vals: at((b) => V.dot(b.v, u)), l: 'v', s: ax.l, unit: 'm/s' }, { vals: at((b) => V.dot(b.a, u)), l: 'a', s: ax.l, unit: 'm/s²' }];
       const hh = (H - M.t - M.b - 2 * M.gap) / 3;
-      rows.forEach((row, k) => this.plot({ x0: M.l, x1, y0: M.t + k * (hh + M.gap), y1: M.t + k * (hh + M.gap) + hh }, R, [{ vals: row.vals, col: Graphs.MOTION, l: row.l, s: row.s, unit: row.unit }], { last: k === 2, unit: row.unit }));
+      rows.forEach((row, k) => this.plot({ x0: M.l, x1, y0: M.t + k * (hh + M.gap), y1: M.t + k * (hh + M.gap) + hh }, R, [{ vals: row.vals, col: Graphs.MOTION, l: row.l, s: row.s, unit: row.unit }], { last: k === 2, unit: row.unit, secret: k === 2 && bench.hidden }));
       return; }
-    if (kind === 'forces') { if (bench.hidden) { this.note(bench.canShow ? 'Forces hidden: draw the free-body diagram first, then press Show forces.' : 'Forces hidden for this task.'); this.area = null; return; }
+    if (kind === 'forces') { if (bench.noValues) { this.note('The force values are hidden for this task.'); this.area = null; return; } if (bench.hidden) { this.note(bench.canShow ? 'Forces hidden: draw the free-body diagram first, then press Show forces.' : 'Forces hidden for this task.'); this.area = null; return; }
       // (one curve for the friction at each contact, static then kinetic: so the drop when it breaks free shows as a drop)
       const keys = new Map(); R.forEach((r, j) => { for (const f of r.f[sub.i]) { const fric = f.kind === 'static' || f.kind === 'kinetic', k = (fric ? 'friction' : f.kind) + '|' + f.by;
         let e = keys.get(k); if (!e) keys.set(k, (e = { kind: f.kind, kinds: [], vals: new Float64Array(R.length).fill(NaN) })); e.vals[j] = V.len(f.F); e.kinds[j] = f.kind; } });
       const series = [...keys.values()].map((e) => { const now = e.kinds[this.idx] || e.kind, F = Renderer.FORCE[now] || { l: 'F', s: '', col: '#ccc' }; return { vals: e.vals, col: F.col, l: F.l, s: F.s, unit: 'N' }; });
       const m = w.bodies[sub.i].m; series.push({ vals: R.map((r) => (r.b[sub.i].gone ? NaN : m * V.len(r.b[sub.i].a))), col: C.ink, dash: [5, 4], l: 'F', s: 'net', unit: 'N' });
-      this.plot({ x0: M.l, x1, y0: M.t + 18, y1: H - M.b }, R, series, { last: true, unit: 'N', legend: true, positive: true }); return; }
+      const two = W < 480; this.plot({ x0: M.l, x1, y0: M.t + (two ? 32 : 18), y1: H - M.b }, R, series, { last: true, unit: 'N', legend: true, positive: true, two }); return; }
     if (kind === 'energy') { const off = Graphs.ugZero(w), E = (k) => R.map((r) => r.e[k] - (k === 'Ug' ? off : 0)), has = (k) => R.some((r) => Math.abs(r.e[k]) > 1e-6);
       const series = [{ k: 'K', l: 'K', s: '' }, { k: 'Ug', l: 'U', s: 'g' }, { k: 'Us', l: 'U', s: 's' }, { k: 'th', l: 'E', s: 'th' }, { k: 'W', l: 'W', s: 'ext' }].filter((q) => q.k === 'K' || q.k === 'Ug' || has(q.k))
         .map((q) => ({ vals: E(q.k), col: Graphs.ECOL[q.k], l: q.l, s: q.s, unit: 'J', k: q.k }));
       series.push({ vals: R.map((r) => r.e.K + r.e.Ug - off + r.e.Us + r.e.th), col: Graphs.ECOL.E, dash: [5, 4], l: 'E', s: 'tot', unit: 'J', k: 'E' });
-      const rect = { x0: M.l, x1, y0: M.t + 18, y1: H - M.b }, rng = this.plot(rect, R, series, { last: true, unit: 'J', legend: true });
+      const two = W < 480, rect = { x0: M.l, x1, y0: M.t + (two ? 32 : 18), y1: H - M.b }, rng = this.plot(rect, R, series, { last: true, unit: 'J', legend: true, two });
       this.bars({ x0: x1 + 26, x1: W - M.r, y0: rect.y0, y1: rect.y1 }, series, rng); } }
 
   // Gravitational energy is drawn from zero at the lowest point each block reaches in the run (as in an energy bar
@@ -75,10 +75,11 @@ class Graphs {
     // grid: values
     const vs = Graphs.step(hi - lo, Math.max(2, Math.round((r.y1 - r.y0) / 22))); g.font = '500 10px ' + Renderer.MONO; g.textAlign = 'right'; g.textBaseline = 'middle';
     for (let v = Math.ceil(lo / vs) * vs; v <= hi + 1e-9; v += vs) { const y = ty(v); g.strokeStyle = Math.abs(v) < vs * 1e-6 ? C.zero : C.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(r.x0, y); g.lineTo(r.x1, y); g.stroke();
+      if (o.secret && Math.abs(v) >= vs * 1e-6) continue;       // (forces hidden: the acceleration's numbers would give the answer away)
       g.fillStyle = C.text; g.fillText(Fmt.num(Math.abs(v) < vs * 1e-6 ? 0 : v, vs < 0.1 ? 2 : vs < 1 ? 1 : 0), r.x0 - 5, y); }
     // grid: time
     const a = this.area, ts = Graphs.step(a.tmax, Math.max(2, Math.round((a.x1 - a.x0) / 70))); g.textAlign = 'center'; g.textBaseline = 'top';
-    for (let t = 0; t <= a.tmax + 1e-9; t += ts) { const x = this.tx(t); g.strokeStyle = C.grid; g.beginPath(); g.moveTo(x, r.y0); g.lineTo(x, r.y1); g.stroke(); if (o.last) { g.fillStyle = C.text; g.fillText(Fmt.num(t, ts < 1 ? 1 : 0), x, r.y1 + 5); } }
+    for (let t = 0; t <= a.tmax + 1e-9; t += ts) { const x = this.tx(t); g.strokeStyle = C.grid; g.beginPath(); g.moveTo(x, r.y0); g.lineTo(x, r.y1); g.stroke(); if (o.last && x < r.x1 - 34) { g.fillStyle = C.text; g.fillText(Fmt.num(t, ts < 1 ? 1 : 0), x, r.y1 + 5); } }
     if (o.last) { g.textAlign = 'right'; g.fillText('t (s)', r.x1, r.y1 + 5); }
     // the curves: solid up to the moment shown, faint after it (after a rewind)
     g.save(); g.beginPath(); g.rect(r.x0, r.y0 - 1, r.x1 - r.x0, r.y1 - r.y0 + 2); g.clip(); g.lineJoin = 'round';
@@ -93,13 +94,14 @@ class Graphs {
     const xc = this.tx(R[cut].t); g.strokeStyle = C.cursor; g.lineWidth = 1.2; g.beginPath(); g.moveTo(xc, r.y0); g.lineTo(xc, r.y1); g.stroke();
     for (const s of series) { const v = s.vals[cut]; if (isFinite(v)) Renderer.prototype.dot.call({ g }, { x: xc, y: ty(v) }, 3, s.col, '#0f1722'); }
     // read-outs: the symbol (italic, as in print) and its value there
-    let x = r.x0 + 6; const y = o.legend ? r.y0 - 10 : r.y0 + 10;
+    // (on a phone the read-outs take two lines, so that the last one is not cut off)
+    let x = o.two ? 8 : r.x0 + 6, y = o.legend ? r.y0 - (o.two ? 24 : 10) : r.y0 + 10;
     if (o.title) { g.font = '600 11px ' + Renderer.SANS; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = C.text; g.fillText(o.title, r.x1 - 4, o.legend ? r.y0 - 10 : r.y0 + 10); }
     // (a force not acting at that moment keeps its curve but gets no read-out)
-    const outs = series.map((s) => [s, s.vals[cut]]).filter(([, v]) => isFinite(v)).map(([s, v]) => [s, Fmt.num(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2) + ' ' + s.unit]);
+    const outs = series.map((s) => [s, s.vals[cut]]).filter(([, v]) => isFinite(v)).map(([s, v]) => [s, o.secret ? '••• ' + s.unit : Fmt.num(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2) + ' ' + s.unit]);
     // (on a backing, so a curve passing under them does not get in the way)
     if (!o.legend && outs.length) { let wsum = 0; for (const [s, txt] of outs) wsum += this.readout(0, -999, s, txt, true) + 14; g.fillStyle = 'rgba(15,23,34,0.82)'; g.fillRect(x - 4, y - 9, wsum - 6, 18); }
-    for (const [s, txt] of outs) x = this.readout(x, y, s, txt) + 14;
+    for (const [s, txt] of outs) { if (o.two && x > 8 && y < r.y0 - 12 && x + this.readout(0, -999, s, txt, true) > this.W - 4) { x = 8; y += 14; } x = this.readout(x, y, s, txt) + (o.two ? 10 : 14); }
     return [lo, hi]; }
 
   // a symbol (italic, as in print) and its value; with `measure`, only how wide it would be

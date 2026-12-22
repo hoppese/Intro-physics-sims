@@ -58,7 +58,7 @@ class Panel {
   // ΣF could be misread as a sum of magnitudes.
   static tex(letter, sub, pre, arrow) { const s = sub ? '_{' + (/^\d+$/.test(sub) ? sub : '\\text{' + sub + '}') + '}' : '';
     return (pre === 'Σ' ? '\\Sigma ' : '') + (arrow === false ? letter : '\\vec{' + letter + '}') + s; }
-  static vec(letter, sub, value, unit, o) { o = o || {}; const col = o.col || '#3a414a', key = o.key || letter + sub + (o.pre || '');
+  static vec(letter, sub, value, unit, o) { o = o || {}; if (value === Fmt.HIDDEN) o = { ...o, mag: '' }; const col = o.col || '#3a414a', key = o.key || letter + sub + (o.pre || '');
     const tipOn = !!o.tip && o.tip === key, has = !!(o.what || o.mag);
     return { key, tex: Panel.tex(letter, sub, o.pre), val: value, unit, what: o.what || '', mag: o.mag || '', magTex: Panel.tex(o.magL || letter, o.magS != null ? o.magS : sub, '', false), hasMag: !!o.mag,
       symStyle: 'color:' + col + ';font-size:' + (o.size || 14.5) + 'px;flex:none;', tipOn: has && tipOn,
@@ -119,6 +119,8 @@ class Panel {
   // ---- the canvas: the clock (bottom left), measuring tools and zoom (bottom right) ----
   canvas() { const app = this.app, b = this.bench, zoom = (label, title, fn, hold) => ({ label, title, style: UI.zoom, onClick: app.run(fn), hold: hold || '' });
     const box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
+    // (the clock keeps one width, running or not: a box that grows on Run would push the graph down the page)
+    const wide = (style, px) => style + 'min-width:' + px + 'px;box-sizing:border-box;justify-content:center;';
     const sp = b.speed, speedLabel = sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×';
     const R = b.task && b.task.rules, noTools = !!(R && R.hides('tools')), noZoom = !!(R && R.viewLocked), noClock = !!(R && R.hides('clock'));
     return { setCanvas: app.setCanvas, zoomBoxStyle: box('right') + (app.stackBoxes ? 'bottom:50px;' : '') + (noTools && noZoom ? 'display:none;' : ''), clockBoxStyle: box('left') + (noClock ? 'display:none;' : ''), toolSepStyle: 'width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;' + (noTools || noZoom ? 'display:none;' : ''),
@@ -126,10 +128,10 @@ class Panel {
         { label: '∠ Angle', title: b.measure.angleOn ? 'Stop measuring angles' : 'Measure an angle: click two lines (surfaces, ropes, springs or the tape)', style: UI.tool(b.measure.angleOn), onClick: app.run(() => b.toggleAngle()) }],
       zoomBtns: noZoom ? [] : [zoom('−', 'Zoom out (hold to keep zooming)', () => { b.view.zoomBy(1 / 1.25); b.dirty = true; }, 'free'), zoom('⤡', 'Fit everything in view', () => b.fit()), zoom('+', 'Zoom in (hold to keep zooming)', () => { b.view.zoomBy(1.25); b.dirty = true; }, 'free')],
       zoomPct: noZoom ? '' : b.view.percent,
-      clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(b.playing), onClick: app.run(() => b.toggle()) },
+      clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: wide(UI.tool(b.playing), 74), onClick: app.run(() => b.toggle()) },
         { label: '↺', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => b.reset()) },
         { label: '⏭', title: 'Step on 1/30 s (hold to keep stepping)', style: UI.zoom, onClick: app.run(() => b.stepOnce()), hold: 'free' },
-        { label: speedLabel, title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Workbench.SPEEDS.indexOf(sp); b.speed = Workbench.SPEEDS[(k + 2) % 3]; b.rev++; }) }],
+        { label: speedLabel, title: 'Speed: full, half or quarter (slow motion)', style: wide(UI.tool(sp < 1), 32), onClick: app.run(() => { const k = Workbench.SPEEDS.indexOf(sp); b.speed = Workbench.SPEEDS[(k + 2) % 3]; b.rev++; }) }],
       timeStr: 't = ' + Fmt.time(b.time), ...this.graphBar() }; }
 
   // ---- the graphs' controls: which graphs, and (for motion) along which axis ----
@@ -137,7 +139,7 @@ class Panel {
   static AXES = [['x', 'x', 'Components along x (across)'], ['y', 'y', 'Components along y (up)'], ['s', 'along surface', 'Along the surface the block starts on, pointing the way it first speeds up']];
   graphBar() { const app = this.app, b = this.bench, sub = Graphs.subject(b);
     const R = b.task && b.task.rules;
-    return { hasGraph: !!b.graph, showGraphBar: !(R && R.hides('graphs')), setGraph: app.setGraph, graphStyle: (b.graph ? 'display:block;' : 'display:none;') + 'width:100%;height:' + Graphs.H + 'px;margin-top:7px;border-radius:10px;cursor:ew-resize;touch-action:none;',
+    return { hasGraph: !!b.graph, showGraphBar: !(R && R.hides('graphs')), setGraph: app.setGraph, graphStyle: (b.graph ? 'display:block;' : 'display:none;') + 'width:100%;height:' + ((app.fit && app.fit.g) || Graphs.H) + 'px;margin-top:7px;border-radius:10px;cursor:ew-resize;touch-action:none;',
       graphTabs: Panel.GRAPHS.map(([k, label, title]) => ({ label, title, style: UI.chip(b.graph === k), onClick: app.run(() => b.setGraph(k)) })),
       hasAxes: b.graph === 'motion', axisChips: Panel.AXES.map(([k, label, title]) => ({ label, title, style: UI.chip(b.axis === k), onClick: app.run(() => b.setAxis(k)) })),
       graphHint: !b.graph ? '' : (b.graph === 'energy' ? 'Every block on the bench; U_g is zero at the lowest point each reaches. ' : sub ? 'Of ' + b.scene.label(sub.el) + (b.scene.blocks.length > 1 ? ' (click another block to switch)' : '') + '. ' : '') + 'Drag along the graphs to go back in time.' }; }
@@ -165,17 +167,17 @@ class Panel {
       for (const f of w.forcesOn(el.id)) { const k = f.kind + '|' + (f.by ? f.by.id : ''), e = list.find((x) => x.k === k); if (e) e.F = V.add(e.F, f.F); else list.push({ k, kind: f.kind, F: { ...f.F }, by: f.by }); }
       forceHead = 'Forces on ' + L.get(el.id) + (b.started ? ' at t = ' + Fmt.time(b.time) : '');
       forceRows = list.map((f, i) => { const [l, sub] = Panel.SYM[f.kind] || ['?', ''], what = Panel.WHAT[f.kind] + (f.kind === 'applied' || f.kind === 'weight' ? '' : f.by ? ' from ' + (L.get(f.by.id) || f.by.name) : '');
-        return Panel.vec(l, sub, Fmt.vec(f.F), 'N', { col: Panel.INK[f.kind], what: what.charAt(0).toUpperCase() + what.slice(1), mag: Fmt.N(V.len(f.F)), key: 'f' + i + f.k, tip, setTip }); });
+        return Panel.vec(l, sub, b.noValues ? Fmt.HIDDEN : Fmt.vec(f.F), 'N', { col: Panel.INK[f.kind], what: what.charAt(0).toUpperCase() + what.slice(1), mag: Fmt.N(V.len(f.F)), key: 'f' + i + f.k, tip, setTip }); });
       // (hidden, not even which forces act: naming them is half of drawing the free-body diagram)
       if (hide) forceRows = [];
       const noMotion = !!(b.task && b.task.rules.hides('motion'));
       if (body && !body.gone) { const a = w.accel(el.id), net = V.mul(a, body.m);
         if (hide) netText = b.canShow ? 'Forces hidden: draw the free-body diagram, then press Show forces.' : 'Forces hidden for this task: draw the free-body diagram yourself.';
-        else if (!noMotion) motionRows.push(Panel.vec('F', '', Fmt.vec(net), 'N', { pre: 'Σ', what: 'Net force: the vector sum of the forces above', mag: Fmt.N(V.len(net)), magL: 'F', magS: 'net', tip, setTip }), Panel.vec('a', '', Fmt.vec(a, 5e-5), 'm/s²', { what: 'Acceleration: the net force divided by the mass', mag: Fmt.acc(V.len(a)), tip, setTip }));
+        else if (!noMotion) motionRows.push(Panel.vec('F', '', b.noValues ? Fmt.HIDDEN : Fmt.vec(net), 'N', { pre: 'Σ', what: 'Net force: the vector sum of the forces above', mag: Fmt.N(V.len(net)), magL: 'F', magS: 'net', tip, setTip }), Panel.vec('a', '', Fmt.vec(a, 5e-5), 'm/s²', { what: 'Acceleration: the net force divided by the mass', mag: Fmt.acc(V.len(a)), tip, setTip }));
         if (!noMotion) motionRows.push(Panel.vec('v', '', Fmt.vec(body.v, 5e-5), 'm/s', { what: 'Velocity', mag: Fmt.vel(V.len(body.v)), magL: 'v', tip, setTip }), Panel.vec('r', '', Fmt.vec(body.p, 5e-4), 'm', { what: 'Position of its center, from the origin', tip, setTip })); }
       else if (body && body.gone) netText = 'It has left the bench. Press ↺ to start again.'; }
-    if (el instanceof Rope) { const r = w.sol.ropes.find((x) => x.rope.id === el.id); note += hide ? '' : r ? '  Tension now: ' + Fmt.N(r.T) + (r.taut ? '' : ' (slack)') + '.' : ''; }
-    if (el instanceof Spring) { const pa = w.posOf(el.from), pb = w.posOf(el.to); if (pa && pb) { const x = V.dist(pa, pb) - el.rest; note += '  Now ' + (Math.abs(x) < 5e-4 ? 'at its natural length' : (x > 0 ? 'stretched ' : 'compressed ') + Fmt.m(Math.abs(x))) + (hide ? '.' : ', so F_sp = ' + Fmt.N(el.k * Math.abs(x)) + '.'); } }
+    if (el instanceof Rope) { const r = w.sol.ropes.find((x) => x.rope.id === el.id); note += hide || b.noValues ? '' : r ? '  Tension now: ' + Fmt.N(r.T) + (r.taut ? '' : ' (slack)') + '.' : ''; }
+    if (el instanceof Spring) { const pa = w.posOf(el.from), pb = w.posOf(el.to); if (pa && pb) { const x = V.dist(pa, pb) - el.rest; note += '  Now ' + (Math.abs(x) < 5e-4 ? 'at its natural length' : (x > 0 ? 'stretched ' : 'compressed ') + Fmt.m(Math.abs(x))) + (hide || b.noValues ? '.' : ', so F_sp = ' + Fmt.N(el.k * Math.abs(x)) + '.'); } }
     if (el instanceof Surface && el.kind === 'Ramp') note += '  Slope ' + Fmt.deg(el.slope, 1) + '.';
     return { ...none, hasSel: true, noSel: false, selKind: el.kind, selLabel: b.scene.label(el), selFields, vecFields, hasVecs: vecFields.length > 0, selChips, hasChips: selChips.length > 0, selNote: note,
       hasForces: el instanceof Block, forceRows, forceHead, netText, motionRows, canTurn: el instanceof Surface || el instanceof Push, canCopy: !el.isLink,
@@ -198,9 +200,9 @@ class Panel {
     if (!sc.blocks.length) text += ' Add a block: nothing here can move.';
     else if (w.stopped) text += ' The clock has stopped: ' + w.stopped.text + '.';
     else if (!b.started) text += ' Press ▶ Run to let go.';
-    const still = w.bodies.every((x) => x.gone || (V.len(x.v) < 1e-6 && V.len(w.accel(x.id)) < 1e-6));
+    const still = w.bodies.some((x) => !x.gone) && w.bodies.every((x) => x.gone || (V.len(x.v) < 1e-6 && V.len(w.accel(x.id)) < 1e-6));
     // (a task that hides the motion read-outs hides this too: it says the net force is zero)
-    if (sc.blocks.length && still && !b.hidden && !(b.task && b.task.rules.hides('motion'))) text += ' Everything is in equilibrium: the forces on each block add to zero.';
+    if (still && !b.hidden && !(b.task && b.task.rules.hides('motion'))) text += ' Everything is in equilibrium: the forces on each block add to zero.';
     return { statusText: b.playing ? 'running' : b.started ? 'paused' : 'set up', summaryText: text }; }
 
   share() { const app = this.app, st = this.ui;

@@ -79,7 +79,7 @@ class Block extends Element {
     { key: 'w', label: 'Width', unit: 'm', min: 0.1, max: 2, step: 0.05, init: 0.4 }, { key: 'h', label: 'Height', unit: 'm', min: 0.1, max: 2, step: 0.05, init: 0.3 },
     { key: 'angle', label: 'Tilt', unit: '°', min: -89, max: 89, step: 1, init: 0 },
     { key: 'vx', label: 'Starting vx', unit: 'm/s', min: -20, max: 20, step: 0.1, init: 0 }, { key: 'vy', label: 'Starting vy', unit: 'm/s', min: -20, max: 20, step: 0.1, init: 0 },
-    { ...MU_S, init: 0.5 }, { ...MU_K, init: 0.4 }];
+    { ...MU_S, label: 'μs (its top)', init: 0.5 }, { ...MU_K, label: 'μk (its top)', init: 0.4 }];
   get tag() { return Fmt.kg(this.mass); }
   get colour() { return Block.COLOURS[(this.id - 1 + Block.COLOURS.length * 10) % Block.COLOURS.length]; }
   // its two axes: along its bottom face, and up out of its top
@@ -89,7 +89,7 @@ class Block extends Element {
     return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: c.x + u.x * a * hw + v.x * b * hh, y: c.y + u.y * a * hw + v.y * b * hh })); }
   outline() { return { pts: this.corners(), closed: true }; }
   get pad() { return 0.02; }
-  choices() { return [{ ...frictionChoices(this), label: 'Friction on its faces' }]; }
+  choices() { return [{ ...frictionChoices(this), label: 'Friction for what sits on it' }]; }
 }
 
 class Surface extends Element {
@@ -99,7 +99,7 @@ class Surface extends Element {
   // named by what it is now ("Ramp 1", "Floor 2"), so the names on the bench and in the panel agree
   get name() { return this.kind; }
   get kind() { const a = this.angle; return a < 1e-9 ? 'Floor' : a > 0 && a < 89.999 ? 'Ramp' : Math.abs(a - 90) < 1e-9 || Math.abs(a - 270) < 1e-9 ? 'Wall' : Math.abs(a - 180) < 1e-9 ? 'Ceiling' : a > 270 ? 'Ramp' : 'Surface'; }
-  get tag() { const k = this.kind; return k === 'Ramp' ? Fmt.deg(this.slope, 0) : ''; }
+  get tag() { const k = this.kind; return k === 'Ramp' ? Fmt.num(this.slope, 1) + '°' : ''; }
   // the slope as a student reads it: the angle between the face and the horizontal, 0 to 90
   get slope() { const a = Angle.wrap(this.angle); return a <= 90 ? a : a >= 270 ? 360 - a : a <= 180 ? 180 - a : a - 180; }
   get dir() { return V.polar(this.angle); }

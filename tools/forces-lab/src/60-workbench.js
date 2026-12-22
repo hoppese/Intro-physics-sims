@@ -50,12 +50,16 @@ class Workbench {
   // back (or on) to a moment already run: the clock stops there, and runs on from there when played
   seek(t) { const w = this._world; if (!w || !w.rec.length) return false; this.playing = false; w.restore(w.at(Math.max(0, t))); this.told = w.notes.length; this.rev++; this.dirty = true; return true; }
   setGraph(kind) { this.graph = kind || null; this.rev++; this.dirty = true; }
+  // the axis the motion graphs open on for a set-up that does not say: up, when everything starts out moving straight up or down
+  bestAxis() { const w = this.world, side = (p) => Math.abs(p.x) > 1e-6, go = (p) => Math.abs(p.y) > 1e-6; return w.bodies.length && w.bodies.every((x) => !side(x.v) && !side(w.accel(x.id))) && w.bodies.some((x) => go(x.v) || go(w.accel(x.id))) ? 'y' : 'x'; }
   setAxis(axis) { this.axis = axis; this.rev++; this.dirty = true; }
   stepOnce() { if (this.scene.blocks.length === 0) return; this.playing = false; this.world.advance(1 / 30); this.tell(); this.rev++; this.dirty = true; }
   // the numbers on the arrows (W = 19.6 N ...): off leaves each arrow with just its symbol. A way of looking, like hide:
   // not part of the set-up, so it is not undone and survives a new preset.
   showValues(on) { on = !!on; if (on === this.values) return; this.values = on; this.dirty = true; this.rev++; }
   // (a task with hide=forces has no Show-forces button: nothing may tell the student to press it)
+  // (a task that hides the force values hides them everywhere they are written, not only on the arrows)
+  get noValues() { return !!(this.task && this.task.rules.hides('values')); }
   get canShow() { return !(this.task && this.task.rules.hides('forces')); }
   hide(on) { on = !!on; if (on === this.hidden) return; this.endTyping(); this.hidden = on; this.dirty = true; this.rev++; }
 

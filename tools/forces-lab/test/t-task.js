@@ -171,4 +171,24 @@ const body = (s, id) => s.derived.bodies.find((x) => x.id === id);
 { const link = ShareLink.read('?preset=push'); ok(!TaskParams.read('?preset=push').on && link.preset === 'push', 'a share link has no task in it');
   ok(PRESETS.every((p) => { const b = new Workbench(); b.loadPreset(p.key); return !b.task && JSON.stringify(BenchSummary.of(b)).length < 50000; }), 'every preset has a summary under 50 kB (even without a task)'); }
 
+// ---- hide=values hides the force values everywhere they are written, not only beside the arrows (audit 2026-12-22) ----
+{ const b = open(CART, '&hide=values,motion,graphs'), panel = new Panel(fakeApp(b)); b.select(b.scene.get(2)); const i = panel.inspector();
+  ok(i.forceRows.length > 0 && i.forceRows.every((r) => !/\d/.test(r.val) && !r.mag && !r.hasMag), 'hide=values: the block\'s card lists no force value, and no magnitude in its tips');
+  const c = open(CART, '&hide=values'); c.select(c.scene.get(2)); const net = new Panel(fakeApp(c)).inspector().motionRows[0]; ok(!/\d/.test(net.val) && !net.mag, 'nor the net force');
+  const words = []; const gg = new Proxy({}, { get: (t, k) => k === 'measureText' ? () => ({ width: 30 }) : k === 'fillText' ? (x) => words.push(x) : () => {}, set: () => true }), G = new L.Graphs();
+  c.graph = 'forces'; G.draw(gg, c, 560, 188); ok(words.length === 1 && /hidden for this task/.test(words[0]), 'nor the graph of the forces');
+  // forces hidden (the open bench's Hide forces): the motion graph keeps the acceleration's numbers to itself
+  const h = new Workbench(); h.view.resize(560, 400); h.loadPreset('atwood'); h.hide(true); words.length = 0; G.draw(gg, h, 560, 188); ok(words.some((x) => /•••/.test(x)) && !words.some((x) => /1\.96|2\.0 m\/s²/.test(x)), 'Hide forces: the graph does not print a');
+  h.hide(false); words.length = 0; G.draw(gg, h, 560, 188); ok(words.some((x) => /1\.96 m\/s²/.test(x)), 'and prints it again with Show forces'); }
+
+// ---- the picture fits a page's frame, and Run never changes that ----
+{ const F = new L.FrameFit(); let pic = 346, gr = 188; const at = (t, card) => F.step(t, { frame: { w: 752, h: 1005 }, card, pic, graph: gr, width: 428, g0: 188, side: true });
+  ok(at(0, 730) && F.h === 471 && F.g === 338, 'a tall frame: a taller picture, then a taller graph (' + F.h + ', ' + F.g + ')'); pic = F.h; gr = F.g; ok(!at(100, 1005), 'and it stays there');
+  ok(!at(9000, 1045), 'once settled, a card that grows changes nothing'); const L2 = new L.FrameFit(); ok(L2.step(0, { frame: { w: 918, h: 773 }, card: 774, pic: 400, graph: 188, width: 560, g0: 188, side: true }) && L2.h === 399, 'one pixel over: one pixel off');
+  ok(!new L.FrameFit().step(0, { frame: { w: 356, h: 900 }, card: 1100, pic: 254, graph: 188, width: 328, g0: 188, side: false }), 'with the panel below the picture it keeps out of the way');
+  const P1 = new L.FrameFit(); ok(P1.step(0, { frame: { w: 356, h: 1084 }, card: 1112, pic: 273, graph: 188, width: 326, g0: 188, side: false }) && P1.h === 245, 'on a phone a card that just misses fitting gives up those pixels'); }
+
+// ---- a set-up that moves only up and down opens its graphs along y ----
+{ const one = (els) => { const b = new Workbench(); b.replace(Scene.from({ els })); return b.bestAxis(); }; ok(one([{ t: 'block', id: 1, x: 0, y: 2, mass: 2 }]) === 'y' && one([{ t: 'block', id: 1, x: 0, y: 2, mass: 2, vx: 1 }]) === 'x', 'bestAxis: y for a straight fall, x otherwise'); }
+
 done('task');

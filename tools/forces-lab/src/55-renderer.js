@@ -305,7 +305,7 @@ class Renderer {
       { color: selected ? '#f6e3ad' : Renderer.C.text, anchor: c, key: 'n' + b.id }); }
   surfaceName(s, name, selected) { const a = this.P(s.a), b = this.P(s.b), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, n = this.D(s.n), tag = s.el.tag, mono = '600 11px ' + Renderer.MONO, txt = (t) => ({ t, f: mono });
     // Ramp 1  30°  μ_s = 0.4, μ_k = 0.3   (the coefficients set as symbols)
-    const str = [txt(name + (tag ? '  ' + tag : '') + (s.muS || s.muK ? '  ' : '  frictionless'))];
+    const str = [txt(name + (tag ? '  ' + tag : '') + (s.muS || s.muK ? '  ' : s.el.kind === 'Ceiling' ? '' : '  frictionless'))];
     if (s.muS || s.muK) str.push(...Renderer.sym('μ', 's', { px: 13 }), txt(' = ' + Fmt.num(s.muS, 2) + ', '), ...Renderer.sym('μ', 'k', { px: 13 }), txt(' = ' + Fmt.num(s.muK, 2)));
     this.put(str, [{ x: m.x - n.x * 18, y: m.y - n.y * 18 }, { x: m.x - n.x * 34, y: m.y - n.y * 34 }, { x: a.x - n.x * 18, y: a.y - n.y * 18 }], { font: '600 11px ' + Renderer.MONO, color: selected ? '#f6e3ad' : Renderer.C.dim, anchor: m, key: 's' + s.id }); }
   ropeName(r, name) { const geo = r.rope.geo; if (!geo || geo.pts.length < 2) return; let best = null, bl = 0; for (let i = 0; i + 1 < geo.pts.length; i++) { const l = V.dist(geo.pts[i], geo.pts[i + 1]); if (l > bl) { bl = l; best = i; } }
@@ -384,7 +384,7 @@ class Renderer {
         // (a long notice wraps onto more lines rather than being squeezed)
         const room = Math.min(this.w - 40, 760) - 26, lines = []; let cur = '';
         for (const word of n.text.split(' ')) { const t = cur ? cur + ' ' + word : word; if (cur && g.measureText(t).width > room) { lines.push(cur); cur = word; } else cur = t; } if (cur) lines.push(cur);
-        const tw = Math.min(this.w - 40, Math.max(...lines.map((l) => g.measureText(l).width)) + 26), ht = 30 + 17 * (lines.length - 1), x = (this.w - tw) / 2, y = this.h - 92 - 17 * (lines.length - 1);
+        const tw = Math.min(this.w - 40, Math.max(...lines.map((l) => g.measureText(l).width)) + 26), ht = 30 + 17 * (lines.length - 1), x = (this.w - tw) / 2, y = this.h - 92 - (this.v.inset || 0) - 17 * (lines.length - 1);
         g.fillStyle = 'rgba(15,23,34,0.94)'; g.strokeStyle = 'rgba(240,200,96,0.7)'; g.lineWidth = 1; g.setLineDash([]); g.beginPath(); if (g.roundRect) g.roundRect(x, y, tw, ht, 8); else g.rect(x, y, tw, ht); g.fill(); g.stroke();
         g.fillStyle = '#f3e3b3'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, this.w / 2, y + 15.5 + 17 * i, tw - 16)); g.restore(); this.boxes.push({ x0: x, y0: y, x1: x + tw, y1: y + ht }); } }
     // (with no notice showing, a word on why some blocks have no arrows)

@@ -26,6 +26,8 @@ class PointerTool {
   // where a block is drawn: in motion, where the world has it; otherwise where it was put
   shown(el) { const w = this.b.started ? this.b.world : null, body = w && el instanceof Block ? w.body(el.id) : null; return body ? { c: body.p, ang: body.ang } : null; }
   near(el, p) { if (el instanceof Push) { const w = this.b.started ? this.b.world : null, body = w && w.body(el.on); if (body) { if (body.gone) return Infinity; const [a, c] = el.arrowAt(body.p, body.ang, body.w, body.h, el.at(w.t)); return Math.max(0, V.toSeg(p, a, c) - el.pad); } }
+    // (a ramp is the whole wedge that is drawn, not only its sloping face)
+    if (el instanceof Surface && el.wedge && V.inside(p, el.solid())) return 0;
     const s = this.shown(el); if (!s) return el.near(p); const pts = el.corners(s.c, s.ang); return V.inside(p, pts) ? 0 : Math.min(...pts.map((q, i) => V.toSeg(p, q, pts[(i + 1) % 4]))); }
   // The element under the pointer: blocks, fixings and links before the surfaces they sit on.
   pick(p) { const tol = (p.coarse ? 15 : 7) / this.b.view.scale; let best = null, bd = Infinity, br = 9;

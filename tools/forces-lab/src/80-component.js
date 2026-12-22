@@ -13,6 +13,7 @@ class Component extends DCLogic {
   tool = new PointerTool(this.bench);
   renderer = new Renderer();
   graphs = new Graphs();
+  fit = new FrameFit();
   panel = new Panel(this);
   shown = '';            // what the side panel last showed (see `stamp`)
   live = false;          // something on the canvas is changing by itself (a notice fading)
@@ -25,6 +26,7 @@ class Component extends DCLogic {
     if (!document.title) document.title = 'Forces Lab';
     // (a preset by name goes through loadPreset, which also frames the view the preset asks for)
     if (!(link.lab && scene) && link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else if (scene) b.replace(scene); else b.loadPreset('incline');
+    if (link.lab && scene) b.axis = b.bestAxis();
     // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was.
     // (In a task, hide= is the task's list of read-outs to hide, not the share link's hide=1 for "forces hidden": a task
     // that hid only the graphs used to open with its forces hidden too.)
@@ -53,14 +55,14 @@ class Component extends DCLogic {
   obResize() { const c = this.canvas; if (!c) return false; const dpr = window.devicePixelRatio || 1;
     if (this._obBig) { const wNow = Math.round(c.clientWidth) || 560, th = Math.round(Math.max(400, Math.min(wNow * 0.62, (window.innerHeight || 820) - 210))); if (c.style.height !== th + 'px') c.style.height = th + 'px'; }
     // (with the tools stacked above the clock, a phone's canvas grows by that row, so the bench keeps its room)
-    else { const th = this.stackBoxes ? Math.round((Math.round(c.clientWidth) || 560) * 400 / 560 + 40) + 'px' : ''; if (c.style.height !== th) c.style.height = th; }
+    else { const th = this.fit.h ? this.fit.h + 'px' : this.stackBoxes ? Math.round((Math.round(c.clientWidth) || 560) * 400 / 560 + 40) + 'px' : ''; if (c.style.height !== th) c.style.height = th; }
     const w = Math.round(c.clientWidth) || 560, h = Math.round(c.clientHeight) || 400; let changed = w !== this._cw || h !== this._ch || dpr !== this.dpr; this._cw = w; this._ch = h; this.dpr = dpr;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); changed = true; }
     return changed; }
 
   // ---- the frame tick: draw when something has changed, and let the side panel catch up ----
   frame() { const b = this.bench; if (!this.ctx) return; const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
-    if (this.obResize()) b.dirty = true;
+    this.fitFrame(now); if (this.obResize()) b.dirty = true;
     if (!this.tool.busy) b.tick(Math.min(dt, 0.1));
     if (b.dirty || this.live) this.draw();
     this.fitBoxes();
@@ -72,6 +74,11 @@ class Component extends DCLogic {
   fitBoxes() { const c = this.canvas, z = document.querySelector('[data-box="zoom"]'), k = document.querySelector('[data-box="clock"]'); if (!c || !z || !k) return;
     const stack = z.offsetWidth > 0 && k.offsetWidth > 0 && k.offsetWidth + z.offsetWidth + 26 > c.clientWidth;
     if (stack !== !!this.stackBoxes) { this.stackBoxes = stack; const v = this.bench.view; v.inset = stack ? 40 : 0; if (v.auto) this.bench.fit(); this.refresh(); } }
+
+  // in a page's frame of a fixed height, the picture (and then the graph) takes the height that is there: FrameFit
+  fitFrame(now) { if (!this.framed || this.bench.task || this._obBig || !this.canvas) return; const card = this.canvas.closest('[data-bench-card]'), panel = document.querySelector('[data-panel]'); if (!card || !panel) return;
+    const c = this.canvas.getBoundingClientRect(), side = panel.getBoundingClientRect().left > c.right - 2, graph = this.bench.graph && this.gcanvas ? this.gcanvas.clientHeight : 0;
+    if (this.fit.step(now, { frame: { w: window.innerWidth, h: window.innerHeight }, card: card.offsetHeight, pic: c.height, graph, width: c.width, g0: Graphs.H, side })) this.refresh(); }
 
   // (changes no state but the view, which follows the canvas's size)
   draw() { const g = this.ctx, b = this.bench; if (!g) return;
@@ -87,7 +94,7 @@ class Component extends DCLogic {
     el.dataset.obResponsive = '1'; if (el.style.maxWidth) el.style.removeProperty('max-width');
     el.addEventListener('pointerdown', this.onGraphDown); el.addEventListener('pointermove', this.onGraphMove); el.addEventListener('pointerup', this.onGraphUp); el.addEventListener('pointercancel', this.onGraphUp);
     this.bench.dirty = true; };
-  drawGraphs() { const c = this.gcanvas, g = this.gctx, b = this.bench; if (!c || !g || !b.graph) return; if (c.style.maxWidth) c.style.removeProperty('max-width'); const dpr = window.devicePixelRatio || 1, w = Math.round(c.clientWidth) || 560, h = Graphs.H;
+  drawGraphs() { const c = this.gcanvas, g = this.gctx, b = this.bench; if (!c || !g || !b.graph) return; if (c.style.maxWidth) c.style.removeProperty('max-width'); const dpr = window.devicePixelRatio || 1, w = Math.round(c.clientWidth) || 560, h = this.fit.g || Graphs.H;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); this.graphs.draw(g, b, w, h); }
   graphTime(e) { const r = this.gcanvas.getBoundingClientRect(); return this.graphs.timeAt(e.clientX - r.left); }
