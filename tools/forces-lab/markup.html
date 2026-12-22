@@ -123,7 +123,7 @@
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-top:7px;">
             <sc-for list="{{ selFields }}" as="f" hint-placeholder-count="5">
               <label style="display:block;min-width:0;">
-                <span style="display:block;font-size:10px;font-weight:600;color:#6b737c;margin-bottom:1px;white-space:nowrap;">{{ f.label }}</span>
+                <span style="display:block;font-size:10px;font-weight:600;color:#6b737c;margin-bottom:1px;white-space:nowrap;">{{ f.label }}<sc-if value="{{ f.isTex }}" hint-placeholder-val="{{ false }}"><x-formula data-tex="{{ f.tex }}" title="{{ f.title }}" style="display:inline-block;height:13px;line-height:13px;font-size:12.5px;"></x-formula></sc-if></span>
                 <span style="display:flex;align-items:center;gap:4px;">
                   <sc-if value="{{ f.isInput }}" hint-placeholder-val="{{ true }}"><input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-on-blur="{{ f.onBlur }}" style="flex:1;min-width:0;width:100%;height:24px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if><sc-if value="{{ f.isFixed }}" hint-placeholder-val="{{ false }}"><span title="{{ f.title }}" style="flex:1;min-width:0;height:24px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px dashed #dfe3e7;border-radius:7px;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#8a929b;background:#f6f8fa;">{{ f.value }}</span></sc-if>
                   <span style="font-size:11px;color:#b89a5a;font-family:'JetBrains Mono',monospace;flex:none;min-width:17px;">{{ f.unit }}</span>
@@ -145,6 +145,21 @@
                   </sc-for>
                   <span style="color:#8a929b;font-size:15px;flex:none;">⟩</span>
                   <span style="font-size:11px;color:#b89a5a;font-family:'JetBrains Mono',monospace;flex:none;min-width:26px;">{{ vf.unit }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ hasMu }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top:6px;">
+              <div style="font-size:9px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#9aa2ab;margin-bottom:2px;">Friction with</div>
+              <sc-for list="{{ muRows }}" as="mr" hint-placeholder-count="1">
+                <div style="display:flex;align-items:center;gap:7px;min-width:0;margin-bottom:2px;">
+                  <span title="{{ mr.title }}" sc-camel-on-click="{{ mr.onPick }}" style="{{ mr.nameStyle }}">{{ mr.name }}</span>
+                  <sc-for list="{{ mr.cells }}" as="mc" hint-placeholder-count="2">
+                    <span title="{{ mc.title }}" style="display:flex;align-items:center;gap:4px;min-width:0;"><x-formula data-tex="{{ mc.tex }}" style="font-size:13.5px;color:#3a414a;flex:none;"></x-formula><span style="color:#aab2b9;font-size:12px;">=</span>
+                    <sc-if value="{{ mc.isInput }}" hint-placeholder-val="{{ false }}"><input type="number" min="{{ mc.min }}" max="{{ mc.max }}" step="{{ mc.step }}" value="{{ mc.value }}" sc-camel-on-change="{{ mc.onChange }}" sc-camel-on-blur="{{ mc.onBlur }}" style="width:52px;height:24px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if>
+                    <sc-if value="{{ mc.isFixed }}" hint-placeholder-val="{{ true }}"><span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600;color:#3a414a;">{{ mc.value }}</span></sc-if></span>
+                  </sc-for>
                 </div>
               </sc-for>
             </div>
@@ -264,7 +279,7 @@
             <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffd66b;margin:0 0 9px;">What this shows</div>
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
               <li style="margin-bottom:6px;">Each <b>block</b> is a particle with a size: every force on it acts at its center, and it does not spin. It takes the tilt of what it rests on, and tips over an edge it goes past. It rests on a <b>surface</b> (floor, ramp, wall, ceiling) or on another block, hangs from <b>ropes</b>, is pulled by <b>springs</b> and <b>applied forces</b>, or flies free.</li>
-              <li style="margin-bottom:6px;">At every instant the lab solves Newton’s second law for all the blocks at once, with the rules of contact: a surface only pushes (the <b>normal force</b>), <b>static friction</b> holds up to μs F<sub>N</sub> and no more, a sliding block feels <b>kinetic friction</b> μk F<sub>N</sub>, and a <b>rope</b> only pulls, with one tension all along it. The answers are exact: they match the textbook formulas.</li>
+              <li style="margin-bottom:6px;">At every instant the lab solves Newton’s second law for all the blocks at once, with the rules of contact: a surface only pushes (the <b>normal force</b>), <b>static friction</b> holds up to μ<sub>s</sub> F<sub>N</sub> and no more, a sliding block feels <b>kinetic friction</b> μ<sub>k</sub> F<sub>N</sub>, and a <b>rope</b> only pulls, with one tension all along it. The answers are exact: they match the textbook formulas.</li>
               <li style="margin-bottom:6px;">Ropes and pulleys are ideal (no mass, no friction, no stretch); springs obey Hooke’s law. A block landing on something does not bounce, and on a rough surface the bump also grips it, slowing its slide. A rope that jerks taut makes the blocks at its ends move at the same speed along it. The kinetic energy lost in a bump or a jerk becomes thermal energy. There is no air resistance.</li>
               <li>Nothing passes through a solid: a ramp, a floor, a wall and a block are solid all through.</li>
               <li>Not modeled: rolling, spinning (a block tipping over an edge turns, but not by torque), massive pulleys and ropes, and friction that depends on speed.</li>

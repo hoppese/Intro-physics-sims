@@ -124,7 +124,7 @@ const body = (s, id) => s.derived.bodies.find((x) => x.id === id);
   ok(Math.abs(b.scene.get(4).x - (p0.x - 0.9)) < 0.06, 'it can be dragged (layout is locked for the task’s parts only)');
   b.select(b.scene.get(4)); b.nudge(0.2, 0); ok(Math.abs(b.scene.get(4).x - (p0.x - 0.7)) < 0.06, 'and nudged');
   const pz = b.view.scale; b.select(null); t.down(at({ x: 3, y: 3 })); t.move(at({ x: 2, y: 2.5 })); t.up(at({ x: 2, y: 2.5 })); ok(b.view.scale === pz, 'view is bench-wide: still no panning');
-  b.select(b.scene.get(4)); b.pick(b.scene.get(4).choices()[0].items[2]); ok(b.scene.get(4).muS === 0.8, 'its friction chips work');
+  b.select(b.scene.get(4)); b.type('muS', 0.8); b.endTyping(); ok(b.scene.get(4).muS === 0.8, 'its own friction can be set');
   b.edit(() => { b.scene.get(4).set('h', 0.6); }); ok(b.scene.get(4).h === 0.6 && !/fixed/.test((b.notice || {}).text || ''), 'the catch-all lets its size change');
   // a push the student adds to a task block: free, removable; the task block itself still fixed
   b.startLink('push'); b.pickLink(b.scene.get(2)); const added = b.scene.els.find((e) => e instanceof Push && e.id !== 3); ok(added && b.can(added, 'angle') && b.can(added, 'F'), 'an added push is free to aim and size');

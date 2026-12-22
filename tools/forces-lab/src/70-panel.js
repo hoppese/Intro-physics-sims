@@ -145,25 +145,26 @@ class Panel {
     return { hasGraph: !!b.graph, showGraphBar: !(R && R.hides('graphs')) && Panel.GRAPHS.some(([k]) => k && b.hasGraph(k)), setGraph: app.setGraph, graphStyle: (b.graph ? 'display:block;' : 'display:none;') + 'width:100%;height:' + ((app.fit && app.fit.g) || Graphs.H) + 'px;margin-top:7px;border-radius:10px;cursor:ew-resize;touch-action:none;',
       graphTabs: Panel.GRAPHS.filter(([k]) => !k || b.hasGraph(k)).map(([k, label, title]) => ({ label, title, style: UI.chip(b.graph === k), onClick: app.run(() => b.setGraph(k)) })),
       hasAxes: b.graph === 'motion' && b.has('axes'), axisChips: Panel.AXES.filter(([k]) => k !== 's' || b.has('axis.s')).map(([k, label, title]) => ({ label, title, style: UI.chip(b.axis === k), onClick: app.run(() => b.setAxis(k)) })),
-      graphHint: !b.graph ? '' : (b.graph === 'energy' ? 'Every block on the bench; U_g is zero at the lowest point each reaches. ' : sub ? 'Of ' + b.scene.label(sub.el) + (b.scene.blocks.length > 1 ? ' (click another block to switch)' : '') + '. ' : '') + 'Drag along the graphs to go back in time.' }; }
+      graphHint: !b.graph ? '' : (b.graph === 'energy' ? 'Every block on the bench; U_g is zero at the lowest point each reaches. ' : sub ? 'Of ' + b.scene.label(sub.el) + (b.scene.blocks.length > 1 ? ' (or click another)' : '') + '. ' : '') + 'Drag along it to go back in time.' }; }
 
   // ---- the selected element ----
   inspector() { const app = this.app, b = this.bench, el = b.selected, st = this.ui, hide = b.hidden, w = b.world;
-    const none = { hasSel: false, noSel: true, selKind: '', selLabel: '', selFields: [], vecFields: [], hasVecs: false, selChips: [], hasChips: false, selNote: '', hasForces: false, forceRows: [], forceHead: '', netText: '', motionRows: [], canTurn: false, canCopy: false, canDelete: false,
+    const none = { hasSel: false, noSel: true, selKind: '', selLabel: '', selFields: [], vecFields: [], hasVecs: false, muRows: [], hasMu: false, selChips: [], hasChips: false, selNote: '', hasForces: false, forceRows: [], forceHead: '', netText: '', motionRows: [], canTurn: false, canCopy: false, canDelete: false,
       noSelText: b.task ? 'Click a block to see every force on it, and anything you may change.' : b.staged ? 'Click a block to see every force on it. Click a push (orange arrow) to change it.' : b.scene.isEmpty ? 'Use + Add to put a floor or ramp on the bench and a block on it, then press Run. Or start from a preset.' : 'Click a block to see every force on it. Drag things to move them; a block settles onto whatever it is dropped on.',
       onRotL: () => {}, onRotR: () => {}, onDup: () => {}, onDelete: () => {} };
     if (!el) return none;
     const d = st.draft, text = (k) => (d && d.id === el.id && d.field === k ? d.text : String(Math.round(el[k] * 1000) / 1000));      // (three decimals in the box; the value itself keeps its precision)
     // (a setting the task fixes shows as a plain value, not a box)
-    const box = (s) => { const on = b.can(el, s.key); return { label: s.label, unit: s.unit || '', value: text(s.key), min: s.min, max: s.max, step: s.step, onChange: (e) => app.typeField(s.key, e.target.value), onBlur: () => app.endField(false), isInput: on, isFixed: !on, title: on ? '' : 'Fixed for this task' }; };
+    const box = (s) => { const on = b.can(el, s.key); return { label: s.tex ? '' : s.label, tex: s.tex || '', isTex: !!s.tex, unit: s.unit || '', value: text(s.key), min: s.min, max: s.max, step: s.step, onChange: (e) => app.typeField(s.key, e.target.value), onBlur: () => app.endField(false), isInput: on, isFixed: !on, title: (s.what || '') + (on ? '' : (s.what ? '. ' : '') + 'Fixed for this task') }; };
     // (a block's starting position and velocity are vectors: one row each, ⟨ x, y, z ⟩, the z box fixed at 0 since the bench is a plane)
-    const specs = el.fields().filter((s) => b.has(Stage.field(el, s.key))), byKey = new Map(specs.map((s) => [s.key, s])), vecKeys = el instanceof Block ? [['r', ['x', 'y'], 'm', 'starting position (of its center)'], ['v', ['vx', 'vy'], 'm/s', 'starting velocity']] : [];
+    const specs = el.fields().filter((s) => b.has(Stage.field(el, s.key)) && !(el instanceof Block && (s.key === 'muS' || s.key === 'muK'))), byKey = new Map(specs.map((s) => [s.key, s])), vecKeys = el instanceof Block ? [['r', ['x', 'y'], 'm', 'starting position (of its center)'], ['v', ['vx', 'vy'], 'm/s', 'starting velocity']] : [];
     const vecFields = vecKeys.filter(([, ks]) => ks.every((k) => byKey.has(k))).map(([l, ks, unit, what]) => ({ tex: Panel.tex(l, '0'), unit, title: what,
       comps: [...ks.map((k) => box(byKey.get(k))), { isInput: false, isFixed: true, value: '0', title: 'The bench is a plane: z is always 0' }].map((c, i) => ({ ...c, sep: i < 2 ? ',' : '' })) }));
     const inVec = new Set(vecFields.length ? vecKeys.flatMap(([, ks]) => ks) : []);
     const selFields = specs.filter((s) => !inVec.has(s.key)).map(box);
-    const selChips = []; for (const g of el.choices()) { if (!b.can(el, 'muS') || !b.can(el, 'muK') || !b.has('friction')) continue; selChips.push({ isHead: true, isChip: false, label: g.label, style: UI.chipHead });
+    const selChips = []; for (const g of el instanceof Surface ? el.choices() : []) { if (!b.can(el, 'muS') || !b.can(el, 'muK') || !b.has('friction')) continue; selChips.push({ isHead: true, isChip: false, label: g.label, style: UI.chipHead });
       for (const it of g.items) selChips.push({ isHead: false, isChip: true, label: it.label, title: it.title || '', style: UI.chip(!!it.on), onClick: app.run(() => b.pick(it)) }); }
+    const muRows = el instanceof Block && b.has('friction') ? this.friction(el, box) : [];
     const tip = st.tip || null, setTip = (k) => { if ((this.ui.tip || null) !== k) app.setState({ tip: k }); };
     let note = Panel.NOTES[el.type] || '', forceRows = [], netText = '', motionRows = [], forceHead = '';
     if (el instanceof Block) { const body = w.body(el.id), L = b.scene.labels(), list = [];
@@ -182,10 +183,22 @@ class Panel {
     if (el instanceof Rope) { const r = w.sol.ropes.find((x) => x.rope.id === el.id); note += hide || b.noValues ? '' : r ? '  Tension now: ' + Fmt.N(r.T) + (r.taut ? '' : ' (slack)') + '.' : ''; }
     if (el instanceof Spring) { const pa = w.posOf(el.from), pb = w.posOf(el.to); if (pa && pb) { const x = V.dist(pa, pb) - el.rest; note += '  Now ' + (Math.abs(x) < 5e-4 ? 'at its natural length' : (x > 0 ? 'stretched ' : 'compressed ') + Fmt.m(Math.abs(x))) + (hide || b.noValues ? '.' : ', so F_sp = ' + Fmt.N(el.k * Math.abs(x)) + '.'); } }
     if (el instanceof Surface && el.kind === 'Ramp') note += '  Slope ' + Fmt.deg(el.slope, 1) + '.';
-    return { ...none, hasSel: true, noSel: false, selKind: el.kind, selLabel: b.scene.label(el), selFields, vecFields, hasVecs: vecFields.length > 0, selChips, hasChips: selChips.length > 0, selNote: note,
+    return { ...none, hasSel: true, noSel: false, selKind: el.kind, selLabel: b.scene.label(el), selFields, vecFields, hasVecs: vecFields.length > 0, muRows, hasMu: muRows.length > 0, selChips, hasChips: selChips.length > 0, selNote: note,
       hasForces: el instanceof Block, forceRows, forceHead, netText, motionRows, canTurn: el instanceof Surface || el instanceof Push, canCopy: !el.isLink,
       canTurn: (el instanceof Surface || el instanceof Push) && b.can(el, 'angle') && b.has('build'), canCopy: b.has('build') && !el.isLink && b.canAdd(el instanceof Surface ? 'floor' : el.type), canDelete: b.mayDelete(el),
       onRotL: app.run(() => b.rotate(15)), onRotR: app.run(() => b.rotate(-15)), onDup: app.run(() => b.duplicate()), onDelete: app.run(() => b.remove()) }; }
+
+  // ---- the friction that counts for a block: one row for each thing it touches now, with the coefficients of that contact ----
+  // They belong to what is underneath: the surface, or the lower block. So a block's own are listed (and can be changed) only
+  // while something rests on it. Blocks side by side are listed only while friction acts between them.
+  friction(el, box) { const b = this.bench, w = b.world, L = b.scene.labels(), body = w.body(el.id), rows = [], app = this.app; if (!body || body.gone) return rows;
+    for (const c of w.contacts()) { if (c.gap > World.TOL || (c.i !== body && c.j !== body)) continue; const other = c.i === body ? (c.j ? c.j.el : c.by) : c.i.el, over = c.j && Math.abs(c.n.y) > 0.2;
+      if (c.j && !over && (b.hidden || !w.forcesOn(el.id).some((f) => f.by === other && (f.kind === 'static' || f.kind === 'kinetic')))) continue;
+      const own = !c.j ? c.by : over ? (c.n.y > 0 ? c.j.el : c.i.el) : c.i.id < c.j.id ? c.i.el : c.j.el, mine = own === el, name = L.get(other.id) || other.name; if (rows.some((r) => r.id === other.id)) continue;
+      const one = (s) => (mine ? box(s) : { isInput: false, isFixed: true, value: String(Math.round(own[s.key] * 1000) / 1000), title: s.what + ' between ' + L.get(el.id) + ' and ' + name });
+      rows.push({ id: other.id, name: mine && over ? name + ' on top' : name, title: mine ? 'The friction between ' + L.get(el.id) + ' and ' + name : 'Click to select ' + (L.get(own.id) || own.name) + ': the coefficients are set there', onPick: mine ? () => {} : app.run(() => b.select(own)), nameStyle: 'font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;min-width:52px;' + (mine ? '' : 'cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;'),
+        cells: [MU_S, MU_K].map((s) => ({ ...one(s), tex: s.tex })) }); }
+    return rows; }
 
   // ---- every block's motion, and gravity ----
   motion() { const app = this.app, b = this.bench, w = b.world, L = b.scene.labels(), hide = b.hidden;
@@ -218,8 +231,8 @@ class Panel {
     return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
       { expr: '\\sum \\vec F = m\\vec a', desc: 'Newton’s second law: the net force on each block sets its acceleration' },
       { expr: 'F_{\\text{G}} = mg', desc: 'the force of gravity from the Earth (or Moon, Mars, Jupiter)' },
-      { expr: 'f_s \\le \\mu_s F_{\\text{N}}', desc: 'static friction: as big as it needs to be to stop sliding, up to a limit' },
-      { expr: 'f_k = \\mu_k F_{\\text{N}}', desc: 'kinetic friction, against the sliding' },
+      { expr: 'f_{\\text{s}} \\le \\mu_{\\text{s}} F_{\\text{N}}', desc: 'static friction: as big as it needs to be to stop sliding, up to a limit' },
+      { expr: 'f_{\\text{k}} = \\mu_{\\text{k}} F_{\\text{N}}', desc: 'kinetic friction, against the sliding' },
       { expr: 'F_{\\text{sp}} = k\\,|\\Delta s|', desc: 'Hooke’s law: a spring’s force grows with its stretch or compression' },
       { expr: '\\vec F_{A\\text{ on }B} = -\\vec F_{B\\text{ on }A}', desc: 'Newton’s third law: blocks in contact push on each other equally and oppositely' }] }; }
 

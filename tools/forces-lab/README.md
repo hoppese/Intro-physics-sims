@@ -88,6 +88,13 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `t-bench.js` | Building by hand (snap, rope by clicks, springs, applied force, delete/undo), the surface handle, nothing put inside a solid on every path, the panel and renderer in every state of every preset, and no label over another label or over any force's arrow but its own (free-body arrows and the fat applied-force arrows). |
 | `t-hold.js` | Holding a stepper (a fake page and a fake clock): one click one step, a 1.5 s hold about ten, stops on release, leaving, blur, the end of the range. (Same file as the other benches'.) |
 
+## Friction in the panel
+
+A coefficient belongs to what is underneath: a surface, or the lower of two blocks. The card of a block lists one row for each
+thing it touches ("Friction with: Floor 1, μ_s = 0.4, μ_k = 0.3"), read from the contact the engine is using (`Panel.friction`).
+Its own coefficients appear only while something rests on it ("Block 2 on top"), and then they can be typed. The symbols look the
+same everywhere: μ with a subscript s or k.
+
 ## Stages (`65-stage.js`)
 
 `stage=N` in the address shows only the controls a class has reached (stage 1 forces on a block, 2 graphs, 3 friction, ramps and presets, 4 or nothing the whole lab).

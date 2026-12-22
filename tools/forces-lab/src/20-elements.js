@@ -64,11 +64,12 @@ class Element {
     return { x0: x0 - this.pad, y0: y0 - this.pad, x1: x1 + this.pad, y1: y1 + this.pad }; }
 }
 
-// friction coefficients, shared by surfaces and blocks (a block's are for what sits on it or presses on it)
-const MU_S = { key: 'muS', label: 'μs (static)', unit: '', min: 0, max: 2, step: 0.01, init: 0.4 };
-const MU_K = { key: 'muK', label: 'μk (kinetic)', unit: '', min: 0, max: 2, step: 0.01, init: 0.3 };
+// friction coefficients, shared by surfaces and blocks (a block's are for what sits on it or presses on it; the panel shows
+// them only then). One look for them everywhere: μ with a subscript s or k (tex: typeset in the panel; μₛ, μₖ in plain text)
+const MU_S = { key: 'muS', label: 'μₛ', tex: '\\mu_{\\text{s}}', what: 'Coefficient of static friction', unit: '', min: 0, max: 2, step: 0.01, init: 0.4 };
+const MU_K = { key: 'muK', label: 'μₖ', tex: '\\mu_{\\text{k}}', what: 'Coefficient of kinetic friction', unit: '', min: 0, max: 2, step: 0.01, init: 0.3 };
 function frictionChoices(el) {
-  const sets = [['None', 0, 0, 'Frictionless'], ['Rough', 0.4, 0.3, 'μs = 0.4, μk = 0.3'], ['Very rough', 0.8, 0.6, 'μs = 0.8, μk = 0.6']];
+  const sets = [['None', 0, 0, 'Frictionless'], ['Rough', 0.4, 0.3, 'μₛ = 0.4, μₖ = 0.3'], ['Very rough', 0.8, 0.6, 'μₛ = 0.8, μₖ = 0.6']];
   return { label: 'Friction', items: sets.map(([label, s, k, title]) => ({ label, title, on: Math.abs(el.muS - s) < 1e-9 && Math.abs(el.muK - k) < 1e-9, pick: () => { el.set('muS', s); return el.set('muK', k); } })) };
 }
 
@@ -79,7 +80,7 @@ class Block extends Element {
     { key: 'w', label: 'Width', unit: 'm', min: 0.1, max: 2, step: 0.05, init: 0.4 }, { key: 'h', label: 'Height', unit: 'm', min: 0.1, max: 2, step: 0.05, init: 0.3 },
     { key: 'angle', label: 'Tilt', unit: '°', min: -89, max: 89, step: 1, init: 0 },
     { key: 'vx', label: 'Starting vx', unit: 'm/s', min: -20, max: 20, step: 0.1, init: 0 }, { key: 'vy', label: 'Starting vy', unit: 'm/s', min: -20, max: 20, step: 0.1, init: 0 },
-    { ...MU_S, label: 'μs (its top)', init: 0.5 }, { ...MU_K, label: 'μk (its top)', init: 0.4 }];
+    { ...MU_S, init: 0.5 }, { ...MU_K, init: 0.4 }];
   get tag() { return Fmt.kg(this.mass); }
   get colour() { return Block.COLOURS[(this.id - 1 + Block.COLOURS.length * 10) % Block.COLOURS.length]; }
   // its two axes: along its bottom face, and up out of its top
@@ -89,7 +90,6 @@ class Block extends Element {
     return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: c.x + u.x * a * hw + v.x * b * hh, y: c.y + u.y * a * hw + v.y * b * hh })); }
   outline() { return { pts: this.corners(), closed: true }; }
   get pad() { return 0.02; }
-  choices() { return [{ ...frictionChoices(this), label: 'Friction for what sits on it' }]; }
 }
 
 class Surface extends Element {

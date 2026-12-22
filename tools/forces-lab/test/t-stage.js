@@ -10,7 +10,7 @@ const all = (b) => new Panel(app(b)).all(), find = (b, C) => b.scene.els.find((e
 const controls = (b) => { const out = new Set(), was = b.selId; const add = (v) => { for (const [k, on] of [['add', v.showAdd], ['presets', v.showPresets], ['undo', v.showUndo], ['view', v.showView], ['hide', v.showHideBtn], ['summary', v.showSummaryHead], ['turn', v.canTurn], ['copy', v.canCopy], ['delete', v.canDelete], ['axes', v.hasAxes]]) if (on) out.add(k);
     for (const k of ['toolBtns', 'zoomBtns', 'clockBtns', 'gItems']) for (const x of v[k]) out.add(k + ':' + x.label); if (v.showGraphBar) for (const x of v.graphTabs) out.add('graph:' + x.label); if (v.hasAxes) for (const x of v.axisChips) out.add('axis:' + x.label);
     if (v.showView) for (const x of v.viewItems) out.add('view:' + x.label); if (v.showPresets) for (const x of v.presetItems) out.add('preset:' + x.label);
-    for (const f of v.selFields) out.add('field:' + v.selKind + ':' + f.label); for (const f of v.vecFields) out.add('vec:' + f.tex); for (const c of v.selChips) out.add('chip:' + c.label); };
+    for (const f of v.selFields) out.add('field:' + v.selKind + ':' + (f.label || f.tex)); for (const f of v.vecFields) out.add('vec:' + f.tex); for (const m of v.muRows) out.add('mu:' + m.name); for (const c of v.selChips) out.add('chip:' + c.label); };
   for (const el of [null, ...b.scene.els]) { b.select(el); add(all(b)); } b.selId = was; return out; };
 
 // ---- the address ----
@@ -32,13 +32,13 @@ for (const p of PRESETS) { const S = [1, 2, 3, 0].map((n) => controls(motion(ope
   b.select(find(b, Push)); ok(names(all(b).selFields) === 'Magnitude F|Direction' && !all(b).canTurn && !all(b).canDelete, 'stage 1: a push has a magnitude and a direction');
   b.select(find(b, Block)); const w = all(b); ok(names(w.selFields) === 'Mass' && !w.hasVecs && !w.hasChips && w.forceRows.length === 4 && w.motionRows.length === 4 && !w.canCopy, 'stage 1: a block has its mass, its forces and its motion'); }
 // a push into a wall needs no friction: it works at stage 1, its two normal forces told apart by what exerts them
-{ const b = open('wallPush', 1); b.select(find(b, Block)); const v = all(b); ok(v.forceRows.map((r) => r.what).join('|').match(/Normal force from (Floor|Wall)/g).length === 2 && !v.selFields.some((f) => /μ/.test(f.label)), 'stage 1: normal forces from the floor and from the wall, and no μ'); }
+{ const b = open('wallPush', 1); b.select(find(b, Block)); const v = all(b); ok(v.forceRows.map((r) => r.what).join('|').match(/Normal force from (Floor|Wall)/g).length === 2 && !v.hasMu && !v.selFields.some((f) => f.isTex), 'stage 1: normal forces from the floor and from the wall, and no μ'); }
 // ---- stage 2: the graphs; stage 3: friction, gravity, presets ----
 { const b = open('push', 2), v = all(b); ok(names(v.graphTabs) === 'Motion|Forces|Off' && b.graph === 'forces' && v.gFixed && !v.gItems.length, 'stage 2: Motion and Forces graphs, and g to read');
   const c = open('hanging', 2); ok(c.graph === 'motion' && c.axis === 'y', 'stage 2: a preset that opens on Energy opens on Motion, along the direction it moves');
   const d = open('incline', 3); ok(d.axis === 's' && all(d).axisChips.length === 3 && names(all(d).viewItems) === 'Components|Values', 'stage 3: along the surface; Values and Components');
   ok(all(d).gItems.length === 4 && !all(d).presetItems.some((p) => /spring|Pendulum/i.test(p.label)) && all(d).presetItems.length === 12, 'stage 3: gravity, and the presets without a spring or a pendulum');
-  d.select(find(d, Surface)); ok(names(all(d).selFields) === 'Angle|μs (static)|μk (kinetic)', 'stage 3: a ramp has its angle and friction');
+  d.select(find(d, Surface)); ok(all(d).selFields.map((f) => f.label || f.tex).join('|') === 'Angle|\\mu_{\\text{s}}|\\mu_{\\text{k}}', 'stage 3: a ramp has its angle and friction');
   d.loadPreset('projectile'); ok(d.graph === 'motion' && d.stage === 3 && d.scene.opts.trails, 'a preset keeps the stage'); }
 
 // ---- All controls, and back ----
