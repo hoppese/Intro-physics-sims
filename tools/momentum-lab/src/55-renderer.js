@@ -1,8 +1,8 @@
 // =====================================================================
 // Renderer -- draws one moment: the setting (an air track side on, an air
-// table from above, or space), the paths and the centre of mass, any exhaust
+// table from above, or space), the paths and the center of mass, any exhaust
 // and latched springs, the bodies, and their vectors: each body's momentum,
-// the total momentum (from the centre of mass), the velocities, and the
+// the total momentum (from the center of mass), the velocities, and the
 // forces the bodies exert on each other, always drawn as equal and opposite
 // pairs. Before the clock starts, the tip of every momentum (and velocity)
 // arrow is a handle: drag it to set v⃗₀. Labels are placed so none covers another.
@@ -102,9 +102,9 @@ class Renderer {
   // a length that reads at a glance, top right (space)
   scaleBar(lab) { if (lab.mode !== 'space') return; const g = this.g, s = lab.view.s, want = 0.18 * this.W / s, L = Lab.nice(want) * (Lab.nice(want) * 5 <= want ? 5 : Lab.nice(want) * 2 <= want ? 2 : 1), px = L * s, x1 = this.W - 14, x0 = x1 - px, y = 18;
     g.save(); g.strokeStyle = '#cfd9e3'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, y + 5); g.lineTo(x0, y); g.lineTo(x1, y); g.lineTo(x1, y + 5); g.stroke(); g.font = '600 10.5px ' + Renderer.MONO; g.fillStyle = '#cfd9e3'; g.textAlign = 'center'; g.textBaseline = 'top';
-    g.fillText(Fmt.sig(L / 1000) + ' km', (x0 + x1) / 2, y + 4); g.restore(); this.boxes.push({ x0: x0 - 4, y0: y - 4, x1: x1 + 4, y1: y + 18 }); }
+    const km = Fmt.sig(L / 1000) + ' km', half = g.measureText(km).width / 2; g.fillText(km, Math.min((x0 + x1) / 2, this.W - 6 - half), y + 4); g.restore(); this.boxes.push({ x0: x0 - 4, y0: y - 4, x1: x1 + 4, y1: y + 18 }); }
 
-  // ---- paths: where each body has been (fading with age), and the centre of mass ----
+  // ---- paths: where each body has been (fading with age), and the center of mass ----
   fade(pts, col, a0, a1, dash, lw) { const g = this.g, n = pts.length; if (n < 2) return; const parts = Math.min(24, n - 1), per = (n - 1) / parts; g.save(); g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; if (dash) g.setLineDash(dash);
     for (let k = 0; k < parts; k++) { const i0 = Math.floor(k * per), i1 = Math.min(n - 1, Math.ceil((k + 1) * per)); g.strokeStyle = G3.alpha(col, a0 + (a1 - a0) * (k + 1) / parts); g.beginPath(); for (let i = i0; i <= i1; i++) (i === i0 ? g.moveTo(pts[i].x, pts[i].y) : g.lineTo(pts[i].x, pts[i].y)); g.stroke(); }
     g.restore(); }
@@ -224,7 +224,7 @@ class Renderer {
       if (sh.v || (start && lab.sel === b.id && !sh.p)) { const A0 = this.base(lab, b, 'v'), gap = lab.oneD ? 0 : (this.rad[b.id] || 0) + 1, u = V.unit(b.v), A = { x: A0.x + u.x * gap, y: A0.y - u.y * gap }, B = this.tip(A, b.v, this.kv); const drawn = this.arrow(A, B, Renderer.C.v, { lw: 2, dash: start ? [5, 3] : null });
         if (drawn) this.labels.push({ runs: this.sym('v', Renderer.tag(b), Renderer.C.v, hide ? '' : vv(V.len(b.v))), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
         if (start) this.handle(b, A0, drawn ? B : null, this.kv, gap); } }
-    // the centre of mass, and the total momentum from it
+    // the center of mass, and the total momentum from it
     const cm = w.cm, Pt0 = w.P, pbig = Math.max(1e-30, ...w.main.map((b) => b.m * V.len(b.v)), V.len(w.Pex)), Pt = V.len(Pt0) < 1e-9 * pbig ? V.O : Pt0, C = lab.oneD ? { x: this.P({ x: cm.x, y: 0 }).x, y: this.P({ x: 0, y: 0 }).y + 0.03 * lab.view.s } : this.P(cm);
     // (values hidden: no total arrow even at the start; the total is kept, so it would give the outcome away)
     if (sh.P && !lab.hidden && w.main.length > 1) { const A = lab.oneD ? this.base(lab, { p: cm }, 'P') : C, B = this.tip(A, Pt, this.kp);
@@ -233,7 +233,7 @@ class Renderer {
     if (sh.cm && (w.main.length > 1 || w.exhaust.length)) { const g = this.g, r = 6.5; g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5;
       g.fillStyle = 'rgba(10,16,24,0.9)'; g.beginPath(); g.arc(C.x, C.y, r + 1.6, 0, 2 * Math.PI); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#f7f1e2'; g.beginPath(); g.arc(C.x, C.y, r, 0, 2 * Math.PI); g.fill(); g.fillStyle = '#16202b';
       for (const a of [0, Math.PI]) { g.beginPath(); g.moveTo(C.x, C.y); g.arc(C.x, C.y, r, a, a + Math.PI / 2); g.closePath(); g.fill(); } g.strokeStyle = 'rgba(247,241,226,0.85)'; g.lineWidth = 0.9; g.beginPath(); g.arc(C.x, C.y, r + 1.6, 0, 2 * Math.PI); g.stroke(); g.restore();
-      this.boxes.push({ x0: C.x - r - 2, y0: C.y - r - 2, x1: C.x + r + 2, y1: C.y + r + 2 }); this.labels.push({ runs: [{ t: 'cm', f: '600 11px ' + Renderer.SANS, col: '#e8dcbc' }], at: C, dir: { x: 0.8, y: 0.6 }, gap: r }); } }
+      this.boxes.push({ x0: C.x - r - 2, y0: C.y - r - 2, x1: C.x + r + 2, y1: C.y + r + 2 }); this.labels.push({ runs: [{ t: 'center of mass', f: '600 11px ' + Renderer.SANS, col: '#e8dcbc' }], at: C, dir: { x: 0.8, y: 0.6 }, gap: r }); } }
   // the tip of an arrow you can drag (before the clock starts) to set the body's v⃗₀; k = px per (m/s)
   handle(b, A, B, k, gap) { if (this.lab.canV && !this.lab.canV(b.id)) return; gap = gap || 0; const H = B || { x: A.x + gap + 16, y: A.y }, g = this.g; g.save(); g.beginPath(); g.arc(H.x, H.y, 6, 0, 2 * Math.PI); g.fillStyle = 'rgba(240,200,96,0.28)'; g.fill(); g.strokeStyle = 'rgba(10,16,24,0.85)'; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = Renderer.C.handle; g.lineWidth = 1.6; g.stroke();
     g.fillStyle = Renderer.C.handle; g.beginPath(); g.arc(H.x, H.y, 1.6, 0, 2 * Math.PI); g.fill(); g.restore();
@@ -241,7 +241,7 @@ class Renderer {
 
   // ---- labels: each tries spots past its arrow's tip (then round it) and takes the first that covers nothing ----
   runsWidth(runs) { const g = this.g; let w = 0; for (const r of runs) { g.font = r.f; w += g.measureText(r.t).width; } return w; }
-  placeLabels() { const g = this.g, hits = (b) => this.boxes.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) || b.x0 < 4 || b.y0 < 4 || b.x1 > this.W - 4 || b.y1 > this.H - 46,
+  placeLabels() { const g = this.g, hits = (b) => this.boxes.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) || b.x0 < 4 || b.y0 < 4 || b.x1 > this.W - 4 || b.y1 > this.H - Math.max(46, this.lab.view.inset),
       crosses = (b) => this.labels.filter((l) => l.line).map((l) => l.line).some(([x1, y1, x2, y2]) => Renderer.segBox(x1, y1, x2, y2, b));
     const spot = (L, runs) => { const w = this.runsWidth(runs), h = 16, d = Math.hypot(L.dir.x, L.dir.y) || 1, ux = L.dir.x / d, uy = L.dir.y / d; let best = null, bestCost = Infinity;
       for (const r of [10, 18, 28, 42, 58, 78, 102, 130, 160]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.4, -2.4, 2.8, -2.8, Math.PI]) { const c = Math.cos(turn), s = Math.sin(turn), dx = ux * c - uy * s, dy = ux * s + uy * c, rr = r + (L.gap || 0);

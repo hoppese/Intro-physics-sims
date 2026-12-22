@@ -12,11 +12,11 @@ const NAMES = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 const MODES = {
   track: { label: 'Track', icon: '▭', what: 'Carts on an air track (one dimension)', L: 1, lu: 'm', vu: 'm/s', oneD: true, h: 1 / 6000, recDt: 1 / 600, warp: 1, tMax: 60, bounds: { x0: -1.5, x1: 1.5, y0: -1, y1: 1 }, view: { x: 0, y: 0.3, w: 3.3 }, size: 0.09, snap: 0.01 },
-  table: { label: 'Table', icon: '◎', what: 'Pucks on an air table (two dimensions)', L: 1, lu: 'm', vu: 'm/s', oneD: false, h: 1 / 6000, recDt: 1 / 600, warp: 1, tMax: 60, bounds: { x0: -1.2, x1: 1.2, y0: -0.7, y1: 0.7 }, view: { x: 0, y: 0, w: 2.7 }, size: 0.05, snap: 0.01 },
+  table: { label: 'Table', icon: '◎', what: 'Pucks on an air table (two dimensions)', L: 1, lu: 'm', vu: 'm/s', oneD: false, h: 1 / 6000, recDt: 1 / 600, warp: 1, tMax: 60, bounds: { x0: -1.2, x1: 1.2, y0: -0.7, y1: 0.7 }, view: { x: 0, y: 0, w: 2.7, h: 1.52 }, size: 0.05, snap: 0.01 },
   space: { label: 'Space', icon: '✦', what: 'Bodies in space, pulling on each other by gravity', L: 1000, lu: 'km', vu: 'km/s', oneD: false, size: 6.371e6, snap: 0 },
 };
 
-// two bodies going round their centre of mass: masses M and m, d apart, centre of mass at the origin; f = 1 for circles
+// two bodies going around their center of mass: masses M and m, d apart, center of mass at the origin; f = 1 for circles
 // (less for an ellipse, starting at the far end). Returns the two bodies' x, vy.
 function orbitPair(M, m, d, f) { const vr = Math.sqrt(GRAV * (M + m) / d) * (f == null ? 1 : f), k = m / (M + m);
   return { x1: -d * k, x2: d * (1 - k), v1: -vr * k, v2: vr * (1 - k), T: 2 * Math.PI * d / Math.sqrt(GRAV * (M + m) / d) }; }
@@ -58,11 +58,11 @@ const PRESETS = {
         h: T / 3000, recDt: T / 600, warp: T / 12, view: { x: 0, y: 0, w: 2.0e7, fit: true },
         bodies: [body(0, M, 6.371e6, 0, 0, -1200 * v / M, 0, { name: 'Earth', kind: 'planet', col: '#4f86c6' }), body(1, 1200, 0, 0, -r, v, 0, { name: 'Satellite', kind: 'craft', col: '#d9dde2' })] }; })(),
     (() => { const M = 5.972e24, m = 7.342e22, o = orbitPair(M, m, 3.844e8);
-      return { key: 'moon', label: 'Earth and Moon', note: 'Earth and the Moon both go round their center of mass (the barycenter), 4670 km from Earth’s center: inside Earth. Their momenta are always equal and opposite. Zoom in on Earth to see it wobble.', e: 0, gravity: true,
+      return { key: 'moon', label: 'Earth and Moon', note: 'Earth and the Moon both go around their center of mass (the barycenter), 4670 km from Earth’s center: inside Earth. Their momenta are always equal and opposite. Zoom in on Earth to see it wobble.', e: 0, gravity: true,
         h: o.T / 4000, recDt: o.T / 800, warp: o.T / 20, view: { x: 0, y: 0, w: 9.8e8, fit: true },
         bodies: [body(0, M, 6.371e6, o.x1, 0, 0, o.v1, { name: 'Earth', kind: 'planet', col: '#4f86c6' }), body(1, m, 1.737e6, o.x2, 0, 0, o.v2, { name: 'Moon', kind: 'planet', col: '#b9bec4' })] }; })(),
     (() => { const M = 1.303e22, m = 1.586e21, o = orbitPair(M, m, 1.9596e7);
-      return { key: 'pluto', label: 'Pluto and Charon', note: 'Charon is an eighth of Pluto’s mass, so their center of mass is outside Pluto: Pluto itself swings round a point in empty space.', e: 0, gravity: true,
+      return { key: 'pluto', label: 'Pluto and Charon', note: 'Charon is an eighth of Pluto’s mass, so their center of mass is outside Pluto: Pluto itself swings around a point in empty space.', e: 0, gravity: true,
         h: o.T / 4000, recDt: o.T / 800, warp: o.T / 16, view: { x: 0, y: 0, w: 5.0e7, fit: true },
         bodies: [body(0, M, 1.188e6, o.x1, 0, 0, o.v1, { name: 'Pluto', kind: 'planet', col: '#c9a47a' }), body(1, m, 6.06e5, o.x2, 0, 0, o.v2, { name: 'Charon', kind: 'planet', col: '#9aa3ad' })] }; })(),
     (() => { const M = 1.99e30, o = orbitPair(M, M, 1.2e11);

@@ -75,4 +75,10 @@ for (const mode of Object.keys(PRESETS)) for (const p of PRESETS[mode]) { const 
     t = text(lab); ok(after.every((x) => !t.includes(x)), q + ': after Run, no after values (' + after.join(', ') + ')');
     ok((given.includes(cm) || !t.includes(cm)) && !labels().some((x) => x.startsWith('Ptotal')), q + ': after Run, still no v_cm or P_total');
     lab.hide(false); t = text(lab); ok(t.includes(cm) && t.includes(P) && after.every((x) => t.includes(x)) && labels().some((x) => x.startsWith('Ptotal')), q + ': Show values brings them all back'); } }
+// a lit button means on: what hidden values keep out of the picture is not shown lit
+{ const lab = new Lab(); lab.load('track', 'chase'); ok(!lab.veils('p') && !lab.veils('P'), 'nothing veiled on the open bench'); lab.hide(true); ok(lab.veils('P') && !lab.veils('p') && !lab.veils('cm'), 'hidden: no total before Run, but p is there');
+  lab.step(); ok(lab.veils('p') && lab.veils('forces') && lab.veils('P'), 'hidden, after Run: p, forces and total are veiled'); }
+// the clock's row at the bottom of the picture is kept clear: the satellite can be clicked, on a phone's picture too
+for (const [W, H, inset] of [[600, 400, 46], [326, 255, 86], [428, 471, 46]]) { const v = new L.View(); v.resize(W, H); v.setInset(inset); v.frame({ x: 0, y: 0, w: 2.0e7, fit: true }); const q = v.P({ x: 0, y: -7e6 }), w = v.toWorld(q.x, q.y);
+  ok(q.y < H - inset - 4 && Math.abs(w.y + 7e6) < 1, W + ' x ' + H + ': the satellite is above the clock (' + Math.round(q.y) + ' of ' + (H - inset) + ')'); }
 done('scene');

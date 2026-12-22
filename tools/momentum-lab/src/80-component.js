@@ -7,6 +7,8 @@
 class Component extends DCLogic {
   state = { menuOpen: false, presetsOpen: false, showInfo: false, showShare: false, shareCopied: false, shareHide: false, showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null };
   big = false;
+  fit = new FrameFit();
+  stackBoxes = false;
   _obBig = /[?&]big=1(&|$)/.test((typeof location !== 'undefined' && location.search) || '');
   lab = new Lab();
   renderer = new Renderer();
@@ -42,22 +44,30 @@ class Component extends DCLogic {
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); changed = true; }
     return changed; }
   frame() { const s = this.lab; if (!this.ctx) return; const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
-    if (this.obResize()) { s.dirty = true; this.shown = ''; } if (!this.drag || this.drag.kind === 'pan') s.tick(Math.min(dt, 0.1));
+    this.fitFrame(now); this.fitBoxes(); if (this.obResize()) { s.dirty = true; this.shown = ''; } if (!this.drag || this.drag.kind === 'pan') s.tick(Math.min(dt, 0.1));
     if (s.dirty) this.draw(); if (this.stamp !== this.shown) this.refresh(); }
+  // in a page's frame of a fixed height the picture (and then the graph) takes the height that is there: FrameFit
+  fitFrame(now) { if (!this.framed || this.lab.task || this._obBig || !this.canvas) return; const card = this.canvas.closest('[data-bench-card]'), panel = document.querySelector('[data-panel]'); if (!card || !panel) return;
+    const c = this.canvas.getBoundingClientRect(), side = panel.getBoundingClientRect().left > c.right - 2, graph = this.lab.graph !== 'off' && this.gcanvas ? this.gcanvas.clientHeight : 0;
+    if (this.fit.step(now, { frame: { w: window.innerWidth, h: window.innerHeight }, card: card.offsetHeight, pic: c.height, graph, width: c.width, g0: Graphs.H, side })) this.refresh(); }
+  // on a narrow picture (a phone) the clock and the zoom buttons would overlap: then the zoom buttons go up, above the clock
+  fitBoxes() { const c = this.canvas, z = document.querySelector('[data-box="zoom"]'), k = document.querySelector('[data-box="clock"]'); if (!c || !z || !k) return;
+    const stack = z.offsetWidth > 0 && k.offsetWidth > 0 && k.offsetWidth + z.offsetWidth + 26 > c.clientWidth;
+    if (stack !== this.stackBoxes) { this.stackBoxes = stack; this.lab.view.setInset(stack ? 86 : 46); this.lab.dirty = true; this.refresh(); } }
   draw() { const g = this.ctx, s = this.lab; s.view.resize(this._cw, this._ch); s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.renderer.draw(g, s); this.drawGraphs(); }
-  drawGraphs() { const c = this.gcanvas, g = this.gctx, s = this.lab; if (!c || !g || s.graph === 'off') return; if (c.style.maxWidth) c.style.removeProperty('max-width'); const dpr = window.devicePixelRatio || 1, w = Math.round(c.clientWidth) || 560, h = Graphs.H;
+  drawGraphs() { const c = this.gcanvas, g = this.gctx, s = this.lab; if (!c || !g || s.graph === 'off') return; if (c.style.maxWidth) c.style.removeProperty('max-width'); const dpr = window.devicePixelRatio || 1, w = Math.round(c.clientWidth) || 560, h = this.fit.g || Graphs.H;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); this.graphs.draw(g, s, w, h); }
-  zoom(k) { if (this.lab.task && this.lab.task.rules.viewLocked) return; const v = this.lab.view; v.zoomAt(k, v.W / 2, v.H / 2); this.lab.bump(); this.refresh(); }
+  zoom(k) { if (this.lab.task && this.lab.task.rules.viewLocked) return; const v = this.lab.view; v.zoomAt(k, v.W / 2, v.mid); this.lab.bump(); this.refresh(); }
 
   // ---- pointer: drag an arrow's tip (v⃗₀), drag a body (r⃗₀), or drag empty space to pan ----
   at(e) { const r = this.canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (this._cw / (r.width || this._cw)), y: (e.clientY - r.top) * (this._ch / (r.height || this._ch)) }; }
   onDown = (e) => { if (e.button !== 0) return; e.preventDefault(); const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
-    const p = this.at(e), R = this.renderer, s = this.lab, near = (q, r) => Math.hypot(q.x - p.x, q.y - p.y) <= r;
-    const h = s.atStart && !s.playing ? R.handles.slice().reverse().find((q) => near(q, 10)) : null;
+    const p = this.at(e), R = this.renderer, s = this.lab, near = (q, r) => Math.hypot(q.x - p.x, q.y - p.y) <= r, finger = e.pointerType === 'touch';   // (a finger is about 40 px across)
+    const h = s.atStart && !s.playing ? R.handles.slice().reverse().find((q) => near(q, finger ? 16 : 10)) : null;
     // (in a task, a body the task keeps in place can be clicked but not dragged, and a fixed view does not pan)
     if (h && s.canV(h.id)) { this.drag = { kind: 'v', ...h, moved: false }; s.select(h.id); }
-    else { const b = R.hits.slice().reverse().find((q) => near(q, q.r)); if (b) { const sb = s.body(b.id), w = s.view.toWorld(p.x, p.y); this.drag = { kind: 'body', id: b.id, fixed: !s.canMove(b.id), off: sb ? { x: w.x - sb.x, y: w.y - sb.y } : V.O, x: p.x, y: p.y, moved: false, was: s.sel === b.id }; s.select(b.id); }
+    else { const under = R.hits.slice().reverse(), b = under.find((q) => near(q, q.r)) || (finger && under.find((q) => near(q, 24))); if (b) { const sb = s.body(b.id), w = s.view.toWorld(p.x, p.y); this.drag = { kind: 'body', id: b.id, fixed: !s.canMove(b.id), off: sb ? { x: w.x - sb.x, y: w.y - sb.y } : V.O, x: p.x, y: p.y, moved: false, was: s.sel === b.id }; s.select(b.id); }
       else this.drag = { kind: 'pan', fixed: !!(s.task && s.task.rules.viewLocked), x: p.x, y: p.y, moved: false, sel: s.sel }; }
     this.canvas.style.cursor = 'grabbing'; this.refresh(); };
   onMove = (e) => { const d = this.drag; if (!d || !this.canvas) return; const p = this.at(e), s = this.lab;

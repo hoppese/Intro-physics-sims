@@ -78,7 +78,11 @@ class Graphs {
       for (const s of series) { const v = s.vals[last]; if (!isFinite(v)) continue; const y = ty(v); g.beginPath(); g.arc(xc, y, 3.6, 0, 2 * Math.PI); g.fillStyle = s.col; g.fill(); g.lineWidth = 1.6; g.strokeStyle = C.bg; g.stroke(); } }
     // the legend: each symbol and its value now
     let x = r.x0 + 4; const y = r.y0 - 13; g.font = '600 11px ' + Renderer.SANS; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = C.text; const tw = g.measureText(o.title).width; g.fillText(o.title, r.x1, y);
+    // (the values are written only if all of them fit; otherwise every curve still has its symbol)
+    const room = r.x1 - tw - 12, name = (s) => { g.font = 'italic 600 13px ' + Renderer.SERIF; const a = g.measureText(s.l).width; g.font = '600 9px ' + Renderer.SANS; return a + 1 + g.measureText(s.s).width; };
+    let need = x; for (const s of series) { const v = s.vals[last]; need += name(s) + 12; g.font = '600 10.5px ' + Renderer.MONO; need += g.measureText(' = ' + Fmt.sig(isFinite(v) ? v : NaN) + ' ' + s.unit).width; }
+    const bare = need - 12 > room;
     for (const s of series) { const v0 = s.vals[last], v = Math.abs(v0) < 1e-9 * big ? 0 : v0, txt = ' = ' + Fmt.sig(isFinite(v) ? v : NaN) + ' ' + s.unit; g.textAlign = 'left'; g.font = 'italic 600 13px ' + Renderer.SERIF; const w1 = g.measureText(s.l).width; g.font = '600 9px ' + Renderer.SANS; const w2 = g.measureText(s.s).width; g.font = '600 10.5px ' + Renderer.MONO; const w3 = g.measureText(txt).width;
-      if (x + w1 + w2 + w3 > r.x1 - tw - 12) break; g.font = 'italic 600 13px ' + Renderer.SERIF; g.fillStyle = s.col; g.fillText(s.l, x, y); x += w1 + 1; g.font = '600 9px ' + Renderer.SANS; g.fillText(s.s, x, y + 4); x += w2; g.font = '600 10.5px ' + Renderer.MONO; g.fillStyle = C.ink; g.fillText(txt, x, y); x += w3 + 12; } }
+      if (x + w1 + w2 > room) break; g.font = 'italic 600 13px ' + Renderer.SERIF; g.fillStyle = s.col; g.fillText(s.l, x, y); x += w1 + 1; g.font = '600 9px ' + Renderer.SANS; g.fillText(s.s, x, y + 4); x += w2; g.font = '600 10.5px ' + Renderer.MONO; g.fillStyle = C.ink; if (!bare) { g.fillText(txt, x, y); x += w3; } x += 12; } }
   note(text) { const g = this.g; g.font = '500 12px ' + Renderer.SANS; g.fillStyle = Graphs.C.text; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, this.W / 2, this.H / 2); }
 }

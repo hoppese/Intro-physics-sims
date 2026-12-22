@@ -40,7 +40,7 @@ class Lab {
 
   // ---- editing the setup (each change starts again from t = 0) ----
   // (in a task, a change to something the task fixes is taken back, whatever made it)
-  edit(fn) { this.playing = false; const was = this.task && !this.trusted ? JSON.stringify(this.setup) : null; fn(this.setup);
+  edit(fn) { this.playing = false; const was = this.task && !this.trusted ? JSON.stringify(this.setup) : null; delete this.setup.linked; fn(this.setup);
     if (was && !this.task.rules.lawful(JSON.parse(was), this.setup)) { this.setup = JSON.parse(was); this.build(); return this.refuse(); }
     this.setup.edited = true; this.build(); return true; }
   refuse() { this.world.say(TaskRules.NO, 2); this.bump(); return false; }
@@ -138,6 +138,8 @@ class Lab {
 
   // ---- what is drawn ----
   hide(on) { on = !!on; if (on === this.hidden) return; this.hidden = on; this.bump(); }
+  // a look the hidden values keep out of the picture (its button is then gray, not lit: lit always means shown)
+  veils(k) { return this.hidden && (k === 'P' || ((k === 'p' || k === 'forces') && !this.atStart)); }
   toggleShow(k) { if (!(k in this.show)) return; this.show[k] = !this.show[k]; this.bump(); }
   setGraph(k) { if (!['momentum', 'force', 'energy', 'off'].includes(k)) return; this.graph = k; this.bump(); }
 

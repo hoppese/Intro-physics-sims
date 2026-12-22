@@ -33,13 +33,13 @@
     <div style="padding:13px 14px;flex:10 1 400px;max-width:588px;min-width:min(330px,100%);">
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
         <canvas ref="{{ setCanvas }}" width="600" height="400" style="{{ canvasStyle }}"></canvas>
-        <div style="{{ clockBoxStyle }}">
+        <div data-box="clock" style="{{ clockBoxStyle }}">
           <sc-for list="{{ clockBtns }}" as="cb" hint-placeholder-count="4">
             <button sc-camel-on-click="{{ cb.onClick }}" title="{{ cb.title }}" style="{{ cb.style }}">{{ cb.label }}</button>
           </sc-for>
           <span title="{{ timeTitle }}" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#f0c860;min-width:74px;padding:0 4px;">{{ timeStr }}</span>
         </div>
-        <div style="{{ viewBoxStyle }}">
+        <div data-box="zoom" style="{{ viewBoxStyle }}">
           <sc-for list="{{ viewBtns }}" as="vb" hint-placeholder-count="3">
             <button data-hold="{{ vb.hold }}" sc-camel-on-click="{{ vb.onClick }}" title="{{ vb.title }}" style="{{ vb.style }}">{{ vb.label }}</button>
           </sc-for>
@@ -63,7 +63,7 @@
       <canvas ref="{{ setGraph }}" width="560" height="200" style="{{ graphStyle }}"></canvas>
     </div>
 
-    <div style="flex:1;border-left:1px solid #e8ebee;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:294px;">
+    <div data-panel="1" style="flex:1;border-left:1px solid #e8ebee;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:294px;">
       <div data-panel-head="" style="display:flex;flex-direction:column;gap:6px;">
         <sc-if value="{{ isTask }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;font-weight:600;color:#525a63;">{{ taskWhat }}</div></sc-if>
         <sc-if value="{{ showWorlds }}" hint-placeholder-val="{{ true }}">
