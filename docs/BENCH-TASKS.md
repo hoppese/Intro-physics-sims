@@ -33,7 +33,7 @@ and lets one bench serve any number of tasks.
 | `allow=a,b,c` | the only kinds of part the student may add (the palette shows these and no others); absent = everything; present but empty (`allow=`) or `allow=none` = nothing |
 | `lock=a,b,c` | things the student may not change: ids of parts in the setup (`3`), one setting of one part (`3.angle`), or bench-specific words such as `gravity`, `mass`, `friction`, `view` (documented per bench) |
 | `show=a,b,c` / `hide=a,b,c` | readouts, graphs and switches to show or hide (a prediction task hides the values it asks about) |
-| `stage=N` | only the controls of stage N, with an All controls button for the rest; not only for tasks. Forces Lab and Momentum Lab so far: see `STAGED-CONTROLS.md` |
+| `stage=N` | only the controls of stage N, with an All controls button for the rest; not only for tasks. Which stages each bench has: see `STAGED-CONTROLS.md` |
 
 Locks bind only the parts the task's setup starts with: a part the student adds (as `allow=` lets them) is theirs to
 change, move and remove, while words that are not about a part (such as `gravity` or `view`) still hold for everything;

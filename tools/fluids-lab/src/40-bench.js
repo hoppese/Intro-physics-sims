@@ -15,7 +15,7 @@ const MODELS = { tank: Tank, float: Float, flow: Flow, gas: Gas };
 
 class Bench {
   static SPEEDS = [1, 0.5, 0.25, 4];
-  constructor() { this.values = true; this.forces = true; this.speed = 1; this.task = Task.none(); this.events = []; this.rev = 0; this.dirty = true; this.selId = null; this.graph = null; this.view = new View(); this.loadPreset(DEFAULT_PRESET); }
+  constructor() { this.stage = 0; this.allControls = false; this.values = true; this.forces = true; this.speed = 1; this.task = Task.none(); this.events = []; this.rev = 0; this.dirty = true; this.selId = null; this.graph = null; this.view = new View(); this.loadPreset(DEFAULT_PRESET); }
   // fit the view to the scene (more room above for a pipe's gauges, a scale, the gas's captions)
   fit() { const k = this.scene === 'flow' ? this.sub.kind : this.scene, pad = { pipe: { t: 56, b: 40 }, float: { t: 40, b: 36 }, leak: { b: 26 + 21 * ((this.sub.leak && this.sub.leak.holes.length) || 1), r: 78, t: 30 }, gas: { t: 40, b: 46, r: 30 }, roof: { t: 26, b: 34 } }[k];
     this.view.fit(this.model.bounds(), pad);
@@ -159,7 +159,7 @@ class Bench {
   setScene(scene) { if (this.task.locked('scene') || !MODELS[scene]) return false; const p = PRESETS.find((q) => q.setup.scene === scene); this.presetKey = p.key; this.load(p.setup); if (p.graph) this.graph = p.graph; return true; }
 
   // ---- adding and taking away ----
-  addKinds() { if (this.task.locked('add')) return []; const s = this.sub, all = { tank: s.vessels && s.vessels.length < 5 ? ['straight', 'funnel', 'bottle', 'slant', 'utube'] : [], probe: s.probes && s.probes.length < 3 ? ['probe'] : [] };
+  addKinds() { if (this.task.locked('add') || !(this.has('add') || this.task.allow)) return []; const s = this.sub, all = { tank: s.vessels && s.vessels.length < 5 ? ['straight', 'funnel', 'bottle', 'slant', 'utube'] : [], probe: s.probes && s.probes.length < 3 ? ['probe'] : [] };
     let kinds = []; if (this.scene === 'tank') kinds = [...all.tank, ...all.probe]; if (this.scene === 'float' && s.blocks.length < 3) kinds = ['block'];
     if (this.scene === 'flow' && s.kind === 'pipe') kinds = [...(s.pipe.gauges.length < 4 ? ['gauge'] : []), ...(s.pipe.sections.length < 6 ? ['section'] : [])];
     if (this.scene === 'flow' && s.kind === 'leak' && s.leak.holes.length < 4) kinds = ['hole']; return kinds.filter((k) => this.task.allows(k)); }
@@ -230,10 +230,18 @@ class Bench {
     return { lab: 'fluids-lab', scene: this.scene, ...(this.scene === 'flow' ? { setup: this.sub.kind } : {}), liquid: { name: e.liquidName, key: e.liquid, rho: r6(e.rho) }, g: r6(e.g), p0: r6(e.p0), planet: e.planet,
       parts: m.parts(), derived: m.derived(), run: { running: !!this.playing, t: r6(this.time), ended: !!m.ended, ...(this.scene === 'gas' ? { timeUnit: 's (physical: 1 s on screen = 10 ps)' } : {}) }, changed: this.changed() }; }
 
+  // ---- staged controls (65-stage.js): which controls and which rows are there ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
+  setStage(n) { this.stage = n; this.allControls = false; this.toStage(); this.bump(); }
+  setAll(on) { if (!this.stage) return; this.allControls = !!on; this.toStage(); this.bump(); }
+  // put away whatever the stage has no control for, so that nothing is left on that cannot be turned off
+  toStage() { if (!this.staged) return; if (!this.has('slow')) this.speed = 1; if (!this.graphTabs().some((t) => t[0] === this.graph)) this.graph = 'off'; }
+
   // ---- what is drawn and shown ----
   shows(word) { return this.task.shows(word) && (word === 'values' ? this.values : word === 'forces' ? this.forces : true); }
   // the number, or ••• when values are hidden (or the task hides that read-out)
   val(word, text) { return this.shows('values') && this.shows(word) ? text : Fmt.HIDE; }
   graphTabs() { const k = this.scene === 'flow' ? this.sub.kind : this.scene;
-    return ({ tank: [['depth', 'Pressure vs depth']], float: [['motion', 'Height vs time'], ['forces', 'Forces vs time'], ['depthF', 'Forces vs depth']], pipe: [['along', 'Along the pipe']], leak: [['level', 'Level and speed']], roof: [['lift', 'Lift vs wind speed']], gas: [['pressure', 'Pressure vs time'], ['speeds', 'Speeds']] }[k] || []).concat([['off', 'Off']]).filter((t) => t[0] === 'off' || this.task.shows('graph')); }
+    return ({ tank: [['depth', 'Pressure vs depth']], float: [['motion', 'Height vs time'], ['forces', 'Forces vs time'], ['depthF', 'Forces vs depth']], pipe: [['along', 'Along the pipe']], leak: [['level', 'Level and speed']], roof: [['lift', 'Lift vs wind speed']], gas: [['pressure', 'Pressure vs time'], ['speeds', 'Speeds']] }[k] || []).concat([['off', 'Off']]).filter((t) => t[0] === 'off' || (this.task.shows('graph') && (this.has('graphs') || this.task.show.has('graph')))); }
 }

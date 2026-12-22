@@ -182,6 +182,15 @@ const goal40 = (s) => { const blocks = s.derived.blocks || [];
   return { pass: true, say: 'Yes: ρ_block/ρ_water = 0.60, so 60% under and 40% above.' }; };
 ```
 
+## Stages (`65-stage.js`)
+`stage=N` in the address shows only what a class has reached: 1 pressure and depth, 2 buoyancy, 3 continuity (Q, A and
+v = Q/A), 4 Bernoulli (p, ½ρv², ρgy and their sum; the tank with holes; the roof), 5 molecules (v_rms and T), 6 or nothing
+the whole bench. Mostly it is about the read-out rows: a row that comes later is left out, not shown as dots. Scenes,
+presets, planets, Add, graphs, step and slow motion belong to the whole bench; what a task asks for by name
+(`allow=block`, `show=graph`) is there at any stage, and what it hides stays hidden. An **All controls** button shows the
+rest and goes back. `Stage.FROM` says from which stage each control or row is there, `has('word')` asks it.
+Which Bridge opens which stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
+
 ## Tests
 
 | Suite | Covers |
