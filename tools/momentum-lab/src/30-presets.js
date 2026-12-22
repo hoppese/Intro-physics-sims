@@ -58,7 +58,7 @@ const PRESETS = {
         h: T / 3000, recDt: T / 600, warp: T / 12, view: { x: 0, y: 0, w: 2.0e7, fit: true },
         bodies: [body(0, M, 6.371e6, 0, 0, -1200 * v / M, 0, { name: 'Earth', kind: 'planet', col: '#4f86c6' }), body(1, 1200, 0, 0, -r, v, 0, { name: 'Satellite', kind: 'craft', col: '#d9dde2' })] }; })(),
     (() => { const M = 5.972e24, m = 7.342e22, o = orbitPair(M, m, 3.844e8);
-      return { key: 'moon', label: 'Earth and Moon', note: 'Earth and the Moon both go around their center of mass (the barycenter), 4670 km from Earth’s center: inside Earth. Their momenta are always equal and opposite. Zoom in on Earth to see it wobble.', e: 0, gravity: true,
+      return { key: 'moon', label: 'Earth and Moon', note: 'Earth and the Moon both go around their center of mass (the barycenter), 4670 km from Earth’s center: inside Earth. Their momenta are always equal and opposite. The close-up of Earth shows where it is, and Earth wobbling around it.', e: 0, gravity: true,
         h: o.T / 4000, recDt: o.T / 800, warp: o.T / 20, view: { x: 0, y: 0, w: 9.8e8, fit: true },
         bodies: [body(0, M, 6.371e6, o.x1, 0, 0, o.v1, { name: 'Earth', kind: 'planet', col: '#4f86c6' }), body(1, m, 1.737e6, o.x2, 0, 0, o.v2, { name: 'Moon', kind: 'planet', col: '#b9bec4' })] }; })(),
     (() => { const M = 1.303e22, m = 1.586e21, o = orbitPair(M, m, 1.9596e7);

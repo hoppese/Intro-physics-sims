@@ -88,4 +88,13 @@ for (const mode of Object.keys(PRESETS)) for (const p of PRESETS[mode]) { const 
 // the clock's row at the bottom of the picture is kept clear: the satellite can be clicked, on a phone's picture too
 for (const [W, H, inset] of [[600, 400, 46], [326, 255, 86], [428, 471, 46]]) { const v = new L.View(); v.resize(W, H); v.setInset(inset); v.frame({ x: 0, y: 0, w: 2.0e7, fit: true }); const q = v.P({ x: 0, y: -7e6 }), w = v.toWorld(q.x, q.y);
   ok(q.y < H - inset - 4 && Math.abs(w.y + 7e6) < 1, W + ' x ' + H + ': the satellite is above the clock (' + Math.round(q.y) + ' of ' + (H - inset) + ')'); }
+// Earth and Moon: a close-up of Earth shows the center of mass inside it, without zooming, clear of the bodies, the scale bar and the clock
+for (const [W, H, inset] of [[600, 400, 46], [326, 255, 86], [428, 471, 46], [560, 440, 46]]) { const lab = new Lab(); Link.apply(lab, '?mode=space&preset=moon&hide=forces'); lab.view.resize(W, H); lab.view.setInset(inset); const R2 = new Renderer(); R2.draw(g, lab); const q = R2.inset, tag = 'moon ' + W + ' x ' + H + ': '; ok(!!q, tag + 'there is a close-up');
+  if (!q) continue; const e = lab.world.main[0], d = V.dist(lab.world.cm, e.p) / e.R; near(Math.hypot(q.M.x - q.O.x, q.M.y - q.O.y) / q.r, d, 1e-9, tag + 'the marker is ' + d.toFixed(2) + ' of the way out'); ok(d > 0.6 && d < 0.85, tag + 'inside Earth');
+  let jumps = 0, last = null, hit = 0, max = 0; lab.play(); for (let i = 0; i < 1300; i++) { lab.tick(1 / 60); R2.draw(g, lab); const p = R2.inset; if (!p) { hit++; continue; } if (last && (last.x0 !== p.x0 || last.y0 !== p.y0)) jumps++; last = p;
+    if (R2.hits.some((h) => h.x + h.r > p.x0 && h.x - h.r < p.x1 && h.y + h.r > p.y0 && h.y - h.r < p.y1)) hit++; max = Math.max(max, p.y1); }
+  ok(hit === 0 && max <= H - inset, tag + 'always there, never over a body or the clock (' + hit + ')'); ok(jumps === 0, tag + 'and it stays put (' + jumps + ' jumps)'); }
+{ const lab = new Lab(); lab.load('space', 'moon'); lab.view.resize(600, 400); const R2 = new Renderer(), has = () => { R2.draw(g, lab); return !!R2.inset; }; lab.show.cm = false; ok(!has(), 'no close-up without the center of mass'); lab.show.cm = true; ok(has(), 'it comes back');
+  const q = lab.view.P(lab.world.main[0].p); lab.view.zoomAt(16, q.x, q.y); ok(!has(), 'zoomed in on Earth, no close-up is needed');
+  for (const k of ['satellite', 'pluto', 'binary', 'binary2', 'rocket']) { lab.load('space', k); ok(!has(), k + ': no close-up'); } lab.load('track', 'equal'); ok(!has(), 'nor on the track'); }
 done('scene');

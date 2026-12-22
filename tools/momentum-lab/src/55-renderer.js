@@ -5,7 +5,8 @@
 // the total momentum (from the center of mass), the velocities, and the
 // forces the bodies exert on each other, always drawn as equal and opposite
 // pairs. Before the clock starts, the tip of every momentum (and velocity)
-// arrow is a handle: drag it to set v⃗₀. Labels are placed so none covers another.
+// arrow is a handle: drag it to set v⃗₀. Labels are placed so none covers another. In space, a body too small on the
+// screen to show the center of mass inside it (Earth, with the Moon) gets a close-up in a corner.
 // =====================================================================
 class Renderer {
   static C = { bg0: '#16273a', bg1: '#0b121b', ink: '#dfe7ef', dim: '#9fb0c0', P: '#f4ead2', v: '#eef3f8', F: '#ff7a7a', thrust: '#ffb347', exhaust: '#f0a868', spring: '#c9d4de', handle: '#f0c860' };
@@ -13,7 +14,7 @@ class Renderer {
 
   draw(g, lab) { const v = lab.view, W = v.W, H = v.H, w = lab.world; this.g = g; this.W = W; this.H = H; this.P = v.P; this.lab = lab; this.boxes = []; this.labels = []; this.lines = []; this.handles = []; this.hits = []; this.rad = {};
     const bg = g.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.62); bg.addColorStop(0, Renderer.C.bg0); bg.addColorStop(1, Renderer.C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    this[lab.mode](lab); this.paths(lab); this.exhaust(lab); this.springs(lab); for (const b of w.main) this.body(lab, b); this.vectors(lab);
+    this[lab.mode](lab); this.paths(lab); this.exhaust(lab); this.springs(lab); for (const b of w.main) this.body(lab, b); this.vectors(lab); this.closeUp(lab);
     const note = this.status(w, true); if (note) this.boxes.push(note); this.scaleBar(lab); this.placeLabels(); this.status(w); }
 
   // where a body's arrows start: on the track they stand above the cart, one row each, so they never overlap
@@ -230,10 +231,38 @@ class Renderer {
     if (sh.P && !lab.hidden && w.main.length > 1) { const A = lab.oneD ? this.base(lab, { p: cm }, 'P') : C, B = this.tip(A, Pt, this.kp);
       if (this.fat(A, B, Renderer.C.P, { w: 3.3 })) this.labels.push({ runs: this.sym('P', 'total', Renderer.C.P, pv(V.len(Pt))), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
       else this.labels.push({ runs: this.sym('P', 'total', Renderer.C.P, '0'), at: A, dir: { x: 0, y: -1 } }); }
-    if (sh.cm && (w.main.length > 1 || w.exhaust.length)) { const g = this.g, r = 6.5; g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5;
-      g.fillStyle = 'rgba(10,16,24,0.9)'; g.beginPath(); g.arc(C.x, C.y, r + 1.6, 0, 2 * Math.PI); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#f7f1e2'; g.beginPath(); g.arc(C.x, C.y, r, 0, 2 * Math.PI); g.fill(); g.fillStyle = '#16202b';
-      for (const a of [0, Math.PI]) { g.beginPath(); g.moveTo(C.x, C.y); g.arc(C.x, C.y, r, a, a + Math.PI / 2); g.closePath(); g.fill(); } g.strokeStyle = 'rgba(247,241,226,0.85)'; g.lineWidth = 0.9; g.beginPath(); g.arc(C.x, C.y, r + 1.6, 0, 2 * Math.PI); g.stroke(); g.restore();
+    if (sh.cm && (w.main.length > 1 || w.exhaust.length)) { const r = 6.5; this.mark(C, r);
       this.boxes.push({ x0: C.x - r - 2, y0: C.y - r - 2, x1: C.x + r + 2, y1: C.y + r + 2 }); this.labels.push({ runs: [{ t: 'center of mass', f: '600 11px ' + Renderer.SANS, col: '#e8dcbc' }], at: C, dir: { x: 0.8, y: 0.6 }, gap: r }); } }
+  // the center-of-mass marker: a quartered disc
+  mark(C, r) { const g = this.g; g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5;
+    g.fillStyle = 'rgba(10,16,24,0.9)'; g.beginPath(); g.arc(C.x, C.y, r + 1.6, 0, 2 * Math.PI); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#f7f1e2'; g.beginPath(); g.arc(C.x, C.y, r, 0, 2 * Math.PI); g.fill(); g.fillStyle = '#16202b';
+    for (const a of [0, Math.PI]) { g.beginPath(); g.moveTo(C.x, C.y); g.arc(C.x, C.y, r, a, a + Math.PI / 2); g.closePath(); g.fill(); } g.strokeStyle = 'rgba(247,241,226,0.85)'; g.lineWidth = 0.9; g.beginPath(); g.arc(C.x, C.y, r + 1.6, 0, 2 * Math.PI); g.stroke(); g.restore(); }
+
+  // ---- the close-up: a planet or star that has the center of mass inside it, but too small here for the marker to show
+  // where (Earth and Moon). It stays centered on that body, in a corner clear of the bodies, their arrows and the buttons ----
+  static closeBody(lab) { const w = lab.world, s = lab.view.s; if (lab.mode !== 'space' || !lab.show.cm || w.main.length < 2) return null;
+    return w.main.find((b) => { const d = V.dist(w.cm, b.p); return b.R > 0 && b.R * s < 26 && d < b.R && d > 0.05 * b.R; }) || null; }
+  closeUp(lab) { this.inset = null; const b = Renderer.closeBody(lab); if (!b) return; const g = this.g, W = this.W, H = this.H - Math.max(46, lab.view.inset), m = 8, cap = 17;
+    const sizes = [150, 132, 116, 100, 88, 76, 68].filter((a) => a <= 0.5 * W && a + cap <= 0.72 * H), top = 32;   // (top right: below the scale bar)
+    const at = (k, a) => ({ x0: k % 2 ? W - m - a : m, y0: k < 2 ? (k === 1 ? top : m) : H - m - a - cap, x1: k % 2 ? W - m : m + a, y1: (k < 2 ? (k === 1 ? top : m) : H - m - a - cap) + a + cap });
+    const C = this.P(b.p), pad = 3;
+    // (clear of the whole circle each other body runs on round the center of mass, not only of where it is now; if there is
+    // room, of the tips of the arrows it carries round that circle too)
+    const rings = lab.world.main.filter((x) => x !== b).map((x) => { const o = this.P(lab.world.cm), p = this.P(x.p); return { ...o, r: Math.hypot(p.x - o.x, p.y - o.y), w: this.rad[x.id] + 3 }; }), reach = 0.17 * W;
+    const offRing = (q, far) => rings.every((o) => { const dx = Math.max(q.x0 - o.x, 0, o.x - q.x1), dy = Math.max(q.y0 - o.y, 0, o.y - q.y1); return Math.hypot(dx, dy) > (far ? Math.hypot(o.r, reach) : o.r) + o.w; });
+    const clear = (q) => { const e = { x0: q.x0 - pad, y0: q.y0 - pad, x1: q.x1 + pad, y1: q.y1 + pad }; return !this.hits.some((h) => h.x + h.r > e.x0 && h.x - h.r < e.x1 && h.y + h.r > e.y0 && h.y - h.r < e.y1); };
+    // (it keeps its corner and size while that is clear, so it does not jump about while the clock runs)
+    let k = this.corner; if (!k || k.W !== W || k.H !== H || (lab.world.note && !k.k) || !clear(at(k.k, k.a))) { k = null; for (const ring of [2, 1, 0]) for (const a of sizes) for (const c of lab.world.note ? [2, 3, 1] : [0, 2, 3, 1]) if (!k && clear(at(c, a)) && (!ring || offRing(at(c, a), ring > 1))) k = { k: c, a, W, H }; }
+    this.corner = k; if (!k) return; const q = at(k.k, k.a), a = k.a, r = 0.4 * a, O = { x: (q.x0 + q.x1) / 2, y: q.y0 + cap + a / 2 - 1 }, cm = lab.world.cm, K = r / b.R, M = { x: O.x + (cm.x - b.p.x) * K, y: O.y - (cm.y - b.p.y) * K };
+    // a thin line from the body to its close-up, then the box
+    g.save(); g.strokeStyle = 'rgba(200,215,230,0.35)'; g.lineWidth = 1; g.setLineDash([3, 4]); const cx = k.k % 2 ? q.x0 : q.x1, cy = Math.max(q.y0, Math.min(q.y1, C.y)); g.beginPath(); g.moveTo(cx, cy); g.lineTo(C.x, C.y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(10,17,26,0.94)'; g.strokeStyle = 'rgba(200,215,230,0.55)'; g.beginPath(); if (g.roundRect) g.roundRect(q.x0, q.y0, a, a + cap, 8); else g.rect(q.x0, q.y0, a, a + cap); g.fill(); g.stroke(); g.clip();
+    g.font = '600 11px ' + Renderer.SANS; g.fillStyle = '#cfd9e3'; g.textAlign = 'center'; g.textBaseline = 'middle'; const long = b.name + ', close up'; g.fillText(g.measureText(long).width < a - 8 ? long : b.name, O.x, q.y0 + 10);
+    if (b.kind === 'star') this.star(b, O, r * 0.9); else this.planet(b, O, r);
+    // the body's own center, a small cross, and the marker, named on the side with more room
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(O.x - 4, O.y); g.lineTo(O.x + 4, O.y); g.moveTo(O.x, O.y - 4); g.lineTo(O.x, O.y + 4); g.stroke();
+    this.mark(M, 5); const beside = Math.abs(M.y - O.y) > 0.35 * r, lx = beside ? M.x + (M.x > O.x ? -22 : 22) : M.x, ty = beside ? M.y : M.y - 15; g.font = '700 11.5px ' + Renderer.SANS; g.lineJoin = 'round'; g.lineWidth = 3.2; g.strokeStyle = 'rgba(10,16,24,0.92)'; g.strokeText('CoM', lx, ty); g.fillStyle = '#f7ecd0'; g.fillText('CoM', lx, ty); g.restore();
+    this.inset = { ...q, id: b.id, r, O, M }; this.boxes.push(q); }
   // the tip of an arrow you can drag (before the clock starts) to set the body's v⃗₀; k = px per (m/s)
   handle(b, A, B, k, gap) { if (this.lab.canV && !this.lab.canV(b.id)) return; gap = gap || 0; const H = B || { x: A.x + gap + 16, y: A.y }, g = this.g; g.save(); g.beginPath(); g.arc(H.x, H.y, 6, 0, 2 * Math.PI); g.fillStyle = 'rgba(240,200,96,0.28)'; g.fill(); g.strokeStyle = 'rgba(10,16,24,0.85)'; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = Renderer.C.handle; g.lineWidth = 1.6; g.stroke();
     g.fillStyle = Renderer.C.handle; g.beginPath(); g.arc(H.x, H.y, 1.6, 0, 2 * Math.PI); g.fill(); g.restore();
