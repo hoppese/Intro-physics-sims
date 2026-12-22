@@ -23,6 +23,7 @@ class Component extends DCLogic {
     // the weekly sprint (?sprint=1, 68-sprint.js): only then does the lab ever call the sprint board
     const sp = SprintParams.read(); if (sp.on && !this.bench) { if (sp.link) SprintParams.stripLink();
       this.sprint = new Sprint(this.sim, new SprintBoard(sp.board), { link: sp.link, onChange: () => this.onSprint() }); SprintParams.listen((t) => { this.sprint.linkLater(t); }); this.sprint.open(); }
+    this.sim.rules = this.bench ? this.bench.rules : null; if (!this.sprint) this.sim.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     this.publish(); this.refresh(); }
   // (when a sprint ends the panel shows the score and the board; on a phone it is below the canvas, so bring it into view)
   onSprint() { this.refresh(); const p = this.sprint; if (p && p.state === 'done' && this.sprintSeen !== p.out) { this.sprintSeen = p.out;

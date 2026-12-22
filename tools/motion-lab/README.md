@@ -189,6 +189,15 @@ each week, cannot be changed), the claim code, the bronze goal (or "Bronze earne
   blocked). `?board=http://localhost:PORT` points at a local board, only when the page itself is on localhost or
   127.0.0.1. Never inside a bench task (`?task=1`).
 
+## Stages (`?stage=N`, `67-stage.js`)
+
+`stage=N` in the address shows only what a class has reached: 1 position and velocity (no word about acceleration: two
+graphs, the x–t targets, the throttle), 2 acceleration (the a–t graph, the pedal, Slope & area and the other switches,
+slow motion), 3 launches and other planets, 4 or nothing the whole bench (also the menu of activities, and step). The
+**All controls** button shows the rest, and goes back. `Stage.FROM` says from which stage each control is there;
+`sim.has('word')` asks it. A Weekly Sprint has no stages. Which Bridge opens which stage: `docs/STAGED-CONTROLS.md`.
+Tests: `test/t-stage.js`.
+
 ## Holding a stepper
 
 `src/05-step-hold.js` is a copy of `tools/step-hold.js` (keep the two identical): a ± button marked `data-hold` keeps

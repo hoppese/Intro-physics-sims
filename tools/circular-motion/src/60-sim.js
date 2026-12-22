@@ -21,8 +21,8 @@ class Sim {
   get staged() { return this.stage > 0 && !this.allControls; }
   has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
   hasShow(k) { return this.has(Stage.SHOW[k]) || !!(this.task && Object.entries(TaskRules.LOOKS).some(([w, c]) => c === k && this.task.rules.shows(w))); }
-  setStage(n) { this.stage = n; this.allControls = false; this.nums0 = this.show.nums; this.toStage(); this.bump(); }
-  setAll(on) { if (!this.stage) return; this.allControls = !!on; this.toStage(); this.bump(); }
+  setStage(n) { this.stage = n; this.allControls = false; this.nums0 = this.show.nums; this.key0 = this.key; this.toStage(); this.bump(); }
+  setAll(on) { if (!this.stage) return; this.allControls = !!on; if (!on && this.key !== this.key0 && !this.has('situations')) this.choose(this.key0); this.toStage(); this.bump(); }
   // put away whatever the stage has no control for, so that nothing is left on that cannot be turned off
   toStage() { if (!this.staged) return; for (const k of ['comps', 'axes']) if (!this.hasShow(k)) this.show[k] = false;
     if (!this.hasShow('nums')) this.show.nums = this.nums0; if (!this.has('slow')) this.speed = 1; if (this.cam.view === 'follow' && !this.has('view.follow')) this.view('3d'); }

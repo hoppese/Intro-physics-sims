@@ -18,7 +18,7 @@
           <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">{{ subtitle }}</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showStageBtn }}" hint-placeholder-val="{{ false }}"><button data-stage-btn="1" aria-pressed="{{ stagePressed }}" sc-camel-on-click="{{ onToggleStage }}" title="{{ stageTitle }}" style="{{ stageBtnStyle }}">All controls</button></sc-if><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
         <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
           <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="5">
@@ -119,13 +119,13 @@
         </div>
       </sc-if>
         <div data-panel-head="" style="position:relative;">
-          <sc-if value="{{ openLab }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ actMenu.onToggle }}" title="Choose an activity" style="{{ actMenu.btnStyle }}"><span style="{{ actMenu.artStyle }}"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ actMenu.label }}</span><span style="font-size:10px;color:#c39b3a;flex:none;">{{ actMenu.tag }}</span><span style="font-size:10px;color:#8a929b;flex:none;">▾</span></button>
+          <sc-if value="{{ actFree }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ actMenu.onToggle }}" title="Choose an activity" style="{{ actMenu.btnStyle }}"><span style="{{ actMenu.artStyle }}"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ actMenu.label }}</span><span style="font-size:10px;color:#c39b3a;flex:none;">{{ actMenu.tag }}</span><span style="font-size:10px;color:#8a929b;flex:none;">▾</span></button>
           <sc-if value="{{ actMenu.open }}" hint-placeholder-val="{{ false }}">
             <div sc-camel-on-click="{{ actMenu.onClose }}" style="position:fixed;inset:0;z-index:39;"></div>
             <div style="position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:#fff;border:1px solid #d3d8dd;border-radius:10px;padding:5px;box-shadow:0 10px 28px rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:2px;max-height:420px;overflow:auto;">
               <sc-for list="{{ actMenu.items }}" as="mi" hint-placeholder-count="4"><button sc-camel-on-click="{{ mi.onClick }}" title="{{ mi.title }}" style="{{ mi.style }}"><span style="{{ mi.artStyle }}"></span><span style="flex:1;">{{ mi.label }}</span><span style="font-size:10px;color:#c39b3a;flex:none;letter-spacing:0.05em;">{{ mi.tag }}</span></button></sc-for>
             </div>
-          </sc-if></sc-if><sc-if value="{{ benchMode }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;border:1px solid #e4e8ec;background:#f6f8fa;color:#3a414a;"><span style="{{ actMenu.artStyle }}"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ actMenu.label }}</span></div></sc-if>
+          </sc-if></sc-if><sc-if value="{{ actFixed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;border:1px solid #e4e8ec;background:#f6f8fa;color:#3a414a;"><span style="{{ actMenu.artStyle }}"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ actMenu.label }}</span></div></sc-if>
         </div>
 
       <sc-if value="{{ isMatch }}" hint-placeholder-val="{{ true }}">

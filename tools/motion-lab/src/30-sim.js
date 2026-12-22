@@ -69,7 +69,7 @@ class Sim {
   // the steering a target is matched with by default: a different quantity from the graph's (Seth, 2026-12-20)
   static steerFor(T) { return T && T.kind === 'v' ? 'a' : 'v'; }
   static steerKey(k) { k = String(k == null ? '' : k).toLowerCase(); return { x: 'x', position: 'x', drag: 'x', v: 'v', velocity: 'v', throttle: 'v', a: 'a', acceleration: 'a', pedal: 'a' }[k] || null; }
-  constructor() { this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.steer = Sim.steerFor(TARGETS[0]); this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
+  constructor() { this.stage = 0; this.allControls = false; this.opened = null; this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.steer = Sim.steerFor(TARGETS[0]); this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
     this.cars = null; this.useCars(Sim.CARS[0]); this.prog = { build: 'a', x0: 0, v0: 0, pieces: Sim.PROGRAM.map((p, i) => ({ id: i + 1, ...p })), vpieces: Sim.VPROGRAM.map((p, i) => ({ id: i + 1, ...p })) }; this.diag = null; this.useCase(Sim.CASES.find((c) => c.key === 'turn'));
     this.toss = { game: 'free', g: 9.8, y0: 1.5, v0: 8.4, seed: 1 + Math.floor(Math.random() * 999999), tgt: null, guess: '', launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } };
     this.launch = { game: 'free', g: 9.8, H: 0, speed: 14, angle: 55, entry: 'polar', graphs: 'v', seed: 1 + Math.floor(Math.random() * 999999), tgt: null, want: null, kind: 'ground', guess: '', pick: null, launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } }; this.lnSync('polar');
@@ -80,6 +80,19 @@ class Sim {
   // and the moment a run stops, which is rarely on a tenth: without it the end's read-outs stayed a moment behind)
   get shownStamp() { return this.rev + '|' + Math.floor(this.t * 10) + '|' + (this.playing ? 1 : 0) + '|' + (this.result ? this.result.pct : '') + '|' + (this.driving ? Math.round(this.driver.cmd * 100) + ',' + this.driver.pedal + ',' + this.steer + ',' + (this.liveScore ? this.liveScore.pct : '') : ''); }
   static fix(spec, v) { if (v === '' || v == null) return null; v = Number(v); if (!isFinite(v)) return null; return Math.round(clamp(v, spec.min, spec.max) * 1e6) / 1e6 || 0; }
+
+  // ---- staged controls (67-stage.js): which controls are there ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
+  setStage(n) { this.stage = n; this.allControls = false; this.opened = { mode: this.mode, steer: this.steer, target: this.targetKey, nums: this.show.nums, tg: this.toss.g, lg: this.launch.g }; this.putAway(); this.bump(); }
+  setAll(on) { if (!this.stage) return; this.allControls = !!on; if (!on) this.goBack(); this.putAway(); this.bump(); }
+  // the switches a stage has no button for, as they stand when the bench opens
+  putAway() { if (!this.staged) return; if (!this.has('slow')) this.speed = 1; if (this.has('looks')) return; const s = this.show, R = this.rules; if (!R || !R.shows('hints')) s.hints = false;
+    if (!R || !(R.shows('dots') || R.hides('dots'))) s.dots = this.mode === 'diagram' || this.mode === 'launch'; if (!R || !R.hides('arrows')) s.arrows = true; s.nums = this.opened.nums; }
+  // back from All controls: an activity, a steering, a target or a planet the stage has no button for goes back to the one the page opened
+  goBack() { const o = this.opened, L = this.launch, T = this.toss; if (this.mode !== o.mode && !this.has('activities')) this.choose(o.mode);
+    if (this.mode === 'match' && !this.has('steer')) { if (this.target.kind === 'v' && this.targetKey !== o.target && this.driving) this.setTarget(o.target); if (this.driving && this.steer !== o.steer && this.steer !== 'v') this.setSteer(o.steer); }
+    if (!this.has('planets')) { if (T.g !== o.tg) { if (this.mode === 'toss' && T.game !== 'planet') this.setG(o.tg); else T.g = o.tg; } if (this.mode === 'launch' && L.g !== o.lg) this.lnG(o.lg); } }
 
   // ---- what is chosen ----
   get target() { return this.targetKey === 'custom' ? this.custom : target(this.targetKey); }

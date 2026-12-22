@@ -158,7 +158,7 @@ class Renderer {
     for (const dx of [-14, 14]) this.wheel(x + dx, y + 8, 5.4); }
   // velocity and acceleration arrows, each in its own row above (or below) the vehicle, with its value
   vectors(sim, s, x, rows) { const k = this.vecScale(sim);
-    for (const [q, col, row] of [['v', Renderer.C.v, rows.v], ['a', Renderer.C.a, rows.a]]) { const val = s[q], len = val * k[q], tip = x + len, runs = Renderer.sym(q, 'x', col, sim.show.nums ? ' = ' + Fmt.short(val) + ' ' + (q === 'v' ? 'm/s' : 'm/s²') : '');
+    for (const [q, col, row] of [['v', Renderer.C.v, rows.v], ['a', Renderer.C.a, rows.a]]) { if (q === 'a' && !sim.has('acc')) continue; const val = s[q], len = val * k[q], tip = x + len, runs = Renderer.sym(q, 'x', col, sim.show.nums ? ' = ' + Fmt.short(val) + ' ' + (q === 'v' ? 'm/s' : 'm/s²') : '');
       if (Math.abs(len) >= 3) { this.fat(x, row, tip, col); const w = this.width(runs);
         // (past the tip if it fits, otherwise back on the tail's side)
         if (len > 0) { if (tip + 8 + w < this.W - 6) this.say(runs, tip + 8, row, 'left'); else this.say(runs, x - 8, row, 'right'); }
@@ -401,9 +401,9 @@ class Renderer {
       if (!inT.length) return { t: 'They meet later than shown: at t = ' + at(m.times[0], 0) + '.' };
       const head = m.tangent ? 'They just touch at t = ' : inT.length > 1 ? 'They meet twice: at t = ' : 'They meet at t = ', later = inT.length < m.times.length ? ', and again later' : '';
       return { t: head + inT.map(at).join(' and ') + later + '.', s: head + inT.map((t) => Fmt.time(t)).join(' and ') + later + '.', col: '#f0c860' }; }
-    const tp = sim.turn; if (tp && Math.abs(sim.t - tp.t) < 0.12) return { t: 'Turning around: vₓ = 0 here, but aₓ = ' + Fmt.acc(tp.a) + ', so it does not stay put.', s: 'Turning around: vₓ = 0, but aₓ = ' + Fmt.acc(tp.a) + '.', col: '#f0c860' };
+    const tp = sim.turn; if (tp && Math.abs(sim.t - tp.t) < 0.12) return !sim.has('acc') ? { t: 'Turning around: vₓ = 0 here.', col: '#f0c860' } : { t: 'Turning around: vₓ = 0 here, but aₓ = ' + Fmt.acc(tp.a) + ', so it does not stay put.', s: 'Turning around: vₓ = 0, but aₓ = ' + Fmt.acc(tp.a) + '.', col: '#f0c860' };
     if (sim.mode === 'program') { const m = sim.motion(), k = m.piece(Math.min(sim.t, m.T - 1e-9)), i = m.knots.indexOf(k), head = 'Piece ' + (i + 1) + ' of ' + m.knots.length + ': ';
-      if (sim.byVel) return { t: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + (m.jumps.length ? '. Between pieces vₓ jumps at once: the a–t graph marks each jump with a spike.' : '.'), s: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + '.' };
+      if (sim.byVel) return { t: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + (m.jumps.length && sim.has('acc') ? '. Between pieces vₓ jumps at once: the a–t graph marks each jump with a spike.' : '.'), s: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + '.' };
       return { t: head + 'aₓ = ' + Fmt.acc(k.a) + ' for ' + Fmt.time(k.d) + (Math.abs(k.a) < 1e-9 ? ' (steady velocity)' : '') + '.' }; }
     return null; }
   static PICK = { L: 'the left one first', R: 'the right one first', same: 'together' };

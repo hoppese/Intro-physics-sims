@@ -32,7 +32,7 @@ class Graphs {
     if (hi - lo < 1e-9) return [-1, 1]; const pad = (hi - lo) * 0.1; return [lo < 0 ? lo - pad : lo, hi > 0 ? hi + pad : hi]; }
 
   // ---- where everything goes (also used to turn a pointer into a time or a value) ----
-  static rowsFor(sim) { return sim.mode === 'launch' ? Graphs.ROWS_L[sim.launch.graphs] : sim.mode === 'toss' ? Graphs.ROWS_Y : Graphs.ROWS; }
+  static rowsFor(sim) { return sim.mode === 'launch' ? Graphs.ROWS_L[sim.launch.graphs] : sim.mode === 'toss' ? Graphs.ROWS_Y : sim.has('acc') ? Graphs.ROWS : Graphs.ROWS.slice(0, 2); }
   layout(sim, rect) { const M = Graphs.M, T = sim.T, x0 = rect.x0 + M.l, x1 = rect.x1 - M.r, top = rect.y0, RS = Graphs.rowsFor(sim), n = RS.length, all = rect.y1 - top - M.b - (n - 1) * M.gap;
     // (the graph being sketched is the tallest: there is something to draw on, and numbers up its side to draw against)
     const share = RS.map((R) => (sim.sketching && R.k === sim.sketchOf ? 1.7 : 1)), sum = share.reduce((a, b) => a + b, 0), H = share.map((q) => all * q / sum), ranges = this.ranges(sim);
@@ -133,7 +133,7 @@ class Graphs {
 
   // A velocity that jumps (an x–t corner) has no finite acceleration at that instant: the a–t graph marks it with a
   // spike, an arrow up (vₓ jumps up) or down to the graph's edge, rather than a made-up value.
-  spikes(sim) { const g = this.g, row = this.rows[this.rows.length - 1], z = this.ty(row, 0), upto = Math.max(sim.reached, sim.t) + 1e-9;
+  spikes(sim) { if (!sim.has('acc')) return; const g = this.g, row = this.rows[this.rows.length - 1], z = this.ty(row, 0), upto = Math.max(sim.reached, sim.t) + 1e-9;
     for (const b of sim.bodies()) { const m = b.motion; if (!m) continue; for (const tj of m.jumps) { if (tj > upto || tj <= 0) continue; const dv = m.at(tj + 1e-7).v - m.at(tj - 1e-7).v, x = this.tx(tj), y = dv > 0 ? row.y0 + 22 : row.y1 - 4;
       g.save(); g.strokeStyle = b.col; g.fillStyle = b.col; g.lineWidth = 1.6; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(x, z); g.lineTo(x, y); g.stroke(); g.setLineDash([]);
       const s = dv > 0 ? 1 : -1; g.beginPath(); g.moveTo(x, y - 2 * s); g.lineTo(x - 4, y + 5 * s); g.lineTo(x + 4, y + 5 * s); g.closePath(); g.fill(); g.restore(); } } }
@@ -170,6 +170,6 @@ class Graphs {
     const yb = (r) => r.y1 - 10;
     this.label(right, yb(rx), [word('slope = '), ...sub('v', q), mono(' = ' + Fmt.short(s.v) + ' m/s')], 'right');
     const x0 = b.at(0), dx = sim.driving ? Graphs.trap(sim.rec, 'v', t) : s.x - x0.x; this.label(right, yb(rv), [word('area = Δ'), { t: q, f: 'italic 600 12px ' + Renderer.SERIF, col: '#ffffff' }, mono(' = ' + Fmt.short(dx) + ' m')], 'right');
-    if (sim.mode !== 'match' && !sim.hideA && !Graphs.hasJumps(b.motion, t)) this.label(right, yb(ra), [word('area = Δ'), ...sub('v', q), mono(' = ' + Fmt.short(s.v - x0.v) + ' m/s')], 'right'); }
+    if (ra && sim.mode !== 'match' && !sim.hideA && !Graphs.hasJumps(b.motion, t)) this.label(right, yb(ra), [word('area = Δ'), ...sub('v', q), mono(' = ' + Fmt.short(s.v - x0.v) + ' m/s')], 'right'); }
   static trap(R, k, t) { let s = 0; for (let i = 1; i < R.length && R[i - 1].t < t; i++) { const t1 = Math.min(R[i].t, t), f = (t1 - R[i - 1].t) / (R[i].t - R[i - 1].t || 1), v1 = R[i - 1][k] + (R[i][k] - R[i - 1][k]) * f; s += 0.5 * (R[i - 1][k] + v1) * (t1 - R[i - 1].t); } return s; }
 }

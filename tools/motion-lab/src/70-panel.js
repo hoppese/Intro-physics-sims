@@ -72,8 +72,8 @@ class Panel {
   get live() { return !!this.sp && this.sp.live; }
   // what the lab shows now, under its title; and what the two cars of a story are
   names() { const s = this.sim, w = (Sim.CARS.find((c) => c.key === s.carsKey) || {}).who || ['Car', 'Car'];
-    return { subtitle: s.mode === 'launch' ? 'Projectile motion: across and up at the same time' : s.mode === 'toss' ? 'Free fall: straight up and down' : 'Position, velocity and acceleration along a line', carNameA: w[0] + ' A', carNameB: w[1] + ' B' }; }
-  all() { return { benchMode: !!this.bt || this.live, openLab: !this.bt && !this.live, ...this.sprint(), ...this.names(), ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.toss(), ...this.launch(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
+    return { subtitle: s.mode === 'launch' ? 'Projectile motion: across and up at the same time' : s.mode === 'toss' ? 'Free fall: straight up and down' : this.sim.has('acc') ? 'Position, velocity and acceleration along a line' : Stage.SUBTITLE, carNameA: w[0] + ' A', carNameB: w[1] + ' B' }; }
+  all() { const own = !!this.bt || this.live; return { benchMode: own, openLab: !own, actFree: !own && this.sim.has('activities'), actFixed: own || !this.sim.has('activities'), ...this.sprint(), ...this.names(), ...this.header(), ...this.activities(), ...this.match(), ...this.cars(), ...this.program(), ...this.diagram(), ...this.toss(), ...this.launch(), ...this.now(), ...this.toolbar(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
 
   header() { const app = this.app, st = this.ui;
     const row = (a) => "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;color:#dbe6ef;background:" + (a ? 'rgba(191,138,30,0.36)' : 'transparent') + ';border:none;border-radius:7px;padding:8px 9px;cursor:pointer;text-align:left;';
@@ -86,7 +86,10 @@ class Panel {
       mk('⤢', 'Open the full lab (ungraded)', () => { try { window.open(location.pathname, '_blank', 'noopener'); } catch (e) {} app.setState({ menuOpen: false }); }), bug]
       : [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), info,
       mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false })), bug];
-    return { big: app.big, menuItems, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
+    return { big: app.big, menuItems, menuOpen: !!st.menuOpen, ...((all) => ({
+      // (staged controls, 67-stage.js: a page that opened the bench with only what it needs still has everything one press away)
+      showStageBtn: this.sim.stage > 0, stagePressed: all ? 'true' : 'false', stageTitle: all ? 'Back to the controls this page needs' : 'Show every control of the bench', onToggleStage: app.run(() => { this.sim.setAll(!all); app.setState({ openMenu: null }); }),
+      stageBtnStyle: "display:flex;align-items:center;justify-content:center;font-family:'Source Sans 3',sans-serif;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid " + (all ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.22)') + ';background:' + (all ? 'rgba(191,138,30,0.45)' : 'transparent') + ';color:' + (all ? '#fff3cf' : '#cfe0f2') + ';' }))(this.sim.allControls), onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;' }; }
 
   // a drop-down: a button showing the current choice ▾, opening a list (Esc or a click elsewhere closes it). items: [{ key, icon, label, tag, title, pick }]
@@ -97,8 +100,8 @@ class Panel {
         onClick: () => { it.pick(); app.setState({ openMenu: null }); app.refresh(); } })) }; }
   // the note's key for Match: sketch, the steering (driveX, driveV, driveA), or in a running sprint sprintV / sprintA (no ▶ Run to press)
   matchKey() { const s = this.sim; return s.task !== 'drive' ? s.task : (this.live && s.steer !== 'x' ? 'sprint' : 'drive') + s.steer.toUpperCase(); }
-  activities() { const app = this.app, s = this.sim, mk = this.matchKey(), full = s.mode === 'match' ? Panel.NOTES.match[mk] : Panel.NOTES[s.mode],
-      short = s.mode === 'match' ? (Panel.touch() && Panel.SHORT.match[mk + 'Touch']) || Panel.SHORT.match[mk] : Panel.SHORT[s.mode];
+  activities() { const app = this.app, s = this.sim, mk = this.matchKey(), early = !s.has('acc') && Stage.NOTE[s.mode], full = early || (s.mode === 'match' ? Panel.NOTES.match[mk] : Panel.NOTES[s.mode]),
+      short = early || (s.mode === 'match' ? (Panel.touch() && Panel.SHORT.match[mk + 'Touch']) || Panel.SHORT.match[mk] : Panel.SHORT[s.mode]);
     return { actMenu: this.menu('act', Sim.ACTIVITIES.map(([k, label, icon]) => ({ key: k, label, icon, pick: () => s.choose(k) })), s.mode),
       isMatch: s.mode === 'match', isCars: s.mode === 'cars', isProgram: s.mode === 'program', isDiagram: s.mode === 'diagram', isToss: s.mode === 'toss', isLaunch: s.mode === 'launch',
       note: (this.bt && this.bt.notice) || short, noteFull: full }; }
@@ -116,7 +119,7 @@ class Panel {
   match() { const app = this.app, s = this.sim; if (s.mode !== 'match') return { targetMenu: this.menu('target', [], null), taskChips: [], sketchChips: [], steerChips: [], hasSteerChips: false, hasSteerNote: false, steerNote: '', isDriving: false, isSketching: false, matchScore: '', matchVerdict: '', scoreStyle: '', targetHead: '', onCheck: () => {}, onClearSketch: () => {}, checkStyle: '', clearStyle: '', ...this.throttleVals() };
     const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n), how = { v: 'steer by velocity', a: 'steer by acceleration' };
     // (each target says which steering it is matched with: a different quantity from its own graph)
-    const targetMenu = this.menu('target', TARGETS.map((T) => ({ key: T.key, label: T.name, icon: T.kind === 'x' ? 'x–t' : 'v–t', tag: stars(T.stars), sub: s.task === 'drive' ? how[Sim.steerFor(T)] : '', title: (T.kind === 'x' ? 'An x–t' : 'A v–t') + ' graph, difficulty ' + T.stars + ' of 3' + (s.task === 'drive' ? '; ' + how[Sim.steerFor(T)] : ''), pick: () => s.setTarget(T.key) })), s.targetKey);
+    const targetMenu = this.menu('target', TARGETS.filter((T) => s.has('steer') || T.kind === 'x' || T.key === s.targetKey).map((T) => ({ key: T.key, label: T.name, icon: T.kind === 'x' ? 'x–t' : 'v–t', tag: stars(T.stars), sub: s.task === 'drive' ? how[Sim.steerFor(T)] : '', title: (T.kind === 'x' ? 'An x–t' : 'A v–t') + ' graph, difficulty ' + T.stars + ' of 3' + (s.task === 'drive' ? '; ' + how[Sim.steerFor(T)] : ''), pick: () => s.setTarget(T.key) })), s.targetKey);
     if (s.targetKey === 'custom') Object.assign(targetMenu, { icon: s.target.kind === 'x' ? 'x–t' : 'v–t', label: s.target.name, tag: '' });      // (a set-up's own target: no name in the menu)
     const r = s.result, has = r && isFinite(r.pct);
     return { targetMenu, isDriving: s.driving, isSketching: s.sketching, targetHead: s.driving ? 'Graph to match' : 'Motion to watch',
@@ -169,7 +172,7 @@ class Panel {
     return out; }
   // ---- how the cart is steered: the switch (open lab only; a bench task and the sprint fix it), and one control row under
   // the canvas for the steering chosen: a line for dragging, the throttle, or the pedal ----
-  steerVals() { const app = this.app, s = this.sim, open = s.driving && !this.bt && !this.live, k = s.steer, kind = s.driving ? s.target.kind : '';
+  steerVals() { const app = this.app, s = this.sim, open = s.driving && !this.bt && !this.live && s.has('steer'), k = s.steer, kind = s.driving ? s.target.kind : '';
     const same = s.driving && k === kind;
     return { steerChips: open ? Sim.STEERS.map(([key, label]) => ({ label, title: key === 'x' ? 'Drag the cart: you set its position' : key === 'v' ? 'The Throttle: you set its velocity' : 'The Pedal: you set its acceleration', style: UI.chip(k === key), onClick: app.run(() => s.setSteer(key)) })) : [], hasSteerChips: open,
       hasSteerNote: same, steerNote: same ? 'You steer the same quantity this graph shows: that is just tracing. Try ' + (kind === 'x' ? 'Velocity' : 'Acceleration') + '.' : '' }; }
@@ -220,8 +223,8 @@ class Panel {
     return { buildChips: bt ? [] : [['a', 'Acceleration pieces'], ['v', 'Velocity pieces']].map(([k, label]) => ({ label, style: UI.chip(s.prog.build === k), onClick: app.run(() => s.setBuild(k)) })),
       pieceHead: s.byVel ? 'Pieces of the v–t graph' : 'Pieces of the a–t graph',
       progFields: Sim.SPECS.prog.filter((p) => !(s.byVel && p.key === 'v0')).map((p) => this.field(p, s.prog[p.key], (v) => s.setProg(p.key, v), 'prog' + p.key, !this.can('start', p.key))), pieceRows, canAdd: P.length < Sim.MAXPIECES && (!bt || bt.rules.canAdd('piece')), onAdd: app.run(() => s.addPiece()), addStyle: UI.act(),
-      jumpNote: s.byVel && jumps ? 'Between pieces the velocity jumps at once. A real object can’t: it would need an infinite acceleration for no time. The a–t graph marks each jump with a spike (↑ or ↓) instead of a value.' : '',
-      jumpShort: s.byVel && jumps ? 'vₓ jumps between pieces: spikes on a–t (hover)' : '',
+      jumpNote: s.byVel && jumps && s.has('acc') ? 'Between pieces the velocity jumps at once. A real object can’t: it would need an infinite acceleration for no time. The a–t graph marks each jump with a spike (↑ or ↓) instead of a value.' : '',
+      jumpShort: s.byVel && jumps && s.has('acc') ? 'vₓ jumps between pieces: spikes on a–t (hover)' : '',
       hasTotals: !this.hides('totals'), progTotals: this.hides('totals') ? [] : [{ tex: 't_{\\text{total}}', val: Fmt.time(m.T) }, { tex: '\\Delta x', val: Fmt.m(m.end.x - m.x0) }, { tex: 'v_{x,\\text{end}}', val: Fmt.vel(m.end.v) }] }; }
 
   // ---- the motion diagram and the signs ----
@@ -229,9 +232,9 @@ class Panel {
     const st = s.motion().at(s.t), sg = (x) => (Math.abs(x) < 1e-9 ? '0' : x > 0 ? '+' : '−'), how = Math.abs(st.v) < 1e-9 ? (Math.abs(st.a) > 1e-9 ? 'momentarily at rest: turning around' : 'at rest') : Math.abs(st.a) < 1e-9 ? 'steady speed' : st.v * st.a > 0 ? 'speeding up' : 'slowing down';
     const tp = s.turn;
     return { caseMenu: this.menu('case', Sim.CASES.map((C) => ({ key: C.key, label: C.name, icon: '⋯', pick: () => s.setCase(C.key) })), s.caseKey),
-      diagFields: Sim.SPECS.diag.map((p) => this.field(p, s.diag[p.key], (v) => s.setDiag(p.key, v), 'diag' + p.key, !this.can('cart', p.key))),
+      diagFields: Sim.SPECS.diag.filter((p) => p.key !== 'a' || s.has('acc')).map((p) => this.field(p, s.diag[p.key], (v) => s.setDiag(p.key, v), 'diag' + p.key, !this.can('cart', p.key))),
       signRows: [{ tex: '\\text{sign of } v_x', val: sg(st.v) }, { tex: '\\text{sign of } a_x', val: sg(st.a) }], signHow: how, signWhy: Math.abs(st.v) < 1e-9 || Math.abs(st.a) < 1e-9 ? '' : st.v * st.a > 0 ? 'same signs: speeding up' : 'opposite signs: slowing down',
-      turnNote: tp ? 'Turns around at t = ' + Fmt.time(tp.t) + ', x = ' + Fmt.m(tp.x) + ': there vₓ = 0, but aₓ is not.' : '', ...(this.hides('signs') ? { signRows: [], signHow: '', signWhy: '', turnNote: '' } : {}) }; }
+      turnNote: tp ? 'Turns around at t = ' + Fmt.time(tp.t) + ', x = ' + Fmt.m(tp.x) + ': there vₓ = 0, but aₓ is not.' : '', ...(this.hides('signs') || !s.has('acc') ? { signRows: [], signHow: '', signWhy: '', turnNote: '' } : {}) }; }
 
   // ---- toss a ball: the games ----
   toss() { const app = this.app, s = this.sim, none = { tossGameChips: [], tossGChips: [], tossTask: '', tossHint: '', tossIsFree: false, tossFields: [], tossFacts: [], tossAsks: false, tossAsk: { tex: '', unit: '' }, tossGuess: '', onGuess: () => {}, onToss: () => {}, tossBtn: '', tossBtnStyle: '', tossMsg: '',
@@ -252,7 +255,7 @@ class Panel {
       : game === 'shelf' ? 'Its top: ' + Fmt.m(r.peak) + ' above the hand, ' + cm(r.err) + (r.err > 0 ? ' too high.' : ' too low.') : 'They met at ' + Fmt.m(r.y) + ', ' + cm(r.err) + (r.err > 0 ? ' above' : ' below') + ' the mark, after ' + Fmt.time(r.t) + '.');
     const tol = game === 'shelf' ? '±3 cm' : game === 'meet' ? '±5 cm' : '±3 %';
     const run = s.tossRun(), b = run.bodies[0], facts = free && !run.still ? [{ tex: 'y_{\\text{top}}', val: Fmt.m(Toss.peak(b.y0, b.v0, g)) }, { tex: 't_{\\text{air}}', val: Fmt.time(run.T) }] : [];
-    return { ...none, tossGameChips: this.bt ? [] : Sim.GAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.setGame(k)) })), tossGChips: planet ? [] : gChips,
+    return { ...none, tossGameChips: this.bt ? [] : Sim.GAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.setGame(k)) })), tossGChips: planet || !s.has('planets') ? [] : gChips,
       tossTask: task, tossHint: hint, tossIsFree: free, tossIsGame: !free, tossFields: free ? Sim.SPECS.toss.map((q) => this.field(q, T[q.key], (v) => s.setFree(q.key, v), 'toss' + q.key, !this.can('ball', q.key))) : [], tossFacts: facts,
       tossAsks: !free, tossAsk: planet ? { tex: 'g', unit: 'm/s²' } : { tex: game === 'meet' ? 'v_{0y,B}' : 'v_{0y}', unit: 'm/s' }, tossGuess: T.guess, onGuess: (e) => { s.setGuess(e.target.value); app.refresh(); },
       onToss: app.run(() => s.tossIt()), tossBtn: planet ? '✓ Check' : '▲ Toss', tossBtnStyle: UI.act('go').replace('padding:4px 11px', 'padding:4px 13px'), tossMsg: T.msg,
@@ -289,7 +292,7 @@ class Panel {
     // (the tally counts a scored try only once its result shows, so it cannot give the result away early)
     const wait = L.scored && !L.scored.seen ? 1 : 0, tn = L.tally.n - wait, th = L.tally.hits - (wait && L.scored.hit ? 1 : 0);
     const keys = free ? ['H'].concat(L.entry === 'polar' ? ['speed', 'angle'] : ['vx', 'vy']) : [];
-    return { ...none, lnGameChips: this.bt ? [] : Sim.LGAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.lnGame(k)) })), lnGChips: gChips,
+    return { ...none, lnGameChips: this.bt ? [] : Sim.LGAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.lnGame(k)) })), lnGChips: s.has('planets') ? gChips : [],
       lnKindChips: game === 'target' && !this.bt ? [['ground', 'Bucket on the ground'], ['wall', 'Basket on a wall']].map(([k, label]) => ({ label, style: UI.chip(tg.kind === k), onClick: app.run(() => s.lnKind(k)) })) : [],
       lnTask: task, lnHint: race && sc ? '' : hint, lnIsFree: free, lnIsAim: !free && !race, lnIsRace: race, lnIsGame: !free, lnGiven: given,
       lnEntryChips: free ? [['polar', 'Speed and angle'], ['parts', 'x and y parts']].map(([k, label]) => ({ label, style: UI.chip(L.entry === k), onClick: app.run(() => s.lnEntry(k)) })) : [],
@@ -312,15 +315,15 @@ class Panel {
         rows.push({ tex: c ? 'y_' + c : 'y', val: Fmt.m(q.x) }, { tex: c ? 'v_{y,' + c + '}' : 'v_y', val: Fmt.vel(q.v) }, { tex: c ? 'a_{y,' + c + '}' : 'a_y', val: s.hideA ? '?' : Fmt.acc(q.a) }); }
       return { nowRows: rows, nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: '' }; }
     if (!s.veiled) for (const b of s.bodies()) { const q = b.at(s.t), c = s.mode === 'cars' ? b.key : '';
-      rows.push({ tex: c ? 'x_' + c : 'x', val: Fmt.m(q.x) }, { tex: c ? 'v_{x,' + c + '}' : 'v_x', val: Fmt.vel(q.v) }, { tex: c ? 'a_{x,' + c + '}' : 'a_x', val: Fmt.acc(q.a) }); }
+      rows.push({ tex: c ? 'x_' + c : 'x', val: Fmt.m(q.x) }, { tex: c ? 'v_{x,' + c + '}' : 'v_x', val: Fmt.vel(q.v) }, ...(s.has('acc') ? [{ tex: c ? 'a_{x,' + c + '}' : 'a_x', val: Fmt.acc(q.a) }] : [])); }
     return { nowRows: rows, nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: s.veiled ? 'Hidden until you check your sketch.' : '' }; }
 
   toolbar() { const app = this.app, s = this.sim, sp = s.speed;
-    const look = { hints: 'hints', dots: 'dots', arrows: 'arrows', nums: 'values' }, keep = (c) => !this.hides(look[c.k]);
+    const look = { hints: 'hints', dots: 'dots', arrows: 'arrows', nums: 'values' }, keep = (c) => !this.hides(look[c.k]) && (s.has('looks') || !!(this.bt && this.bt.rules.shows(look[c.k])));
     return { setCanvas: app.setCanvas,
       clockBtns: this.hides('clock') ? [] : [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) },
-        { label: '↺', title: s.driving ? 'Back to the start: a new try' : 'Back to the start', style: UI.sq, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.sq, onClick: app.run(() => s.step()) },
-        { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
+        { label: '↺', title: s.driving ? 'Back to the start: a new try' : 'Back to the start', style: UI.sq, onClick: app.run(() => s.reset()) }, ...(!s.has('step') ? [] : [{ label: '⏭', title: 'Step on 1/30 s', style: UI.sq, onClick: app.run(() => s.step()) }]),
+        ...(!s.has('slow') ? [] : [{ label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }])],
       timeStr: 't = ' + Fmt.time(s.t),
       showChips: s.mode === 'launch' ? [{ label: 'x, y graphs', title: 'On: the x–t and y–t graphs. Off: the vₓ–t and v_y–t graphs', style: UI.chip(s.launch.graphs === 'x'), onClick: app.run(() => s.lnGraphs(s.launch.graphs === 'x' ? 'v' : 'x')) }]
         .concat([['dots', 'Strobe dots', 'A dot where the ball was at equal steps of time, with its shadows on the ground and on the height scale'], ['arrows', 'Arrows', 'The two parts of the velocity, vₓ (blue) and v_y (green), as arrows on the ball'], ['nums', 'Values', 'The numbers on the picture (off: just the symbols)']]
@@ -350,7 +353,7 @@ class Panel {
       { expr: '\\Delta x = \\text{area under } v_x(t)', desc: 'displacement: the area between the v–t graph and the time axis (below the axis counts as negative)' },
       { expr: 'v_x = v_{0x} + a_x t', desc: 'constant acceleration: the velocity changes steadily' },
       { expr: 'x = x_0 + v_{0x} t + \\tfrac12 a_x t^2', desc: 'constant acceleration: where it is at time t' },
-      { expr: 'v_x^2 = v_{0x}^2 + 2 a_x \\Delta x', desc: 'constant acceleration, without the time' }] }; }
+      { expr: 'v_x^2 = v_{0x}^2 + 2 a_x \\Delta x', desc: 'constant acceleration, without the time' }].filter((x, i) => !this.sim.staged || Stage.INFO[i] <= this.sim.stage) }; }
 
   bugForm() { const app = this.app, st = this.ui, res = st.bugResult || '';
     return { showBug: !!st.showBug, onCloseBug: () => app.setState({ showBug: false }), stopBug: (e) => e.stopPropagation(), onBugText: (e) => app.setState({ bugText: e.target.value }), onBugEmail: (e) => app.setState({ bugEmail: e.target.value }),

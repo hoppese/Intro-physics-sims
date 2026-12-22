@@ -21,6 +21,8 @@ for (const k of Object.keys(SITUATIONS)) { const q = '?s=' + k, a = new Sim(); L
   for (const n of [1, 2]) { const s = open(q, n); s.setAll(true); ok([...controls(s)].join() === [...S[2]].join() && all(s).stagePressed === 'true', k + ' ' + n + ': All controls is the whole bench, and is lit');
     s.toggleShow('comps'); s.toggleShow('axes'); s.toggleShow('nums'); s.speed = 0.25; s.view('side'); s.setAll(false); ok(!s.show.comps && !s.show.axes && s.speed === 1 && [...controls(s)].join() === [...S[n - 1]].join() && (n === 2 || s.show.nums), k + ' ' + n + ': and back, nothing is left on without its button'); } }
 
+{ const s = open('?s=puck', 1); s.setAll(true); s.choose('ferris'); s.setAll(false); ok(s.key === 'puck' && !all(s).showWhy, 'back from All controls: the situation the page opened'); }
+
 // ---- stage 1: velocity and acceleration, and no word about forces ----
 for (const q of ['?s=puck', '?s=puck&hide=1']) { const s = open(q, 1), v = all(s); ok(names(v.showChips) === 'Velocity|Acceleration' && names(v.viewBtns) === '3D|Top' && names(v.clockBtns) === '▶ Run|↺ Reset' && names(v.fields) === 'Radius|Speed' && v.hasSnip && !v.sitFree, q + ' stage 1: Run, back, radius, speed, two arrows, two views, the string');
   const said = () => { const w = all(s); return [w.subNote, w.sitNote, w.hiddenNote, w.colWhat, s.note, ...w.checks.map((c) => c.text + c.tex), ...w.keys.map((k) => k.tex), ...w.infoFormulas.map((f) => f.desc), ...w.showChips.map((c) => c.title), drawn(s).text].join(' '); };

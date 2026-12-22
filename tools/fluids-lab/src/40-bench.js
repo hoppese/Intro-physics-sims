@@ -233,8 +233,10 @@ class Bench {
   // ---- staged controls (65-stage.js): which controls and which rows are there ----
   get staged() { return this.stage > 0 && !this.allControls; }
   has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
-  setStage(n) { this.stage = n; this.allControls = false; this.toStage(); this.bump(); }
-  setAll(on) { if (!this.stage) return; this.allControls = !!on; this.toStage(); this.bump(); }
+  setStage(n) { this.stage = n; this.allControls = false; this.opened = { setup: JSON.parse(JSON.stringify(this.base)), key: this.presetKey }; this.toStage(); this.bump(); }
+  setAll(on) { if (!this.stage) return; this.allControls = !!on; const O = this.opened;
+    // (back from All controls with another scene on the bench, and no buttons to leave it: the one the page opened)
+    if (!on && !this.has('scenes') && (this.scene !== O.setup.scene || (this.scene === 'flow' && this.sub.kind !== O.setup.flow.kind))) { this.presetKey = O.key; this.load(O.setup); } this.toStage(); this.bump(); }
   // put away whatever the stage has no control for, so that nothing is left on that cannot be turned off
   toStage() { if (!this.staged) return; if (!this.has('slow')) this.speed = 1; if (!this.graphTabs().some((t) => t[0] === this.graph)) this.graph = 'off'; }
 

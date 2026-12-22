@@ -25,6 +25,8 @@ for (const p of PRESETS) { const q = '?preset=' + p.key, plain = new Bench(); pl
   b.setAll(true); const c = controls(b); ok([...c].join() === [...S[5]].join() && all(b).stagePressed === 'true', p.key + ': All controls is the whole bench, and is lit');
   b.graph = b.graphTabs()[0][0]; b.speed = 0.25; b.setAll(false); ok(b.graph === 'off' && b.speed === 1 && [...controls(b)].join() === [...S[n - 1]].join(), p.key + ': and back: nothing is left on without its button'); }
 
+{ const b = open('?preset=wood', 2); b.setAll(true); b.setScene('gas'); b.setAll(false); ok(b.scene !== 'gas', 'back from All controls: the scene the page opened'); }
+
 // ---- the rows, stage by stage ----
 const T = (setup, words) => '?task=1&setup=' + B64.enc(setup) + words;
 const DIVER = { scene: 'tank', liquid: 'water', tank: { connected: false, vessels: [{ id: 'v1', shape: 'straight', x: 2, w: 0.6, H: 18, fill: 15 }], probes: [{ id: 'p1', x: 2, y: 14 }] } };
