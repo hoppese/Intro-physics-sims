@@ -60,27 +60,30 @@ class Panel {
       mk('↗', 'Open the full bench (ungraded)', () => { try { window.open(location.origin + location.pathname, '_blank', 'noopener'); } catch (e) {} app.setState({ menuOpen: false }); }), bug]
       : [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }), info,
       mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false, shareHide: s.hidden })), bug];
-    return { big: app.big, menuItems, showHideBtn: !(R && R.hides('energies')), menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
+    return { big: app.big, menuItems, ...((all) => ({
+      // (staged controls, 67-stage.js: a page that opened the bench with only what it needs still has everything one press away)
+      showStageBtn: s.stage > 0, stagePressed: all ? 'true' : 'false', stageTitle: all ? 'Back to the controls this page needs' : 'Show every control of the bench', onToggleStage: app.run(() => { s.setAll(!all); app.setState({ tracksOpen: false }); }),
+      stageBtnStyle: "display:flex;align-items:center;justify-content:center;font-family:'Source Sans 3',sans-serif;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid " + (all ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.22)') + ';background:' + (all ? 'rgba(191,138,30,0.45)' : 'transparent') + ';color:' + (all ? '#fff3cf' : '#cfe0f2') + ';' }))(s.allControls), showHideBtn: !(R && R.hides('energies')), menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;',
       hideLabel: s.hidden ? 'Show energies' : 'Hide energies', hideTitle: s.hidden ? 'Show the energies, the energy line and the energy graphs' : 'Hide the energies, so students work them out first', onToggleHide: app.run(() => s.hide(!s.hidden)) }; }
 
   // the first sentence of a note (the whole of it goes in the hover title)
   static first(t) { const i = t.search(/[.:](\s|$)/); return i > 0 && i < t.length - 1 ? t.slice(0, i + 1) : t; }
-  tracks() { const app = this.app, s = this.sim, R = s.task && s.task.rules, open = !!this.ui.tracksOpen && !R, P = s.preset;
+  tracks() { const app = this.app, s = this.sim, R = s.task && s.task.rules, pick = !R && s.has('tracks'), open = !!this.ui.tracksOpen && pick, canRider = s.can('rider') && s.gives('riders', 'rider'), P = s.preset;
     const fixed = (st) => st.replace('cursor:pointer', 'cursor:default');
     const trackItems = R ? [] : Object.entries(PRESETS).map(([k, Q]) => ({ label: Q.name, icon: Q.icon, style: UI.pick(k === s.key && !s.custom), onClick: () => { s.choose(k); app.setState({ tracksOpen: false }); app.refresh(); } }));
     // (a setting the task fixes shows only as it is, and does nothing when clicked)
     // (the crate is offered on the Ramp, where it belongs; elsewhere only if it is already the rider)
-    const riderChips = Sim.RIDERS.filter(([k]) => (s.can('rider') && (k !== 'crate' || s.ramp)) || s.rider === k).map(([k, chip, name, title]) => (s.can('rider') ? { label: chip, title: name + ': ' + title, style: UI.chip(s.rider === k), onClick: app.run(() => s.setRider(k)) }
-      : { label: chip, title: name + ' (fixed for this task): ' + title, style: fixed(UI.chip(true)), onClick: () => {} }));
-    const loopChips = s.loopMode && s.can('loop') ? Sim.LOOPS.map(([k, label, title]) => ({ label: k === 'circle' ? 'Perfect circle' : 'Spline loop', title: label + ': ' + title, style: UI.chip(s.loopMode === k), onClick: app.run(() => s.setLoopMode(k)) })) : [];
+    const riderChips = Sim.RIDERS.filter(([k]) => (canRider && (k !== 'crate' || s.ramp)) || s.rider === k).map(([k, chip, name, title]) => (canRider ? { label: chip, title: name + ': ' + title, style: UI.chip(s.rider === k), onClick: app.run(() => s.setRider(k)) }
+      : { label: chip, title: name + (R ? ' (fixed for this task): ' : ': ') + title, style: fixed(UI.chip(true)), onClick: () => {} }));
+    const loopChips = s.loopMode && s.can('loop') && s.gives('spline', 'loop') ? Sim.LOOPS.map(([k, label, title]) => ({ label: k === 'circle' ? 'Perfect circle' : 'Spline loop', title: label + ': ' + title, style: UI.chip(s.loopMode === k), onClick: app.run(() => s.setLoopMode(k)) })) : [];
     // (in a task the page around the bench says what to do: the preset's note, which may hold the answer, is not shown)
     const full = R ? 'A task: the page around this bench checks your work.' : (s.custom ? 'Your own track, reshaped from ' + P.name + '. ' : '') + P.note;
-    const hints = [s.loopMode === 'circle' ? (s.can('radius') ? 'Perfect circle: set r' + (s.can('loop') ? ', or choose Spline loop to reshape it' : '') : '') : s.ramp ? (s.can('angle') ? 'A straight ramp: set its angle θ' : '') : s.can('shape') ? 'Drag the white points to reshape · double-click the track to add a point, a point to remove it' : '',
+    const hints = [s.loopMode === 'circle' ? (s.can('radius') && s.gives('radius', 'radius') ? 'Perfect circle: set r' + (s.can('loop') && s.gives('spline', 'loop') ? ', or choose Spline loop to reshape it' : '') : '') : s.ramp ? (s.can('angle') ? 'A straight ramp: set its angle θ' : '') : s.can('shape') ? 'Drag the white points to reshape · double-click the track to add a point, a point to remove it' : '',
       s.can('start') ? 'drag the ' + s.who + ' to set the start' : '', s.can('zero') ? 'drag the U_g = 0 tag to move the zero' : ''].filter(Boolean);
     const note = R ? full : Panel.first(P.note), hint = hints.length ? hints.join(' · ').replace(/^./, (c) => c.toUpperCase()) : ['mass', 'speed', 'radius', 'angle', 'friction', 'zero'].some((k) => s.can(k)) ? 'Change what has a box in the panel; the rest is fixed for this task' : 'Run it and watch: the set-up is fixed for this task';
-    return { trackItems, tracksOpen: open, trackIcon: P.icon, trackName: P.name + (s.custom ? ' (reshaped)' : ''), trackPick: !R, onToggleTracks: () => { if (!R) app.setState((x) => ({ tracksOpen: !x.tracksOpen, menuOpen: false })); }, onCloseTracks: () => app.setState({ tracksOpen: false }),
-      trackBtnStyle: "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 11px;border-radius:9px;cursor:" + (R ? 'default' : 'pointer') + ';text-align:left;border:1px solid ' + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
+    return { trackItems, tracksOpen: open, trackIcon: P.icon, trackName: P.name + (s.custom ? ' (reshaped)' : ''), trackPick: pick, onToggleTracks: () => { if (pick) app.setState((x) => ({ tracksOpen: !x.tracksOpen, menuOpen: false })); }, onCloseTracks: () => app.setState({ tracksOpen: false }),
+      trackBtnStyle: "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 11px;border-radius:9px;cursor:" + (!pick ? 'default' : 'pointer') + ';text-align:left;border:1px solid ' + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
       riderChips, hasLoopChips: loopChips.length > 0, loopChips, trackNote: note, trackNoteSegs: Panel.segs(note), trackNoteFull: Panel.plain(full), isCustom: s.custom && !R, onRestore: app.run(() => s.choose(s.key)),
       editHint: hint, editHintSegs: Panel.segs(hint), editHintTitle: Panel.plain(hint) }; }
 
@@ -92,38 +95,39 @@ class Panel {
         onSlide: (e) => { onSet(e.target.value); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ key: p.key, text }), onSet), ...extra }; };
     const b = s.track.bounds, hp = { key: 'h0', label: 'Start height', sym: 'y_{\\text{start}}', unit: 'm', min: Math.floor(b.y0 * 10) / 10, max: Math.ceil(b.y1 * 10) / 10, step: 0.1 };
     // (a setting the task fixes is a plain value: `false` as the last argument)
-    const fields = [field(Sim.P.m, s.vals.m, (v) => s.set('m', v), s.can('mass') && undefined), field(hp, Math.round(s.h0 * 100) / 100, (v) => s.setHeight(v), s.can('start') && undefined),
+    const fields = [field(Sim.P.m, s.vals.m, (v) => s.set('m', v), s.can('mass') && s.gives('mass', 'mass') && undefined), field(hp, Math.round(s.h0 * 100) / 100, (v) => s.setHeight(v), s.can('start') && undefined),
       field(Sim.P.v0, s.vals.v0, (v) => s.set('v0', v), s.can('speed') && undefined), field(Sim.P.y0, s.vals.y0, (v) => s.set('y0', v), s.can('zero') && undefined)];
-    if (s.loopMode === 'circle') fields.splice(1, 0, field(Sim.P.r, s.vals.r, (v) => s.set('r', v), s.can('radius') && undefined));
+    if (s.loopMode === 'circle') fields.splice(1, 0, field(Sim.P.r, s.vals.r, (v) => s.set('r', v), s.can('radius') && s.gives('radius', 'radius') && undefined));
     if (s.ramp) fields.splice(1, 0, field(Sim.P.th, s.vals.th, (v) => s.set('th', v), s.can('angle') && undefined));
     if (s.friction && !s.rolling) fields.push(field(Sim.P.mu, s.vals.mu, (v) => s.set('mu', v), s.can('friction') && undefined));
     // a ball rolling without slipping: friction grips but does no work (the contact point does not slide), so there is nothing to switch
-    if (s.rolling) return { fields, frictionLabel: 'Rolls without slipping', frictionStyle: UI.chip(false).replace('cursor:pointer', 'cursor:default').replace('#d7dbe0', '#e4e7ea') + 'color:#8a929b;', frictionNote: 'static friction does no work',
+    const hasFriction = s.gives('friction', 'friction') || s.friction;
+    if (s.rolling) return { fields, hasFriction: s.has('riders'), frictionLabel: 'Rolls without slipping', frictionStyle: UI.chip(false).replace('cursor:pointer', 'cursor:default').replace('#d7dbe0', '#e4e7ea') + 'color:#8a929b;', frictionNote: 'static friction does no work',
       frictionTitle: 'Static friction at the contact makes it turn, but the contact point is not sliding, so it does no work: its kinetic energy (both kinds) plus its potential energy stays the same. (Kinetic friction is for something that slides: try the ice cube.)', onFriction: () => {} };
-    if (!s.can('friction')) return { fields, frictionLabel: s.friction ? 'Friction on' : 'Friction off', frictionStyle: UI.chip(s.friction).replace('cursor:pointer', 'cursor:default'), frictionNote: s.friction ? 'turns mechanical energy into thermal' : '',
+    if (!s.can('friction')) return { fields, hasFriction, frictionLabel: s.friction ? 'Friction on' : 'Friction off', frictionStyle: UI.chip(s.friction).replace('cursor:pointer', 'cursor:default'), frictionNote: s.friction ? 'turns mechanical energy into thermal' : '',
       frictionTitle: 'Fixed for this task', onFriction: () => {} };
-    return { fields, frictionLabel: s.friction ? '✓ Friction on' : 'Friction off', frictionStyle: UI.chip(s.friction), frictionNote: s.friction ? 'turns mechanical energy into thermal' : '',
+    return { fields, hasFriction, frictionLabel: s.friction ? '✓ Friction on' : 'Friction off', frictionStyle: UI.chip(s.friction), frictionNote: s.friction ? 'turns mechanical energy into thermal' : '',
       frictionTitle: s.friction ? 'Turn friction off: no energy is lost' : 'Turn kinetic friction on: it turns mechanical energy into thermal energy', onFriction: app.run(() => s.setFriction(!s.friction)) }; }
 
   // landings: lose energy (the default, physical) or keep it (unphysical: the warning is red)
   landing() { const app = this.app, s = this.sim, soft = s.softLanding, free = s.can('landing');
-    return { landFixed: !free, landLabel: soft ? '⚠ Landings keep energy' : 'Landings lose energy', landStyle: UI.chip(false).replace('cursor:pointer', free ? 'cursor:pointer' : 'cursor:default') + (soft ? 'border-color:#c23b3b;background:#fdecec;color:#b02a2a;' : ''),
+    return { hasLanding: s.gives('landing', 'landing') || soft, landFixed: !free, landLabel: soft ? '⚠ Landings keep energy' : 'Landings lose energy', landStyle: UI.chip(false).replace('cursor:pointer', free ? 'cursor:pointer' : 'cursor:default') + (soft ? 'border-color:#c23b3b;background:#fdecec;color:#b02a2a;' : ''),
       landNote: soft ? 'unphysical: a real landing jolt always takes energy' : '½ m v⊥² goes to E_th', landNoteSegs: Panel.segs(soft ? 'unphysical: a real landing jolt always takes energy' : '½ m v⊥² goes to E_th'), landNoteStyle: (soft ? '' : 'display:none;') + 'font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (soft ? 'color:#c23b3b;font-weight:700;' : 'color:#9aa2ab;'),
       landTitle: soft ? 'Now: on landing its whole speed is turned along the track and nothing is lost. Unphysical. Click for real landings, where the part of v into the track is stopped and ½ m v⊥² becomes thermal energy.' : 'Now: a landing stops the part of the velocity into the track, and ½ m v⊥² becomes thermal energy (it does not bounce). Click to compare with landings that lose nothing (unphysical).',
       onLanding: free ? app.run(() => s.setSoftLanding(!soft)) : () => {} }; }
 
   // ---- now: the energies (U_g from the zero line) beside the height, speed and forces, in one grid ----
-  energy() { const s = this.sim, n = s.ride.now(), e = s.energy(n), E0 = s.E0, hid = s.hidden, mg = n.m * G, roll = s.rolling, th = (s.friction && !roll) || e.th > 0.05, H = '•••', blank = { tex: '', col: '#23262b', val: '', what: '' };
+  energy() { const s = this.sim, n = s.ride.now(), e = s.energy(n), E0 = s.E0, hid = s.hidden, mg = n.m * G, roll = s.rolling, fc = s.hasLook('forces'), th = (s.friction && !roll) || e.th > 0.05, H = '•••', blank = { tex: '', col: '#23262b', val: '', what: '' };
     const en = roll ? [{ tex: 'K_{\\text{tr}}', col: '#2f7fc8', val: hid ? H : Fmt.J(e.K), what: 'translational kinetic energy, ½ m v²' }, { tex: 'K_{\\text{rot}}', col: '#7a52c7', val: hid ? H : Fmt.J(e.Kr), what: 'rotational kinetic energy, ½ I ω² = ' + (s.rider === 'ball' ? '2/5' : '2/3') + ' of ½ m v² while it rolls' },
         { tex: 'U_g', col: '#3f8f2a', val: hid ? H : Fmt.J(e.U), what: 'gravitational potential energy, m g h, from the zero line' }, ...(th ? [{ tex: 'E_{\\text{th}}', col: '#c2621f', val: hid ? H : Fmt.J(e.th), what: 'thermal energy from landing jolts' }] : []),
         { tex: 'E', col: '#23262b', val: hid ? H : Fmt.J(e.E), what: 'the total: both kinds of kinetic energy, the potential energy' + (th ? ' and the thermal energy' : '') }]
       : [{ tex: 'K', col: '#2f7fc8', val: hid ? H : Fmt.J(e.K), what: 'kinetic energy, ½ m v²' }, { tex: 'U_g', col: '#3f8f2a', val: hid ? H : Fmt.J(e.U), what: 'gravitational potential energy, m g h, from the zero line' },
-      th ? { tex: 'E_{\\text{th}}', col: '#c2621f', val: hid ? H : Fmt.J(e.th), what: 'thermal energy made by friction (and landing jolts)' } : blank,
-      { tex: 'E', col: '#23262b', val: hid ? H : Fmt.J(e.E), what: 'the total: kinetic plus potential energy' + (th ? ' plus thermal energy' : '') }];
+      th ? { tex: 'E_{\\text{th}}', col: '#c2621f', val: hid ? H : Fmt.J(e.th), what: 'thermal energy made by friction (and landing jolts)' } : s.has('friction') ? blank : null,
+      { tex: 'E', col: '#23262b', val: hid ? H : Fmt.J(e.E), what: 'the total: kinetic plus potential energy' + (th ? ' plus thermal energy' : '') }].filter(Boolean);
     const R = s.task && s.task.rules, noV = !!(R && R.hides('speed')), noN = !!(R && R.hides('normal')), noH = !!(R && R.hides('height'));
     const mo = [{ tex: 'h', col: '#3a414a', val: noH ? H : Fmt.m(n.p.y - s.vals.y0), what: noH ? 'height above the zero of potential energy (hidden for this task)' : 'height above the zero of potential energy (negative below it)' }, { tex: 'v', col: '#3a414a', val: noV ? H : Fmt.vel(n.speed), what: noV ? 'speed (hidden for this task)' : 'speed' },
       noN ? { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: H, what: 'the normal force (hidden for this task)' } : n.mode !== 'air' ? { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: Fmt.N(n.n), what: n.n < -1e-6 ? 'the normal force: negative, the rail pulls the car toward it' : 'the normal force: ' + (n.n < mg * 0.995 ? 'less than the force of gravity' : n.n > mg * 1.005 ? 'more than the force of gravity' : 'about the same as the force of gravity') } : { tex: 'F_{\\text{N}}', col: '#2f7fc8', val: '0 (in the air)', what: 'in the air, nothing pushes on it' },
-      { tex: 'F_{\\text{G}}', col: '#c23b3b', val: Fmt.N(mg), what: 'the force of gravity, m g' }];
+      { tex: 'F_{\\text{G}}', col: '#c23b3b', val: Fmt.N(mg), what: 'the force of gravity, m g' }].slice(0, fc ? 4 : 2);
     const nowCells = []; for (let i = 0; i < Math.max(en.length, mo.length); i++) nowCells.push(en[i] || blank, mo[i] || blank);
     const same = Math.abs(e.E - E0) <= Math.max(0.05, 1e-5 * Math.abs(E0));
     return { nowCells, energyNote: hid ? 'Energies hidden: work out the kinetic, potential and total energy at the start and here, then press Show energies.' : same ? 'E is the same as at the start (' + Fmt.J(E0) + '): energy is conserved' : 'E is not the same as at the start (' + Fmt.J(E0) + ')',
@@ -137,7 +141,7 @@ class Panel {
       out.push(roll ? { tex: 'v = \\sqrt{v_0^2 + \\dfrac{2 g\\,\\Delta y}{1 + ' + bt + '}}', val: Fmt.vel(v), what: 'the speed energy predicts from the drop: rolling, ½ m v² (1 + β) with β = I/(m r²) = ' + bt + ' for a ' + (s.rider === 'ball' ? 'solid' : 'hollow') + ' ball. Mass and radius cancel; an ice cube would have √(v₀² + 2 g Δy)', mark: Math.abs(v - n.speed) < 2e-3 * Math.max(1, v) ? '✓' : '' }
         : { tex: 'v = \\sqrt{v_0^2 + 2 g\\,\\Delta y}', val: Fmt.vel(v), what: 'the speed energy predicts from the drop since the start (no friction)', mark: Math.abs(v - n.speed) < 2e-3 * Math.max(1, v) ? '✓' : '' }); }
     // a perfect-circle loop: F_N at its bottom and top, from energy and the circle, beside what the ride itself gave as it passed
-    if (s.loopMode === 'circle' && !s.friction && !s.hidden) { const L = s.track.loop, r = L.r, v0 = s.vals.v0, seen = s.ride.seen || {}, m = n.m;
+    if (s.loopMode === 'circle' && !s.friction && !s.hidden && s.hasLook('forces')) { const L = s.track.loop, r = L.r, v0 = s.vals.v0, seen = s.ride.seen || {}, m = n.m;
       const vb2 = v0 * v0 + 2 * G * (s.h0 - L.bottom) / (1 + b), vt2 = v0 * v0 + 2 * G * (s.h0 - L.y) / (1 + b), nb = m * (vb2 / r + G), nt = m * (vt2 / r - G);
       const check = (k, pred) => { const got = seen[k]; return !got ? '' : Math.abs(got.n - pred) <= 1e-3 * Math.max(1, Math.abs(pred)) ? '✓ = the ride' : '≠ the ride (' + Fmt.N(got.n) + ')'; };
       out.push({ tex: 'F_{\\text{N, bottom}} = m(v_{\\text{b}}^2/r + g)', val: Fmt.N(nb), what: 'just inside the circle at the bottom, with the speed there from energy (no friction); ✓ once the ride has passed and agrees', mark: check('bottom', nb) });
@@ -171,11 +175,11 @@ class Panel {
   canvas() { const app = this.app, s = this.sim, sp = s.speed, R = s.task && s.task.rules, HOLD = 'touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;';
     return { setCanvas: app.setCanvas, setGraphCanvas: app.setGraphCanvas, showClock: !(R && R.hides('clock')), showGraphBar: !(R && R.hides('graphs')),
       clockBtns: R && R.hides('clock') ? [] : [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing) + 'width:78px;box-sizing:border-box;justify-content:center;', hold: '', onClick: app.run(() => s.toggle()) },
-        { label: '↺', title: 'Reset: back to the start', style: UI.tool(false), hold: '', onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s (hold to keep stepping; → and ← jump between events)', style: UI.tool(false) + HOLD, hold: 'step', onClick: Panel.held(app, () => s.step()) },
-        { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), hold: '', onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
+        { label: '↺', title: 'Reset: back to the start', style: UI.tool(false), hold: '', onClick: app.run(() => s.reset()) }, s.has('step') && { label: '⏭', title: 'Step on 1/30 s (hold to keep stepping; → and ← jump between events)', style: UI.tool(false) + HOLD, hold: 'step', onClick: Panel.held(app, () => s.step()) },
+        s.has('slow') && { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), hold: '', onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }].filter(Boolean),
       timeStr: 't = ' + Fmt.time(s.time),
-      showChips: Sim.SHOW.filter(([k]) => !(R && R.hides(Sim.LOOK[k] || k))).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]).replace('padding:3px 8px', 'padding:3px 5px'), onClick: app.run(() => s.toggleShow(k)) })),
-      graphTabs: Sim.GRAPHS.map(([k, label]) => ({ label, style: UI.tab(s.graph === k), onClick: app.run(() => s.setGraph(k)) })), graphOn: s.graph !== 'off', graphBoxStyle: 'background:#0f1722;border-radius:0 0 10px 10px;overflow:hidden;' + (s.graph === 'off' ? 'display:none;' : ''),
+      showChips: Sim.SHOW.filter(([k]) => s.hasLook(k) && !(R && R.hides(Sim.LOOK[k] || k))).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]).replace('padding:3px 8px', 'padding:3px 5px'), onClick: app.run(() => s.toggleShow(k)) })),
+      graphTabs: Sim.GRAPHS.filter(([k]) => s.hasGraph(k)).map(([k, label]) => ({ label, style: UI.tab(s.graph === k), onClick: app.run(() => s.setGraph(k)) })), graphOn: s.graph !== 'off', graphBoxStyle: 'background:#0f1722;border-radius:0 0 10px 10px;overflow:hidden;' + (s.graph === 'off' ? 'display:none;' : ''),
       graphHint: s.graph === 'x' ? 'The green band is the potential energy the track itself gives at each x. Where the dashed mechanical-energy line meets it, K = 0: the turning points.' : s.graph === 'off' ? 'No graph' : 'Drag along the graph to go back to any moment of the run.' }; }
 
   // ---- the history: step from one noteworthy moment of the run to the next (← →); the canvas shows what happened there and why ----
@@ -203,7 +207,7 @@ class Panel {
       { expr: '\\Delta E_{\\text{th}} = f_{\\text{k}}\\, d', desc: 'friction turns mechanical energy into thermal energy; the total, mechanical plus thermal, stays the same' },
       { expr: 'F_{\\text{N}} = m\\left(g\\cos\\theta \\pm \\dfrac{v^2}{r}\\right)', desc: 'the normal force on a curve of radius r: less than m g cosθ over a crest (−), more in a dip (+)' },
       { expr: 'h \\ge 2.5\\,r', desc: 'something sliding from rest gets around a circular loop of radius r (without friction) only from at least 2.5 r above the bottom: then v² ≥ g r at the top' },
-      { expr: 'h \\ge 2.7\\,r', desc: 'a solid ball rolling from rest needs 2.7 r (2 r + 7/10 r): its spin takes part of the energy (a hollow ball needs 2.83 r)' }] }; }
+      { expr: 'h \\ge 2.7\\,r', desc: 'a solid ball rolling from rest needs 2.7 r (2 r + 7/10 r): its spin takes part of the energy (a hollow ball needs 2.83 r)' }].filter((x, i) => !this.sim.staged || Stage.INFO[i] <= this.sim.stage) }; }
 
   bugForm() { const app = this.app, st = this.ui, res = st.bugResult || '';
     return { showBug: !!st.showBug, onCloseBug: () => app.setState({ showBug: false }), stopBug: (e) => e.stopPropagation(), onBugText: (e) => app.setState({ bugText: e.target.value }), onBugEmail: (e) => app.setState({ bugEmail: e.target.value }),

@@ -23,6 +23,7 @@ class Component extends DCLogic {
     // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything of 66-task.js used; without it the bench is as it always was
     const tp = TaskParams.read(); if (tp.on) { this.sim.startTask(tp); this.taskLink(); }
     else if (tp.setup) { const o = TaskSetup.read(tp.setup); if (o) this.sim.load(o); }   // (?setup= opens the open bench too: the same format as a task's)
+    this.sim.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
   componentWillUnmount() { this.hold.stop(); clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }

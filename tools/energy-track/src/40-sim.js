@@ -19,13 +19,13 @@ class Sim {
   static TRAIL = 3;
   static GRAPHS = [['time', 'Energy vs time'], ['x', 'Energy vs position'], ['normal', 'Normal force'], ['off', 'Off']];
 
-  constructor() { this.vals = {}; for (const k of Object.keys(Sim.P)) this.vals[k] = Sim.P[k].init; this.friction = false; this.softLanding = false; this.playing = false; this.speed = 1; this.hidden = false;
+  constructor() { this.stage = 0; this.allControls = false; this.opened = null; this.vals = {}; for (const k of Object.keys(Sim.P)) this.vals[k] = Sim.P[k].init; this.friction = false; this.softLanding = false; this.playing = false; this.speed = 1; this.hidden = false;
     this.show = { forces: true, v: true, eline: true, height: false, trail: true, nums: true }; this.graph = 'time'; this.rev = 0; this.dirty = true; this.trail = []; this.task = null; this.trusted = false; this.notice = null; this.choose('hill'); }
   bump() { this.rev++; this.dirty = true; }
 
   // ---- the track ----
   // (a track that comes with friction, the Ramp, turns it on at its own μk)
-  choose(k) { const P = PRESETS[k]; if (!P) return false; this.key = k; this.custom = false; this.vals.v0 = 0; this.rider = P.rider; this.loopMode = k === 'loop' ? 'circle' : null;
+  choose(k) { const P = PRESETS[k]; if (!P) return false; this.key = k; this.custom = false; this.vals.v0 = 0; this.rider = P.rider === 'ball' && !this.has('riders') && !this.trusted ? 'ice' : P.rider; this.loopMode = k === 'loop' ? 'circle' : null;
     if (P.mu) { this.friction = true; this.vals.mu = P.mu; }
     this.track = this.loopMode === 'circle' ? new CircleLoop(this.vals.r) : P.ramp ? new Ramp(this.vals.th) : new Track(P.pts); const s = this.track.atHeight(this.loopMode === 'circle' ? CircleLoop.START : P.start, 0); this.s0 = s == null ? 0 : s; this.rebuild(); return true; }
   get preset() { return PRESETS[this.key]; }
@@ -99,7 +99,7 @@ class Sim {
   static EVENTS = { start: 'Start', turn: 'Turning point', fast: 'Fastest', slow: 'Slowest', leave: 'Leaves the track', apex: 'Top of the flight', land: 'Lands', ground: 'Hits the ground', end: 'Off the end', done: 'End of the run', marker: 'End of the ramp' };
   // what happened at an event and why, in words: { title, short, why, tally }. Energies are left out while they are hidden.
   describe(i) { const E = this.ride.events, ev = E[i]; if (!ev) return null; const d = ev.d, r = ev.r, m = this.vals.m, mg = m * G, who = this.who, The = 'The ' + who, hid = this.hidden, roll = this.rolling, bt = this.rider === 'ball' ? '2/5' : '2/3';
-    const J = (x) => (hid ? '•••' : Fmt.J(x)), U = mg * (r.y - this.vals.y0), K = r.K + (r.Kr || 0), h = Fmt.m(r.y - this.vals.y0), v = Fmt.vel, fr = this.friction && !roll;
+    const J = (x) => (hid ? '•••' : Fmt.J(x)), U = mg * (r.y - this.vals.y0), K = r.K + (r.Kr || 0), h = Fmt.m(r.y - this.vals.y0), v = Fmt.vel, fr = this.friction && !roll, fn = this.hasLook('forces');
     const thSrc = () => { const jolts = E.slice(0, i + 1).some((e) => (e.kind === 'land' || e.kind === 'ground') && e.d.jolt + e.d.roll > 0.5); return fr && jolts ? 'made by friction and landing jolts' : fr ? 'made by friction' : 'taken by landing jolts'; };
     let title = Sim.EVENTS[ev.kind] || ev.kind, why = '';
     if (ev.kind === 'start') { title = d.v > 0 ? 'Start: v₀ = ' + v(d.v) : 'Start: released from rest';
@@ -109,10 +109,10 @@ class Sim {
       if (r.th > 0.5) why += ' That is ' + Fmt.m(E[0].r.y + E[0].r.K / mg - r.y) + ' below its starting energy line: the ' + J(r.th) + ' of thermal energy ' + thSrc() + ' is no longer in K + U_g.'; }
     else if (ev.kind === 'fast') { title = 'Fastest: v = ' + v(d.v);
       why = (fr && r.th > 0.05 ? 'Friction puts the fastest point a little before the bottom: here the slope’s pull along the track has fallen to match friction’s drag. ' : 'The lowest point of this stretch (h = ' + h + '): U_g is smallest, so K is largest. ') + 'K = ' + J(r.K) + (roll ? ' and K_rot = ' + J(r.Kr || 0) + ' (' + bt + ' of K)' : '') + '.'
-        + (d.n > mg * 1.02 ? ' The track curves up here, so F_N = ' + Fmt.N(d.n) + ' is more than F_G = m g = ' + Fmt.N(mg) + ': it also supplies the centripetal force.' : ''); }
+        + (d.n > mg * 1.02 && fn ? ' The track curves up here, so F_N = ' + Fmt.N(d.n) + ' is more than F_G = m g = ' + Fmt.N(mg) + ': it also supplies the centripetal force.' : ''); }
     else if (ev.kind === 'slow') { title = 'Slowest: v = ' + v(d.v);
-      why = d.Ny < -0.5 ? 'The top of the loop: U_g is largest, so K is smallest (' + J(r.K) + '). Upside down, F_N = m(v²/r − g) = ' + Fmt.N(d.n) + ': ' + (d.n > 1 ? 'still pushing, so it stays on.' : 'only just enough.')
-        : 'The top of this rise (h = ' + h + '): U_g is largest, so K is smallest, but not zero: K = ' + J(r.K) + ' is left to carry it over.' + (d.n < mg * 0.98 && d.n > 0 ? ' Over the crest F_N = ' + Fmt.N(d.n) + ', less than F_G = m g.' : ''); }
+      why = d.Ny < -0.5 && fn ? 'The top of the loop: U_g is largest, so K is smallest (' + J(r.K) + '). Upside down, F_N = m(v²/r − g) = ' + Fmt.N(d.n) + ': ' + (d.n > 1 ? 'still pushing, so it stays on.' : 'only just enough.')
+        : 'The top of this rise (h = ' + h + '): U_g is largest, so K is smallest, but not zero: K = ' + J(r.K) + ' is left to carry it over.' + (d.n < mg * 0.98 && d.n > 0 && fn ? ' Over the crest F_N = ' + Fmt.N(d.n) + ', less than F_G = m g.' : ''); }
     else if (ev.kind === 'leave') { const R = Math.abs(d.k) > 1e-9 ? 1 / Math.abs(d.k) : Infinity, a = d.v * d.v / R, gc = G * Math.abs(d.Ny);
       title = 'Leaves the track: F_N = 0';
       why = d.Ny >= 0 ? 'Over the crest the track bends down with radius r ≈ ' + Fmt.m(R) + '. To follow it the ' + who + ' needs a centripetal acceleration v²/r = ' + Fmt.acc(a) + ', and only gravity’s part toward the center, g cos θ = ' + Fmt.acc(gc) + ', can give it: here they are equal, so F_N = m(g cos θ − v²/r) = 0. Any faster and the track would have to pull it down, which it cannot. It flies off as a projectile.'
@@ -161,6 +161,25 @@ class Sim {
   toggleShow(k) { if (!(k in this.show)) return; if (!this.show[k] && this.task && this.task.rules.hides(Sim.LOOK[k])) return; this.show[k] = !this.show[k]; this.bump(); }
   setGraph(k) { if (!Sim.GRAPHS.some((g) => g[0] === k)) return; if (k !== 'off' && this.task && this.task.rules.hides('graphs')) return; this.graph = k; this.bump(); }
 
+  // ---- staged controls (67-stage.js): which controls are there ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(word) { return !word || !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
+  // (what a task leaves free, or shows by name, or the graph the link opened with, is there at any stage)
+  gives(word, key) { return this.has(word) || !!(this.task && this.can(key)); }
+  hasLook(k) { return this.has(k in Stage.FROM ? k : '') || !!(this.task && this.task.rules.shows(Sim.LOOK[k])); }
+  hasGraph(k) { return k === 'time' || k === 'off' || this.has('graph.' + k) || this.opened.graph === k; }
+  setStage(n) { this.stage = n; this.allControls = false; this.opened = { fields: Link.fields(this, false, true), graph: this.graph, show: { ...this.show } }; this.putAway(); this.bump(); }
+  setAll(on) { if (!this.stage) return; this.allControls = !!on; if (on) { if (!this.hasLook0) this.show.forces = this.opened.show.forces; } else this.goBack(); this.putAway(); this.bump(); }
+  // the switches a stage has no button for, as they stand when the bench opens
+  putAway() { if (!this.staged) return; this.hasLook0 = this.hasLook('forces'); if (!this.hasLook('forces')) this.show.forces = false; if (!this.hasLook('trail')) this.show.trail = this.opened.show.trail;
+    if (!this.has('slow')) this.speed = 1; if (!this.hasGraph(this.graph)) this.graph = this.opened.graph; }
+  // back from All controls: a setting the stage has no button for goes back to the one the page opened
+  goBack() { const o = this.opened.fields, own = this.task ? () => false : (w) => !this.has(w), num = (k, d) => (o[k] == null ? d : Number(o[k]));
+    if ((own('tracks') && this.key !== o.track) || (own('spline') && this.key === o.track && this.loopMode !== (o.loop || null))) { const g = this.graph, n = this.show.nums; this.load(this.opened.fields); this.graph = g; this.show.nums = n; return; }
+    if (own('riders') && this.rider !== o.rider) this.setRider(o.rider); if (own('landing') && this.softLanding !== (o.landing === 'keep')) this.setSoftLanding(o.landing === 'keep');
+    if (own('mass') && this.vals.m !== num('mass', this.vals.m)) this.set('m', num('mass')); if (own('friction') && this.friction !== num('friction', 0) > 0) { if (!this.friction) this.set('mu', num('friction')); this.setFriction(!this.friction); }
+    if (own('radius') && this.loopMode === 'circle' && o.radius && this.vals.r !== num('radius')) this.set('r', num('radius')); }
+
   // ---- task mode (66-task.js, docs/BENCH-TASKS.md): open set up for a task; Reset the task goes back to that set-up ----
   // this.task: { rules, setup, base } (setup and base are Link.fields), or null for the open bench
   can(key) { return !this.task || this.task.rules.can(key); }
@@ -169,7 +188,7 @@ class Sim {
   load(o) { const was = this.trusted; this.trusted = true;
     try { for (const k of Object.keys(Sim.P)) this.vals[k] = Sim.P[k].init; this.friction = false; this.softLanding = false; this.graph = 'time'; this.show.nums = true; this.playing = false;
       this.choose(Object.prototype.hasOwnProperty.call(PRESETS, o && o.track) ? o.track : 'hill'); Link.apply(this, Link.query(o || {})); } finally { this.trusted = was; }
-    this.looks(); this.bump(); }
+    this.looks(); this.putAway(); this.bump(); }
   // p: TaskParams.read(). With no usable setup= the bench as it opened (a share link) is the task's set-up.
   startTask(p) { const o = TaskSetup.read(p.setup); if (o) this.load(o); const R = new TaskRules(p), setup = Link.fields(this, this.hidden, true);
     this.task = { rules: R, setup, base: Link.fields(this, false, true) }; R.guard(this); this.looks(); return true; }

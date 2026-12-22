@@ -48,6 +48,15 @@ start, each marked "✓ = the ride" once the run has passed the marker; the run'
 card tells the energy story. Changing θ tilts the same ramp: the start keeps its distance up the slope from the marker.
 The share link carries `angle=` (only for the Ramp).
 
+## Stages (`?stage=N`, `67-stage.js`)
+
+`stage=N` in the address shows only what a class has reached: 1 kinetic and potential energy (one rider, no friction and no
+forces; the start, the speed, the zero of U_g, reshaping, the energies against time, the events), 2 friction, forces and
+loops (the track menu, mass, loop radius, the other graphs, trail, slow motion), 3 or nothing the whole bench (also the other
+riders, the loop to reshape, landings, step). The graph a link opens with is kept, and what a task leaves free is there at
+any stage. The **All controls** button shows the rest, and goes back. `sim.has('word')` asks `Stage.FROM`. Which Bridge
+opens which stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
+
 ## Task mode (bench task protocol, version 1)
 
 Energy Track follows `docs/BENCH-TASKS.md`. With `?task=1` it opens for one task; without it nothing below happens
