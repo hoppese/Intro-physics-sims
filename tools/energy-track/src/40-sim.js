@@ -9,8 +9,8 @@
 class Sim {
   static SPEEDS = [0.25, 0.5, 1];
   static SHOW = [['forces', 'Forces', 'Gravity, the normal force and friction, to scale'], ['v', 'Velocity', 'The velocity: along the track, or along the flight'],
-    ['eline', 'Energy line', 'The height the cart could reach if all its kinetic energy became potential energy: it turns back where the track meets this line'],
-    ['height', 'Height', 'The cart’s height above the zero of potential energy'], ['trail', 'Trail', 'Where it has been in the last few seconds'],
+    ['eline', 'Energy line', 'The height it could reach if all its kinetic energy became potential energy: it turns back where the track meets this line'],
+    ['height', 'Height', 'Its height above the zero of potential energy'], ['trail', 'Trail', 'Where it has been in the last few seconds'],
     ['nums', 'Values', 'The numbers on the arrows, the height and the energy bars (off: just the symbols of the forces, the velocity and the energies)']];
   static P = { m: { key: 'm', label: 'Mass', sym: 'm', unit: 'kg', min: 1, max: 200, step: 1, init: 40 }, v0: { key: 'v0', label: 'Start speed', sym: 'v_0', unit: 'm/s', min: 0, max: 15, step: 0.1, init: 0 },
     r: { key: 'r', label: 'Loop radius', sym: 'r', unit: 'm', min: CircleLoop.RMIN, max: CircleLoop.RMAX, step: 0.1, init: 4 },
@@ -61,7 +61,7 @@ class Sim {
   static RIDERS = [['ice', 'Ice cube', 'Ice cube', 'It slides without turning: all its kinetic energy is ½ m v². It rests on the track and can fly off where the track would have to pull it in', 0],
     ['ball', 'Ball', 'Solid ball', 'It rolls without slipping, so some of its kinetic energy goes into spinning (I = 2/5 m r²): it goes slower than the ice cube from the same drop', 0.4],
     ['hollow', 'Hollow ball', 'Hollow ball', 'A thin-walled ball rolling without slipping (I = 2/3 m r²): even more of its energy goes into spinning, so it is slower still', 2 / 3],
-    ['car', 'Coaster car', 'Coaster car', 'Its wheels clamp round the rail, so the rail can pull as well as push: it never leaves the track. (Its wheels’ spin is left out: it moves like a sliding cart)', 0],
+    ['car', 'Coaster car', 'Coaster car', 'Its wheels clamp around the rail, so the rail can pull as well as push: it never leaves the track. (Its wheels’ spin is left out: it moves like a sliding cart)', 0],
     ['crate', 'Crate', 'Crate', 'A wooden crate: it slides without turning, so all its kinetic energy is ½ m v², and kinetic friction drags on it while it slides', 0]];
   static riderOf(k) { return Sim.RIDERS.find((r) => r[0] === k) || null; }
   get beta() { const r = Sim.riderOf(this.rider); return r ? r[4] : 0; }

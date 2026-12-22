@@ -68,12 +68,17 @@ class Component extends DCLogic {
   fitHeight() { const c = this.canvas, gc = this.gcanvas, H = window.innerHeight || 800; if (!c || !c.isConnected || (this._fitN = (this._fitN || 0) + 1) % 6 !== 1) return;
     if (this.sim.task && this.framed) { if (gc && gc.style.height !== '160px') gc.style.height = '160px'; const h = Math.round(c.clientWidth * (this.sim.graph === 'off' ? 0.85 : 440 / 600));
       if (Math.abs(h - c.getBoundingClientRect().height) > 1) { c.style.aspectRatio = 'auto'; c.style.height = h + 'px'; } return; }
-    if (gc) { const gh = Math.round(Math.max(110, Math.min(200, H * 0.19))) + 'px'; if (gc.style.height !== gh) gc.style.height = gh; }
     const col = c.parentElement && c.parentElement.parentElement, other = col && col.nextElementSibling; if (!col) return;
     const content = (el) => { if (!el) return 0; const top = el.getBoundingClientRect().top; let b = top; for (const k of el.children) { const r = k.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } return b - top + (parseFloat(getComputedStyle(el).paddingBottom) || 0); };
-    const ch = c.getBoundingClientRect().height, left = content(col), right = content(other), doc = document.documentElement.scrollHeight, rest = doc - Math.max(left, right) + (left - ch);
-    const natural = c.clientWidth * (this.sim.graph === 'off' ? 0.85 : 440 / 600), h = Math.round(Math.max(240, Math.min(natural, H - rest)));
-    if (Math.abs(h - ch) > 1) { c.style.aspectRatio = 'auto'; c.style.height = h + 'px'; } }
+    const ch = c.getBoundingClientRect().height, left = content(col), right = content(other), card = this.framed && c.closest('[data-bench-card]'), doc = card ? card.offsetHeight : document.documentElement.scrollHeight, rest = doc - Math.max(left, right) + (left - ch);
+    const fit = Component.heights({ room: H - rest + (gc ? gc.clientHeight : 0), H, width: c.clientWidth, graph: this.sim.graph !== 'off' && !!gc, framed: this.framed });
+    if (gc && gc.style.height !== fit.graph + 'px') gc.style.height = fit.graph + 'px';
+    if (Math.abs(fit.pic - ch) > 1) { c.style.aspectRatio = 'auto'; c.style.height = fit.pic + 'px'; } }
+  // room: the height there is for the picture and the graph together. In a page's frame a graph may grow into spare room
+  // (a tablet's frame is tall and the picture has its full height already), so no gray space is left under the lab.
+  static heights(o) { const g0 = Math.round(Math.max(110, Math.min(o.width < 420 ? 140 : 200, o.H * 0.19))), natural = o.width * (o.graph ? 440 / 600 : 0.85);
+    const graph = o.framed && o.graph ? Math.round(Math.max(g0, Math.min(2.2 * g0, o.room - natural))) : g0;
+    return { graph, pic: Math.round(Math.max(200, Math.min(natural, o.room - (o.graph ? graph : 0)))) }; }
   draw() { const s = this.sim, c = this.cs; s.dirty = false; this.ctx.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); this.renderer.draw(this.ctx, s, c.w, c.h);
     if (this.gctx && this.gs && s.graph !== 'off') { const q = this.gs; this.gctx.setTransform(q.dpr, 0, 0, q.dpr, 0, 0); this.graphs.draw(this.gctx, s, q.w, q.h); } }
 
