@@ -143,7 +143,8 @@ class Panel {
       timeStr: 't = ' + Fmt.time(s.time),
       viewBtns: s.is3d ? [zoom('−', 'Zoom out', () => { s.cam.zoomBy(1 / 1.25); s.bump(); }), zoom('⟲', 'Back to the starting view', () => { s.cam.setView('tilt'); s.fit3d(); }), zoom('+', 'Zoom in', () => { s.cam.zoomBy(1.25); s.bump(); })]
         : [zoom('−', 'Zoom out', () => { s.view.zoomAt(1 / 1.25, s.view.w / 2, s.view.h / 2); s.bump(); }), zoom('⤢', 'Fit everything in view', () => s.fit()), zoom('+', 'Zoom in', () => { s.view.zoomAt(1.25, s.view.w / 2, s.view.h / 2); s.bump(); })],
-      showChips: Lab.SHOW.filter(([k]) => s.vis(k) && !(k === 'arms' && s.scene === 'ramp')).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })),
+      showChips: Lab.SHOW.filter(([k]) => s.vis(k) && !(k === 'arms' && s.scene === 'ramp')).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k] && !(k === 'values' && s.hidden)),   // (lit always means on the picture)
+        onClick: app.run(() => { if (k === 'values' && s.hidden) { s.hide(false); s.show.values = true; s.bump(); } else s.toggleShow(k); }) })),
       graphTabs: s.vis('graphs') ? [...Graphs.TABS[s.scene], ['off', 'Off', 'Hide the graphs']].map(([k, label, title]) => ({ label, title, style: UI.chip(s.graph === k), onClick: app.run(() => s.setGraph(k)) })) : [],
       graphStyle: (s.graph === 'off' || !s.vis('graphs') ? 'display:none;' : 'display:block;') + 'width:100%;height:' + Graphs.H + 'px;margin-top:7px;border-radius:10px;cursor:ew-resize;touch-action:none;',
       hasGraphs: s.vis('graphs'), graphHint: s.graph === 'off' || !s.vis('graphs') ? '' : s.graph === 'torques' ? 'Drag P on the beam to change the point.' : 'Drag along the graphs to go back in time.' }; }
