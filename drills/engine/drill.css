@@ -336,6 +336,9 @@ main[inert] { opacity: .6; }
 .stuck .worked { line-height: 1.6; }
 .stuck .worked ol { margin: 4px 0; padding-left: 22px; }
 .stuck .help { margin: 8px 0 0; }
+.stuck ul { margin: 4px 0; padding-left: 20px; } .stuck li { margin: 3px 0; }
+.stuck a { color: var(--acc); } .aslink { font: inherit; color: var(--acc); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; text-align: left; }
+.lvbtn.helped { border-style: dashed; }
 .roundlist { max-width: 820px; }
 .roundlist h3 { margin: 16px 0 4px; }
 .roundlist li { margin: 3px 0; }

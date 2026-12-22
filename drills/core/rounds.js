@@ -3,7 +3,9 @@
 //
 //   id       skill + Bridge number: 'vec-7' is the vectors round on Bridge 7 (done after class 7). Address: core/?round=vec-7
 //   kind     'first': the listed levels, each its own level, as the games already work
-//            'return': ONE mixed level that deals its questions from all of `from` (5 in a row is gold)
+//            'return': ONE mixed level that deals its questions from all of `from` (5 in a row is gold); or, with
+//            `levels` in place of `from`, those levels, as in a first round (fbd-14); a level may itself be a mix of
+//            sources: { id, title, intro, mix: [sources] }. Worth half of a first round either way.
 //   levels   (first) / from (return): sources, each 'game.level' or { src: 'game.level', where(q), note }
 //            where: keep only questions it accepts (the source's own question maker is asked again until one fits)
 //   prefer   how often each way of writing a vector comes up in the vector games (engine/vform.js): { hat: 2 } deals
@@ -17,7 +19,7 @@
 // Extra-credit levels are not played inside the Bridge: they are a small activity of their own in Moodle ("Extra
 // credit: Bridge 5 streak, levels 5 and 6", core/round.js part 'extra'), opened from the schedule's Bridge panel, with
 // its own grade item (moodle/README.md). Inside the Bridge the streak shows only its required levels (part 'bridge').
-// The games: components, vecmag, vecadd, vecunit, motiongraphs, forces, circular, torque, units, proportions, rearrange (core/round.js).
+// The games: components, vecmag, vecadd, vecunit, motiongraphs, forces, circular, torque, units, proportions, rearrange, separation (core/round.js).
 
 const unitIs = (u) => Object.assign((q) => (q.unit ?? q.K?.unit) === u, { note: u === 'm/s' ? 'velocities only' : u === 'N' ? 'forces only' : `in ${u} only` });
 const idIn = (...ids) => (q) => ids.some((x) => (x.endsWith('*') ? String(q.id).startsWith(x.slice(0, -1)) : q.id === x));
@@ -60,12 +62,18 @@ export const ROUNDS = [
   { id: 'vec-28', kind: 'return', title: 'Vectors in unit-vector notation', prefer: { hat: 2 },
     asks: 'Momentum as a vector: components before two-dimensional collisions',
     intro: `Before two-dimensional collisions: vectors come in every form here, most often in unit-vector notation, <span class="v">A</span> = <i>A</i><sub><i>x</i></sub> <span class="hv lo">x</span> + <i>A</i><sub><i>y</i></sub> <span class="hv lo">y</span>. The number in front of <span class="hv lo">x</span> is the <i>x</i>-component, the one in front of <span class="hv lo">y</span> the <i>y</i>-component: the same two numbers as in ⟨<i>A</i><sub><i>x</i></sub>, <i>A</i><sub><i>y</i></sub>⟩.`,
-    from: ['vecadd.bycomp', 'vecmag.read', 'vecmag.mag', 'vecmag.back', 'vecunit.times', 'vecunit.calc'] },
-  { id: 'vec-35', kind: 'return', title: 'The last streak',
-    asks: 'Last round: components, magnitude, direction, unit vectors',
-    intro: 'Everything from the semester: components, magnitude, direction and unit vectors, mixed. The words matter: a component is a signed number along an axis; the magnitude is the length, never negative.',
-    from: ['vecmag.read', 'vecmag.mag', 'vecmag.dir', 'vecmag.back', 'vecmag.vecnum', 'components.numbers', 'vecunit.which', 'vecunit.build', 'vecunit.calc', 'vecunit.times'] },
+    from: ['vecadd.bycomp', { src: 'components.numbers', where: unitIs('m/s') }, 'vecmag.mag', 'vecmag.back', 'vecunit.times', 'vecunit.calc'] },
+  { id: 'vec-35', kind: 'return', title: 'Components once more, ramps included',
+    asks: 'Components (level and tilted axes), magnitude, direction, unit vectors',
+    intro: 'Components both ways, tilted axes on a ramp included, and unit vectors, mixed. The words matter: a component is a signed number along an axis; the magnitude is the length, never negative.',
+    from: ['components.numbers', 'vecmag.mag', 'components.ramp', 'vecunit.calc', 'vecmag.back', 'vecmag.dir', 'vecunit.times'] },
 
+  // (Seth, 2026-12-22: the separation vector, practiced with gravity so that Coulomb's law next semester is a repeat.
+  // Never on a test. All four levels are required: they are the four steps of one recipe. It took the place of alg-36,
+  // inverse squares, which leaned on formulas the book does not cover.)
+  { id: 'vec-36', kind: 'first', required: 4, title: 'The separation vector, with gravity',
+    asks: 'The separation vector between two masses: draw and calculate it, its magnitude, its unit vector, and the gravitational force as a vector',
+    levels: ['separation.r', 'separation.mag', 'separation.unit', 'separation.force'] },
   // ------------------------------------------------------------------ reading graphs
   { id: 'gra-2', kind: 'first', title: 'Position–time and velocity–time graphs',
     asks: 'Slope of a position–time graph is the velocity; sketch one from the other',
@@ -90,19 +98,25 @@ export const ROUNDS = [
   // ------------------------------------------------------------------ free-body diagrams
   { id: 'fbd-11', kind: 'first', title: 'Which forces act, and which way',
     asks: 'Pick the forces that act; draw the net force',
-    levels: ['forces.aim', 'forces.static', 'forces.net'] },
-  { id: 'fbd-14', kind: 'return', title: 'Friction: which way does it point?',
-    asks: 'With friction: which way does it point?',
-    intro: 'Friction opposes slipping between the surfaces, not the motion. Kinetic friction points against the sliding; static friction points against the slipping that would happen without it.',
-    from: [{ src: 'forces.aim', where: idIn('fk-*'), note: 'kinetic friction only' }, 'forces.static'] },
+    // (not static friction: it is taught in class 14, so its level is in fbd-14; Seth, 2026-12-22)
+    levels: ['forces.aim', 'forces.net'] },
+  // (three short levels: friction, kinetic and static mixed; the net force from the motion; and vectors on a ramp, back
+  // when tilted axes are first taught. The last two are Seth's of 2026-12-22.)
+  { id: 'fbd-14', kind: 'return', title: 'Friction, the net force, and a ramp’s axes',
+    asks: 'Which way friction points; the net force from the motion; components and unit vectors along a ramp',
+    levels: [
+      { id: 'friction', title: 'Friction: which way does it point?', intro: 'Friction opposes slipping between the surfaces: kinetic friction when they slip, static friction when they do not.',
+        mix: [{ src: 'forces.aim', where: idIn('fk-*'), note: 'kinetic friction only' }, 'forces.static'] },
+      'forces.motion',
+      { id: 'ramp', title: 'Components on a ramp', intro: 'On a ramp, tilt the axes: one along the slope, one perpendicular to it.', mix: ['components.ramp', 'vecunit.ramp'] }] },
   { id: 'fbd-17', kind: 'return', title: 'Ropes, pairs and the net force',
     asks: 'Two connected objects, one diagram each',
     intro: 'Two connected objects get one diagram each: a rope pulls each object along the rope, away from it, and the force on one object by the other has a partner on the other object.',
-    from: [{ src: 'forces.aim', where: idIn('t-*', 'n-*'), note: 'tension and normal forces only' }, 'forces.pairs', 'forces.net'] },
+    from: [{ src: 'forces.aim', where: idIn('t-*', 'n-*'), note: 'tension and normal forces only' }, 'forces.pairs', 'forces.motion'] },
   { id: 'fbd-19', kind: 'return', title: 'Going around a circle',
     asks: 'Going around a circle: no "centripetal force" arrow',
     intro: 'In a circle the net force points toward the center, and something real supplies it: friction, tension, gravity, a normal force. There is no extra "centripetal force" to draw.',
-    from: ['circular.which', 'circular.pushing', { src: 'forces.net', where: idIn('circle'), note: 'circular motion only' }] },
+    from: ['circular.which', 'circular.pushing', { src: 'forces.net', where: idIn('circle'), note: 'circular motion only' }, 'forces.motion'] },
   { id: 'fbd-34', kind: 'return', title: 'Forces, and where they act',
     asks: 'Before static equilibrium: forces and where they act',
     intro: 'Before balancing torques: each force has a direction and a place where it acts. Draw each one from the right point, on the right object.',
@@ -127,17 +141,12 @@ export const ROUNDS = [
     from: [{ src: 'proportions.one', where: idIn('Km', 'Ugh', 'Wd'), note: 'energy and work only' }, { src: 'proportions.powers', where: idIn('Kv'), note: 'kinetic energy only' },
       { src: 'proportions.two', where: idIn('K2'), note: 'kinetic energy only' }, 'units.two',
       { src: 'rearrange.roots', where: topicIs('energy') }, { src: 'rearrange.energy', where: topicIs('energy') }] },
-  { id: 'alg-36', kind: 'return', title: 'Inverse squares, squares and roots',
-    asks: 'Inverse squares',
-    intro: 'Squared: square the factor. On the bottom: 1 divided by the factor. Inverse square: both at once. Under a square root: take the square root.',
-    from: [{ src: 'proportions.powers', where: idIn('gravr'), note: 'gravity and distance only' }, { src: 'proportions.two', where: idIn('grav2'), note: 'gravity only' },
-      { src: 'proportions.powers', where: idIn('Kv', 'stopv', 'fall', 'acv', 'area'), note: 'squares only' }, { src: 'proportions.powers', where: idIn('pend', 'acr', 'stopa'), note: 'roots and inverses only' }] },
 ];
 
 for (const r of ROUNDS) {
   r.skill = r.id.split('-')[0]; r.bridge = +r.id.split('-')[1]; if (r.built == null) r.built = true;
   // how many levels the round plays, and how many of them earn its points (the rest are extra credit)
-  r.levelCount = r.kind === 'return' ? 1 : r.levels.length;
+  r.levelCount = r.from ? 1 : r.levels.length;
   if (r.required != null && !(Number.isInteger(r.required) && r.required >= 1 && r.required <= r.levelCount)) throw new Error(`${r.id}: required must be 1 to ${r.levelCount}`);
   r.required = r.required ?? (r.kind === 'first' ? r.levelCount - extraCount(r.levelCount) : r.levelCount);
   // the extra-credit levels' numbers, e.g. [4, 5] ([] when there are none)

@@ -41,6 +41,18 @@ export function freshState(drill) {
 export const STUCK = 8;
 export const stuckAfter = (drill) => (typeof drill?.stuck === 'number' ? drill.stuck : STUCK);
 
+// The help rule (Seth, 2026-12-22; off unless a drill has `help`, which only a streak inside a Bridge gets, from its page:
+// afterclass/engine/policy.js HELP_AFTER_MISSES and HELP_CREDIT): a level with `help.after` misses and no medal counts as
+// done with help. It earns `help.credit` of the level's credit, the next level opens, and a medal later replaces it (a
+// medal is always worth more). It is read from the misses the stuck rule already counts (st.sk), so nothing new is saved.
+export const helpOf = (drill) => (drill?.help && drill.help.after >= 1 && drill.help.credit >= 0 ? drill.help : null);
+/** Is level i done with help: enough misses, and no medal yet? */
+export const helped = (st, drill, i) => { const H = helpOf(drill); return !!H && !medal(st, drill, i) && (st.sk?.[i]?.[0] || 0) >= H.after; };
+/** The part of level i's credit earned so far (0 to 1): its medal's, or the help credit, or the drill's base. */
+export const creditOf = (st, drill, i) => { const m = medal(st, drill, i); return m ? m.credit : helped(st, drill, i) ? helpOf(drill).credit : (drill?.base || 0); };
+/** A part of the credit in words: 1/3 -> "one third". */
+export const shareWords = (x) => ({ 33: 'one third', 50: 'half', 25: 'one quarter', 67: 'two thirds' }[Math.round(100 * x)] || `${Math.round(100 * x)}%`);
+
 /** A sprint-board player token as saved, or '' when it is missing or not one (a short run of URL-safe characters). */
 export const boardToken = (bd) => (bd && typeof bd.t === 'string' && /^[A-Za-z0-9._~-]{8,128}$/.test(bd.t) ? bd.t : '');
 
@@ -67,7 +79,7 @@ export function restore(saved, drill) {
 export const level = (st, i) => { const [streak, best, mastered, asked, lastKey] = st.lv[i]; return { streak, best, mastered: !!mastered, asked, lastKey }; };
 // (drill.open: ungraded practice, ui.js: every level is open from the start, so a page can send a student straight to
 // the level it is about)
-export const isUnlocked = (st, i, drill) => !!drill?.open || st.lv.slice(0, i).every((r) => r[2] || r[1] >= medalsOf(drill)[0].streak);
+export const isUnlocked = (st, i, drill) => !!drill?.open || st.lv.slice(0, i).every((r, k) => r[2] || r[1] >= medalsOf(drill)[0].streak || helped(st, drill, k));
 /** The first level not yet mastered (or the last level once all are). */
 export const firstOpen = (st) => { const i = st.lv.findIndex((r) => !r[2]); return i < 0 ? st.lv.length - 1 : i; };
 export const masteredCount = (st) => st.lv.filter((r) => r[2]).length;
@@ -81,23 +93,24 @@ export const requiredOf = (drill, n = drill?.levels?.length ?? 0) => { const r =
 export const extraEarned = (st, drill) => st.lv.slice(requiredOf(drill, st.lv.length)).map((r) => !!r[2]);
 
 /** What Moodle gets: the medal credit of each required level, averaged and scaled to 100. Complete once every required
- *  level has a medal. extra: the extra-credit levels earned (they never change raw). */
+ *  level has a medal (or is done with help, above). extra: the extra-credit levels earned (they never change raw). */
 export function score(st, drill) {
-  const base = (drill && drill.base) || 0, R = requiredOf(drill, st.lv.length);
-  const credit = st.lv.slice(0, R).map((r, i) => { const m = medal(st, drill, i); return m ? m.credit : base; });
+  const R = requiredOf(drill, st.lv.length);
+  const credit = st.lv.slice(0, R).map((r, i) => creditOf(st, drill, i));
   const raw = Math.round((MAX * credit.reduce((x, y) => x + y, 0)) / R);
-  const out = { raw, max: MAX, done: st.lv.slice(0, R).every((r, i) => !!medal(st, drill, i)) };
+  const out = { raw, max: MAX, done: st.lv.slice(0, R).every((r, i) => !!medal(st, drill, i) || helped(st, drill, i)) };
   if (R < st.lv.length) out.extra = extraEarned(st, drill);   // (only a drill with extra credit: the others unchanged)
   return out;
 }
 
 /** Count one answer on level i. Returns { streak, masteredNow } (masteredNow is true only the moment mastery is reached);
- *  in a drill with the stuck rule also stuckNow (true only on the miss that reaches the count, once per level). */
+ *  in a drill with the stuck rule also stuckNow (true only on the miss that reaches the count, once per level), and
+ *  helpNow (true only on the miss that makes the level done with help). */
 export function record(st, drill, i, right, key) {
   const r = st.lv[i];
   r[3] += 1;
   r[4] = key ?? r[4];
-  const before = medal(st, drill, i);
+  const before = medal(st, drill, i), hadHelp = helped(st, drill, i);
   r[0] = right ? r[0] + 1 : 0;
   r[1] = Math.max(r[1], r[0]);
   const masteredNow = !r[2] && r[0] >= needOf(drill.levels[i], drill);
@@ -109,6 +122,7 @@ export function record(st, drill, i, right, key) {
     if (!right && !before) k[0] += 1;
     out.stuckNow = !right && !before && !k[1] && k[0] >= stuckAfter(drill);
     if (out.stuckNow) k[1] = 1;
+    if (helpOf(drill)) out.helpNow = !hadHelp && helped(st, drill, i);
   }
   return out;
 }

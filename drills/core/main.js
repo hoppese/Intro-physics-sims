@@ -19,8 +19,8 @@ export function main() {
   if (drill) mountDrill(drill);
   else {
     const r = ROUND[id];
-    document.title = 'Core-skill streaks';
-    document.querySelector('#title').textContent = r ? `${SKILLS[r.skill].name}, Bridge ${r.bridge}: ${r.title}` : 'Core-skill streaks';
+    document.title = 'Foundational skills';
+    document.querySelector('#title').textContent = r ? `${SKILLS[r.skill].name}, Bridge ${r.bridge}: ${r.title}` : 'Foundational skills';
     document.querySelector('.scorebox').style.display = 'none';
     document.querySelector('#lmsnote').textContent = r ? `This streak is not ready yet: it waits for ${r.waits}.` : (id ? `There is no streak called “${id}”. ` : '') + 'Pick a streak.';
     document.querySelector('#levels').hidden = true;

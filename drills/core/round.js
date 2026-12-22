@@ -1,7 +1,8 @@
 // drills/core/round.js: turns a round of core/rounds.js into an ordinary streak drill for engine/ui.js, from the
 // existing games' levels (their question makers, pictures, inputs and checkers are used as they are).
 //   first-time round: the listed levels, each its own level
-//   return round: ONE mixed level. Its question maker deals a source with the engine's dealer (ctx.deal), so every
+//   return round with `levels`: the same (fbd-14)
+//   return round with `from`: ONE mixed level. Its question maker deals a source with the engine's dealer (ctx.deal), so every
 //     source comes up once before any comes up again and never twice in a row; the source then makes the question
 //     with its own count (how often it has been dealt), its own deck of subjects and its last key. The question keeps
 //     everything the source made (picture, input, checker) and carries q.core = { game, title, intro } for the page.
@@ -20,6 +21,7 @@ import torque from '../torque/drill.js';
 import units from '../units/drill.js';
 import proportions from '../proportions/drill.js';
 import rearrange from '../rearrange/drill.js';
+import separation from '../separation/drill.js';
 
 /** The games a round may draw on, with the name shown above a dealt question. */
 export const GAMES = {
@@ -34,6 +36,7 @@ export const GAMES = {
   units: { drill: units, name: 'Unit conversions' },
   proportions: { drill: proportions, name: 'Proportional reasoning' },
   rearrange: { drill: rearrange, name: 'Rearranging equations' },
+  separation: { drill: separation, name: 'The separation vector' },
 };
 
 /** A source as written in rounds.js ('game.level' or { src, where, note }) -> { key, game, level, where, note }. */
@@ -89,10 +92,13 @@ export function mixedLevel(round) {
   };
 }
 
-/** A first-time round's level: the source level itself, under an id that names its game. */
+/** A round's own level: the source level itself, under an id that names its game; or, with `mix`, one mixed level of its
+ *  own ({ id, title, intro, mix: [sources] }, as a return round's: fbd-14). */
 function ownLevel(spec) {
+  if (spec.mix) return { ...mixedLevel({ ...spec, from: spec.mix }), id: spec.id };
   const S = source(spec);
-  const lv = { ...S.level, id: S.key, source: S };
+  const own = typeof spec === 'string' ? {} : spec;   // a source may give its level another title and opening here
+  const lv = { ...S.level, id: S.key, source: S, ...(own.title ? { title: own.title } : {}), ...(own.intro ? { intro: own.intro } : {}) };
   if (S.where) lv.gen = (rng, ctx) => genFrom(S, rng, ctx);
   return lv;
 }
@@ -116,7 +122,7 @@ export const extraName = (r) => `Extra credit: Bridge ${r.bridge} streak, ${leve
 export function roundDrill(id, part = '') {
   const r = ROUND[id];
   if (!r || !r.built) return null;
-  const all = r.kind === 'return' ? [mixedLevel(r)] : r.levels.map(ownLevel);
+  const all = r.from ? [mixedLevel(r)] : r.levels.map(ownLevel);
   const R = r.required, N = all.length, extra = part === 'extra';
   if (extra && R >= N) return null;
   const levels = extra ? all.slice(R) : part === 'bridge' ? all.slice(0, R) : all;
@@ -126,6 +132,8 @@ export function roundDrill(id, part = '') {
     round: r, levels, stuck: true, noSprint: true,
     // the levels that earn the streak's points; the rest are extra credit (rounds.js `required`; engine/streak.js)
     required: part ? levels.length : R,
+    /** The games level i draws its questions from (the help rule names a Weekly Sprint that has them, engine/ui.js). */
+    gamesOf(i) { const lv = levels[i]; return (lv.sources || [lv.source]).map((s) => s.game); },
     /** The worked example for the stuck rule: for the kind of question just missed. */
     worked(i, q) {
       const lv = levels[i];

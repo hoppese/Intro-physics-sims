@@ -1,10 +1,11 @@
-// drills/forces/drill.js: "Which way does it point?", free-body directions. Four levels; each has a question maker (gen)
+// drills/forces/drill.js: "Which way does it point?", free-body directions. Five levels; each has a question maker (gen)
 // and a checker (check). No page code here: the tests run it in Node. Pictures are lists of shapes (engine/scene.js).
 //
 // Every picture is built facing right (the object moves or leans to the right, a ramp rises to the right) and then,
 // half the time, mirrored. Each case lists its "traps": the classic wrong directions, each with its own message.
 import { int, pick, rad, angleDiff, norm360, dirOf } from '../engine/rand.js';
 import { v, i } from '../engine/math.js';
+import { dealOne } from '../engine/vform.js';
 
 export const TITLE = 'Streak drill: which way does the force point?';
 export const TOL = 10;      // degrees either side that still count as right
@@ -551,4 +552,104 @@ const L4 = {
   },
 };
 
-export default { id: 'forces', title: TITLE, levels: [L1, L2, L3, L4] };
+// ------------------------------------------------------------------ level 5: from the motion to the net force
+// (Seth, 2026-12-22: "All accelerations are caused by net forces. You don't even have to know where the force comes from.")
+// Mostly things with no push or pull to see: a rider, a box on a cart, the top of a stack, a walker, a coin on a turntable.
+// The question is only the DIRECTION of the net force; what supplies it is said after the answer. (Its place is last, not
+// next to level 3, because saved medals go by a level's place.)
+const HOW_GO = { go: 'speeding up', brake: 'slowing down', steady: 'steady speed', rest: 'at rest' };
+/** Someone standing upright, facing right, about 3.9 tall. */
+const standing = (foot) => { const hip = add(foot, [0, 1.6]), sh = add(foot, [0, 2.9]), ln = (a, b) => ({ t: 'line', from: a, to: b, c: 'person' });
+  return { mid: add(foot, [0, 2.1]), shapes: [ln(add(foot, [-0.3, 0]), hip), ln(add(foot, [0.3, 0]), hip), ln(hip, sh), ln(sh, add(sh, [0.35, -1.2])), ln(sh, add(sh, [-0.35, -1.2])), { t: 'circle', at: add(sh, [0, 0.55]), r: 0.45, c: 'head' }] }; };
+const wheel = (x) => ({ t: 'circle', at: [x, GY + 0.5], r: 0.5, c: 'tire' });
+/** A bus from the side, its floor at the returned height. */
+function bus() {
+  const y = GY + 0.75, line = (a, b) => ({ t: 'line', from: a, to: b, c: 'ground' });
+  return { y, shapes: [rect(-4.6, GY + 0.45, 4.6, y, 'truck'), line([-4.6, y], [-4.6, 3]), line([-4.6, 3], [4.6, 3]), line([4.6, 3], [4.6, y]), wheel(-3), wheel(3)] };
+}
+function lowCart(w = 2.6) { return { y: GY + 1.3, shapes: [rect(-w, GY + 0.8, w, GY + 1.3, 'truck'), wheel(-w + 0.8), wheel(w - 0.8)] }; }
+/** want, reason and traps for something moving in a straight line. who: "the box"; it: "it" / "she". */
+function straight(state, who, it, supply = '') {
+  const S = it[0].toUpperCase() + it.slice(1), be = { go: 'speeding up', brake: 'slowing down' }[state];
+  if (state === 'steady' || state === 'rest') return { want: null, moveDir: 0,
+    ok: state === 'rest' ? 'Zero: it is at rest and stays at rest.' : `Zero: steady speed in a straight line, so ${it} has no acceleration.`,
+    why: state === 'rest' ? `The velocity stays zero, so the acceleration is zero, and so is the net force.` : STEADY, traps: [['move', Z_MOVE]] };
+  const go = state === 'go';
+  return { want: go ? 0 : 180, ok: `${go ? 'Forward' : 'Backward'}: ${it} is ${be}.${supply}`,
+    why: `${S} is ${be}, so the acceleration points ${go ? 'forward' : 'backward'}. The net force points the same way.${supply}`,
+    traps: [['zero', `${S} is ${be}, so there is a net force, even if you cannot see what pushes.`],
+      go ? [180, `It can feel like being thrown back, but ${who} gains forward speed: the net force points forward.`] : [0, `That is the way ${it} moves. ${S} is slowing down.`]] };
+}
+const NETQ = (who) => `Which way does the <b>net force</b> ${VEC.net} on ${who} point? Draw it, or say it is zero.`;
+const BUS = { go: 'pulls away from a stop, <b>speeding up</b>', brake: 'is <b>braking</b> for a stop', steady: 'drives along a straight road at a <b>steady speed</b>' };
+const seen = (state, at = [-1.3, 4]) => (state === 'rest' ? [] : vNote(at, 0, 2.6, HOW_GO[state]));
+const TALL = [-7, -4.6, 7, 5.2];
+export const LEVEL5 = {
+  bus: { states: ['go', 'steady', 'brake'], build(rng, s, st) {
+    const B = bus(), M = standing([-0.6, B.y]);
+    return { P: M.mid, prompt: `A bus ${BUS[st]}. A passenger stands in the aisle and moves along with it. ${NETQ('the passenger')}`, ...straight(st, 'the passenger', 'she', ' The floor supplies it, through static friction on her shoes.'),
+      scene: [...floor(), ...B.shapes, ...M.shapes, ...seen(st)], view: TALL };
+  } },
+  cart: { states: ['go', 'steady'], build(rng, s, st) {
+    const C = lowCart(), load = pick(rng, ['box', 'suitcase', 'crate']), P = [-0.4, C.y + 0.8];
+    return { k: load, P, prompt: `A ${load} rides on a cart. A rope pulls the cart along, ${st === 'go' ? '<b>speeding up</b>' : 'at a <b>steady speed</b>'}, and the ${load} does not slide on it. ${NETQ(`the ${load}`)}`,
+      ...straight(st, `the ${load}`, 'it', ' The cart supplies it, through static friction.'),
+      scene: [...floor(), ...C.shapes, rect(-1.4, C.y, 0.6, C.y + 1.6, 'block'), { t: 'line', from: [2.6, GY + 1.05], to: [6, GY + 1.05], c: 'rope' }, ...seen(st, [-1.3, 2.9])] };
+  } },
+  stack: { states: ['go', 'brake'], build(rng, s, st) {
+    const P = [-0.4, GY + 2.4], top = pick(rng, ['book', 'brick']);
+    return { k: top, P, prompt: `A ${top} lies on top of a box. The box is pulled across the floor and is <b>${HOW_GO[st]}</b>. The ${top} moves along with it and does not slip. ${NETQ(`the ${top}`)}`,
+      ...straight(st, `the ${top}`, 'it', ' The box below supplies it, through static friction.'),
+      scene: [...floor(), rect(-2, GY, 1.6, GY + 1.8, 'block'), rect(-1.5, GY + 1.8, 0.7, GY + 3, 'truck'), { t: 'line', from: [1.6, GY + 0.9], to: [5.4, GY + 0.9], c: 'rope' }, note([-2, GY + 2.3], top, 'end'), ...seen(st, [-1.3, 2.9])] };
+  } },
+  walk: { states: ['go', 'steady', 'brake'], build(rng, s, st) {
+    const Pp = person([-1.6, GY], 'walk');
+    return { P: add(Pp.foot, [1.35, 2.7]), prompt: `A person walks across a level floor. ${{ go: 'He has just started and is <b>speeding up</b>', steady: 'He goes straight, at a <b>steady speed</b>', brake: 'He is <b>slowing down</b> to a stop' }[st]}. ${NETQ('him')}`,
+      ...straight(st, 'he', 'he', ' The ground supplies it, through static friction on his shoes.'), scene: [...floor(), ...Pp.shapes, ...seen(st, [-1.3, 3.4])] };
+  } },
+  car: { states: ['go', 'brake'], build(rng, s, st) {
+    const C = car(0), what = pick(rng, ['car', 'taxi']);
+    return { k: what, P: [0, GY + 1.2], prompt: `A ${what} on a straight, level road is <b>${st === 'go' ? 'speeding up' : 'slowing down'}</b>. ${NETQ(`the ${what}`)}`,
+      ...straight(st, `the ${what}`, 'it', ' The road supplies it, through static friction on the tires.'), scene: [...floor(), ...C.shapes, ...seen(st, [-1.6, 3.1])] };
+  } },
+  parked: { states: ['rest'], build(rng) {
+    const T = truck(1), load = pick(rng, ['box', 'cooler', 'crate']), P = [-1.3, T.bedTop + 0.8];
+    return { k: load, P, prompt: `A ${load} sits on the bed of a <b>parked</b> truck. ${NETQ(`the ${load}`)}`, ...straight('rest', `the ${load}`, 'it'),
+      scene: [...floor(), ...T.shapes, rect(-2.2, T.bedTop, -0.4, T.bedTop + 1.6, 'block'), note([-1.3, 3.2], 'parked')] };
+  } },
+  top: { sym: true, states: ['top'], build(rng) {
+    const what = pick(rng, ['key ring', 'coin', 'apple']), y = pick(rng, [2, 2.4]);
+    return { k: `${what},${y}`, P: [0, y], want: 270, prompt: `${/^a/.test(what) ? 'An' : 'A'} ${what} is tossed straight up. It is at the <b>very top</b>, at rest for an instant (ignore air resistance). ${NETQ(`the ${what}`)}`,
+      ok: 'Down: its velocity is changing from up to down.', why: 'Its velocity is changing, from up to down, so the acceleration and the net force point down. Gravity supplies it.',
+      traps: [['zero', 'At rest for an instant is not the same as staying at rest: a moment later it moves down.'], [90, 'That is the way it was moving. Now its velocity is changing downward.']],
+      scene: [...floor(), { t: 'line', from: [0, GY], to: [0, y + 0.6], c: 'tiltln' }, ball([0, y]), note([0.9, y + 0.5], 'the top', 'start')] };
+  } },
+  turn: { sym: true, states: ['coin', 'rider', 'skater'], build(rng, s, st) {
+    const a = int(rng, 0, 35) * 10 + 5, sense = pick(rng, [1, -1]), Rr = 3.2, P = dirv(a).map((t) => t * Rr);
+    const arc = { t: 'arc', at: [0, 0], r: Rr + 1.1, a0: a + 180 - 22 * sense, a1: a + 180 + 22 * sense, c: 'sense', head: true };
+    const T = { coin: ['the coin', 'A coin rides on a turning record player, at a <b>steady speed</b>, without slipping.', 'The turntable supplies it, through static friction.', { t: 'circle', at: [0, 0], r: Rr + 0.75, c: 'road' }],
+      rider: ['the passenger', 'A car goes around a flat, circular curve at a <b>steady speed</b>. The dot is a passenger in it.', 'The seat supplies it.', { t: 'circle', at: [0, 0], r: Rr, c: 'path', dash: true }],
+      skater: ['the skater', 'A skater glides around a circle on level ice at a <b>steady speed</b>.', 'The ice supplies it, pushing sideways on the blades.', { t: 'circle', at: [0, 0], r: Rr, c: 'path', dash: true }] }[st];
+    return { k: `${a},${sense}`, P, want: a + 180, prompt: `Seen from above: ${T[1][0].toLowerCase() + T[1].slice(1)} ${NETQ(T[0])}`, ok: `Toward the center. ${T[2]}`,
+      why: `The direction of motion keeps turning toward the center, so the acceleration points to the center, and so does the net force. ${T[2]}`,
+      traps: [['zero', 'The speed is steady, but the direction keeps changing, so the velocity is changing.'], [a, 'It can feel like being thrown outward, but the velocity turns inward.'], [a + 90, 'That is along the circle. At a steady speed there is no acceleration that way.'], [a - 90, 'That is along the circle. At a steady speed there is no acceleration that way.']],
+      view: [-5.2, -5.2, 5.2, 5.2], scene: [T[3], { t: 'circle', at: [0, 0], r: 0.18, c: 'hand' }, note(add([0, -0.15], dirv(a + 90), 0.95), 'center'), arc, ball(P, 0.36)] };
+  } },
+};
+// every situation and state once per deck; the same situation is never dealt twice in a row
+const MOTIONS = Object.entries(LEVEL5).flatMap(([id, C]) => C.states.map((st) => `${id} ${st}`));
+const L5 = {
+  id: 'motion', title: 'From the motion to the net force',
+  intro: `All accelerations are caused by net forces. If you can see the <b>acceleration</b>, you know which way ${VEC.net} points, even when you cannot see what pushes. Speeding up: along the motion. Slowing down: against it. Turning: toward the inside. Constant velocity, or at rest: zero.`,
+  gen(rng, ctx = {}) {
+    const prev = String(ctx.prevKey || '').split('|')[0], n = ctx.n ?? 0;
+    let pickd = dealOne(ctx, 'motion', MOTIONS, n);
+    for (let j = 1; pickd.split(' ')[0] === prev; j++) pickd = MOTIONS[(MOTIONS.indexOf(pickd) + 5 * j) % MOTIONS.length];
+    const [id, st] = pickd.split(' ');
+    const C = LEVEL5[id], one = { [id]: { sym: C.sym, build: (r, s) => { const b = C.build(r, s, st); return { label: LBL.net, zero: ZERO, ...b, k: `${st},${b.k ?? ''}` }; } } };
+    return { ...fromCase(one, rng, {}), state: st };
+  },
+  check: judge,
+};
+
+export default { id: 'forces', title: TITLE, levels: [L1, L2, L3, L4, L5] };

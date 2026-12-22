@@ -154,7 +154,7 @@ export function fixVectors(g) {
     for (const i of t.dataset.hats.split(',').map(Number)) {
       let b; try { b = t.getExtentOfChar(i); } catch { continue; }
       const low = /[acemnorsuvwxyz]/.test(t.textContent[i] || '');
-      const mid = b.x + b.width / 2 + 1.2, y = b.y + (low ? 5 : 1);
+      const mid = b.x + b.width / 2 + 1.2, y = b.y + (low ? 2 : 1);
       const a = el('path', { d: `M${f(mid - 4)} ${f(y + 1)}L${f(mid)} ${f(y - 3)}L${f(mid + 4)} ${f(y + 1)}`, class: 'vecbar ' + (t.getAttribute('class') || '') });
       t.after(a);
     }
