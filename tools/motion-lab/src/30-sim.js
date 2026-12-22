@@ -34,10 +34,10 @@ class Sim {
   static GAMES = [['free', 'Free toss'], ['shelf', 'Reach the shelf'], ['meet', 'Meet in the air'], ['planet', 'Mystery planet']];
   static LGAMES = [['free', 'Free launch'], ['cliff', 'Off the cliff'], ['target', 'Hit the target'], ['race', 'Which lands first?']];
   static CARS = [
-    { key: 'chase', name: 'Police chase', note: 'A police car (A) starts from rest just as a speeder (B) passes 30 m ahead of it.', A: { x0: 0, v0: 0, a: 2.5 }, B: { x0: 30, v0: 20, a: 0 }, time: 20 },
+    { key: 'chase', who: ['Police car', 'Speeder'], name: 'Police chase', note: 'A police car (A) starts from rest just as a speeder (B) passes 30 m ahead of it.', A: { x0: 0, v0: 0, a: 2.5 }, B: { x0: 30, v0: 20, a: 0 }, time: 20 },
     { key: 'toward', name: 'Toward each other', note: 'Two cars 300 m apart drive toward each other at steady speeds. B’s velocity is negative: it moves toward −x.', A: { x0: 0, v0: 15, a: 0 }, B: { x0: 300, v0: -10, a: 0 }, time: 16 },
-    { key: 'bus', name: 'Catch the bus (twice)', note: 'A runner (A) at 6 m/s is 20 m behind a bus (B) that pulls away from rest. The runner passes the bus, then the bus passes the runner.', A: { x0: 0, v0: 6, a: 0 }, B: { x0: 20, v0: 0, a: 0.5 }, time: 25 },
-    { key: 'miss', name: 'Just miss the bus', note: 'Slower runner, quicker bus: the runner closes the gap for a while, but never reaches the bus.', A: { x0: 0, v0: 5, a: 0 }, B: { x0: 20, v0: 0, a: 1 }, time: 15 },
+    { key: 'bus', who: ['Runner', 'Bus'], name: 'Catch the bus (twice)', note: 'A runner (A) at 6 m/s is 20 m behind a bus (B) that pulls away from rest. The runner passes the bus, then the bus passes the runner.', A: { x0: 0, v0: 6, a: 0 }, B: { x0: 20, v0: 0, a: 0.5 }, time: 25 },
+    { key: 'miss', who: ['Runner', 'Bus'], name: 'Just miss the bus', note: 'Slower runner, quicker bus: the runner closes the gap for a while, but never reaches the bus.', A: { x0: 0, v0: 5, a: 0 }, B: { x0: 20, v0: 0, a: 1 }, time: 15 },
   ];
   static CASES = [
     { key: 'steady', name: 'Steady', x0: 1, v0: 1.6, a: 0 },
@@ -45,7 +45,7 @@ class Sim {
     { key: 'down-right', name: 'Slowing down toward +x', x0: 0.5, v0: 3.6, a: -0.7 },
     { key: 'up-left', name: 'Speeding up toward −x', x0: 13, v0: -0.4, a: -0.9 },
     { key: 'down-left', name: 'Slowing down toward −x', x0: 12, v0: -3.6, a: 0.7 },
-    { key: 'turn', name: 'Turning round', x0: 1, v0: 3.2, a: -1.6 },
+    { key: 'turn', name: 'Turning around', x0: 1, v0: 3.2, a: -1.6 },
   ];
   static PROGRAM = [{ a: 2, d: 4 }, { a: 0, d: 5 }, { a: -2.5, d: 3.2 }];
   static VPROGRAM = [{ v: 3, d: 4 }, { v: 0, d: 2.5 }, { v: -1.5, d: 4 }];      // built from velocity pieces instead

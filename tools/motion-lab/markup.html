@@ -15,7 +15,7 @@
         <span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#3f9d8a;flex:none;"></span>
         <div>
           <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:15.5px;">Motion Lab</div>
-          <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">Position, velocity and acceleration along a line</div>
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">{{ subtitle }}</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
@@ -171,7 +171,7 @@
 
           <div style="font-size:11px;line-height:1.35;color:#8a929b;">{{ carNote }}</div>
           <div style="display:grid;grid-template-columns:auto 1fr 1fr 32px;align-items:center;gap:5px 8px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:7px 10px;">
-            <span></span><span style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#3a414a;"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#e2685f;"></span>Car A</span><span style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#3a414a;"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#5aa8f0;"></span>Car B</span><span></span>
+            <span></span><span style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#3a414a;"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#e2685f;"></span>{{ carNameA }}</span><span style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#3a414a;"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#5aa8f0;"></span>{{ carNameB }}</span><span></span>
             <sc-for list="{{ carRows }}" as="cr" hint-placeholder-count="3">
               <span title="{{ cr.label }}" style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">{{ cr.label }} <x-formula data-tex="{{ cr.tex }}" style="font-size:13px;color:#3a414a;"></x-formula></span>
               <sc-if value="{{ cr.A.isInput }}" hint-placeholder-val="{{ true }}"><input type="number" min="{{ cr.A.min }}" max="{{ cr.A.max }}" step="{{ cr.A.step }}" value="{{ cr.A.text }}" sc-camel-on-input="{{ cr.A.onType }}" sc-camel-on-blur="{{ cr.A.onCommit }}" title="{{ cr.A.title }}" style="width:100%;height:24px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if><sc-if value="{{ cr.A.isFixed }}" hint-placeholder-val="{{ false }}"><span title="Fixed for this task" style="width:100%;display:flex;align-items:center;justify-content:center;height:24px;box-sizing:border-box;border:1px dashed #dfe3e7;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#9aa2ab;background:#f6f8fa;white-space:nowrap;">{{ cr.A.fixedText }}</span></sc-if>
@@ -287,11 +287,11 @@
       </sc-if>
 
       <sc-if value="{{ isLaunch }}" hint-placeholder-val="{{ false }}">
-        <div style="display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;flex-direction:column;gap:5px;">
           <div style="display:flex;flex-wrap:wrap;gap:5px;"><sc-for list="{{ lnGameChips }}" as="tc" hint-placeholder-count="4"><button sc-camel-on-click="{{ tc.onClick }}" style="{{ tc.style }}">{{ tc.label }}</button></sc-for></div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><sc-for list="{{ lnGChips }}" as="gc" hint-placeholder-count="3"><button sc-camel-on-click="{{ gc.onClick }}" title="{{ gc.title }}" style="{{ gc.style }}">{{ gc.label }}</button></sc-for><sc-for list="{{ lnKindChips }}" as="kc" hint-placeholder-count="0"><button sc-camel-on-click="{{ kc.onClick }}" style="{{ kc.style }}">{{ kc.label }}</button></sc-for></div>
           <div style="font-size:12.5px;line-height:1.4;color:#2a3038;">{{ lnTask }}</div>
-          <x-formula data-tex="{{ lnHint }}" style="font-size:12px;color:#8a6310;"></x-formula>
+          <sc-if value="{{ lnHint }}" hint-placeholder-val="{{ true }}"><x-formula data-tex="{{ lnHint }}" style="font-size:12px;color:#8a6310;"></x-formula></sc-if>
           <sc-if value="{{ lnIsFree }}" hint-placeholder-val="{{ false }}">
             <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:7px 10px;display:flex;flex-direction:column;gap:5px;">
               <div style="display:flex;flex-wrap:wrap;gap:5px;"><sc-for list="{{ lnEntryChips }}" as="ec" hint-placeholder-count="2"><button sc-camel-on-click="{{ ec.onClick }}" style="{{ ec.style }}">{{ ec.label }}</button></sc-for></div>
@@ -321,9 +321,9 @@
               </div>
             </sc-if>
             <sc-if value="{{ lnIsRace }}" hint-placeholder-val="{{ false }}">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><sc-for list="{{ lnPickChips }}" as="pc" hint-placeholder-count="3"><button sc-camel-on-click="{{ pc.onClick }}" style="{{ pc.style }}">{{ pc.label }}</button></sc-for><span style="flex:1;"></span><button sc-camel-on-click="{{ onLnGo }}" style="{{ lnBtnStyle }}">{{ lnBtn }}</button></div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;"><sc-for list="{{ lnPickChips }}" as="pc" hint-placeholder-count="3"><button sc-camel-on-click="{{ pc.onClick }}" style="{{ pc.style }}">{{ pc.label }}</button></sc-for><span style="flex:1;"></span><button sc-camel-on-click="{{ onLnGo }}" style="{{ lnBtnStyle }}">{{ lnBtn }}</button></div>
             </sc-if>
-            <div style="font-size:11.5px;color:#93343c;">{{ lnMsg }}</div>
+            <sc-if value="{{ lnMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#93343c;">{{ lnMsg }}</div></sc-if>
             <div style="display:flex;flex-direction:column;gap:3px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:6px 11px;">
               <div style="display:flex;align-items:baseline;gap:10px;"><span style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;">Score</span><span style="{{ lnScoreStyle }}">{{ lnScore }}</span><span style="font-size:12px;color:#525a63;font-weight:600;">{{ lnVerdict }}</span></div>
               <div style="font-size:11.5px;line-height:1.35;color:#2a3038;">{{ lnDetail }}</div>

@@ -24,16 +24,21 @@ class Graphs {
   static FIXED = { x: [0, 5], v: [-1, 1], a: [-0.6, 0.6] };      // the ranges for the 5 m track
 
   static step(span, n) { const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+  // the step between the numbers up a graph's side: about one every 24 px, and finer (down to 12 px apart) where that
+  // would leave fewer than two numbers besides 0 (the ones at the very edge are not written)
+  static ticks(lo, hi, px) { const seen = (vs) => { let n = 0; for (let k = Math.ceil(lo / vs - 1e-9); k * vs <= hi + 1e-9; k++) { const y = (hi - k * vs) / (hi - lo) * px; if (k && y > 5 && y < px - 5) n++; } return n; };
+    let vs = Graphs.step(hi - lo, Math.max(2, Math.round(px / 24))); for (const n of [3, 4, 5, 6, 8, 10]) { if (seen(vs) >= 2) break; const f = Graphs.step(hi - lo, n); if (f < vs && f / (hi - lo) * px >= 12) vs = f; } return vs; }
   static range(vals) { let lo = 0, hi = 0; for (const v of vals) { if (!isFinite(v)) continue; if (v < lo) lo = v; if (v > hi) hi = v; }
     if (hi - lo < 1e-9) return [-1, 1]; const pad = (hi - lo) * 0.1; return [lo < 0 ? lo - pad : lo, hi > 0 ? hi + pad : hi]; }
 
   // ---- where everything goes (also used to turn a pointer into a time or a value) ----
   static rowsFor(sim) { return sim.mode === 'launch' ? Graphs.ROWS_L[sim.launch.graphs] : sim.mode === 'toss' ? Graphs.ROWS_Y : Graphs.ROWS; }
-  layout(sim, rect) { const M = Graphs.M, T = sim.T, x0 = rect.x0 + M.l, x1 = rect.x1 - M.r, top = rect.y0, RS = Graphs.rowsFor(sim), n = RS.length, hh = (rect.y1 - top - M.b - (n - 1) * M.gap) / n;
-    const ranges = this.ranges(sim);
+  layout(sim, rect) { const M = Graphs.M, T = sim.T, x0 = rect.x0 + M.l, x1 = rect.x1 - M.r, top = rect.y0, RS = Graphs.rowsFor(sim), n = RS.length, all = rect.y1 - top - M.b - (n - 1) * M.gap;
+    // (the graph being sketched is the tallest: there is something to draw on, and numbers up its side to draw against)
+    const share = RS.map((R) => (sim.sketching && R.k === sim.sketchOf ? 1.7 : 1)), sum = share.reduce((a, b) => a + b, 0), H = share.map((q) => all * q / sum), ranges = this.ranges(sim);
     // (room along the top of each graph for its read-outs, so no curve runs under them)
-    const room = sim.mode === 'match' ? 0 : Math.min(0.35, 22 / Math.max(30, hh - 22));
-    this.area = { x0, x1, T }; this.rows = RS.map((R, k) => { const [lo, hi] = ranges[R.k]; return { ...R, y0: top + k * (hh + M.gap), y1: top + k * (hh + M.gap) + hh, lo, hi: hi + (hi - lo) * room }; }); }
+    const room = (hh) => (sim.driving ? 0 : Math.min(0.35, 22 / Math.max(30, hh - 22))); let y = top;
+    this.area = { x0, x1, T }; this.rows = RS.map((R, k) => { const [lo, hi] = ranges[R.k], y0 = y; y += H[k] + M.gap; return { ...R, y0, y1: y0 + H[k], lo, hi: hi + (hi - lo) * room(H[k]) }; }); }
   ranges(sim) { if (sim.mode === 'match') return Graphs.FIXED;
     if (sim.mode === 'launch') { const RS = Graphs.rowsFor(sim), all = []; if (!sim.waiting) for (const b of sim.bodies()) for (let i = 0; i <= 240; i++) { const s = b.at(i / 240 * Math.min(sim.T, b.T)); for (const R of RS) all.push(s[R.k]); }
       const r = Graphs.range(all), out = {}; for (const R of RS) out[R.k] = r; return out; }
@@ -86,7 +91,7 @@ class Graphs {
   // a graph's box, value grid and (on the last) the time axis
   frame(row, last) { const g = this.g, C = Graphs.C, a = this.area, bg = g.createLinearGradient(0, row.y0, 0, row.y1); bg.addColorStop(0, '#152232'); bg.addColorStop(1, '#0f1824'); g.fillStyle = bg; g.fillRect(a.x0, row.y0, a.x1 - a.x0, row.y1 - row.y0);
     g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1; g.strokeRect(a.x0 + 0.5, row.y0 + 0.5, a.x1 - a.x0 - 1, row.y1 - row.y0 - 1);
-    const vs = Graphs.step(row.hi - row.lo, Math.max(2, Math.round((row.y1 - row.y0) / 24))); g.font = '500 10px ' + Renderer.MONO; g.textAlign = 'right'; g.textBaseline = 'middle';
+    const vs = Graphs.ticks(row.lo, row.hi, row.y1 - row.y0); g.font = '500 10px ' + Renderer.MONO; g.textAlign = 'right'; g.textBaseline = 'middle';
     for (let v = Math.ceil(row.lo / vs - 1e-9) * vs; v <= row.hi + 1e-9; v += vs) { const y = this.ty(row, v); const zero = Math.abs(v) < vs * 1e-6; g.strokeStyle = zero ? C.zero : C.grid; g.lineWidth = zero ? 1.3 : 1; g.beginPath(); g.moveTo(a.x0, Math.round(y) + 0.5); g.lineTo(a.x1, Math.round(y) + 0.5); g.stroke(); g.strokeStyle = 'rgba(200,212,224,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(a.x0 - 3, Math.round(y) + 0.5); g.lineTo(a.x0, Math.round(y) + 0.5); g.stroke();
       if (y > row.y0 + 5 && y < row.y1 - 5 || Math.abs(v) < vs * 1e-6) { g.fillStyle = C.text; g.fillText(Fmt.num(Math.abs(v) < vs * 1e-6 ? 0 : v, vs < 0.1 ? 2 : vs < 1 ? 1 : 0), a.x0 - 5, y); } }
     // (the quantity and its unit, turned, at the far left)

@@ -77,7 +77,7 @@ const round = (a) => { const url = Link.url(a), b = new Sim(); Link.apply(b, url
   p.carsMenu.items[0].onClick(); ok(s.carsKey === 'chase', 'picking from the menu sets it up');
   const q = new Panel(app(s, {})).all(); ok(q.actMenu.items.length === Sim.ACTIVITIES.length && q.actMenu.label === 'Two cars, one road', 'the activity menu'); q.actMenu.items[2].onClick(); ok(s.mode === 'program', '... picks an activity');
   s.choose('match'); const r = new Panel(app(s, {})).all(); ok(r.targetMenu.items.length === TARGETS.length && r.targetMenu.tag.includes('★'), 'the targets menu, with stars');
-  s.choose('diagram'); const d = new Panel(app(s, {})).all(); ok(d.caseMenu.items.length === Sim.CASES.length && d.caseMenu.label === 'Turning round', 'the cases menu'); }
+  s.choose('diagram'); const d = new Panel(app(s, {})).all(); ok(d.caseMenu.items.length === Sim.CASES.length && d.caseMenu.label === 'Turning around', 'the cases menu'); }
 // number boxes get an ASCII minus (a number input shows nothing for '−')
 { const s = new Sim(); s.choose('diagram'); const f = new Panel(app(s)).all().diagFields.find((x) => x.tex === 'a_x'); ok(f.text === '-1.6', 'a negative setting shows in its number box (' + f.text + ')'); }
 
@@ -185,4 +185,9 @@ const round = (a) => { const url = Link.url(a), b = new Sim(); Link.apply(b, url
   for (const [m, s] of sims) for (const [W, H] of [[0, 0], [1, 1], [2, 1344], [0, 600], [600, 0], [10, 10], [40, 300], [120, 80], [300, 40]]) {
     try { r.draw(strict, s, W, H); } catch (e) { if (fine) why = m + ' ' + W + 'x' + H + ': ' + e.message.slice(0, 120); fine = false; } }
   ok(fine, 'a tiny or empty canvas draws without throwing ' + why); }
+// the graph a student sketches has numbers up its side to draw against (once only "0" was written), and is the tallest
+{ const Gr = L.Graphs, seen = (lo, hi, px) => { const vs = Gr.ticks(lo, hi, px), out = []; for (let v = Math.ceil(lo / vs - 1e-9) * vs; v <= hi + 1e-9; v += vs) { const y = (hi - v) / (hi - lo) * px; if (y > 5 && y < px - 5) out.push(Math.round(v * 100) / 100); } return out; };
+  for (const px of [80, 100, 140]) ok(seen(-1, 1.6, px).length >= 3, 'v axis at ' + px + ' px: ' + seen(-1, 1.6, px)); ok(seen(-1, 1, 56).length >= 3, 'drive v axis: ' + seen(-1, 1, 56));
+  const s = new Sim(); s.setTask('sketch'); s.setSketchOf('v'); const G2 = new Gr(); G2.layout(s, { x0: 0, x1: 564, y0: 200, y1: 420 }); const [x, v, a] = G2.rows; ok(v.y1 - v.y0 > 1.6 * (x.y1 - x.y0) && Math.abs(a.y1 - 400) < 0.01, 'the sketched graph is the tallest, and the three fill the strip');
+  ok(Math.abs(G2.valAt(v, G2.ty(v, 0.5)) - 0.5) < 1e-9, 'a height on it reads back as the value drawn'); }
 done('scene');

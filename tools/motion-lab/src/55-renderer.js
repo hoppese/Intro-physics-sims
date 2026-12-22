@@ -401,7 +401,7 @@ class Renderer {
       if (!inT.length) return { t: 'They meet later than shown: at t = ' + at(m.times[0], 0) + '.' };
       const head = m.tangent ? 'They just touch at t = ' : inT.length > 1 ? 'They meet twice: at t = ' : 'They meet at t = ', later = inT.length < m.times.length ? ', and again later' : '';
       return { t: head + inT.map(at).join(' and ') + later + '.', s: head + inT.map((t) => Fmt.time(t)).join(' and ') + later + '.', col: '#f0c860' }; }
-    const tp = sim.turn; if (tp && Math.abs(sim.t - tp.t) < 0.12) return { t: 'Turning round: vₓ = 0 here, but aₓ = ' + Fmt.acc(tp.a) + ', so it does not stay put.', s: 'Turning round: vₓ = 0, but aₓ = ' + Fmt.acc(tp.a) + '.', col: '#f0c860' };
+    const tp = sim.turn; if (tp && Math.abs(sim.t - tp.t) < 0.12) return { t: 'Turning around: vₓ = 0 here, but aₓ = ' + Fmt.acc(tp.a) + ', so it does not stay put.', s: 'Turning around: vₓ = 0, but aₓ = ' + Fmt.acc(tp.a) + '.', col: '#f0c860' };
     if (sim.mode === 'program') { const m = sim.motion(), k = m.piece(Math.min(sim.t, m.T - 1e-9)), i = m.knots.indexOf(k), head = 'Piece ' + (i + 1) + ' of ' + m.knots.length + ': ';
       if (sim.byVel) return { t: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + (m.jumps.length ? '. Between pieces vₓ jumps at once: the a–t graph marks each jump with a spike.' : '.'), s: head + 'vₓ = ' + Fmt.vel(k.v) + ' for ' + Fmt.time(k.d) + '.' };
       return { t: head + 'aₓ = ' + Fmt.acc(k.a) + ' for ' + Fmt.time(k.d) + (Math.abs(k.a) < 1e-9 ? ' (steady velocity)' : '') + '.' }; }

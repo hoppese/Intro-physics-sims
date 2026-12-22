@@ -52,8 +52,11 @@ class Component extends DCLogic {
   // what the canvas's height should be so that the bottom of its column (and whatever the page puts under the row) meets the window's bottom
   fitHeight(c, h, w) { try { const col = c.closest('[data-ml-col]') || c.parentElement.parentElement, row = col.parentElement, doc = document.documentElement, y = window.scrollY || 0;
       let bottom = 0; for (const k of col.children) bottom = Math.max(bottom, k.getBoundingClientRect().bottom); bottom += parseFloat(getComputedStyle(col).paddingBottom) || 0;
-      const tail = Math.max(0, doc.scrollHeight - (row.getBoundingClientRect().bottom + y)), room = (window.innerHeight || 800) - tail - (bottom + y) - 1;
-      return Math.round(clamp(h + room, 430, Math.min(680, Math.max(430, w * 1.05)))); } catch (e) { return null; } }
+      // (in a page's frame, with the panel beside the picture, the picture may be taller than wide: a tablet's frame is tall)
+      const beside = this.framed && !this.bench && col.getBoundingClientRect().width < 0.8 * (window.innerWidth || 0);
+      const tail = beside ? 1 : Math.max(0, doc.scrollHeight - (row.getBoundingClientRect().bottom + y)), room = (window.innerHeight || 800) - tail - (bottom + y) - 1;
+      return Math.round(clamp(h + room, 430, beside ? Math.min(820, Math.max(430, w * 1.75)) : Math.min(680, Math.max(430, w * 1.05)))); } catch (e) { return null; } }
+  get framed() { try { return window.self !== window.top; } catch (e) { return true; } }
   frame() { const s = this.sim; if (!this.ctx) return; if (this.bench) this.bench.guard();      // (before drawing: a change that breaks a lock is never drawn)
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
     if (this.obResize()) s.dirty = true; s.tick(Math.min(dt, 0.1)); if (this.sprint && this.sprint.live) { this.sprint.tick(); s.dirty = true; }
