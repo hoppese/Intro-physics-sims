@@ -239,17 +239,21 @@ function choiceLevel(bank, ids, opts) {
       const s = t.make(rng);
       const base = { tid: t.id, idea: t.ans, ids, text: s.text, why: s.why, answer: ids.indexOf(t.ans) };
       if (ctx.n % 2 === 0) {
-        // drag the question into the idea's box: the setup stays in the prompt, the question itself is the card
+        // tap the idea (engine/pick.js, Seth 2026-12-19: dragging the question card into a box was unintuitive): the
+        // setup, then the question itself set apart, then the ideas as big rows to tap, one of them chosen, then Check
         const [setup, ask] = splitQuestion(s.text);
-        return { ...base, key: `${t.id}|${s.v}|sort`, kind: 'sort', prompt: `${setup}<br><b>Drag the question into the idea that answers it most directly.</b>`,
-          input: { type: 'sort', layout: 'bins', cards: [{ id: 'q', html: ask, short: 'The question' }], targets: ids.map((k) => ({ id: k, html: IDEAS[k] })), solution: { [t.ans]: 'q' } } };
+        return { ...base, key: `${t.id}|${s.v}|tap`, kind: 'tap', prompt: `${setup}<span class="wq">${ask}</span><b>Tap the idea that answers it most directly.</b>`,
+          input: { type: 'pick', rows: true, label: 'The ideas', answer: t.ans,
+            html: ids.map((k) => `<div class="part" data-part="${k}">${IDEAS[k]}</div>`).join(''),
+            parts: ids.map((k, j) => ({ id: k, aria: `idea ${j + 1} of ${ids.length}: ${IDEAS[k].replace(/[()]/g, '')}` })),
+            hint: 'Tap an idea, then Check. Keyboard: Tab to the ideas, Up and Down to move, Space to choose; Enter checks.' } };
       }
       return { ...base, key: `${t.id}|${s.v}`, kind: 'pick', prompt: `${s.text}<br><b>Which idea answers this most directly?</b>`,
         input: { type: 'choice', options: ids.map((k) => IDEAS[k]) } };
     },
     check(q, a) {
-      if (q.kind === 'sort') { const box = a && Object.keys(a).find((k) => a[k] === 'q'); a = box ? q.ids.indexOf(box) : null; }
-      if (a == null || a < 0) return { incomplete: q.kind === 'sort' ? 'Drag the question into one of the boxes first.' : 'Choose one idea first.' };
+      if (q.kind === 'tap') a = a == null ? null : q.ids.indexOf(a);   // (pick gives the idea's letter)
+      if (a == null || a < 0) return { incomplete: q.kind === 'tap' ? 'Tap one of the ideas first.' : 'Choose one idea first.' };
       if (a === q.answer) return { right: true, reason: q.why };
       const picked = q.ids[a], lead = MIXUP[q.idea]?.[picked] || '';
       return { right: false, reason: `${lead ? lead + ' ' : ''}Use <b>${IDEAS[q.idea].toLowerCase().replace("newton's", "Newton's")}</b>. ${q.why}`, mixup: lead || null };
@@ -259,7 +263,7 @@ function choiceLevel(bank, ids, opts) {
 
 const L1 = choiceLevel(LEVEL1, ['F', 'E', 'P'], {
   id: 'fep', title: 'Force, energy or momentum?',
-  intro: `<b>Force</b> (Newton's second law): you need an acceleration, or a force at one moment, or things are balanced. <b>Energy</b>: you want a speed or a height at one place, given another, and the path and the time do not matter. <b>Momentum</b>: a short, violent interaction (a collision, explosion or catch) whose forces you cannot know. Nothing to calculate: just pick the idea, or drag the question into its box.`,
+  intro: `<b>Force</b> (Newton's second law): you need an acceleration, or a force at one moment, or things are balanced. <b>Energy</b>: you want a speed or a height at one place, given another, and the path and the time do not matter. <b>Momentum</b>: a short, violent interaction (a collision, explosion or catch) whose forces you cannot know. Nothing to calculate: just pick the idea.`,
 });
 const L2 = choiceLevel(LEVEL2, ['F', 'E', 'P', 'T', 'L'], {
   id: 'turning', title: 'Add torque and angular momentum',

@@ -18,10 +18,12 @@ const LOCAL_URL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/?$/;
 export const isLocal = (loc = globalThis.location) => { try { return !!loc && LOCAL.test(loc.hostname); } catch { return false; } };
 
 /** The board's address for this page: the constant, or a local ?board= override on a local page. */
-export function boardBase(loc = globalThis.location) {
+export function boardBase(loc = globalThis.location, ls = globalThis.localStorage) {
   try {
     if (isLocal(loc)) {
-      const o = new URLSearchParams(loc.search).get('board');
+      // (a Weekly Sprint package inside the LOCAL test Moodle cannot be given a query: there the same override may sit
+      // in this site's localStorage, key 'drill-board-test'; it too is honored only on a local page, for a local board)
+      const o = new URLSearchParams(loc.search).get('board') || (() => { try { return ls?.getItem('drill-board-test') || ''; } catch { return ''; } })();
       if (o && LOCAL_URL.test(o)) return o.replace(/\/$/, '');
     }
   } catch { /* the constant */ }

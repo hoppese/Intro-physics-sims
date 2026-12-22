@@ -213,7 +213,10 @@ export function mountRays(scene, slots, opts = {}) {
   const end = (ev) => {
     if (!drag || ev.pointerId !== drag.id) return;
     say(drag.what === 'img' ? imgDesc() : rayDesc(drag.what));
+    // after drawing with a mouse or pen, the arrow keys go on with the same ray or marker
+    const k = drag.what === 'img' ? keys.querySelector('.keystop.mk') : keys.querySelectorAll('.keystop')[slots.indexOf(drag.what)];
     drag = null;
+    if (k && !locked && ev.type === 'pointerup' && ev.pointerType !== 'touch') k.focus({ preventScroll: true });
   };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 

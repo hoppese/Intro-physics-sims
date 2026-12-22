@@ -2,7 +2,8 @@
 // "math" coordinates (x to the right, y up, 1 = one grid square), so the level code never touches the page.
 //
 // Shapes: { t: 'grid' | 'axes' | 'arrow' | 'ray' | 'line' | 'curve' | 'trail' | 'arc' | 'circle' | 'poly' | 'label' | 'corner', ... } (see draw()).
-// Labels use a tiny markup: {v:A} a vector (italic, arrow over it), {i:A} italic, {s:x} italic subscript, {p:5} a power,
+// Labels use a tiny markup: {v:A} a vector (italic, arrow over it), {h:x} a unit vector (italic, hat over it: x̂, F̂),
+// {i:A} italic, {s:x} italic subscript, {p:5} a power,
 // other text plain. A stacked fraction is its own shape: { t: 'frac', at, top, bot, c }.
 
 export const S = 34; // pixels per grid square in the SVG's own units
@@ -115,8 +116,8 @@ export function rayEl(from, to, cls, head = 0.5, dash = false) {
 export function labelEl(at, text, cls = '', anchor = 'middle') {
   const [x, y] = px(at);
   const t = el('text', { x: f(x), y: f(y + 5), class: 'lbl ' + cls, 'text-anchor': anchor });
-  const vecs = []; let idx = 0, sub = 0;
-  for (const m of String(text).matchAll(/\{(v|i|s|p):([^}]*)\}|([^{]+)/g)) {
+  const vecs = [], hats = []; let idx = 0, sub = 0;
+  for (const m of String(text).matchAll(/\{(v|h|i|s|p):([^}]*)\}|([^{]+)/g)) {
     const [, kind, inner, plain] = m;
     const sp = el('tspan');
     if (plain != null) { sp.textContent = plain; } else { sp.textContent = inner; if (kind !== 's' && kind !== 'p') sp.setAttribute('font-style', 'italic'); }
@@ -124,10 +125,14 @@ export function labelEl(at, text, cls = '', anchor = 'middle') {
     else if (kind === 'p') { sp.setAttribute('dy', '-7'); sp.setAttribute('font-size', '0.72em'); sub = -7; } // a power: 10{p:5}
     else if (sub) { sp.setAttribute('dy', String(-sub)); sub = 0; }
     if (kind === 'v') vecs.push(idx);
+    if (kind === 'h') hats.push(idx);
     idx += (plain ?? inner).length;
     t.append(sp);
   }
   if (vecs.length) t.dataset.vecs = vecs.join(',');
+  if (hats.length) t.dataset.hats = hats.join(',');
+  // a label naming a vector is italic and not bold (arrow, never bold: Seth's rule); the arrow or hat is drawn above it
+  if (vecs.length || hats.length) t.style.fontWeight = '400';
   return t;
 }
 
@@ -143,6 +148,17 @@ export function fixVectors(g) {
       t.after(a);
     }
     delete t.dataset.vecs;
+  }
+  for (const t of g.querySelectorAll('text[data-hats]')) {
+    if (!t.isConnected || !t.getExtentOfChar) continue;
+    for (const i of t.dataset.hats.split(',').map(Number)) {
+      let b; try { b = t.getExtentOfChar(i); } catch { continue; }
+      const low = /[acemnorsuvwxyz]/.test(t.textContent[i] || '');
+      const mid = b.x + b.width / 2 + 1.2, y = b.y + (low ? 5 : 1);
+      const a = el('path', { d: `M${f(mid - 4)} ${f(y + 1)}L${f(mid)} ${f(y - 3)}L${f(mid + 4)} ${f(y + 1)}`, class: 'vecbar ' + (t.getAttribute('class') || '') });
+      t.after(a);
+    }
+    delete t.dataset.hats;
   }
 }
 

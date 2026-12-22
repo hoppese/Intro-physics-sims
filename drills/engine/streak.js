@@ -29,8 +29,17 @@ export const MAX = 100;
 const needOf = (level, drill) => level.need || medalsOf(drill)[medalsOf(drill).length - 1].streak || NEED;
 
 export function freshState(drill) {
-  return { v: 1, cur: 0, lv: drill.levels.map(() => [0, 0, 0, 0, '']) };
+  const st = { v: 1, cur: 0, lv: drill.levels.map(() => [0, 0, 0, 0, '']) };
+  if (drill.stuck) st.sk = drill.levels.map(() => [0, 0]);
+  return st;
 }
+
+// The stuck rule (Seth, 2026-12-16; off unless a drill sets `stuck`, on for the core-skill rounds in core/): after
+// STUCK misses on a level without a medal, the page shows a worked example for that kind of question and says where to
+// get help. Play goes on and the count is not reset; it shows once per level. Saved as st.sk = [[misses, shown 0/1], ...]
+// only in drills that set `stuck` (true, or the number of misses), so every other drill saves exactly as before.
+export const STUCK = 8;
+export const stuckAfter = (drill) => (typeof drill?.stuck === 'number' ? drill.stuck : STUCK);
 
 /** A sprint-board player token as saved, or '' when it is missing or not one (a short run of URL-safe characters). */
 export const boardToken = (bd) => (bd && typeof bd.t === 'string' && /^[A-Za-z0-9._~-]{8,128}$/.test(bd.t) ? bd.t : '');
@@ -47,6 +56,10 @@ export function restore(saved, drill) {
   });
   const t = boardToken(saved.bd);
   if (t) st.bd = { t };
+  if (st.sk) st.sk = st.sk.map((fresh, i) => {
+    const r = Array.isArray(saved.sk) ? saved.sk[i] : null;
+    return Array.isArray(r) && Number.isFinite(r[0]) && r[0] >= 0 ? [Math.floor(r[0]), r[1] ? 1 : 0] : fresh;
+  });
   st.cur = Number.isInteger(saved.cur) && saved.cur >= 0 && saved.cur < st.lv.length && isUnlocked(st, saved.cur, drill) ? saved.cur : firstOpen(st);
   return st;
 }
@@ -58,15 +71,26 @@ export const firstOpen = (st) => { const i = st.lv.findIndex((r) => !r[2]); retu
 export const masteredCount = (st) => st.lv.filter((r) => r[2]).length;
 export const allMastered = (st) => st.lv.every((r) => r[2]);
 
-/** What Moodle gets: the medal credit of each level, averaged and scaled to 100. Complete once every level has a medal. */
+/** Required levels and extra credit (a drill's `required`, set by the core-skill rounds, core/rounds.js): only the first
+ *  `required` levels earn the score; the levels after them are extra credit, which never change it. A level of extra
+ *  credit is earned once it is finished (gold: mastered). With no `required`, every level is required, as before. */
+export const requiredOf = (drill, n = drill?.levels?.length ?? 0) => { const r = drill?.required; return Number.isInteger(r) && r >= 1 && r < n ? r : n; };
+/** For each extra-credit level, in order: is it earned (finished)? [] when there are none. */
+export const extraEarned = (st, drill) => st.lv.slice(requiredOf(drill, st.lv.length)).map((r) => !!r[2]);
+
+/** What Moodle gets: the medal credit of each required level, averaged and scaled to 100. Complete once every required
+ *  level has a medal. extra: the extra-credit levels earned (they never change raw). */
 export function score(st, drill) {
-  const base = (drill && drill.base) || 0;
-  const credit = st.lv.map((r, i) => { const m = medal(st, drill, i); return m ? m.credit : base; });
-  const raw = Math.round((MAX * credit.reduce((x, y) => x + y, 0)) / st.lv.length);
-  return { raw, max: MAX, done: st.lv.every((r, i) => !!medal(st, drill, i)) };
+  const base = (drill && drill.base) || 0, R = requiredOf(drill, st.lv.length);
+  const credit = st.lv.slice(0, R).map((r, i) => { const m = medal(st, drill, i); return m ? m.credit : base; });
+  const raw = Math.round((MAX * credit.reduce((x, y) => x + y, 0)) / R);
+  const out = { raw, max: MAX, done: st.lv.slice(0, R).every((r, i) => !!medal(st, drill, i)) };
+  if (R < st.lv.length) out.extra = extraEarned(st, drill);   // (only a drill with extra credit: the others unchanged)
+  return out;
 }
 
-/** Count one answer on level i. Returns { streak, masteredNow } (masteredNow is true only the moment mastery is reached). */
+/** Count one answer on level i. Returns { streak, masteredNow } (masteredNow is true only the moment mastery is reached);
+ *  in a drill with the stuck rule also stuckNow (true only on the miss that reaches the count, once per level). */
 export function record(st, drill, i, right, key) {
   const r = st.lv[i];
   r[3] += 1;
@@ -77,7 +101,14 @@ export function record(st, drill, i, right, key) {
   const masteredNow = !r[2] && r[0] >= needOf(drill.levels[i], drill);
   if (masteredNow) r[2] = 1;
   const after = medal(st, drill, i);
-  return { streak: r[0], masteredNow, medalNow: after && after !== before ? after : null };
+  const out = { streak: r[0], masteredNow, medalNow: after && after !== before ? after : null };
+  if (drill.stuck && st.sk) {
+    const k = st.sk[i];
+    if (!right && !before) k[0] += 1;
+    out.stuckNow = !right && !before && !k[1] && k[0] >= stuckAfter(drill);
+    if (out.stuckNow) k[1] = 1;
+  }
+  return out;
 }
 
 /** The question on screen for level i: always the same for the same learner and count, never the same as the last one. */
@@ -86,7 +117,8 @@ export function questionFor(drill, st, i, learnerId) {
   const base = `${drill.id}|${learnerId}|${lv.id}|${asked}`;
   let q;
   for (let tryNo = 0; tryNo < 50; tryNo++) {
-    q = lv.gen(seeded(base + '|' + tryNo), { n: asked, prevKey, best: st.lv[i][1], deal: dealer(`${drill.id}|${learnerId}|${lv.id}`, asked) });
+    // seed: the same for every question of this learner's level (a level that deals from several sources keeps its own decks)
+    q = lv.gen(seeded(base + '|' + tryNo), { n: asked, prevKey, best: st.lv[i][1], deal: dealer(`${drill.id}|${learnerId}|${lv.id}`, asked), seed: `${drill.id}|${learnerId}|${lv.id}` });
     if (q.key !== prevKey) return q;
   }
   return q;

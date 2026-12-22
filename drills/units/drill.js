@@ -1,6 +1,6 @@
 // drills/units/drill.js: "Unit conversions". Five levels; each has a question maker (gen) and a checker (check). No page
 // code here: the tests run it in Node. Nothing is typed: cards are dropped into the tops and bottoms of the stacked
-// fractions of a chain (each fraction equal to 1), then onto the answer. A chain is marked by working with the units
+// fractions of a chain (each fraction equal to 1), then onto the answer; level 5 is answered by tapping a fraction or a chain. A chain is marked by working with the units
 // themselves (engine-free unit algebra below), so any order of the factors that cancels the units is right.
 import { int, pick, shuffle } from '../engine/rand.js';
 import { frac, MINUS } from '../engine/math.js';
@@ -106,18 +106,27 @@ export function makeProblem(rng, id) {
 }
 
 /** The chain as HTML: start × factors (= result). factors: [[topQ, botQ]]; strike: cross out the units that cancel. */
-export function chainHtml(p, factors, { result = true, strike = true, marks = null } = {}) {
+// parts: each fraction is a part to tap (engine/pick.js, input `pick`), data-part = its place (0, 1, ...)
+export function chainHtml(p, factors, { result = true, strike = true, marks = null, parts = false } = {}) {
   const tops = [p.from, ...factors.map((f) => f[0].u)], bots = factors.map((f) => f[1].u);
   const up = new Set(), dn = new Set();
   for (const u of tops) for (const [s, k] of Object.entries(u)) (k > 0 ? up : dn).add(s);
   for (const u of bots) for (const [s, k] of Object.entries(u)) (k > 0 ? dn : up).add(s);
   const gone = strike ? new Set([...up].filter((s) => dn.has(s) && !(s in p.to))) : new Set();
-  const parts = [`${numHtml(p.start, 3)} ${unitHtml(p.from, gone)}`];
-  factors.forEach(([t, b], j) => parts.push(`${frac(qHtml(t, gone), qHtml(b, gone))}${marks ? ' ' + slot(marks[j]) : ''}`));
+  const pieces = [`${numHtml(p.start, 3)} ${unitHtml(p.from, gone)}`];
+  factors.forEach(([t, b], j) => {
+    const f = frac(qHtml(t, gone), qHtml(b, gone));
+    pieces.push(parts ? `<span class="part" data-part="${j}">${f}</span>` : `${f}${marks ? ' ' + slot(marks[j]) : ''}`);
+  });
   // each piece keeps its × sign, and a long chain may break between pieces on a narrow phone
-  if (result) parts.push(`= <b>${numHtml(p.result, 3)} ${unitHtml(p.to)}</b>`);
-  return parts.map((x, j) => `<span class="nw">${j && !x.startsWith('=') ? '× ' : ''}${x}</span>`).join(' ');
+  if (result) pieces.push(`= <b>${numHtml(p.result, 3)} ${unitHtml(p.to)}</b>`);
+  return pieces.map((x, j) => `<span class="nw">${j && !x.startsWith('=') ? '× ' : ''}${x}</span>`).join(' ');
 }
+/** A quantity in words for a screen reader: "1000 m", "3600 s", "10 to the -6 m to the 3". */
+const qSay = (q) => cardOf('x', q).short.trim();
+/** A chain in words: "36 km per h, times 1000 m over 1 km, times 1 h over 3600 s". */
+export const chainSay = (p, factors) => [`${numHtml(p.start, 3).replace(/<sup>(.*?)<\/sup>/g, ' to the $1').replace(/<[^>]+>/g, '')} ${Object.entries(p.from).map(([s, k]) => (k < 0 ? 'per ' : '') + s + (Math.abs(k) > 1 ? ` to the ${Math.abs(k)}` : '')).join(' ')}`,
+  ...factors.map(([t, b]) => `${qSay(t)} over ${qSay(b)}`)].join(', times ');
 
 // ------------------------------------------------------------------ build-the-chain questions (levels 2 to 4)
 function buildQuestion(rng, ids, prevKey) {
@@ -233,18 +242,21 @@ const L4 = {
 // ------------------------------------------------------------------ level 5: spot the mistake
 const L5 = {
   id: 'spot', title: 'Spot the upside-down chain',
-  intro: `A fraction set up upside down still equals 1, so nothing looks wrong until you follow the units: they pile up instead of cancelling. Check every unit you want to get rid of: one on top, one on the bottom.`,
+  intro: `A fraction set up upside down still equals 1, so nothing looks wrong until you follow the units: they pile up instead of canceling. Check every unit you want to get rid of: one on top, one on the bottom.`,
   gen(rng, ctx) {
     const ids = [...ofLevel(3), ...ofLevel(4).filter((x) => CONVERSIONS[x].ones.length === 2)];
     const id = pick(rng, ids.filter((x) => !String(ctx.prevKey).includes(`|${x}|`))), C = CONVERSIONS[id], p = makeProblem(rng, id);
     const right = C.ones.map(([t, b]) => [t, b]), N = right.length;
+    // (both kinds are answered by tapping, input `pick` (engine/pick.js): Seth, 2026-12-19, found dragging a card into a
+    // small box beside the fraction unintuitive)
     if (ctx.n % 2 === 0) {
       const bad = int(rng, 0, N - 1), chain = right.map((f, j) => (j === bad ? [f[1], f[0]] : f));
-      const marks = chain.map((_, j) => LETTERS[j]);
       return { key: `spot|${id}|${p.start}|${bad}`, kind: 'spot', p, conv: id, bad, chain,
-        prompt: 'One fraction in this chain is upside down. Drag the card into the box beside it.',
-        input: { type: 'sort', cards: [{ id: 'flip', html: 'Upside down', short: 'Upside down' }], equation: chainHtml(p, chain, { result: false, strike: false, marks }),
-          targets: marks.map((m, j) => ({ id: m, html: `beside fraction ${j + 1}` })), solution: { [marks[bad]]: 'flip' }, tray: 'The card' } };
+        prompt: 'One fraction in this chain is upside down. Tap it.',
+        input: { type: 'pick', html: `<p class="chainline">${chainHtml(p, chain, { result: false, strike: false, parts: true })}</p>`,
+          label: 'The fractions of the chain', answer: String(bad),
+          parts: chain.map(([t, b], j) => ({ id: String(j), aria: `fraction ${j + 1} of ${N}: ${qSay(t)} over ${qSay(b)}` })),
+          hint: 'Tap the fraction, then Check. Keyboard: Tab to the fractions, Left and Right to move, Space to choose; Enter checks.' } };
     }
     // three chains: one right, one with a fraction upside down, one with a fraction that is not 1
     const flipAt = int(rng, 0, N - 1), flipped = right.map((f, j) => (j === flipAt ? [f[1], f[0]] : f));
@@ -256,31 +268,30 @@ const L5 = {
     }
     const chains = shuffle(rng, [['ok', right], ['flip', flipped], ['one', notOne]]);
     return { key: `pick|${id}|${p.start}|${chains.map((c) => c[0]).join('')}`, kind: 'pick', p, conv: id, chains,
-      prompt: `Which chain changes ${numHtml(p.start, 3)} ${unitHtml(p.from)} to ${unitHtml(p.to)} correctly? Drag the card into the box beside it.`,
-      // one line per chain with a small box at its end (lettered A, B, C, so the box gives nothing away)
-      input: { type: 'sort', cards: [{ id: 'good', html: 'Set up right', short: 'Set up right' }],
-        equation: chains.map(([, ch], j) => `<div class="chainline">${chainHtml(p, ch, { result: false, strike: false })} ${slot(LETTERS[j])}</div>`).join(''),
-        targets: chains.map((c, j) => ({ id: LETTERS[j], html: `chain ${LETTERS[j]}` })), solution: { [LETTERS[chains.findIndex((c) => c[0] === 'ok')]]: 'good' }, tray: 'The card' } };
+      prompt: `Which chain changes ${numHtml(p.start, 3)} ${unitHtml(p.from)} to ${unitHtml(p.to)} correctly? Tap it.`,
+      // one line per chain; the whole line is what is tapped
+      input: { type: 'pick', rows: true, label: 'The three chains', answer: String(chains.findIndex((c) => c[0] === 'ok')),
+        html: chains.map(([, ch], j) => `<div class="part chainline" data-part="${j}">${chainHtml(p, ch, { result: false, strike: false })}</div>`).join(''),
+        parts: chains.map(([, ch], j) => ({ id: String(j), aria: `chain ${j + 1} of 3: ${chainSay(p, ch)}` })),
+        hint: 'Tap the chain, then Check. Keyboard: Tab to the chains, Up and Down to move, Space to choose; Enter checks.' } };
   },
   check(q, a) {
     const { p } = q, C = CONVERSIONS[q.conv], right = C.ones.map(([t, b]) => [t, b]);
     const say = `Set up right: ${chainHtml(p, right)}.`;
     if (q.kind === 'spot') {
-      const put = a && Object.keys(a)[0];
-      if (!put) return { incomplete: 'Drag the card into a box first.' };
+      if (a == null || a === '') return { incomplete: 'Tap the fraction that is upside down first.' };
       const f = q.chain[q.bad];
       const left = q.chain.reduce((u, [t, b]) => mulU(mulU(u, t.u), b.u, -1), p.from);
       const why = `${frac(qHtml(f[0]), qHtml(f[1]))} is upside down: with it the chain ends in ${unitHtml(left)}, not ${unitHtml(p.to)}.`;
-      if (put === LETTERS[q.bad]) return { right: true, reason: `${why} ${say}` };
+      if (String(a) === String(q.bad)) return { right: true, reason: `${why} ${say}` };
       return { right: false, reason: `That fraction is fine: its bottom unit cancels one on top. ${why} ${say}` };
     }
-    const at = a && Object.keys(a)[0];
-    if (!at) return { incomplete: 'Drag the card into the box beside a chain first.' };
-    const put = q.chains[LETTERS.indexOf(at)][0];
+    if (a == null || a === '' || !q.chains[+a]) return { incomplete: 'Tap the chain that is set up right first.' };
+    const put = q.chains[+a][0];
     // (the chain that is set up right is marked in place, so the words stay short and the question fits the screen)
     const res = `It gives ${numHtml(p.result, 3)} ${unitHtml(p.to)}.`;
     if (put === 'ok') return { right: true, reason: `Every fraction is 1 and every unit you do not want cancels. ${res}` };
-    const lead = put === 'flip' ? 'In that chain a fraction is upside down: a unit piles up instead of cancelling. ' : 'In that chain one fraction is not 1: the two amounts are not equal. ';
+    const lead = put === 'flip' ? 'In that chain a fraction is upside down: a unit piles up instead of canceling. ' : 'In that chain one fraction is not 1: the two amounts are not equal. ';
     return { right: false, reason: `${lead}The one set up right is marked. ${res}` };
   },
 };

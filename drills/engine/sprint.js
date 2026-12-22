@@ -51,8 +51,8 @@ export function closeWords(closes, now = Date.now()) {
 export const ANNOUNCE = [60, 30, 10];
 
 // answered by acting on the picture: drawing arrows or rays, shaping a graph, drawing a graph in pieces (plot), placing a dot,
-// sliding a marker, dragging a card
-export const DRAWN = new Set(['arrows', 'rays', 'sketch', 'plot', 'point', 'track', 'sort', 'bars']);
+// sliding a marker, dragging a card, doing the steps of a rearrangement, tapping a part of an equation (pick)
+export const DRAWN = new Set(['arrows', 'rays', 'sketch', 'plot', 'point', 'track', 'sort', 'bars', 'steps', 'pick']);
 /** How likely each level is in a sprint: 1 + 2 x (the share of its questions answered by drawing), or its own sprintWeight. */
 export function levelWeights(drill) {
   return drill.levels.map((lv, i) => {
@@ -87,7 +87,7 @@ export function makeSprint(drill, { seconds = 180, rng = freshRng(), now = () =>
       const i = pickLevel(), lv = drill.levels[i];
       let q = null;
       for (let tryNo = 0; tryNo < 50; tryNo++) {
-        q = lv.gen(rng, { n: n[i], prevKey: prev[i], deal: dealer(`${deckSeed}|${lv.id}`, n[i]) });
+        q = lv.gen(rng, { n: n[i], prevKey: prev[i], deal: dealer(`${deckSeed}|${lv.id}`, n[i]), seed: `${deckSeed}|${lv.id}` });
         if (q.key !== lastKey) break;
       }
       n[i] += 1; prev[i] = q.key; lastKey = q.key;

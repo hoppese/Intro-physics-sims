@@ -3,12 +3,21 @@
 import { connect } from './scorm.js';
 import { h, mountQuestion, markAnswer, revealKey } from './question.js';
 import { mountSprint } from './sprintui.js';
+import { findAPI } from './scorm12.js';
+import { weeklyConfig, weeklyStore, weeklyHooks, weeklyHeader } from './weekly.js';
 import * as S from './streak.js';
 
 const NEXT_DELAY = 1400; // ms a right answer stays on screen before the next question
+const MAXRAW = S.MAX;
 
-export function mountDrill(drill) {
-  const lms = connect('drill-' + drill.id, { what: 'drill' });
+// opts.lms: a store of the page's own in place of Moodle (core/embed.js: a round inside a Bridge, whose page saves
+// it). With one, this page never looks for Moodle's API and never touches localStorage.
+// A "Weekly Sprint N" package (<html data-sprint-week=...>, weekly.js): the levels are practice and the activity's grade
+// is the week's bronze, reported when the board says it was reached.
+export function mountDrill(drill, opts = {}) {
+  const wk = opts.lms ? null : weeklyConfig(document);
+  const base = opts.lms || connect(wk ? 'sprint-' + wk.week : 'drill-' + drill.id, { what: 'drill' });
+  const lms = wk ? weeklyStore(base, wk, { api: base.inLMS ? findAPI(window) : null }) : base;
   const st = S.restore(lms.load(), drill);
   const $ = (s) => document.querySelector(s);
   document.title = drill.title;
@@ -16,6 +25,7 @@ export function mountDrill(drill) {
   $('#lmsnote').textContent = lms.inLMS
     ? 'Your progress is saved in Moodle after every answer.'
     : 'Not opened from Moodle: your progress is saved in this browser only, and no grade is recorded.';
+  const head = wk ? weeklyHeader(document, wk, lms) : null;
 
   let q = null, phase = 'ask', input = null, view = null, timer = 0;
 
@@ -32,15 +42,42 @@ export function mountDrill(drill) {
     paintLevels();
   }
 
+  // required levels and extra credit (drill.required, core/rounds.js): the levels after R are under "Extra credit"
+  const R = S.requiredOf(drill), N = drill.levels.length;
+  // a level's number as the student sees it: an extra-credit activity (core/round.js part 'extra') plays levels 4 and 5
+  // of its streak, so its first level is 4 (drill.levelOffset)
+  const OFF = drill.levelOffset || 0, num = (i) => i + 1 + OFF;
+  const levelList = (a, b) => (b - a === 1 ? `level ${num(a)}` : b - a === 2 ? `levels ${num(a)} and ${num(b - 1)}` : `levels ${num(a)} to ${num(b - 1)}`);
+  /** "levels 4 and 5" for the extra levels earned (indices from R), or '' */
+  const extraSaid = () => { const e = S.extraEarned(st, drill).map((x, k) => (x ? num(R + k) : 0)).filter(Boolean); return !e.length ? '' : e.length === 1 ? `level ${e[0]}` : `levels ${e.slice(0, -1).join(', ')} and ${e.at(-1)}`; };
+  /** The line between the required levels and the extra credit. */
+  function extraNote() {
+    const sc = S.score(st, drill), earned = extraSaid();
+    const head = sc.raw >= MAXRAW ? h('b', { class: 'lvdone' }, '✓ Streak complete: full points. ')
+      : sc.done ? h('b', { class: 'lvdone' }, `✓ Streak done: every required level has a medal (${sc.raw}% of the points). `) : null;
+    return h('div', { class: 'lvextra', role: 'note' }, head,
+      h('span', {}, h('b', {}, 'Extra credit: '), `${levelList(R, N)} (optional). ${sc.done ? 'They are open' : `They open once level ${R} has a medal`}, and they never change the points of this streak.`),
+      earned ? h('span', { class: 'lvearned' }, ` ✓ Extra credit earned: ${earned}.`) : null);
+  }
+  function elsewhereNote(x) {
+    const ls = x.levels.length === 1 ? `Level ${x.levels[0]} is` : `Levels ${x.levels.join(' and ')} are`;
+    return h('div', { class: 'lvextra', role: 'note' },
+      h('span', {}, h('b', {}, 'Extra credit: '), `${ls} extra credit, a separate activity. Open ${x.levels.length === 1 ? 'it' : 'them'} from the schedule: Bridge ${x.bridge}'s panel, “Extra credit”. ${x.levels.length === 1 ? 'It never changes' : 'They never change'} the points of this streak.`));
+  }
   function paintLevels() {
     const nav = $('#levels');
-    nav.replaceChildren(...drill.levels.map((lv, i) => {
-      const L = S.level(st, i), open = S.isUnlocked(st, i, drill), cur = i === st.cur, md = S.medal(st, drill, i);
-      const state = md ? `${md.name} (${Math.round(md.credit * 100)}%)` : open ? (cur ? 'Working on it' : 'Open') : `Locked: earn a medal on level ${i} first`;
-      return h('button', { type: 'button', class: `lvbtn${cur ? ' cur' : ''}${md ? ' done medal-' + md.id : ''}`, disabled: !open, 'aria-current': cur ? 'step' : null,
+    const btns = drill.levels.map((lv, i) => {
+      const L = S.level(st, i), open = S.isUnlocked(st, i, drill), cur = i === st.cur, md = S.medal(st, drill, i), extra = i >= R;
+      const state = extra && L.mastered ? 'Extra credit earned' : md ? `${md.name} (${Math.round(md.credit * 100)}%)` : open ? (cur ? 'Working on it' : extra ? 'Extra credit: open' : 'Open') : `Locked: earn a medal on level ${num(i - 1)} first`;
+      return h('button', { type: 'button', class: `lvbtn${cur ? ' cur' : ''}${md ? ' done medal-' + md.id : ''}${extra ? ' extra' : ''}`, disabled: !open, 'aria-current': cur ? 'step' : null,
         onclick: () => { if (i !== st.cur) { st.cur = i; lms.save(st); show(); } } },
-        h('span', { class: 'lvn' }, String(i + 1)), h('span', { class: 'lvt' }, h('b', {}, lv.title), h('small', {}, state)));
-    }));
+        h('span', { class: 'lvn' }, String(num(i))), h('span', { class: 'lvt' }, h('b', {}, lv.title), h('small', {}, state)));
+    });
+    if (R < N) btns.splice(R, 0, extraNote());
+    // inside a Bridge, a streak whose extra-credit levels are an activity of their own (core/round.js part 'bridge'):
+    // say so under the levels, plainly (a link from inside the Bridge to another Moodle activity cannot be made reliably)
+    if (drill.extraElsewhere) btns.push(elsewhereNote(drill.extraElsewhere));
+    nav.replaceChildren(...btns);
   }
 
   function dots(i) {
@@ -59,9 +96,11 @@ export function mountDrill(drill) {
     phase = 'ask';
     view = mountQuestion(q, lv, { onSubmit: () => { if (phase === 'ask') check(); else next(); } });
     view.nextBtn.onclick = next;
-    $('#card').replaceChildren(
-      h('h2', {}, h('span', { class: 'n' }, String(i + 1)), lv.title),
-      h('p', { class: 'intro', html: lv.intro }), dots(i), view.form);
+    // a question dealt from another game's level (a mixed level, core/) names where it comes from and shows that level's intro
+    const from = q.core ? h('p', { class: 'from' }, `From ${q.core.game} · ${q.core.title}`) : null;
+    $('#card').replaceChildren(...[
+      h('h2', {}, h('span', { class: 'n' }, String(num(i))), lv.title),
+      from, h('p', { class: 'intro', html: q.core?.intro ?? lv.intro }), dots(i), view.form].filter(Boolean));
     input = view.paint().input;
     paintHeader();
   }
@@ -86,17 +125,21 @@ export function mountDrill(drill) {
       fb.append(h('b', {}, 'Right. '), h('span', { html: res.reason || '' }),
         h('p', { class: 'win' }, h('b', {}, `${rec.streak} in a row: ${rec.medalNow.name.toLowerCase()}!`), ` That is ${Math.round(rec.medalNow.credit * 100)}% of this level's credit, and it is yours to keep.` + (nx ? ` Keep the streak going for ${nx.name.toLowerCase()} (${nx.streak} in a row).` : '')));
       view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false; btn.textContent = nx ? `Keep going for ${nx.name.toLowerCase()}` : 'Next question'; btn.focus();
-      if (nextLevel != null) fb.append(h('p', {}, h('button', { type: 'button', class: 'btn', onclick: () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); } }, `Or go on to level ${nextLevel + 1}`)));
+      if (i < R && R < N && rec.medalNow === S.medalsOf(drill)[0] && S.score(st, drill).done) fb.append(h('p', { class: 'win' }, h('b', {}, 'Streak done: every required level has a medal. '), 'Keep going for gold for full points.'));
+      if (nextLevel != null) fb.append(h('p', {}, h('button', { type: 'button', class: 'btn', onclick: () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); } }, nextLevel >= R ? `Or try extra credit: level ${num(nextLevel)}` : `Or go on to level ${num(nextLevel)}`)));
     } else if (res.right) {
       fb.append(h('b', {}, 'Right. '), h('span', { html: res.reason || '' }));
       if (rec.masteredNow) {
         const last = i === drill.levels.length - 1 || S.allMastered(st);
-        fb.append(h('p', { class: 'win' }, h('b', {}, `${need} in a row: gold on level ${i + 1}!`),
-          last && S.allMastered(st) ? ' You have gold on every level. Your credit is saved; you can keep practicing any level.' : ' Full credit for this level.'));
+        const full = R < N && i < R && S.score(st, drill).raw >= MAXRAW;
+        fb.append(h('p', { class: 'win' }, h('b', {}, `${need} in a row: gold on level ${num(i)}!`),
+          i >= R ? ` Extra credit earned: level ${num(i)}. It is saved with your streak.`
+            : full ? ' Streak complete: full points. Levels after this one are extra credit, if you want more.'
+              : last && S.allMastered(st) ? ' You have gold on every level. Your credit is saved; you can keep practicing any level.' : ' Full credit for this level.'));
         const nextLevel = S.allMastered(st) ? null : S.firstOpen(st);
         const btn = view.nextBtn;
         if (nextLevel != null && nextLevel !== i) {
-          btn.textContent = `Go on to level ${nextLevel + 1}`;
+          btn.textContent = nextLevel >= R ? `Try extra credit: level ${num(nextLevel)}` : `Go on to level ${num(nextLevel)}`;
           btn.onclick = () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); };
         } else btn.textContent = 'Keep practicing';
         btn.hidden = false; view.checkBtn.hidden = true; btn.focus();
@@ -111,8 +154,17 @@ export function mountDrill(drill) {
     } else {
       fb.append(h('b', {}, 'Not this time: your streak starts again' + (S.medal(st, drill, i) ? ' (you keep your medal). ' : '. ')), h('span', { html: res.reason || '' }));
       const key = revealKey(q, res); if (key) fb.append(key);
+      if (rec.stuckNow) fb.append(stuckPanel(i, q));
       view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false; btn.focus();
     }
+  }
+  // the stuck rule (engine/streak.js): once per level, after enough misses without a medal
+  function stuckPanel(i, q) {
+    const ex = drill.worked?.(i, q) || drill.levels[i].intro;
+    return h('div', { class: 'stuck', role: 'note' },
+      h('p', { class: 'stuckhead' }, h('b', {}, 'Stuck? Here is one worked through.'), ' Read it, then carry on: a miss never takes away a medal.'),
+      h('div', { class: 'worked', html: ex }),
+      h('p', { class: 'help' }, h('b', {}, 'Still not clicking? '), drill.stuckHelp || 'Bring this streak to Seth or to the tutors: show them the question you are on. Bronze (3 in a row) already earns most of the credit.'));
   }
   function focusFirst() { input?.focus?.(); }
   function next() { clearTimeout(timer); show(); }
@@ -122,5 +174,10 @@ export function mountDrill(drill) {
   // stays as it was until the next answer)
   if (lms.unreadable) paintHeader(); else save();
   // the weekly sprint (sprintui.js): a panel above the levels only in the drill of the week, opened from Moodle
-  mountSprint({ drill, lms, st, levelsEl: $('#levels'), hide: [$('#levels'), $('#card')] });
+  if (wk) {
+    const hooks = weeklyHooks(lms, wk, st);
+    const seen = hooks.seen;
+    hooks.seen = (d, ev) => { seen(d, ev); head.paint(); };
+    mountSprint({ drill, lms, st, levelsEl: $('#levels'), hide: [$('#levels'), $('#card')], weekly: hooks });
+  } else if (!drill.noSprint) mountSprint({ drill, lms, st, levelsEl: $('#levels'), hide: [$('#levels'), $('#card')] });
 }

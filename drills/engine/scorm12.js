@@ -129,7 +129,7 @@ export function connect(win = globalThis.window, { probe = reachable } = {}) {
     const n = +v; return String(n >= 100 ? n - 0.01 : Math.round((n + 0.01) * 100) / 100);
   }
   const all = (...rs) => rs.find((r) => !r.ok) || { ok: true };
-  if (ok) { lms.learnerId = get('cmi.core.student_id'); lms.learnerName = get('cmi.core.student_name'); }
+  if (ok) { lms.learnerId = get('cmi.core.student_id'); lms.learnerName = get('cmi.core.student_name'); lms.lessonMode = get('cmi.core.lesson_mode'); }
   lms.load = () => {
     const raw = get('cmi.suspend_data');
     if (!raw) return { state: null, unreadable: false };

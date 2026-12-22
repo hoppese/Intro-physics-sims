@@ -6,8 +6,10 @@ import { mountArrows } from './arrow.js';
 import { mountRays } from './ray.js';
 import { mountSketch, mountPoint, mountTrack } from './shape.js';
 import { mountSort } from './sort.js';
+import { mountPick } from './pick.js';
 import { mountPlot } from './plot.js';
 import { mountBars } from './bars.js';
+import { mountSteps } from './steps.js';
 
 /** A small element maker: h('p', { class: 'x', onclick: f }, 'text', child, ...). */
 export const h = (tag, attrs = {}, ...kids) => {
@@ -32,7 +34,14 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
   const checkBtn = h('button', { type: 'submit', class: 'btn primary', id: id('check') }, 'Check');
   const nextBtn = h('button', { type: 'button', class: 'btn', id: id('next'), hidden: true }, 'Next question');
   const ans = h('div', { class: 'answer', id: id('answer') });
-  const side = h('div', { class: 'side' }, ans, h('div', { class: 'actions' }, checkBtn, nextBtn), fb, live);
+  // q.given (optional): what the question gives, one quantity per line (HTML, or { html, note: true } for a short note
+  // such as "Read it from the picture"), shown large at the top of the right-hand column; on a phone it sits between
+  // the picture and the answer. Questions without it look as before.
+  const given = Array.isArray(q.given) && q.given.length
+    ? h('div', { class: 'given', role: 'group', 'aria-label': 'Given' }, h('p', { class: 'ghead' }, 'Given'),
+      ...q.given.map((g) => (typeof g === 'string' ? h('p', { class: 'gline', html: g }) : h('p', { class: 'gline' + (g.note ? ' gnote' : ''), html: g.html }))))
+    : null;
+  const side = h('div', { class: 'side' }, given, ans, h('div', { class: 'actions' }, checkBtn, nextBtn), fb, live);
   form.append(h('div', { class: 'qbody' + (q.scene ? '' : ' nofig') }, q.scene ? fig : null, side));
   const view = { form, fb, live, checkBtn, nextBtn, input: null, scene: null };
 
@@ -115,6 +124,14 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
       // drag a card into a box (engine/sort.js): plain HTML, so it also works on questions with no picture
       input = mountSort(ans, q.input, { live, onSubmit: () => form.requestSubmit() });
       ans.append(h('p', { class: 'hint small' }, q.input.hint || 'Drag a card into a box, or tap the card and then the box. Keyboard: Tab to a card, then the arrow keys; Enter checks.'));
+    } else if (q.input.type === 'pick') {
+      // tap one part of an equation, or one line (engine/pick.js): no card to drag
+      input = mountPick(ans, q.input, { live, onSubmit: () => form.requestSubmit() });
+      ans.append(h('p', { class: 'hint small' }, q.input.hint || 'Tap one, then Check. Keyboard: Tab, then the arrow keys to move and Space to choose; Enter checks.'));
+    } else if (q.input.type === 'steps') {
+      // rearrange an equation one move at a time (engine/steps.js): plain HTML, no picture
+      input = mountSteps(ans, q.input, { live, onSubmit: () => form.requestSubmit() });
+      ans.append(h('p', { class: 'hint small' }, q.input.hint || 'Pick what to do to both sides, then what to do it with (or the other way round). A wrong move ends the question; swapping the sides is free.'));
     } else if (q.input.type === 'choice') {
       const fs = h('fieldset', { class: 'choices' + (q.input.tiles ? ' tiles' : '') }, h('legend', { class: 'sr' }, 'Choose one'));
       q.input.options.forEach((o, k) => fs.append(h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'pick', value: k }), h('span', { html: o }))));
@@ -123,10 +140,18 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
       input = { value: () => { const r = fs.querySelector('input:checked'); return r ? +r.value : null; }, lock() { fs.querySelectorAll('input').forEach((x) => { x.disabled = true; }); }, focus() { fs.querySelector('input')?.focus(); } };
     } else if (q.input.type === 'numbers') {
       const box = h('div', { class: 'nums' });
-      for (const f of q.input.fields) {
-        box.append(h('label', { class: 'num' }, h('span', { class: 'nl', html: f.label }),
-          h('input', { type: 'text', name: f.id, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 8, 'aria-label': f.aria || (f.id === 'x' ? 'x-component' : 'y-component') }),
-          h('span', { class: 'nu' }, f.unit)));
+      const field = (f) => h('input', { type: 'text', name: f.id, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', size: 8, 'aria-label': f.aria || (f.id === 'x' ? 'x-component' : 'y-component') });
+      if (q.input.equation) {
+        // the boxes inside an equation (q.input.equation holds {{id}} for each field): ⟨[ ], [ ]⟩ N or ([ ] x̂ + [ ] ŷ) N
+        box.classList.add('eqnums');
+        const line = h('p', { class: 'numeq' });
+        for (const part of q.input.equation.split(/(\{\{\w+\}\})/)) {
+          const m = part.match(/^\{\{(\w+)\}\}$/), f = m && q.input.fields.find((x) => x.id === m[1]);
+          if (f) line.append(field(f)); else if (part) line.append(h('span', { html: part }));
+        }
+        box.append(line);
+      } else {
+        for (const f of q.input.fields) box.append(h('label', { class: 'num' }, h('span', { class: 'nl', html: f.label }), field(f), h('span', { class: 'nu' }, f.unit)));
       }
       ans.append(box, h('p', { class: 'hint small' }, q.input.hint || 'Type - for a minus sign.'));
       input = { value: () => Object.fromEntries(q.input.fields.map((f) => [f.id, box.querySelector(`input[name="${f.id}"]`).value])),
@@ -134,6 +159,7 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
     }
     input.scene = scene;
     view.input = input; view.scene = scene;
+    if (scene && DRAWN_ON_PICTURE.has(q.input.type)) keysFollowPointer(svg, form, input, q.input.type);
     return view;
   };
   return view;
@@ -149,6 +175,8 @@ export function markAnswer(view, q, res, a) {
     view.form.querySelectorAll('.nums input').forEach((x) => x.classList.add(res.right ? 'right' : 'wrong'));
   } else if (q.input.type === 'sort') {
     view.input?.mark?.(q.input.solution || {});
+  } else if (q.input.type === 'pick') {
+    view.input?.mark?.(q.input.answer, a);
   }
   const scene = view.input?.scene;
   if (!res.right && res.reveal && scene) scene.draw(res.reveal, 'reveal');
@@ -156,6 +184,37 @@ export function markAnswer(view, q, res, a) {
 }
 
 const DRAWN_ON_PICTURE = new Set(['arrows', 'rays', 'sketch', 'point', 'track', 'plot', 'bars']);
+
+// The arrow keys work on a dot, bar or marker only while it has the keyboard focus, and a press on the picture moves
+// no focus (the controls take the press for the drag). So: (1) after a drag with a mouse or pen, the nearest
+// keyboard stop gets the focus (arrows and rays do this themselves, for the arrow just drawn); (2) an arrow key
+// pressed while nothing on the page has the focus goes to the picture's first stop.
+function keysFollowPointer(svg, form, input, type) {
+  const open = () => [...svg.querySelectorAll('.keystop[tabindex="0"]')];
+  if (type !== 'arrows' && type !== 'rays') {
+    svg.addEventListener('pointerup', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      let best = null, bd = Infinity;
+      for (const k of open()) {
+        const r = k.getBoundingClientRect(), d = Math.hypot(ev.clientX - (r.left + r.width / 2), ev.clientY - (r.top + r.height / 2));
+        if (d < bd) { bd = d; best = k; }
+      }
+      best?.focus({ preventScroll: true });
+    });
+  }
+  const onKey = (ev) => {
+    if (!form.isConnected) { document.removeEventListener('keydown', onKey); return; }
+    if (!/^Arrow/.test(ev.key) || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const el = document.activeElement;
+    if (el && el !== document.body && el !== document.documentElement) return; // something has the focus: leave it alone
+    const first = open()[0];
+    if (!first) return; // answered already
+    ev.preventDefault();
+    first.focus({ preventScroll: true });
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: ev.key, shiftKey: ev.shiftKey, bubbles: true, cancelable: true }));
+  };
+  document.addEventListener('keydown', onKey);
+}
 /** The color key under a miss ("the right answer / your answer"), or null when nothing was drawn. */
 export const revealKey = (q, res) => (res.reveal
   ? h('p', { class: 'key' }, h('i', { class: 'sw ans' }), ' the right answer', DRAWN_ON_PICTURE.has(q.input.type) ? [h('i', { class: 'sw me' }), ' your answer'] : null)

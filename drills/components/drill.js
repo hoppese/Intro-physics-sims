@@ -2,6 +2,7 @@
 // checker (check). No page code here: the tests run it in Node. Pictures are lists of shapes (see engine/scene.js).
 import { int, pick, rad, dirOf, offAxis, parseNumber } from '../engine/rand.js';
 import { v, c, i, num, sig, MINUS } from '../engine/math.js';
+import { dealOne, MAG_FORMS, ANSWER_FORMS, magSym, fieldEquation, vecText } from '../engine/vform.js';
 const FG = v('F') + '<sub><i>G</i></sub>'; // the force of gravity (Seth, 2026-12-04: F_G, not w)
 
 export const TITLE = 'Streak drill: components of a vector';
@@ -25,6 +26,7 @@ const L1 = {
     return {
       key: `${cx},${cy}`, cx, cy,
       prompt: `Draw the components of ${v('A')}: ${c('A', 'x')} along the ${i('x')} axis and ${c('A', 'y')} along the ${i('y')} axis. Start both at the tail of ${v('A')} (the dot) and make each the right length.`,
+      form: 'pic', given: [{ note: true, html: `Read ${v('A')} from the picture.` }],
       view: [-8, -8, 8, 8],
       scene: [{ t: 'grid', x0: -7, x1: 7, y0: -7, y1: 7 }, { t: 'axes', len: 7.2 }, { t: 'arrow', from: [0, 0], to: [cx, cy], c: 'vec', label: '{v:A}', side: cx * cy > 0 ? 1 : -1 }],
       input: { type: 'arrows', slots: [
@@ -90,21 +92,22 @@ export const CHOICES = [[1, 'cos'], [1, 'sin'], [-1, 'cos'], [-1, 'sin']];
 const L2 = {
   id: 'trig', title: 'Sine or cosine?',
   intro: `In a right triangle, the side <b>next to</b> an angle (the adjacent side) is the long side times cos ${TH}; the side <b>across from</b> the angle (the opposite side) is the long side times sin ${TH}. Which one a component gets depends on which axis ${TH} is measured from.`,
-  gen(rng) {
-    const g = angleGeometry(rng), ask = pick(rng, ['x', 'y']);
+  gen(rng, ctx = {}) {
+    const g = angleGeometry(rng), ask = pick(rng, ['x', 'y']), ms = dealOne(ctx, 'trig-sym', MAG_FORMS);
     const answer = CHOICES.findIndex(([s, t]) => s === g.sign[ask] && t === g.trig[ask]);
     return {
-      key: `${g.ref}|${g.side}|${g.th}|${ask}`, g, ask, answer,
-      prompt: `${v('A')} has magnitude ${i('A')}. The angle ${TH} is measured from the ${AXNAME(g.ref)} axis, as marked. Which expression gives ${c('A', ask)}?`,
+      key: `${g.ref}|${g.side}|${g.th}|${ask}`, g, ask, answer, ms,
+      prompt: `Which expression gives ${c('A', ask)}?`,
+      given: [`magnitude ${magSym('A', ms)}`, `${TH} from the ${AXNAME(g.ref)} axis <span class="gsmall">(marked)</span>`],
       view: [-7.3, -7.3, 7.3, 7.3],
       scene: geometryScene(g, 5, '{i:θ}'),
-      input: { type: 'choice', options: CHOICES.map(([s, t]) => expr(s, t)) },
+      input: { type: 'choice', options: CHOICES.map(([s, t]) => expr(s, t, magSym('A', ms))) },
     };
   },
   check(q, a) {
     if (a == null || a < 0) return { incomplete: 'Choose one of the expressions first.' };
     const right = a === q.answer;
-    const ans = expr(q.g.sign[q.ask], q.g.trig[q.ask]);
+    const ans = expr(q.g.sign[q.ask], q.g.trig[q.ask], magSym('A', q.ms));
     const reveal = triangleReveal(q.g, 5, { x: `{i:A}{s:x}${q.g.trig.x === 'cos' ? ': adjacent' : ': opposite'}`, y: `{i:A}{s:y}${q.g.trig.y === 'cos' ? ': adjacent' : ': opposite'}` });
     if (right) return { right, reason: `${c('A', q.ask)} = ${ans}.` };
     return { right, reason: `${whyTrig(q.g, q.ask)} ${c('A', q.ask)} = ${ans}.`, reveal };
@@ -124,7 +127,8 @@ function magnitude(rng) {
 const L3 = {
   id: 'numbers', title: 'Find the components',
   intro: `Now with numbers. Work out each component on your calculator (in degree mode) and type it with its sign: a component that points left or down is negative. You may type - for minus.`,
-  gen(rng) {
+  gen(rng, ctx = {}) {
+    const ms = dealOne(ctx, 'num-sym', MAG_FORMS), ans = dealOne(ctx, 'num-ans', ANSWER_FORMS);
     let g, m, unit, comp;
     do {
       g = angleGeometry(rng); m = magnitude(rng); unit = pick(rng, UNITS);
@@ -132,11 +136,12 @@ const L3 = {
     } while (Math.abs(Math.abs(comp.x) - 1) < 0.005 || Math.abs(Math.abs(comp.y) - 1) < 0.005);
     const A = sig(m.val, m.sf);
     return {
-      key: `${g.ref}|${g.side}|${g.th}|${m.val}|${unit}`, g, mag: m.val, magText: A, unit, comp: { x: r3(comp.x), y: r3(comp.y) },
-      prompt: `${v('A')} has magnitude ${i('A')} = ${A} ${unit}, at ${TH} = ${g.th}° from the ${AXNAME(g.ref)} axis. Find ${c('A', 'x')} and ${c('A', 'y')}, with their signs. Within 2% counts as right.`,
+      key: `${g.ref}|${g.side}|${g.th}|${m.val}|${unit}`, g, mag: m.val, magText: A, unit, comp: { x: r3(comp.x), y: r3(comp.y) }, ms, ans,
+      prompt: `Find the components of ${v('A')}, with their signs. Within 2% counts as right.`,
+      given: [`${magSym('A', ms)} = ${A} ${unit}`, `${TH} = ${g.th}° <span class="gsmall">from the ${AXNAME(g.ref)} axis</span>`],
       view: [-7.3, -7.3, 7.3, 7.3],
       scene: geometryScene(g, 5, `{i:θ} = ${g.th}°`),
-      input: { type: 'numbers', fields: [{ id: 'x', label: `${c('A', 'x')} =`, unit }, { id: 'y', label: `${c('A', 'y')} =`, unit }] },
+      input: { type: 'numbers', ...fieldEquation('A', ans, unit) },
     };
   },
   check(q, a) {
@@ -144,13 +149,14 @@ const L3 = {
     if (!Number.isFinite(got.x) || !Number.isFinite(got.y)) return { incomplete: 'Type a number in both boxes first.' };
     const ok = { x: lenOK(got.x, q.comp.x, 0.02), y: lenOK(got.y, q.comp.y, 0.02) };
     const right = ok.x && ok.y;
-    const line = (k) => `${c('A', k)} = ${expr(q.g.sign[k], q.g.trig[k])} = ${q.g.sign[k] < 0 ? MINUS : ''}(${q.magText} ${q.unit}) ${q.g.trig[k]} ${q.g.th}° = ${sig(q.comp[k], 3)} ${q.unit}`;
-    if (right) return { right, reason: `${c('A', 'x')} = ${sig(q.comp.x, 3)} ${q.unit} and ${c('A', 'y')} = ${sig(q.comp.y, 3)} ${q.unit}.` };
+    const line = (k) => `${c('A', k)} = ${expr(q.g.sign[k], q.g.trig[k], magSym('A', q.ms))} = ${q.g.sign[k] < 0 ? MINUS : ''}(${q.magText} ${q.unit}) ${q.g.trig[k]} ${q.g.th}° = ${sig(q.comp[k], 3)} ${q.unit}`;
+    const so = q.ans && q.ans !== 'plain' ? ` So ${vecText('A', sig(q.comp.x, 3), sig(q.comp.y, 3), q.unit, q.ans)}.` : '';
+    if (right) return { right, reason: `${c('A', 'x')} = ${sig(q.comp.x, 3)} ${q.unit} and ${c('A', 'y')} = ${sig(q.comp.y, 3)} ${q.unit}.${so}` };
     const signSlip = ['x', 'y'].some((k) => !ok[k] && Math.abs(Math.abs(got[k]) - Math.abs(q.comp[k])) <= 0.02 * Math.abs(q.comp[k]));
     const swapped = !ok.x && !ok.y && Math.abs(Math.abs(got.x) - Math.abs(q.comp.y)) <= 0.02 * Math.abs(q.comp.y) && Math.abs(Math.abs(got.y) - Math.abs(q.comp.x)) <= 0.02 * Math.abs(q.comp.x);
     const lead = signSlip ? 'The magnitude is right but the sign is not. ' : swapped ? 'Those are swapped: sine and cosine went to the wrong components. ' : '';
     return {
-      right, reason: `${lead}${line('x')}; ${line('y')}. (${TH} is next to the ${i(q.g.ref[1])} axis, so that component uses cos.)`,
+      right, reason: `${lead}${line('x')}; ${line('y')}. (${TH} is next to the ${i(q.g.ref[1])} axis, so that component uses cos.)${so}`,
       reveal: triangleReveal(q.g, 5, { x: `{i:A}{s:x} = ${sig(q.comp.x, 3)} ${q.unit}`, y: `{i:A}{s:y} = ${sig(q.comp.y, 3)} ${q.unit}` }),
     };
   },
@@ -195,10 +201,11 @@ const L4 = {
     const kind = ctx.n % 2 === 0 ? 'draw' : 'choose';
     const th = int(rng, 15, 40), rise = pick(rng, [1, -1]), xUp = pick(rng, [true, false]), yOut = pick(rng, [true, false]);
     const R = rampGeometry(th, rise, xUp, yOut), { view, scene } = rampScene(R);
-    const dirs = `The ${i('x')} axis runs along the ramp, positive <b>${xUp ? 'up' : 'down'}</b> the ramp; the ${i('y')} axis is square to the ramp, positive <b>${yOut ? 'away from' : 'into'}</b> it.`;
+    const given = [`+${i('x')}: <span class="gsmall">${xUp ? 'up' : 'down'} the ramp</span>`, `+${i('y')}: <span class="gsmall">${yOut ? 'away from' : 'into'} the ramp</span>`,
+      `${FG}: <span class="gsmall">magnitude ${i('mg')}, straight down</span>`];
     if (kind === 'draw') {
       return {
-        key: `draw|${th}|${rise}|${xUp}|${yOut}`, kind, R, view, scene,
+        key: `draw|${th}|${rise}|${xUp}|${yOut}`, kind, R, view, scene, given,
         prompt: `Draw the two components of the force of gravity ${FG}: ${c('F', 'G,x')} along the ramp and ${c('F', 'G,y')} square to the ramp. Start both at the center of the block and make each the right length (together they add up to ${FG}).`,
         input: { type: 'arrows', slots: [
           { id: 'x', at: R.P, axis: R.xAngle, step: 0.25, maxLen: 6, name: '{i:F}{s:G,x}', aria: 'The component along the ramp' },
@@ -209,9 +216,9 @@ const L4 = {
     const ask = pick(rng, ['x', 'y']);
     const sign = ask === 'x' ? sgn(R.wx) : sgn(R.wy), trig = ask === 'x' ? 'sin' : 'cos';
     return {
-      key: `choose|${th}|${rise}|${xUp}|${yOut}|${ask}`, kind, R, view, scene, ask,
+      key: `choose|${th}|${rise}|${xUp}|${yOut}|${ask}`, kind, R, view, scene, ask, given,
       answer: CHOICES.findIndex(([s, t]) => s === sign && t === trig),
-      prompt: `The force of gravity on the block is ${FG}, of magnitude ${i('mg')}. ${dirs} Which expression gives ${c('F', 'G,' + ask)}?`,
+      prompt: `The force of gravity on the block is ${FG}. With the axes as given, which expression gives ${c('F', 'G,' + ask)}?`,
       input: { type: 'choice', options: CHOICES.map(([s, t]) => expr(s, t, i('mg'))) },
     };
   },

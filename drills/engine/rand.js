@@ -35,6 +35,8 @@ export function dealer(seedBase, n) {
   };
   return (list) => {
     const L = list.length; if (L < 2) return list[0];
+    // two different items simply take turns, from a start of this seed's own (a deck of two cannot hide a seam)
+    if (L === 2 && list[0] !== list[1]) return list[(n + Math.floor(seeded(`${seedBase}|two`)() * 2)) % 2];
     const b = Math.floor(n / L), k = n % L, d = deck(list, b);
     // the first card of a deck must differ from the last card of the deck before: swap it with a later card (never
     // the last one, so that the next deck's check still sees this deck's true last card)
@@ -43,6 +45,9 @@ export function dealer(seedBase, n) {
         if (d[j] === d[0] || d[j - 1] === d[0] || d[j + 1] === d[0] || (j > 1 && d[1] === d[j])) continue;
         [d[0], d[j]] = [d[j], d[0]]; break;
       }
+      // a short deck (three cards) has no card to swap in above: swap the first two instead, if that makes no new pair
+      // (added 2026-12-16 for the core-skill rounds, which deal among three or four games; before, such a seam repeated)
+      if (d[0] === deck(list, b - 1)[L - 1] && L > 2 && d[1] !== d[0] && d[2] !== d[0]) [d[0], d[1]] = [d[1], d[0]];
     }
     return d[k];
   };

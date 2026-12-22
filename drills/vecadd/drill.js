@@ -2,12 +2,19 @@
 // code here: the tests run it in Node. Pictures are lists of shapes (see engine/scene.js). Arrows drawn on the grid snap
 // their tips to grid corners (slot option `grid` in engine/arrow.js), so a drawn answer is exact or it is not.
 import { int, pick, shuffle } from '../engine/rand.js';
-import { v, c, i } from '../engine/math.js';
+import { v, c, i, plain } from '../engine/math.js';
+import { dealOne, SYMBOL_FORMS, ANSWER_FORMS, givenLines, vecText, slotEquation, cardText } from '../engine/vform.js';
 import { wholeComps, tenthComps, n, lc, gridScene, legs } from '../engine/vecs.js';
 
 export const TITLE = 'Vectors: adding';
 const slot = (L) => `<span class="slot">${L}</span>`;
-const card = (id, html) => ({ id, html, short: html.replace(/<[^>]+>/g, '').replace('−', 'minus ') });
+const card = (id, html) => ({ id, html, short: plain(html).replace(/−/g, 'minus ') });
+/** The Given block for vectors drawn on the grid (nothing stated in symbols). */
+const picGiven = (names, unit = 'm') => [{ note: true, html: `Read ${names} from the picture.` }, { note: true, html: `Each square is 1 ${unit}.` }];
+/** The Given block for vectors stated in symbols, all in the same form; dp decimals. */
+const symGiven = (vs, form, unit, dp) => vs.flatMap(([L, p]) => givenLines(L, n(p[0], dp), n(p[1], dp), unit, form));
+/** "So R⃗ = ⟨…⟩ m" in the form the answer was asked in (nothing for separate boxes). */
+const soVec = (L, p, unit, form, dp = 1) => (form && form !== 'plain' ? ` So ${vecText(L, n(p[0], dp), n(p[1], dp), unit, form)}.` : '');
 const add = (...vs) => vs.reduce((s, p) => [s[0] + p[0], s[1] + p[1]], [0, 0]);
 const neg = (p) => [-p[0], -p[1]];
 const at = (T, p) => [T[0] + p[0], T[1] + p[1]];
@@ -45,8 +52,8 @@ const L1 = {
   gen(rng) {
     const { A, B, T } = pairOnGrid(rng);
     return {
-      key: `${T}|${A}|${B}`, A, B, T, R: add(A, B),
-      prompt: `You walk ${v('A')}, then ${v('B')}. Draw a copy of ${v('B')} starting at the tip of ${v('A')}, then draw the sum ${v('R')} = ${v('A')} + ${v('B')} from the tail of ${v('A')}. Each square is 1 m.`,
+      key: `${T}|${A}|${B}`, A, B, T, R: add(A, B), form: 'pic', given: picGiven(`${v('A')} and ${v('B')}`),
+      prompt: `You walk ${v('A')}, then ${v('B')}. Draw a copy of ${v('B')} starting at the tip of ${v('A')}, then draw the sum ${v('R')} = ${v('A')} + ${v('B')} from the tail of ${v('A')}.`,
       view: VIEW,
       scene: [...gridScene(7, false), given(T, A, 'A'), given(T, B, 'B', 'mute')],
       input: { type: 'arrows', slots: [
@@ -90,13 +97,15 @@ const L2 = {
   intro: `Without a grid to count on, add the parts: ${c('R', 'x')} = ${c('A', 'x')} + ${c('B', 'x')} and ${c('R', 'y')} = ${c('A', 'y')} + ${c('B', 'y')}, signs and all. Never mix an ${i('x')} part with a ${i('y')} part.`,
   gen(rng, ctx) {
     const kind = ctx.n % 2 === 0 ? 'draw' : 'cards';
+    const form = dealOne(ctx, 'add-giv', SYMBOL_FORMS);
     if (kind === 'draw') {
       let A, B, R;
       do { A = wholeComps(rng, { lo: 1, hi: 6 }); B = wholeComps(rng, { lo: 1, hi: 6 }); R = add(A, B); }
       while (!R[0] || !R[1] || !noOne(R) || !inBox(R) || Math.abs(R[0]) === Math.abs(R[1]) || (Math.sign(A[0]) === Math.sign(B[0]) && Math.sign(A[1]) === Math.sign(B[1])) || [A[0], B[0]].includes(R[0]) || [A[1], B[1]].includes(R[1]));
       const T = [0, 0];
-      return { key: `draw|${A}|${B}`, kind, A, B, R, T,
-        prompt: `${v('A')}: ${vtxt('A', A)}. ${v('B')}: ${vtxt('B', B)}. Draw ${v('R')} = ${v('A')} + ${v('B')} from the dot. Each square is 1 m.`,
+      return { key: `draw|${A}|${B}`, kind, A, B, R, T, form,
+        given: [...symGiven([['A', A], ['B', B]], form, 'm', 0), { note: true, html: 'Each square is 1 m.' }],
+        prompt: `Draw ${v('R')} = ${v('A')} + ${v('B')} from the dot.`,
         view: VIEW, scene: gridScene(7),
         input: { type: 'arrows', slots: [{ id: 'r', at: T, grid: 1, maxLen: 13, name: '{v:R}', aria: 'The sum R' }], hint: gridHint } };
     }
@@ -110,13 +119,14 @@ const L2 = {
       if (all.some((t) => Math.abs(t) < 0.3 || Math.abs(t) === 1) || new Set(all.map((t) => t.toFixed(1))).size < all.length || Math.abs(Math.abs(R[0]) - Math.abs(R[1])) < 0.3) continue;
       break;
     }
-    const kk = fitScale([A, B]);
-    const cards = shuffle(rng, Object.entries(vals).map(([id, t]) => card(id, `${n(t, 1)} m`)));
-    return { key: `cards|${A}|${B}`, kind, A, B, R, k: kk,
-      prompt: `${v('A')}: ${vtxt('A', A, 'm', 1)}. ${v('B')}: ${vtxt('B', B, 'm', 1)}. Drag the components of ${v('R')} = ${v('A')} + ${v('B')} into the boxes.`,
+    const kk = fitScale([A, B]), ans = dealOne(ctx, 'add-ans', ANSWER_FORMS, Math.floor(ctx.n / 2));
+    const cards = shuffle(rng, Object.entries(vals).map(([id, t]) => card(id, cardText(n(t, 1), 'm', ans))));
+    return { key: `cards|${A}|${B}`, kind, A, B, R, k: kk, form, ans,
+      given: symGiven([['A', A], ['B', B]], form, 'm', 1),
+      prompt: `Drag the components of ${v('R')} = ${v('A')} + ${v('B')} into the boxes.`,
       view: [-6.6, -6.6, 6.6, 6.6],
       scene: [{ t: 'axes', len: 5.8, both: true }, given([0, 0], sc(A, kk), 'A'), given([0, 0], sc(B, kk), 'B')],
-      input: { type: 'sort', cards, equation: `${c('R', 'x')} = ${slot('P')} &nbsp; ${c('R', 'y')} = ${slot('Q')}`, targets: [{ id: 'P', html: 'R x-component' }, { id: 'Q', html: 'R y-component' }], solution: { P: 'x', Q: 'y' }, tray: 'Values (not all are used)' } };
+      input: { type: 'sort', cards, equation: slotEquation('R', ans, 'm', 'P', 'Q'), targets: [{ id: 'P', html: 'R x-component' }, { id: 'Q', html: 'R y-component' }], solution: { P: 'x', Q: 'y' }, tray: 'Values (not all are used)' } };
   },
   check(q, a) {
     const { A, B, R } = q;
@@ -134,7 +144,7 @@ const L2 = {
     if (!a?.P || !a?.Q) return { incomplete: 'Put a card in both boxes first.' };
     const k = q.k;
     const after = [...chain([A, B], ['A', 'B'], k), { t: 'arrow', from: [0, 0], to: sc(R, k), c: 'ans', label: '{v:R}', lpos: 'tip' }];
-    const say = `${c('R', 'x')} = ${n(A[0], 1)} m + (${n(B[0], 1)} m) = ${n(R[0], 1)} m; ${c('R', 'y')} = ${n(A[1], 1)} m + (${n(B[1], 1)} m) = ${n(R[1], 1)} m.`;
+    const say = `${c('R', 'x')} = ${n(A[0], 1)} m + (${n(B[0], 1)} m) = ${n(R[0], 1)} m; ${c('R', 'y')} = ${n(A[1], 1)} m + (${n(B[1], 1)} m) = ${n(R[1], 1)} m.${soVec('R', R, 'm', q.ans)}`;
     if (a.P === 'x' && a.Q === 'y') return { right: true, reason: say, after };
     let lead = '';
     if (a.P === 'dx' || a.Q === 'dy') lead = 'That card subtracts. Adding a negative number is what makes a part smaller. ';
@@ -152,15 +162,15 @@ const L3 = {
     const kind = ctx.n % 2 === 0 ? 'tip' : 'direct';
     const { A, B, T } = pairOnGrid(rng);
     const D = add(A, neg(B));
-    const base = { key: `${kind}|${T}|${A}|${B}`, kind, A, B, T, D, view: VIEW, scene: [...gridScene(7, false), given(T, A, 'A'), given(T, B, 'B', 'mute')] };
+    const base = { key: `${kind}|${T}|${A}|${B}`, kind, A, B, T, D, view: VIEW, form: 'pic', given: picGiven(`${v('A')} and ${v('B')}`), scene: [...gridScene(7, false), given(T, A, 'A'), given(T, B, 'B', 'mute')] };
     if (kind === 'tip') return { ...base,
-      prompt: `Draw ${MINUS_B} starting at the tip of ${v('A')}, then draw ${v('D')} = ${v('A')} − ${v('B')} from the tail of ${v('A')}. Each square is 1 m.`,
+      prompt: `Draw ${MINUS_B} starting at the tip of ${v('A')}, then draw ${v('D')} = ${v('A')} − ${v('B')} from the tail of ${v('A')}.`,
       input: { type: 'arrows', slots: [
         { id: 'nb', at: at(T, A), grid: 1, maxLen: 13, name: '−{v:B}', aria: 'Minus B at the tip of A' },
         { id: 'd', at: T, grid: 1, maxLen: 13, name: '{v:D}', aria: 'The difference D from the tail of A' },
       ], hint: 'First drag from the dot at the tip of A to draw −B; then drag from the tail of A to draw D. Tips snap to the grid.' } };
     return { ...base,
-      prompt: `Draw ${v('D')} = ${v('A')} − ${v('B')} from the dot (the shared tail). Each square is 1 m.`,
+      prompt: `Draw ${v('D')} = ${v('A')} − ${v('B')} from the dot (the shared tail).`,
       input: { type: 'arrows', slots: [{ id: 'd', at: T, grid: 1, maxLen: 13, name: '{v:D}', aria: 'The difference D' }], hint: gridHint } };
   },
   check(q, a) {
@@ -197,8 +207,8 @@ const L4 = {
         if (ang(A, B) < 25 || ang(B, C) < 25 || ang(A, C) < 25) continue;
         break;
       }
-      return { key: `draw|${T}|${A}|${B}|${C}`, kind, A, B, C, R, T,
-        prompt: `Draw ${v('R')} = ${v('A')} + ${v('B')} + ${v('C')} from the dot. Each square is 1 m.`,
+      return { key: `draw|${T}|${A}|${B}|${C}`, kind, A, B, C, R, T, form: 'pic', given: picGiven(`${v('A')}, ${v('B')} and ${v('C')}`),
+        prompt: `Draw ${v('R')} = ${v('A')} + ${v('B')} + ${v('C')} from the dot.`,
         view: VIEW, scene: [...gridScene(7, false), given(T, A, 'A'), given(T, B, 'B'), given(T, C, 'C')],
         input: { type: 'arrows', slots: [{ id: 'r', at: T, grid: 1, maxLen: 13, name: '{v:R}', aria: 'The sum R' }], hint: gridHint } };
     }
@@ -213,13 +223,15 @@ const L4 = {
       if ([A, B, C].every((p) => Math.sign(p[0]) === Math.sign(R[0]))) continue; // some part must take away
       break;
     }
-    const k = fitScale([A, B, C]);
-    const cards = shuffle(rng, Object.entries(vals).map(([id, t]) => card(id, `${n(t, 1)} N`)));
-    return { key: `cards|${A}|${B}|${C}`, kind, A, B, C, R, k,
-      prompt: `Three forces act on a crate. ${v('A')}: ${vtxt('A', A, 'N', 1)}. ${v('B')}: ${vtxt('B', B, 'N', 1)}. ${v('C')}: ${vtxt('C', C, 'N', 1)}. Drag the components of the net force ${v('R')} into the boxes.`,
+    const k = fitScale([A, B, C]), sub = Math.floor(ctx.n / 2);
+    const form = dealOne(ctx, 'three-giv', SYMBOL_FORMS, sub), ans = dealOne(ctx, 'three-ans', ANSWER_FORMS, sub);
+    const cards = shuffle(rng, Object.entries(vals).map(([id, t]) => card(id, cardText(n(t, 1), 'N', ans))));
+    return { key: `cards|${A}|${B}|${C}`, kind, A, B, C, R, k, form, ans,
+      given: symGiven([['A', A], ['B', B], ['C', C]], form, 'N', 1),
+      prompt: `Three forces act on a crate. Drag the components of the net force ${v('R')} into the boxes.`,
       view: [-6.6, -6.6, 6.6, 6.6],
       scene: [{ t: 'axes', len: 5.8, both: true }, given([0, 0], sc(A, k), 'A'), given([0, 0], sc(B, k), 'B'), given([0, 0], sc(C, k), 'C')],
-      input: { type: 'sort', cards, equation: `${c('R', 'x')} = ${slot('P')} &nbsp; ${c('R', 'y')} = ${slot('Q')}`, targets: [{ id: 'P', html: 'R x-component' }, { id: 'Q', html: 'R y-component' }], solution: { P: 'x', Q: 'y' }, tray: 'Values (not all are used)' } };
+      input: { type: 'sort', cards, equation: slotEquation('R', ans, 'N', 'P', 'Q'), targets: [{ id: 'P', html: 'R x-component' }, { id: 'Q', html: 'R y-component' }], solution: { P: 'x', Q: 'y' }, tray: 'Values (not all are used)' } };
   },
   check(q, a) {
     const { A, B, C, R } = q;
@@ -236,7 +248,7 @@ const L4 = {
     if (!a?.P || !a?.Q) return { incomplete: 'Put a card in both boxes first.' };
     const k = q.k;
     const after = [...chain([A, B, C], ['A', 'B', 'C'], k), { t: 'arrow', from: [0, 0], to: sc(R, k), c: 'ans', label: '{v:R}', lpos: 'tip' }];
-    const say = `${c('R', 'x')} = ${n(A[0], 1)} + (${n(B[0], 1)}) + (${n(C[0], 1)}) = ${n(R[0], 1)} N; ${c('R', 'y')} = ${n(A[1], 1)} + (${n(B[1], 1)}) + (${n(C[1], 1)}) = ${n(R[1], 1)} N.`;
+    const say = `${c('R', 'x')} = ${n(A[0], 1)} + (${n(B[0], 1)}) + (${n(C[0], 1)}) = ${n(R[0], 1)} N; ${c('R', 'y')} = ${n(A[1], 1)} + (${n(B[1], 1)}) + (${n(C[1], 1)}) = ${n(R[1], 1)} N.${soVec('R', R, 'N', q.ans)}`;
     if (a.P === 'x' && a.Q === 'y') return { right: true, reason: say, after };
     let lead = '';
     if (a.P === 'lx' || a.Q === 'ly') lead = `That card leaves out ${v('C')}. `;
@@ -265,8 +277,8 @@ const L5 = {
     const m = Fs.length + 1, names = Fs.map((_, j) => `{v:F}{s:${j + 1}}`);
     const nm = (j) => `${v('F')}<sub>${j}</sub>`;
     return {
-      key: `${Fs.join('|')}`, Fs, S, E, P, m,
-      prompt: `A ring is held at rest by ${m} ropes. The forces ${Fs.map((_, j) => nm(j + 1)).join(' and ').replace(/ and (?=.* and )/g, ', ')} are drawn. Draw ${nm(m)}, the force of the last rope, so the net force is zero. Each square is 1 N.`,
+      key: `${Fs.join('|')}`, Fs, S, E, P, m, form: 'pic', given: picGiven(Fs.map((_, j) => nm(j + 1)).join(' and ').replace(/ and (?=.* and )/g, ', '), 'N'),
+      prompt: `A ring is held at rest by ${m} ropes. The forces ${Fs.map((_, j) => nm(j + 1)).join(' and ').replace(/ and (?=.* and )/g, ', ')} are drawn. Draw ${nm(m)}, the force of the last rope, so the net force is zero.`,
       view: VIEW,
       scene: [...gridScene(7, false), ...Fs.map((f, j) => ({ t: 'arrow', from: P, to: f, c: 'vec', label: names[j], lpos: 'tip' })), { t: 'circle', at: P, r: 0.42, c: 'ringc' }],
       input: { type: 'arrows', slots: [{ id: 'f', at: P, grid: 1, maxLen: 13, name: `{v:F}{s:${m}}`, aria: `The force F ${m}` }], hint: gridHint },

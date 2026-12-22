@@ -158,7 +158,13 @@ export function mountArrows(scene, slots, opts = {}) {
     set(drag.slot, snap(drag.slot, dx, dy) ?? drag.prev[drag.slot.id]);
   }
   svg.addEventListener('pointermove', (ev) => { if (drag && ev.pointerId === drag.id) move(scene.fromEvent(ev)); });
-  const end = (ev) => { if (drag && ev.pointerId === drag.id) drag = null; };
+  const end = (ev) => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    // after drawing with a mouse or pen, the arrow keys go on with the same arrow (the press itself moves no focus)
+    const k = keys.querySelectorAll('.keystop')[slots.indexOf(drag.slot)];
+    drag = null;
+    if (k && !locked && ev.type === 'pointerup' && ev.pointerType !== 'touch') k.focus({ preventScroll: true });
+  };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 
   paint();

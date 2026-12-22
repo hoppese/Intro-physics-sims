@@ -2,6 +2,11 @@
 // bold); components are italic with an italic subscript; fractions are stacked.
 
 export const v = (letter) => `<span class="v">${letter}</span>`;
+/** A unit vector: a hat over an italic letter (x̂, ŷ, ẑ for the axes; F̂ for the unit vector along F⃗). The hat is drawn
+ *  by CSS (.hv), not a precomposed letter, so every letter gets the same hat. Low letters (x, y, z, u...) carry it lower. */
+export const hat = (letter) => `<span class="hv${/^[acemnorsuvwxyz]$/.test(letter) ? ' lo' : ''}">${letter}</span>`;
+/** Math HTML as plain words for a screen reader or a card's short name: x̂ becomes "x-hat", F⃗ stays "F". */
+export const plain = (html) => String(html).replace(/<span class="hv[^"]*">([^<]*)<\/span>/g, '$1-hat').replace(/<[^>]+>/g, '');
 export const c = (letter, sub) => `<i>${letter}</i><sub><i>${sub}</i></sub>`;
 export const i = (s) => `<i>${s}</i>`;
 export const frac = (top, bottom) => `<span class="frac"><span>${top}</span><span>${bottom}</span></span>`;

@@ -16,6 +16,11 @@
 // counting now, the panel offers that instead: the same timed run, the same join / start / finish calls, recorded
 // against the skill event. A linked student who reaches the standard earns the badge (1 point, once); no nickname, no
 // board. Opened outside Moodle with a ?link= from My grade, the panel shows too (the run is then the student's own).
+//
+// WEEKLY PACKAGE (weekly.js, `weekly` below: a "Weekly Sprint N" activity in Moodle): the first join may use the player
+// token kept for the next week's activity, each join and finish answer of THIS week goes to weekly.seen (bronze to
+// Moodle, the claim code into the record), and when the board does not have this game as this week's sprint the page
+// says so instead of showing nothing.
 import { h, mountQuestion, markAnswer, revealKey } from './question.js';
 import { boardClient, isLocal, linkFromUrl, listenForLink } from './board.js';
 import { makeSprint, lengthWords, clockText, ANNOUNCE, closeWords, goalWords } from './sprint.js';
@@ -36,7 +41,13 @@ export function topLine(runs) {
 
 const MEDAL = { gold: 'gold', silver: 'silver' };
 
-export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalThis.location, client = null, win = globalThis.window }) {
+/** 1 -> "1st", 2 -> "2nd", 11 -> "11th", 23 -> "23rd" */
+export function ordinal(n) {
+  const t = n % 100, e = n % 10;
+  return n + (t >= 11 && t <= 13 ? 'th' : e === 1 ? 'st' : e === 2 ? 'nd' : e === 3 ? 'rd' : 'th');
+}
+
+export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalThis.location, client = null, win = globalThis.window, weekly = null }) {
   let dev = false;
   try { dev = isLocal(loc) && new URLSearchParams(loc.search).get('sprint') === 'dev'; } catch { dev = false; }
   let urlLink = '';
@@ -55,6 +66,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     const skillOk = !!(sk && typeof sk.id === 'string' && sk.drill === drill.id && Number.isInteger(sk.threshold) && sk.threshold > 0);
     let ev = d && d.event;
     S.skill = false;
+    if (weekly && !(d && d.open === true && ev && ev.drill === drill.id && weekly.mine(ev))) { notThisWeek(r); return; }
     if (skillOk && d.open !== true) { ev = sk; S.skill = true; } // a skill badge counts any day; a week's practice does not
     else {
       if (!ev || typeof ev.id !== 'string' || ev.drill !== drill.id) return; // never this drill's sprint, or no board
@@ -62,10 +74,21 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     }
     S.event = { ...ev, seconds: Number.isFinite(ev.seconds) && ev.seconds > 0 ? ev.seconds : 180, threshold: Number.isInteger(ev.threshold) && ev.threshold > 0 ? ev.threshold : null };
     S.practice = !S.skill && d.open !== true;
-    const token = boardToken(st.bd);
+    const token = boardToken(st.bd) || (weekly ? weekly.token() : '');
     if (!S.practice && (token || S.link)) await join(token); // a returning or linked player: nickname and best this week
     S.panel = entryPanel();
     levelsEl.before(S.panel.el);
+  }
+  // a weekly package whose game is not this week's sprint on the board (or the board cannot be reached): a short note
+  // where the panel would be, with a way to ask again
+  function notThisWeek(r) {
+    const again = h('button', { type: 'button', class: 'btn', onclick: () => { el.remove(); load().catch(() => {}); } }, 'Check again');
+    const el = h('section', { class: 'sp-entry practice', 'aria-label': 'Weekly Sprint' },
+      h('p', { class: 'sp-title' }, h('b', {}, 'Weekly Sprint')),
+      h('p', {}, r && r.ok ? 'The Sprint board does not have this game as this week\'s Sprint right now, so nothing would count. Try again later, or tell Seth.'
+        : `The Sprint board could not be reached (${r && r.why ? r.why : 'no answer'}). Check your connection, then try again.`),
+      h('div', { class: 'sp-actions' }, again));
+    levelsEl.before(el);
   }
   load().catch(() => { /* never into the page */ });
   /** The board said this sprint is over or not this drill's (410 / 404): take the panel away and ask again. */
@@ -89,6 +112,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     if (typeof d.token !== 'string' || typeof d.nick !== 'string') return { ok: false, why: 'The board sent an answer that could not be read.' };
     keepToken(d.token);
     if (d.linked) S.link = '';            // linked: the kept token is the student's own from now on
+    weekly?.seen(d, S.event);
     S.me = {
       token: d.token, nick: d.nick, code: typeof d.code === 'string' ? d.code : '', best: Number.isFinite(d.best) ? d.best : 0, runs: Number.isFinite(d.runs) ? d.runs : 0,
       bronze: d.bronze === true, linked: d.linked === true, earned: d.earned === true,
@@ -178,6 +202,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
   async function flushPending() {
     if (!S.pending) return;
     const p = S.pending, r = await board.finish(S.event.id, p.token, p.run, p.res);
+    if (r.ok) weekly?.seen(r.data, S.event);
     if (r.ok || r.refused) S.pending = null;
   }
 
@@ -306,7 +331,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
         const p = S.pending;
         if (!p) return;
         const r = await board.finish(S.event.id, p.token, p.run, p.res);
-        if (r.ok) { S.pending = null; status.replaceChildren(...(S.skill ? skillPart(r.data) : boardPart(r.data))); return; }
+        if (r.ok) { S.pending = null; weekly?.seen(r.data, S.event); status.replaceChildren(...(S.skill ? skillPart(r.data) : boardPart(r.data))); return; }
         if (r.refused) {
           S.pending = null;
           status.replaceChildren(h('p', { class: 'sp-warn' }, `This ${S.skill ? 'run' : 'sprint'} was not recorded: ${r.why}`), S.skill ? '' : codeLine());
@@ -348,20 +373,24 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       S.me.best = best; S.me.runs = Number.isFinite(d.runs) ? d.runs : Math.max(1, (S.me.runs || 0) + 1);
       if (d.bronze === true) S.me.bronze = true;
       const ok = (t) => t && typeof t.nick === 'string';
-      const top = Array.isArray(b.top) ? b.top.filter((t) => ok(t) && Number.isFinite(t.best)).slice(0, 2) : [];
+      const pod = Array.isArray(b.podium) ? b.podium : Array.isArray(b.top) ? b.top : [];
+      const top = pod.filter((t) => ok(t) && Number.isFinite(t.best)).slice(0, 3);
       const imp = Array.isArray(b.improved) ? b.improved.filter((t) => ok(t) && Number.isFinite(t.by)).slice(0, 2) : [];
       const mine = top.some((t) => t.nick === S.me.nick);
+      // the player's own row under the top three: their place among those who scored (sent only to them)
+      const me = b.me && typeof b.me === 'object' && Number.isInteger(b.me.place) && b.me.place > top.length && !mine ? b.me : null;
       const out = [];
       const newBest = d.improved ? h('span', { class: 'sp-new' }, 'New best!') : null;
-      // never anyone's position outside the medals: only their own best and the medal winners
-      out.push(top.length && !mine
-        ? h('p', { class: 'sp-weekbest' }, `Your best this week: ${best}. ${topLine(top.map((t) => t.best))}`, newBest)
-        : h('p', { class: 'sp-weekbest' }, 'Your best this week: ', h('b', {}, String(best)), newBest));
+      // the top three and the player's own place; never anyone else's
+      out.push(h('p', { class: 'sp-weekbest' }, 'Your best this week: ', h('b', {}, String(best)), me ? ` (${ordinal(me.place)} of ${me.of}).` : '', newBest));
       const th = S.event.threshold;
       if (th) out.push(h('p', { class: 'sp-bronze' + (S.me.bronze ? ' got' : '') }, S.me.bronze ? 'Bronze earned this week (1 point).' : `Bronze: ${goalWords(th)} in one sprint earns 1 point.`));
       if (top.length) {
-        out.push(h('div', { class: 'sp-top' }, h('h3', {}, 'Top score'),
-          h('ol', {}, top.map((t) => h('li', { class: t.nick === S.me.nick ? 'me' : null, 'aria-label': MEDAL[t.medal] || null }, h('span', { class: 'sp-tn' }, t.nick, t.nick === S.me.nick ? h('span', { class: 'sp-you' }, 'you') : null), h('b', {}, String(t.best)))))));
+        const row = (t, i, cls) => h('li', { class: cls, 'data-place': String(t.place || i + 1), 'aria-label': MEDAL[t.medal] || null },
+          h('span', { class: 'sp-tn' }, t.nick, t.nick === S.me.nick ? h('span', { class: 'sp-you' }, 'you') : null), h('b', {}, String(t.best)));
+        const rows = top.map((t, i) => row(t, i, t.nick === S.me.nick ? 'me' : null));
+        if (me) rows.push(row({ nick: S.me.nick, best, place: me.place }, me.place - 1, 'me sp-mine'));
+        out.push(h('div', { class: 'sp-top' }, h('h3', {}, 'Top score'), h('ol', {}, rows)));
       }
       if (imp.length) {
         out.push(h('p', { class: 'sp-jump' }, h('b', {}, 'Most improved: '), imp.map((t) => `${t.nick}${t.nick === S.me.nick ? ' (you)' : ''} +${t.by}`).join(', '), '.'));
