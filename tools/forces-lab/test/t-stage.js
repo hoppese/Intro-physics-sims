@@ -31,11 +31,13 @@ for (const p of PRESETS) { const S = [1, 2, 3, 0].map((n) => controls(motion(ope
   ok(names(v.clockBtns) === '▶ Run|↺' && !v.toolBtns.length && !v.zoomBtns.length && /display:none/.test(v.zoomBoxStyle) && !v.gItems.length && !v.gFixed, 'stage 1: Run and back to the start; no tools, zoom or gravity');
   b.select(find(b, Push)); ok(names(all(b).selFields) === 'Magnitude F|Direction' && !all(b).canTurn && !all(b).canDelete, 'stage 1: a push has a magnitude and a direction');
   b.select(find(b, Block)); const w = all(b); ok(names(w.selFields) === 'Mass' && !w.hasVecs && !w.hasChips && w.forceRows.length === 4 && w.motionRows.length === 4 && !w.canCopy, 'stage 1: a block has its mass, its forces and its motion'); }
+// a push into a wall needs no friction: it works at stage 1, its two normal forces told apart by what exerts them
+{ const b = open('wallPush', 1); b.select(find(b, Block)); const v = all(b); ok(v.forceRows.map((r) => r.what).join('|').match(/Normal force from (Floor|Wall)/g).length === 2 && !v.selFields.some((f) => /μ/.test(f.label)), 'stage 1: normal forces from the floor and from the wall, and no μ'); }
 // ---- stage 2: the graphs; stage 3: friction, gravity, presets ----
 { const b = open('push', 2), v = all(b); ok(names(v.graphTabs) === 'Motion|Forces|Off' && b.graph === 'forces' && v.gFixed && !v.gItems.length, 'stage 2: Motion and Forces graphs, and g to read');
   const c = open('hanging', 2); ok(c.graph === 'motion' && c.axis === 'y', 'stage 2: a preset that opens on Energy opens on Motion, along the direction it moves');
   const d = open('incline', 3); ok(d.axis === 's' && all(d).axisChips.length === 3 && names(all(d).viewItems) === 'Components|Values', 'stage 3: along the surface; Values and Components');
-  ok(all(d).gItems.length === 4 && !all(d).presetItems.some((p) => /spring|Pendulum/i.test(p.label)) && all(d).presetItems.length === 11, 'stage 3: gravity, and the presets without a spring or a pendulum');
+  ok(all(d).gItems.length === 4 && !all(d).presetItems.some((p) => /spring|Pendulum/i.test(p.label)) && all(d).presetItems.length === 12, 'stage 3: gravity, and the presets without a spring or a pendulum');
   d.select(find(d, Surface)); ok(names(all(d).selFields) === 'Angle|μs (static)|μk (kinetic)', 'stage 3: a ramp has its angle and friction');
   d.loadPreset('projectile'); ok(d.graph === 'motion' && d.stage === 3 && d.scene.opts.trails, 'a preset keeps the stage'); }
 

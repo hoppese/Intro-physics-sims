@@ -9,7 +9,7 @@ const UI = {
   header: 'font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9aa2ab;padding:8px 9px 3px;',
   zoom: 'font-size:12px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#d7dee5;',
   // a measuring tool's button on the canvas, lit while the tool is out
-  tool: (on) => 'font-size:11px;font-weight:700;height:24px;padding:0 8px;display:flex;align-items:center;gap:3px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.18)') + ';background:' + (on ? 'rgba(191,138,30,0.45)' : 'rgba(255,255,255,0.07)') + ';color:' + (on ? '#fff3cf' : '#d7dee5') + ';',
+  tool: (on) => 'font-size:11px;font-weight:700;height:24px;padding:0 6px;display:flex;align-items:center;gap:3px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.18)') + ';background:' + (on ? 'rgba(191,138,30,0.45)' : 'rgba(255,255,255,0.07)') + ';color:' + (on ? '#fff3cf' : '#d7dee5') + ';',
   // a toolbar button that lights up while its menu is open
   drop: (on) => 'display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;border:1px solid ' + (on ? '#bf8a1e' : '#d3d8dd') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:#525a63;',
   step: (on) => 'font-size:14px;line-height:1;font-weight:600;padding:5px 8px;border-radius:8px;border:1px solid #d3d8dd;background:#fff;color:#525a63;cursor:' + (on ? 'pointer' : 'default') + ';opacity:' + (on ? '1' : '0.35') + ';',
@@ -131,7 +131,7 @@ class Panel {
         { label: '∠ Angle', title: b.measure.angleOn ? 'Stop measuring angles' : 'Measure an angle: click two lines (surfaces, ropes, springs or the tape)', style: UI.tool(b.measure.angleOn), onClick: app.run(() => b.toggleAngle()) }],
       zoomBtns: noZoom ? [] : [zoom('−', 'Zoom out (hold to keep zooming)', () => { b.view.zoomBy(1 / 1.25); b.dirty = true; }, 'free'), zoom('⤡', 'Fit everything in view', () => b.fit()), zoom('+', 'Zoom in (hold to keep zooming)', () => { b.view.zoomBy(1.25); b.dirty = true; }, 'free')],
       zoomPct: noZoom ? '' : b.view.percent,
-      clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: wide(UI.tool(b.playing), 74), onClick: app.run(() => b.toggle()) },
+      clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: wide(UI.tool(b.playing), 78), onClick: app.run(() => b.toggle()) },
         { label: '↺', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => b.reset()) },
         ...(b.has('step') ? [{ label: '⏭', title: 'Step on 1/30 s (hold to keep stepping)', style: UI.zoom, onClick: app.run(() => b.stepOnce()), hold: 'free' }] : []),
         ...(!b.has('slow') ? [] : [{ label: speedLabel, title: 'Speed: full, half or quarter (slow motion)', style: wide(UI.tool(sp < 1), 32), onClick: app.run(() => { const k = Workbench.SPEEDS.indexOf(sp); b.speed = Workbench.SPEEDS[(k + 2) % 3]; b.rev++; }) }])],
@@ -170,7 +170,7 @@ class Panel {
       for (const f of w.forcesOn(el.id)) { const k = f.kind + '|' + (f.by ? f.by.id : ''), e = list.find((x) => x.k === k); if (e) e.F = V.add(e.F, f.F); else list.push({ k, kind: f.kind, F: { ...f.F }, by: f.by }); }
       forceHead = 'Forces on ' + L.get(el.id) + (b.started ? ' at t = ' + Fmt.time(b.time) : '');
       forceRows = list.map((f, i) => { const [l, sub] = Panel.SYM[f.kind] || ['?', ''], what = Panel.WHAT[f.kind] + (f.kind === 'applied' || f.kind === 'weight' ? '' : f.by ? ' from ' + (L.get(f.by.id) || f.by.name) : '');
-        return Panel.vec(l, sub, b.noValues ? Fmt.HIDDEN : Fmt.vec(f.F), 'N', { col: Panel.INK[f.kind], what: what.charAt(0).toUpperCase() + what.slice(1), mag: Fmt.N(V.len(f.F)), key: 'f' + i + f.k, tip, setTip }); });
+        return Panel.vec(l, sub, b.noValues ? Fmt.HIDDEN : Fmt.vec(f.F), 'N' + (f.by && f.kind !== 'applied' && list.filter((x) => x.kind === f.kind).length > 1 ? ' · ' + (L.get(f.by.id) || f.by.name) : ''), { col: Panel.INK[f.kind], what: what.charAt(0).toUpperCase() + what.slice(1), mag: Fmt.N(V.len(f.F)), key: 'f' + i + f.k, tip, setTip }); });
       // (hidden, not even which forces act: naming them is half of drawing the free-body diagram)
       if (hide) forceRows = [];
       const noMotion = !!(b.task && b.task.rules.hides('motion'));

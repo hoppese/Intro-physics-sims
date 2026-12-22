@@ -203,4 +203,10 @@ for (const key of ['pair', 'push', 'stack']) { const b = new Workbench(); b.view
   b.loadPreset('atwood'); b.select(b.scene.get(3)); b.type('vy', 2.5); b.endTyping(); ok(!b.notice, 'Atwood, one block thrown up: the rope goes slack, nothing to say yet');
   b.play(); for (let i = 0; i < 120 && !(b.notice && /jerked taut:/.test(b.notice.text)); i++) b.tick(1 / 60); ok(b.notice && /^The rope jerked taut: Block 1 and Block 2/.test(b.notice.text), 'when the slack rope is pulled tight during the run, that is said'); }
 
+// ---- a wall: Add puts it on the floor past the crate, and a block brought near it is set flush against it ----
+{ const b = new Workbench(); b.view.resize(560, 400); b.loadPreset('push'); const t = new PointerTool(b), k = b.scene.get(2), w = b.add('wall'); ok(w.kind === 'Wall' && w.y === 0 && w.x > k.x + k.w / 2 && w.normal.x === -1, 'a new wall stands on the floor, facing the crate');
+  b.select(k); drag(b, t, k.pos, { x: w.x - k.w / 2 - 0.12, y: k.y }); near(k.x, w.x - k.w / 2, 1e-6, 'dragged close, the crate is flush with the wall'); near(k.y, k.h / 2, 1e-6, 'and still on the floor'); b.scene.get(3).F = 21; b.touch();
+  const N = b.world.forcesOn(2).filter((f) => f.kind === 'normal'); ok(N.length === 2 && Math.abs(V.len(b.world.accel(2))) < 1e-9, 'pushed, it is held by the floor and the wall');
+  drag(b, t, k.pos, { x: w.x - k.w / 2 - 0.1, y: 1.1 }); near(k.x, w.x - k.w / 2, 1e-6, 'high up too'); ok(k.y > 0.9, 'where it was put'); drag(b, t, k.pos, { x: w.x - 1, y: 1.1 }); ok(k.x < w.x - 0.9, 'and it comes away again');
+  drag(b, t, k.pos, { x: w.x - k.w / 2 - 0.1, y: 1.1 }, { shift: true }); near(k.x, w.x - k.w / 2 - 0.1, 0.011, 'with Shift it goes where it is put'); }
 done('bench');

@@ -16,7 +16,7 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `20-elements.js` | `Element` → `Block`, `Surface`, `Pulley`, `Anchor`; `Link` → `Rope`, `Spring`, `Push` | What can be put on the bench, as set up; rope routing over pulleys (`Rope.route`). |
 | `30-scene.js` | `Scene` | The set-up; names ("Ramp 1"); links dropped with what they join; snapshot / share link. |
 | `40-engine.js` | `World` | The bench in motion: contacts, the constrained solve, time steps, read-outs. |
-| `45-presets.js` | `PRESETS`, `Build` | Fourteen classic problems. |
+| `45-presets.js` | `PRESETS`, `Build` | Fifteen classic problems. |
 | `50-view-history.js`, `52-measure.js`, `64-share.js` | `View`, `History`, `Measure`, `ShareLink` | As in Optics Lab, in metres. |
 | `55-renderer.js` | `Renderer` | The bench, free-body arrows (the course's symbols: F_G, F_N, F_T, f_s, f_k), labels placed clear of lines and blocks. |
 | `60-workbench.js` | `Workbench`, `ADD_MENU` | Every change, the clock, joining things with ropes and springs, snapping blocks onto supports. |
@@ -66,6 +66,11 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
   the block touches hold it once. Each contact is an ordinary one: a jolt on arrival (inelastic, impact friction), then a
   normal force and static or kinetic friction on that face, shown as F_N, f_s, f_k by that surface. A tick in which any
   block would move more than 3 cm is cut into smaller steps (`World.steps`), so nothing steps past a solid.
+- **A wall** is a surface at 90° (facing left) or 270° (facing right), with the same contact rules as a floor: pushed into it, a
+  block gets a horizontal F_N equal to the push's part into the wall, and on a rough wall static friction holds it up while
+  μs F_N ≥ m g; otherwise it slides at g − μk F_N / m. Add puts a wall on the floor just past the blocks, facing them, and a level
+  block dragged close is set flush against it (Shift: not). Presets `wall` (rough, held up) and `wallPush` (no friction: two
+  normal forces, so it can be opened at stage 1).
 - Static friction is never weaker than kinetic: a μk typed bigger than μs is also used as μs (otherwise a block would
   break free, feel more friction sliding, stop, and chatter for ever). What sticks together stops together: a slide that
   ends stops every block stuck to it by static friction (a stack on a rough floor stops as one).

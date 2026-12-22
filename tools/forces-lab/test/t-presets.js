@@ -22,6 +22,8 @@ for (const p of PRESETS) { const s = Scene.from({ els: p.els, opts: p.opts });
 { const w = make('pair'); near(w.accel(3).x, 2, 1e-9, 'pair: 2 m/s^2'); const c = w.forcesOn(3).find((f) => f.kind === 'normal' && Math.abs(f.F.x) > 1e-6); near(c.F.x, 3, 1e-9, 'pair: 3 N contact force'); }
 { const w = make('stack'); near(w.accel(3).x, 3, 1e-9, 'stack: together at 3 m/s^2'); near(mag(w, 3, 'static'), 3, 1e-9, 'stack: static friction 3 N on the top block'); }
 { const w = make('wall'); near(V.len(w.accel(3)), 0, 1e-9, 'wall: held'); near(mag(w, 3, 'static'), 2 * g, 1e-9, 'wall: f_s = m g'); }
+{ const w = make('wall'); near(mag(w, 3, 'normal'), 40, 1e-9, 'wall: F_N = the push'); const s = Scene.from({ els: PRESET('wall').els }); s.get(4).F = 32.6; const v = new World(s); near(v.accel(3).y, -(g - 0.4 * 32.6 / 2), 1e-9, 'wall: below 32.7 N it slides, at g - mu_k F / m'); }
+{ const w = make('wallPush'), N = w.forcesOn(3).filter((f) => f.kind === 'normal'); ok(N.length === 2 && w.forcesOn(3).length === 4, 'wallPush: gravity, the push and two normal forces'); near(N.find((f) => f.by.id === 2).F.x, -18, 1e-9, 'wallPush: the wall’s'); near(N.find((f) => f.by.id === 1).F.y, 29.4, 1e-9, 'wallPush: the floor’s'); near(V.len(w.accel(3)), 0, 1e-9, 'wallPush: nothing moves'); }
 { const w = make('spring'); near(w.accel(3).x, -50 * 0.4 / 2, 1e-9, 'spring: a = -k x / m at the start'); }
 { const w = make('hanging'); near(w.accel(3).y, -g, 1e-9, 'hanging: let go at the natural length, it starts in free fall'); }
 { const w = make('twoRopes'); near(V.len(w.accel(4)), 0, 1e-9, 'twoRopes: in equilibrium');

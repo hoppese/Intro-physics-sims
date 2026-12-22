@@ -75,6 +75,29 @@ for (const [F, muS] of [[40, 0.6], [20, 0.6]]) { const m = 2, wall = { t: 'surfa
   if (muS * F >= m * g) { near(V.len(w.accel(2)), 0, 1e-9, 'pressed against a wall: static friction holds it' + tag); near(mag(w, 2, 'static'), m * g, 1e-9, 'f_s = m g' + tag); near(mag(w, 2, 'normal'), F, 1e-9, 'n = F' + tag); }
   else { near(w.accel(2).y, -(g - 0.4 * F / m), 1e-9, 'it slides down: a = g - mu_k F / m' + tag); } }
 
+// the wall's normal force is the push; static friction holds the block while mu_s F >= m g; otherwise a = g - mu_k F / m
+// (walls facing left and right, over a range of masses and coefficients, against the hand calculation, at rest and after sliding)
+{ const mk = (o) => { const L = o.right ? -1 : 1, wall = o.right ? { x: 0, y: 6, angle: 270 } : { x: 0, y: 0, angle: 90 };
+    return world([{ t: 'surface', id: 1, ...wall, length: 6, muS: o.muS, muK: o.muK }, { t: 'block', id: 2, x: -0.2 * L, y: 4.5, mass: o.m, w: 0.4 }, { t: 'push', id: 3, on: 2, F: o.F, angle: o.angle == null ? (o.right ? 180 : 0) : o.angle }]); };
+  const fx = (w, kind) => { const f = w.forcesOn(2).find((q) => q.kind === kind); return f ? f.F : { x: 0, y: 0 }; };
+  let held = 0, slid = 0; for (const right of [false, true]) for (const m of [0.7, 2, 5.5]) for (const F of [6, 23, 47, 130]) for (const [muS, muK] of [[0.35, 0.2], [0.6, 0.45]]) { const w = mk({ right, m, F, muS, muK }), tag = ' (' + [right ? 'right' : 'left', m, F, muS] + ')';
+    near(fx(w, 'normal').x, right ? F : -F, 1e-9, 'the wall pushes back with exactly the push' + tag); near(fx(w, 'normal').y, 0, 1e-12, 'straight out of the wall' + tag);
+    if (muS * F >= m * g) { held++; near(fx(w, 'static').y, m * g, 1e-9, 'held: f_s = m g, up' + tag); ok(!fx(w, 'kinetic').y, 'no kinetic friction' + tag); run(w, 0.5); near(w.body(2).p.y, 4.5, 1e-9, 'it does not move' + tag); }
+    else { slid++; const a = g - muK * F / m; near(fx(w, 'kinetic').y, muK * F, 1e-9, 'sliding: f_k = mu_k F, up' + tag); near(w.accel(2).y, -a, 1e-9, 'a = g - mu_k F / m' + tag); run(w, 0.4); near(w.body(2).p.y, 4.5 - a * 0.08, 1e-6, 'it has slid a t^2 / 2' + tag); near(w.body(2).p.x, right ? 0.2 : -0.2, 1e-9, 'still against the wall' + tag); } }
+  ok(held >= 12 && slid >= 12, 'both cases met (' + held + ' held, ' + slid + ' slid)');
+  // on the edge of slipping: a hair more push than m g / mu_s holds, a hair less slides
+  const F0 = 2 * g / 0.6; near(mk({ m: 2, F: F0 * 1.0001, muS: 0.6, muK: 0.4 }).accel(2).y, 0, 1e-9, 'just enough push holds it'); ok(mk({ m: 2, F: F0 * 0.9999, muS: 0.6, muK: 0.4 }).accel(2).y < -3, 'just too little, and it slides');
+  // no friction: it falls as if the wall were not there, but the wall still pushes back
+  const s = mk({ m: 2, F: 40, muS: 0, muK: 0 }); near(s.accel(2).y, -g, 1e-9, 'a frictionless wall cannot hold it up'); near(fx(s, 'normal').x, -40, 1e-9, 'but still pushes back');
+  // a slanted push: only its horizontal part presses; f_s makes up the rest, up or down
+  for (const [F, th] of [[40, 20], [40, 50], [30, -25]]) { const w = mk({ m: 2, F, muS: 0.9, muK: 0.4, angle: th }), need = 2 * g - F * Math.sin(rad(th)); near(fx(w, 'normal').x, -F * Math.cos(rad(th)), 1e-9, 'slanted push ' + th + ': F_N = F cos'); ok(Math.abs(need) <= 0.9 * F * Math.cos(rad(th)) ? Math.abs(fx(w, 'static').y - need) < 1e-9 : Math.abs(w.accel(2).y) > 0.01, 'and f_s is what is missing (' + need.toFixed(1) + ' N)'); }
+  // pulled away from the wall it leaves: no normal force
+  const p = mk({ m: 2, F: 10, muS: 0.6, muK: 0.4, angle: 180 }); ok(kinds(p, 2) === 'applied,weight', 'pulled away: no force from the wall'); }
+// a crate on a floor pushed into a wall: two normal forces, each what its own direction needs, rough floor or not
+for (const mu of [[0, 0], [0.4, 0.3]]) { const fl = { t: 'surface', id: 1, x: -4, y: 0, angle: 0, length: 4, muS: mu[0], muK: mu[1] }, w = world([fl, { t: 'surface', id: 2, x: 0, y: 0, angle: 90, length: 2, muS: 0, muK: 0 }, { t: 'block', id: 3, x: -0.3, y: 0.25, mass: 3, w: 0.6, h: 0.5 }, { t: 'push', id: 4, on: 3, F: 18, angle: 0 }]);
+  const by = (id) => w.forcesOn(3).filter((f) => f.kind === 'normal' && f.by.id === id).reduce((s, f) => V.add(s, f.F), { x: 0, y: 0 }); near(by(1).y, 3 * g, 1e-9, 'floor and wall: the floor holds it up'); near(V.len(w.accel(3)), 0, 1e-9, 'and it stays'); if (!mu[0]) near(by(2).x, -18, 1e-9, 'the wall pushes back 18 N');
+  run(w, 1); near(V.len(w.body(3).v), 0, 1e-9, 'for good'); }
+
 // ---- springs ----
 { const fl = { t: 'surface', id: 1, x: -5, y: 0, angle: 0, length: 10, muS: 0, muK: 0 }, k = 50, m = 2, x0 = 0.3, b = on(fl, 5 + x0, { id: 3, mass: m });
   const w = world([fl, { t: 'anchor', id: 2, x: -1, y: b.y }, b, { t: 'spring', id: 4, from: 2, to: 3, k, rest: 1 }]);

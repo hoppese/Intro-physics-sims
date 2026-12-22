@@ -73,7 +73,7 @@ class Component extends DCLogic {
   // The clock (bottom left) and the tools and zoom (bottom right) sit on the canvas. On a narrow canvas (a phone) they
   // would overlap and hide the tape and angle buttons: then the tools go up, above the clock.
   fitBoxes() { const c = this.canvas, z = document.querySelector('[data-box="zoom"]'), k = document.querySelector('[data-box="clock"]'); if (!c || !z || !k) return;
-    const stack = z.offsetWidth > 0 && k.offsetWidth > 0 && k.offsetWidth + z.offsetWidth + 26 > c.clientWidth;
+    const stack = z.offsetWidth > 0 && k.offsetWidth > 0 && k.offsetWidth + z.offsetWidth + 22 > c.clientWidth;
     if (stack !== !!this.stackBoxes) { this.stackBoxes = stack; const v = this.bench.view; v.inset = stack ? 40 : 0; if (v.auto) this.bench.fit(); this.refresh(); } }
 
   // in a page's frame of a fixed height, the picture (and then the graph) takes the height that is there: FrameFit

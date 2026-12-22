@@ -8,7 +8,7 @@ const ADD_MENU = [
   { group: 'Objects', key: 'block', label: 'Block', hint: 'A box with a mass. Drop it on a surface or another block, or let it hang from a rope', make: { t: 'block' } },
   { group: 'Surfaces', key: 'floor', label: 'Floor or table', hint: 'A level surface', make: { t: 'surface', angle: 0, length: 3 } },
   { group: 'Surfaces', key: 'ramp', label: 'Ramp', hint: 'An incline; drag its gold handle to change the angle', make: { t: 'surface', angle: 30, length: 2.5 } },
-  { group: 'Surfaces', key: 'wall', label: 'Wall', hint: 'A vertical surface, facing left (turn it to face right)', make: { t: 'surface', angle: 90, length: 2 } },
+  { group: 'Surfaces', key: 'wall', label: 'Wall', hint: 'A vertical surface to push a block against: it pushes back with a normal force, and with friction it can hold the block up. It faces left (turn it to face right)', make: { t: 'surface', angle: 90, length: 2 } },
   { group: 'Surfaces', key: 'ceiling', label: 'Ceiling', hint: 'Something to hang things from', make: { t: 'surface', angle: 180, length: 3 } },
   { group: 'Fixings', key: 'pulley', label: 'Pulley', hint: 'An ideal, fixed pulley: a rope over it keeps the same tension on both sides', make: { t: 'pulley' } },
   { group: 'Fixings', key: 'anchor', label: 'Anchor', hint: 'A fixed point to tie a rope or a spring to', make: { t: 'anchor' } },
@@ -109,10 +109,13 @@ class Workbench {
     let x = Math.round((cx + (el instanceof Surface ? -0.25 * w : 0)) * 10) / 10, y = Math.round((cy + (el instanceof Block ? 0.15 * (v.y1 - v.y0) : el instanceof Pulley || el instanceof Anchor || (el instanceof Surface && el.angle === 180) ? 0.3 * (v.y1 - v.y0) : -0.2 * (v.y1 - v.y0))) * 10) / 10;
     for (let i = 0; i < 30 && this.scene.els.some((e) => !e.isLink && Math.abs(e.x - x) < 0.15 && Math.abs(e.y - y) < 0.15); i++) { x += 0.3; y -= 0.2; }
     return { x, y }; }
+  // a wall stands on the floor (or table) there is, facing the blocks: just past the last of them, or at the floor's end
+  wallSpot() { const f = this.scene.ofType(Surface).find((s) => s.kind === 'Floor'); if (!f) return null; const on = this.riders(f).map((r) => r.k), far = on.length ? Math.max(...on.map((k) => k.x + k.w / 2)) + 0.6 : f.b.x;
+    const x = Math.round(Math.min(f.b.x, far) * 10) / 10; return this.scene.ofType(Surface).some((s) => s.kind === 'Wall' && Math.abs(s.x - x) < 0.15) ? null : { x, y: f.y }; }
   add(key) { const m = ADD_MENU.find((a) => a.key === key); if (!m || !this.canAdd(key)) return null;
     if (m.link) { this.startLink(m.link); return null; }
     if (this.scene.full) { this.say('The bench holds ' + Scene.MAX + ' things. Remove one to add another.'); return null; }
-    return this.edit((s) => { this.fresh(s); const el = Element.from(m.make), at = this.spot(el); el.set('x', at.x); el.set('y', at.y); s.add(el); if (el instanceof Block) this.snap(el); this.selId = el.id; return el; }); }
+    return this.edit((s) => { this.fresh(s); const el = Element.from(m.make), at = (key === 'wall' && this.wallSpot()) || this.spot(el); el.set('x', at.x); el.set('y', at.y); s.add(el); if (el instanceof Block) this.snap(el); this.selId = el.id; return el; }); }
   remove() { const el = this.selected; if (!el) return false; if (!this.canRemove(el)) { this.say(TaskRules.NO); return false; } this.edit((s) => s.remove(el.id)); this.selId = 0; return true; }
   duplicate() { const el = this.selected; if (!el || el.isLink) return null;
     if (this.scene.full) { this.say('The bench holds ' + Scene.MAX + ' things. Remove one to add another.'); return null; }
@@ -147,7 +150,12 @@ class Workbench {
       if (along < 0 || along > s.length || gap < -el.h || gap > reach) continue; if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { gap, at: V.add(V.at(s.a, s.dir, along), V.mul(n, el.h / 2)), ang: World.tilt(s.dir) }; }
     for (const o of this.scene.blocks) { if (o === el) continue; const ov = V.polar(o.angle + 90), ou = V.polar(o.angle), rel = V.sub(el.pos, o.pos), along = V.dot(rel, ou), up = V.dot(rel, ov), gap = up - o.h / 2 - el.h / 2;
       if (Math.abs(along) > o.w / 2 || gap < -el.h || gap > reach) continue; if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { gap, at: V.add(V.add(o.pos, V.mul(ou, along)), V.mul(ov, o.h / 2 + el.h / 2)), ang: o.angle }; }
-    if (!best) return false; el.set('angle', best.ang); el.x = Math.round(best.at.x * 1e6) / 1e6; el.y = Math.round(best.at.y * 1e6) / 1e6; return true; }
+    if (!best) return this.lean(el, reach); el.set('angle', best.ang); el.x = Math.round(best.at.x * 1e6) / 1e6; el.y = Math.round(best.at.y * 1e6) / 1e6; this.lean(el, reach); return true; }
+  // a level block brought near a wall is set flush against its face (at the height it has), so that a push into the wall meets it
+  lean(el, reach) { if (Math.abs(el.angle) > 1e-6) return false; let best = null;
+    for (const s of this.scene.ofType(Surface)) { if (s.kind !== 'Wall') continue; const n = s.normal, rel = V.sub(el.pos, s.a), along = V.dot(rel, s.dir), gap = V.dot(rel, n) - el.w / 2;
+      if (along + el.h / 2 <= 0.01 || along - el.h / 2 >= s.length - 0.01 || gap < -el.w || gap > reach) continue; if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { gap, x: s.x + n.x * el.w / 2 }; }
+    if (!best) return false; el.x = Math.round(best.x * 1e6) / 1e6; return true; }
 
   // ---- nothing is put inside a solid: a block that a drag, a typed value, a change to a surface or a loaded set-up
   // would leave inside a ramp's wedge, a floor or another block is pushed out the shortest way (onto the face, taking its
