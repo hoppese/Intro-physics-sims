@@ -12,7 +12,7 @@ class Renderer {
   static MONO = "'JetBrains Mono', monospace"; static SERIF = "'Source Serif 4', serif"; static SANS = "'Source Sans 3', sans-serif";
   static LIGHT = V3.unit({ x: -0.4, y: -0.5, z: 0.77 });
 
-  draw(g, sim, W, H) { sim.aim(); const cam = sim.cam, sit = sim.sit, n = sit.now(), P = cam.P, S = sim.size; this.g = g; this.W = W; this.H = H; this.P = P; this.cam = cam; this.boxes = []; this.labels = []; this.lines = [];
+  draw(g, sim, W, H) { this.sim = sim; sim.aim(); const cam = sim.cam, sit = sim.sit, n = sit.now(), P = cam.P, S = sim.size; this.g = g; this.W = W; this.H = H; this.P = P; this.cam = cam; this.boxes = []; this.labels = []; this.lines = [];
     const bg = g.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.62); bg.addColorStop(0, Renderer.C.bg0); bg.addColorStop(1, Renderer.C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     if (sim.key === 'orbit') this.stars(W, H); else { const step = Renderer.round(S / 4); G3.grid(g, P, { ext: Math.ceil(S * 1.5 / step) * step, step, up: 'z', at: 0, alpha: 0.16 }); }
     const k = sim.key; this.carScale = sim.key === 'vertical' ? 0.6 : Math.max(1, 0.085 * S / 2.2); this[k](sit, n, sim); this.trail(sim);
@@ -245,14 +245,14 @@ class Renderer {
   // the strip at the bottom kept for the clock and view buttons: on a narrow canvas they do not fit side by side, so the
   // view buttons sit above the clock (Panel.canvas) and the labels keep out of where they are
   static NARROW = 470;
-  static TOOLS(W, H) { return W < Renderer.NARROW ? { x0: W - 214, y0: H - 84, x1: W, y1: H - 46 } : null; }
+  static TOOLS() { return null; }      // (on a narrow picture the buttons stand under it: nothing to keep clear of)
   static INSET(W) { return Math.min(250, W * 0.36); }
   static SEEN = 'seen from behind the car';
   // the cross-section's box: at home in the top left (the car starts on the right of the picture), or with its top-left
   // corner where it was dragged to, kept wholly on the canvas and above the clock and view buttons (short enough for that)
-  static INSETBOX(W, H, at) { const foot = W < Renderer.NARROW ? 84 : 46, w = Renderer.INSET(W), h = Math.max(120, Math.min(196, H - foot - 16));
+  static INSETBOX(W, H, at) { const foot = W < Renderer.NARROW ? 8 : 46, w = Renderer.INSET(W), h = Math.max(120, Math.min(196, H - foot - 16));
     const x = at ? Math.max(0, Math.min(W - w, at.x)) : 10, y = at ? Math.max(0, Math.min(H - foot - h, at.y)) : 10; return { x0: x, y0: y, x1: x + w, y1: y + h }; }
-  status(sit, measure) { const text = sit.done || sit.event; if (!text) return null; const g = this.g; g.font = '600 12px ' + Renderer.SANS;
+  status(sit, measure) { const text = this.sim ? this.sim.note : sit.done || sit.event; if (!text) return null; const g = this.g; g.font = '600 12px ' + Renderer.SANS;
     const wrap = (maxW) => { const words = text.split(' '), lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW - 20 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; };
     // across the top, beside the cross-section (the wider side of it); below it if neither side has room
     const I = this.inset; let x = 12, y = 12, maxW = Math.min(this.W - 24, 560), lines = wrap(maxW);

@@ -7,17 +7,21 @@
 class Sim {
   static SPEEDS = [0.25, 0.5, 1];
   static SHOW = [['v', 'Velocity', 'The velocity: along the path, at a tangent to the circle'], ['a', 'Acceleration', 'The acceleration: toward the center (plus a part along the path where the speed changes)'],
-    ['forces', 'Forces', 'Every force on the object'], ['comps', 'Components', 'Each force split into its part toward the center (r) and its part along z'], ['axes', 'r, t, z axes', 'The axes that go round with the object: r toward the center, t along the path, z across the circle'],
+    ['forces', 'Forces', 'Every force on the object'], ['comps', 'Components', 'Each force split into its part toward the center (r) and its part along z'], ['axes', 'r, t, z axes', 'The axes that go around with the object: r toward the center, t along the path, z across the circle'],
     ['nums', 'Values', 'The magnitude of each vector written beside its arrow (off: just the symbol, F_G, F_N, v, a …)']];
   constructor() { this.all = {}; for (const k of Object.keys(SITUATIONS)) this.all[k] = new SITUATIONS[k]();
     this.key = 'puck'; this.playing = false; this.speed = 1; this.hidden = false; this.show = { v: true, a: true, forces: true, comps: false, axes: false, nums: true };
     this.cam = new Camera(); this.rev = 0; this.dirty = true; this.trail = []; this.task = null; this.notice = null; this.frame(); }
   get sit() { return this.all[this.key]; }
+  // the note on the picture: what happened, or what is about to. With the forces hidden (a prediction to make first)
+  // it waits for the run, and then says what happens without the numbers.
+  get note() { const s = this.sit; if (s.done) return s.done; if (!s.event || !this.hidden || this.task) return s.event || ''; return this.time > 0 ? s.brief || '' : ''; }
   bump() { this.rev++; this.dirty = true; if (this.sit.t === 0) this.trail = []; }
 
   // ---- which situation, and its settings ----
   // (in a task, `this.task` says what may change: see 66-task.js. Without a task every `can` is true.)
   can(what) { return !this.task || this.task.rules.can(what); }
+  outOf(p) { this.notice = { text: p.label + ' goes from ' + p.min + ' to ' + p.max + ' ' + p.unit + ' here.', at: Date.now() }; this.bump(); }
   refuse() { this.notice = { text: TaskRules.NO, at: Date.now() }; this.bump(); return false; }
   choose(k) { if (!SITUATIONS[k]) return false; if (this.task) return this.refuse(); this.key = k; this.cam.scene = k; this.playing = false; this.sit.reset(); this.cam.setView(k === 'vertical' || k === 'ferris' ? 'side' : k === 'orbit' ? 'top' : '3d'); this.frame(); this.bump(); return true; }
   set(key, v) { if (!this.can(key)) return this.refuse();

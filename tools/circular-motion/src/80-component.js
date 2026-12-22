@@ -28,19 +28,25 @@ class Component extends DCLogic {
   // (in a task, every change goes through the catch-all first: a change that breaks a lock is taken back)
   refresh() { if (this.sim.task) Task.guard(this.sim); this.shown = this.stamp; this.forceUpdate(); }
   // everything the panel depends on: when it changes, the panel is drawn again (the clock's numbers ten times a second)
-  get stamp() { const s = this.sim; return s.rev + '|' + s.cam.view + '|' + Math.floor(s.time * 10) + '|' + ((this._cw || 600) < Renderer.NARROW); }
+  get stamp() { const s = this.sim; return s.rev + '|' + s.cam.view + '|' + Math.floor(s.time * 20) + '|' + ((this._cw || 600) < Renderer.NARROW); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
     el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false });
     if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); }
     this.sim.dirty = true; this.frame(); };
+  // in a page's frame of a fixed height, with the panel beside it, the picture takes the height that is there: FrameFit
+  fit = new FrameFit();
+  fitFrame(now) { if (!this.framed || this.sim.task || this._obBig || !this.canvas) return; const card = this.canvas.closest('[data-bench-card]'), panel = document.querySelector('[data-panel]'); if (!card || !panel) return;
+    const c = this.canvas.getBoundingClientRect(), side = panel.getBoundingClientRect().left > c.right - 2;
+    if (this.fit.step(now, { frame: { w: window.innerWidth, h: window.innerHeight }, card: card.offsetHeight, pic: c.height, graph: 0, width: c.width, g0: 0, side })) this.sim.dirty = true; }
   obResize() { const c = this.canvas; if (!c) return false; const dpr = window.devicePixelRatio || 1;
     if (this._obBig) { const wNow = Math.round(c.clientWidth) || 600, th = Math.round(Math.max(440, Math.min(wNow * 0.7, (window.innerHeight || 820) - 210))); if (c.style.height !== th + 'px') c.style.height = th + 'px'; }
+    else { const th = this.fit.h ? this.fit.h + 'px' : ''; if (this.fit.on !== th) { this.fit.on = th; c.style.height = th; } }
     const w = Math.round(c.clientWidth) || 600, h = Math.round(c.clientHeight) || 440; let changed = w !== this._cw || h !== this._ch || dpr !== this.dpr; this._cw = w; this._ch = h; this.dpr = dpr;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); changed = true; }
     return changed; }
   frame() { const s = this.sim; if (!this.ctx) return; const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
-    if (this.obResize()) s.dirty = true; s.tick(Math.min(dt, 0.1));
+    this.fitFrame(now); if (this.obResize()) s.dirty = true; s.tick(Math.min(dt, 0.1));
     if (s.notice && Date.now() - s.notice.at > 4000) { s.notice = null; s.bump(); }
     if (s.dirty) this.draw(); if (this.stamp !== this.shown) this.refresh(); }
   draw() { const g = this.ctx, s = this.sim; s.cam.resize(this._cw, this._ch); s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.renderer.draw(g, s, this._cw, this._ch); }

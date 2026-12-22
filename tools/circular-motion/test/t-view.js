@@ -46,7 +46,7 @@ for (const [setup, lock] of [[{ s: 'flat', road: 'wet', mass: 1350, radius: 40, 
 for (const key of ['flat', 'banked']) for (const [W, H] of SIZES) { const sim = new Sim(); sim.choose(key); draw(sim, W, H); const home = r.inset;
   ok(home && home.x0 === 10 && home.y0 === 10, key + ' ' + W + 'x' + H + ': the cross-section starts top left');
   for (const [x, y] of [[-500, -500], [W * 2, H * 2], [W / 2, H / 3], [12, H - 100], [W - 200, 40]]) { sim.moveInset(x, y, W, H); const B = draw(sim, W, H), I = r.inset;
-    ok(I.x0 >= 0 && I.y0 >= 0 && I.x1 <= W + 1e-9 && I.y1 <= H - 46 + 1e-9 && (!Renderer.TOOLS(W, H) || !over(I, Renderer.TOOLS(W, H))), key + ' ' + W + 'x' + H + ' at ' + [x, y] + ': the inset stays wholly on the canvas, above the buttons');
+    ok(I.x0 >= 0 && I.y0 >= 0 && I.x1 <= W + 1e-9 && I.y1 <= H - (W < Renderer.NARROW ? 0 : 46) + 1e-9 && (!Renderer.TOOLS(W, H) || !over(I, Renderer.TOOLS(W, H))), key + ' ' + W + 'x' + H + ' at ' + [x, y] + ': the inset stays wholly on the canvas, above the buttons');
     if (W >= Renderer.NARROW) ok(B.every((b) => !over(b, I)), key + ' ' + W + 'x' + H + ' at ' + [Math.round(x), Math.round(y)] + ': no label under the inset'); }
   sim.moveInset(W / 2, 20, W, H); const at = { ...sim.cam.inset }; sim.set('v', sim.sit.vals.v + 1); sim.play(); for (let i = 0; i < 30; i++) sim.tick(1 / 60); draw(sim, W, H);
   ok(r.inset.x0 === at.x && r.inset.y0 === at.y, key + ' ' + W + 'x' + H + ': the inset keeps its place through a change and a run');

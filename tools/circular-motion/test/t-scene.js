@@ -45,9 +45,9 @@ for (const key of Object.keys(SITUATIONS)) { const sim = new Sim(); sim.choose(k
   for (const [key, setup] of [['flat', (s) => s.set('v', 30)], ['banked', (s) => { s.setRoad('icy'); s.set('bank', 5); }]]) for (const [W, H] of [[600, 440], [900, 520], [360, 264]]) {
     const sim = new Sim(); sim.choose(key); setup(sim); sim.cam.resize(W, H); r.draw(g, sim, W, H); const note = r.status(sim.sit, true), inset = Renderer.INSETBOX(W, H);
     ok(note && (W < Renderer.NARROW ? !r.boxes.some((b) => b.x0 === inset.x0 && b.y1 === inset.y1) : !over(note, inset)), key + ' ' + W + 'x' + H + ': the note does not cover the cross-section');
-    { const sim2 = new Sim(); sim2.choose(key); sim2.cam.resize(W, H); r.draw(g, sim2, W, H); const t2 = Renderer.TOOLS(W, H); ok(r.boxes.some((b) => b.x0 === inset.x0 && b.y1 === inset.y1) && (!t2 || !over(inset, t2)) && inset.y1 < H - 46, key + ' ' + W + 'x' + H + ': the cross-section keeps clear of the buttons'); }
-    const tools = Renderer.TOOLS(W, H); ok(!tools === W >= Renderer.NARROW && (!tools || r.boxes.slice(-r.labels.length).every((b) => !over(b, tools))), key + ' ' + W + 'x' + H + ': no label where the view buttons are'); }
-  const sim = new Sim(), st = (w) => new Panel({ ...app(sim), _cw: w }).canvas().viewBoxStyle; ok(/bottom:48px/.test(st(360)) && /bottom:10px/.test(st(600)), 'narrow: the view buttons sit above the clock'); }
+    { const sim2 = new Sim(); sim2.choose(key); sim2.cam.resize(W, H); r.draw(g, sim2, W, H); const t2 = Renderer.TOOLS(W, H); ok(r.boxes.some((b) => b.x0 === inset.x0 && b.y1 === inset.y1) && (!t2 || !over(inset, t2)) && inset.y1 < H - (W < Renderer.NARROW ? 0 : 46), key + ' ' + W + 'x' + H + ': the cross-section keeps clear of the buttons'); }
+    const tools = Renderer.TOOLS(W, H); ok(!tools && (!tools || r.boxes.slice(-r.labels.length).every((b) => !over(b, tools))), key + ' ' + W + 'x' + H + ': no label where the view buttons are'); }
+  const sim = new Sim(), st = (w) => new Panel({ ...app(sim), _cw: w }).canvas().viewBoxStyle; ok(!/absolute/.test(st(360)) && /bottom:10px/.test(st(600)), 'narrow: the buttons stand under the picture, not on it'); }
 
 // (bug, 2026-12-07) after the satellite hit the Earth, the panel still gave a period (29.8 min) for an orbit that no longer exists
 { const sim = new Sim(); sim.choose('orbit'); sim.set('v', 2); sim.play(); for (let i = 0; i < 600 && sim.playing; i++) sim.tick(1 / 30);
@@ -56,4 +56,10 @@ for (const key of Object.keys(SITUATIONS)) { const sim = new Sim(); sim.choose(k
 // when a run ends by itself the panel is told (rev changes), so the button goes back to Run and the last values show
 { const sim = new Sim(); sim.choose('banked'); sim.setRoad('icy'); sim.set('bank', 4); sim.set('v', 18); sim.play(); let rev = sim.rev, n = 0; while (sim.playing && n++ < 2000) sim.tick(1 / 60);
   ok(!sim.playing && !!sim.sit.done && sim.rev > rev, 'banked: the slide ends the run and refreshes the panel'); ok(new Panel(app(sim)).table().forceRows.some((r) => /f_.?k|f_\{?\\?text\{k|k\b/.test(r.tex)), 'banked sliding: the table lists kinetic friction'); }
+// (audit, 2026-12-22) hide=1 is for predicting first: no note, no key speed and no period may give the answer before Run
+{ const sim = new Sim(); Link.apply(sim, '?s=banked&road=icy&radius=48&bank=22&speed=19&hide=1'); const K = () => new Panel(app(sim)).table().keys.map((k) => k.tex).join();
+  ok(sim.sit.event && sim.note === '' && K() === 'v', 'hidden: no note and only v before Run: ' + sim.note + ' ' + K()); sim.step(); ok(/slides/.test(sim.note) && !/\d/.test(sim.note), 'then what happens, without numbers: ' + sim.note);
+  const lit = (n) => /#f6f0db/.test(new Panel(app(sim)).canvas().showChips.find((c) => c.label === n).style); ok(!lit('Forces') && !lit('Acceleration') && lit('Velocity'), 'hidden: Forces and Acceleration are not lit');
+  sim.hide(false); ok(/Design speed/.test(sim.note) && /design/.test(K()), 'shown: the note and the design speed are back');
+  sim.set('v', 7.77); ok(new Panel(app(sim)).settings().fields.find((f) => f.tex === 'v').text === '7.77', 'a typed 7.77 is shown as 7.77'); }
 done('scene');

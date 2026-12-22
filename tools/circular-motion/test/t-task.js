@@ -99,7 +99,7 @@ const field = (panel, label) => panel.settings().fields.find((f) => f.label === 
 // ---- show / hide, the view, and every path for the rest of the switches ----
 { const sim = open(WHEEL, '&lock=view,variant&hide=forces,values,clock,table,note,velocity&show=axes,components'), panel = new Panel(app(sim)), all = panel.all();
   ok(sim.hidden && !sim.show.nums && !sim.show.v && sim.show.axes && sim.show.comps, 'hide / show set what is drawn');
-  ok(!all.showHideBtn && !all.showClock && !all.showView && !all.hasTable && all.sitNote === '' && all.showChips.length === 3, 'and their switches go');
+  ok(!all.showHideBtn && !all.showClock && !all.showView && !all.hasTable && all.sitNote === '' && all.showChips.length === 1, 'and their switches go');
   sim.hide(false); sim.toggleShow('nums'); sim.toggleShow('v'); ok(sim.hidden && !sim.show.nums && !sim.show.v, 'hidden things cannot be switched back on, even by code');
   sim.toggleShow('a'); ok(!sim.show.a, 'switches that are not hidden still work'); const yaw = sim.cam.yaw; sim.view('top'); ok(sim.cam.view === 'side' && sim.cam.yaw === yaw, 'lock=view: the set views are refused');
   const loop = open({ s: 'vertical', variant: 'loop', radius: 8 }, '&lock=variant'); loop.setVariant('string'); ok(loop.sit.variant === 'loop' && loop.notice, 'lock=variant');

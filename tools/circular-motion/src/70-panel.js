@@ -20,7 +20,7 @@ function typedBox(app, p, slot, draft, set) {
   return {
     onType: (e) => { const t = String(e.target.value).trim(), v = Number(t); app.setState({ [slot]: draft(e.target.value) }); if (t !== '' && isFinite(v) && v >= p.min && v <= p.max) { set(v); app.refresh(); } },
     onCommit: (e) => { if (app.state[slot] == null) return; let v = parseFloat(String(e.target.value).replace('−', '-'));
-      if (isFinite(v)) set(Math.max(p.min, Math.min(p.max, v)));
+      if (isFinite(v)) { set(Math.max(p.min, Math.min(p.max, v))); if ((v < p.min || v > p.max) && app.sim && app.sim.outOf) app.sim.outOf(p); }
       app.setState({ [slot]: null }); app.refresh(); } };
 }
 
@@ -33,10 +33,10 @@ class Panel {
     puck: 'The table is frictionless, so the string is the only thing pulling sideways: the tension is the centripetal force. Cut the string and watch which way the puck goes.',
     flat: 'Nothing but static friction from the road pulls the car toward the center. It can give at most μₛ times the normal force, so there is a top speed for the curve, and it is lower on a wet or icy road.',
     banked: 'Tilting the road leans the normal force toward the center. At the design speed that is all the car needs; faster, friction must help by pointing down the bank; slower, up it.',
-    conical: 'The string pulls up and in: its vertical part holds the ball up (it equals the weight m g), its inward part makes it go round (it equals m v²/r). The angle sets the speed.',
-    vertical: 'Gravity speeds the object up on the way down and slows it on the way up, so the speed and the pull change all the way round. At the top, gravity alone can be enough: then the tension (or the normal force) is zero.',
+    conical: 'The string pulls up and in: its vertical part holds the ball up (it equals the weight m g), its inward part makes it go around (it equals m v²/r). The angle sets the speed.',
+    vertical: 'Gravity speeds the object up on the way down and slows it on the way up, so the speed and the pull change all the way around. At the top, gravity alone can be enough: then the tension (or the normal force) is zero.',
     ferris: 'The gondola stays level, so the seat pushes straight up (the normal force) and grips sideways (static friction). At a steady speed they and gravity must add up to m v²/r toward the center: the rider feels lighter at the top and heavier at the bottom. Compare the car in a loop, where the track pushes toward the center.',
-    orbit: 'Gravity is the only force, and it points at the Earth’s center. At the circular speed it is exactly m v²/r, so the satellite keeps falling round the Earth without getting closer. Change the speed and the orbit becomes an ellipse, or crashes, or escapes.' };
+    orbit: 'Gravity is the only force, and it points at the Earth’s center. At the circular speed it is exactly m v²/r, so the satellite keeps falling around the Earth without getting closer. Change the speed and the orbit becomes an ellipse, or crashes, or escapes.' };
 
   constructor(app) { this.app = app; }
   get sim() { return this.app.sim; }
@@ -70,13 +70,14 @@ class Panel {
       fixedNote: [fixedVariant && vName, fixedRoad && usesRoad && sit.mu.name].filter(Boolean).join(' · '), roadNote: usesRoad ? 'μs = ' + sit.mu.s + ', μk = ' + sit.mu.k : '',
       sitNote: task && task.rules.hides('note') ? '' : Panel.NOTES[s.key],
       hasSnip: s.key === 'puck' || (s.key === 'orbit' && s.can('v') && !(task && task.rules.hides('keys'))), ...(s.key === 'orbit'
-        ? { snipLabel: '◯ Circular speed', snipTitle: 'Set the speed to √(GM/r) for this height: just right to go round in a circle', snipStyle: Panel.ACT(sit.circular), onSnip: app.run(() => s.circular()) }
+        ? { snipLabel: '◯ Circular speed', snipTitle: 'Set the speed to √(GM/r) for this height: just right to go around in a circle', snipStyle: Panel.ACT(sit.circular), onSnip: app.run(() => s.circular()) }
         : { snipLabel: sit.cut ? '↺ Tie it back on' : '✂ Cut the string', snipTitle: '', snipStyle: Panel.ACT(false, true), onSnip: app.run(() => { s.snip(); if (s.sit.cut && !s.playing) s.play(); }) }) }; }
   static ACT(on, red) { return 'align-self:flex-start;font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer;border:1px solid ' + (red ? '#d7a8a8' : on ? '#9cc7a9' : '#d7c08a') + ';background:' + (red ? '#fbefef' : on ? '#eef7f0' : '#fbf4e2') + ';color:' + (red ? '#93343c' : on ? '#2f7a48' : '#7a5a12') + ';'; }
 
   settings() { const app = this.app, s = this.sim, sit = s.sit, st = this.ui, d = st.draft;
     const fields = sit.specs.map((p) => { const v = sit.vals[p.key], dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2;
-      return { label: p.label, tex: p.sym + (p.sub ? '_{\\text{' + p.sub + '}}' : ''), unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.key === p.key ? d.text : Fmt.fix(v, dec),
+      return { label: p.label, tex: p.sym + (p.sub ? '_{\\text{' + p.sub + '}}' : ''), unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.key === p.key ? d.text : Fmt.fix(v, Math.max(dec, Math.min(3, (String(Math.round(v * 1000) / 1000).split('.')[1] || '').length))),   // (a typed 59.3 stays 59.3, whatever the slider's step)
+       
         isInput: s.can(p.key), isFixed: !s.can(p.key), fixedText: Fmt.num(v, 6),
         onSlide: (e) => { s.set(p.key, e.target.value); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ key: p.key, text }), (v) => s.set(p.key, v)) }; });
     const nt = s.notice && Date.now() - s.notice.at < 4000 ? s.notice.text : '';
@@ -89,7 +90,7 @@ class Panel {
     const sum = n.forces.reduce((a, f) => V3.add(a, f.F), V3.O), on = n.onCircle && !!n.rhat;
     const head = [{ tex: '', text: 'Force' }, { text: 'magnitude' }, { tex: cols[0], text: cols[0] === 'r' ? '(in)' : '' }, { tex: cols[1], text: '' }];
     const need = on ? n.m * v * v / n.R : NaN, sumR = comp(sum, 'r'), orb = s.key === 'orbit', same = Math.abs(sumR - need) < (orb ? 2e-4 : 1e-6) * Math.max(1, need);
-    const checks = !on ? [{ tex: '', text: vert ? 'Off the circle: only gravity acts, so it falls like a projectile.' : (s.key === 'orbit' ? 'On the ground: it is not going round any more.' : (s.key === 'banked' ? 'Sliding on the bank: friction is too small to keep it on the circle.' : 'Not going round a circle any more: nothing pulls it toward the center.')), val: '' }]
+    const checks = !on ? [{ tex: '', text: vert ? 'Off the circle: only gravity acts, so it falls like a projectile.' : (s.key === 'orbit' ? 'On the ground: it is not going around any more.' : (s.key === 'banked' ? 'Sliding on the bank: friction is too small to keep it on the circle.' : 'Not going around a circle any more: nothing pulls it toward the center.')), val: '' }]
       : [{ tex: '\\Sigma F_r', val: num(sumR) }, { tex: 'm v^2/r', val: num(need), mark: same ? (orb ? '✓ equal: a circle' : '✓ equal') : '', text: same || !orb ? '' : sumR > need ? 'gravity is more: it falls inward' : 'gravity is less: it swings outward' },
         vert ? { tex: '\\Sigma F_t = m a_t', val: num(comp(sum, 't')) } : { tex: '\\Sigma F_z', val: num(comp(sum, 'z')), mark: Math.abs(comp(sum, 'z')) < 1e-6 * n.m * G ? '✓ zero: no up-down motion' : '' }];
     // the speeds that matter here
@@ -103,24 +104,26 @@ class Panel {
     if (s.key === 'ferris') { const { m, r } = sit.vals, ac = v * v / r; keys.push({ tex: 'F_{\\text{N, top}} = m(g - v^2/r)', val: Fmt.N(m * (G - ac)) }, { tex: 'F_{\\text{N, bottom}} = m(g + v^2/r)', val: Fmt.N(m * (G + ac)) }, { tex: 'v_{\\text{top, max}} = \\sqrt{g r}', val: Fmt.vel(sit.vtop) }); }
     if (s.key === 'vertical') keys.push({ tex: 'v_{\\text{top, min}} = \\sqrt{g r}', val: Fmt.vel(sit.vtop) }, { tex: 'v_{\\text{bottom, min}} = \\sqrt{5 g r}', val: Fmt.vel(sit.vbmin) });
     const tr = s.task ? s.task.rules : null; // (hide=keys: the read-outs that would answer a task, v_max, v_design, v_top,min ..., go; v, a_r, the period stay)
-    const shownKeys = tr && tr.hides('keys') ? keys.filter((k) => k.tex === 'v' || /^a|period|height/.test(k.tex)) : keys;
-    if (tr && tr.hides('table')) return { forceRows: [], hasTable: false, hiddenNote: '', head, checks: [], keys: shownKeys, colA: cols[0], colB: cols[1] };
-    return { forceRows, hasTable: !s.hidden, hiddenNote: !s.hidden ? '' : tr && tr.hides('forces') ? 'The forces are hidden in this task.' : 'Forces hidden: draw the free-body diagram, split each force along r (toward the center) and z, then press Show forces.', head, checks: s.hidden ? [] : checks, keys: shownKeys,
-      colA: cols[0], colB: cols[1] }; }
+    const shownKeys = tr && tr.hides('keys') ? keys.filter((k) => k.tex === 'v' || /^a|period|height/.test(k.tex)) : !tr && s.hidden ? keys.filter((k) => k.tex === 'v' || /height/.test(k.tex)) : keys;   // (forces hidden: these are the things to work out)
+    if (tr && tr.hides('table')) return { forceRows: [], hasTable: false, hiddenNote: '', head, checks: [], keys: shownKeys, colA: cols[0], colB: cols[1], colWhat: '' };
+    return { forceRows, hasTable: !s.hidden, hiddenNote: !s.hidden ? '' : tr && tr.hides('forces') ? 'The forces are hidden in this task.' : 'Forces hidden: draw the free-body diagram, split each force along r (toward the center) and z, then press Show forces: the speeds that matter here come back with them.', head, checks: s.hidden ? [] : checks, keys: shownKeys,
+      colA: cols[0], colB: cols[1], colWhat: cols[1] === 't' && !s.hidden ? 'r points in to the center; t points along the path, the way it moves.' : '' }; }
 
   canvas() { const app = this.app, s = this.sim, cam = s.cam, sp = s.speed;
-    const narrow = (app._cw || 600) < Renderer.NARROW, box = (side) => 'position:absolute;bottom:' + (narrow && side === 'right' ? 48 : 10) + 'px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
-    const tr = s.task ? s.task.rules : null;
-    return { setCanvas: app.setCanvas, clockBoxStyle: box('left'), viewBoxStyle: box('right'), showClock: !(tr && tr.hides('clock')), showView: !(tr && tr.viewLocked),
-      clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) },
-        { label: '↺', title: 'Back to the start', style: UI.zoom, onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) },
+    const narrow = (app._cw || 600) < Renderer.NARROW, box = (side) => (narrow ? '' : 'position:absolute;bottom:10px;' + side + ':10px;') + 'display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
+    // (lit always means on the picture: with the forces hidden these are not lit, and pressing one shows them)
+    const veiled = (k) => s.hidden && (k === 'forces' || k === 'a' || k === 'comps'), tr = s.task ? s.task.rules : null;
+    // (a small picture is not covered: there the two rows of buttons stand under it)
+    return { setCanvas: app.setCanvas, toolsStyle: narrow ? 'display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;' : 'display:contents;', clockBoxStyle: box('left'), viewBoxStyle: box('right'), showClock: !(tr && tr.hides('clock')), showView: !(tr && tr.viewLocked),
+      clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing) + 'width:68px;justify-content:center;', onClick: app.run(() => s.toggle()) },
+        { label: s.curve && !narrow && (app._cw || 600) < 620 ? '↺' : '↺ Reset', title: 'Back to the start', style: UI.tool(false), onClick: app.run(() => s.reset()) }, { label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) },
         { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }],
       timeStr: s.sit.clock ? s.sit.clock() : 't = ' + Fmt.time(s.time),
       // (on a curve, 3D starts behind the car, as the cross-section shows it; Follow stays behind it as it goes round)
       viewBtns: [['3d', '3D', s.curve ? 'From behind the car where it starts, a little above: the center is on its left, as in the cross-section (drag to turn the view, Shift+drag to slide it)' : 'From above and to the side (drag to turn the view, Shift+drag to slide it)'],
-        ['top', 'Top', 'Looking straight down'], ['side', 'Side', 'Level, from the side']].concat(s.curve && !narrow ? [['follow', 'Follow', 'Stay behind the car as it goes round, so the 3D view always matches the cross-section']] : []).map(([k, label, title]) => ({ label, title, style: UI.tool(cam.view === k), onClick: app.run(() => s.view(k)) })),
+        ['top', 'Top', 'Looking straight down'], ['side', 'Side', 'Level, from the side']].concat(s.curve && !narrow ? [['follow', 'Follow', 'Stay behind the car as it goes around, so the 3D view always matches the cross-section']] : []).map(([k, label, title]) => ({ label, title, style: UI.tool(cam.view === k), onClick: app.run(() => s.view(k)) })),
       zoomBtns: [{ label: '−', hold: 'free', title: 'Zoom out', style: UI.zoom, onClick: app.run(() => { cam.zoomBy(1 / 1.2); s.bump(); }) }, { label: '+', hold: 'free', title: 'Zoom in', style: UI.zoom, onClick: app.run(() => { cam.zoomBy(1.2); s.bump(); }) }],
-      showChips: Sim.SHOW.filter(([k]) => !(tr && tr.hidesShow(k))).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k]), onClick: app.run(() => s.toggleShow(k)) })) }; }
+      showChips: Sim.SHOW.filter(([k]) => !(tr && (tr.hidesShow(k) || (tr.hides('forces') && veiled(k))))).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k] && !veiled(k)), onClick: app.run(() => { if (veiled(k)) { s.hide(false); s.show[k] = true; s.bump(); } else s.toggleShow(k); }) })) }; }
 
   share() { const app = this.app, st = this.ui;
     return { showShare: !!st.showShare, onCloseShare: () => app.setState({ showShare: false }), shareUrl: st.showShare ? Link.url(this.sim, st.shareHide) : '', onCopyShare: () => app.copyShare(), copyLabel: st.shareCopied ? 'Copied' : 'Copy',
@@ -129,7 +132,7 @@ class Panel {
 
   info() { const app = this.app;
     return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
-      { expr: 'a_r = \\dfrac{v^2}{r}', desc: 'centripetal acceleration: toward the center, for anything going round a circle at speed v' },
+      { expr: 'a_r = \\dfrac{v^2}{r}', desc: 'centripetal acceleration: toward the center, for anything going around a circle at speed v' },
       { expr: '\\Sigma F_r = \\dfrac{m v^2}{r}', desc: 'Newton’s second law along r: the forces’ parts toward the center add up to m v²/r. No new force: some real force (tension, friction, the normal force, gravity) does it' },
       { expr: '\\Sigma F_z = 0', desc: 'for a horizontal circle: nothing moves up or down, so the vertical parts cancel' },
       { expr: 'v_{\\max} = \\sqrt{\\mu_s g r}', desc: 'flat curve: the fastest static friction can hold' },
@@ -137,7 +140,7 @@ class Panel {
       { expr: 'v_{\\text{top}} \\ge \\sqrt{g r}', desc: 'vertical circle: at the top, gravity alone must not be more than m v²/r, or the string goes slack' },
       { expr: 'F_G = \\dfrac{G M m}{r^2} = \\dfrac{m v^2}{r} \\;\\Rightarrow\\; v = \\sqrt{\\dfrac{G M}{r}}', desc: 'a circular orbit: gravity is the centripetal force. r is measured from the Earth’s center, not the ground' },
       { expr: 'v_{\\text{esc}} = \\sqrt{\\dfrac{2 G M}{r}}', desc: 'escape speed: this fast or faster and the satellite never comes back' },
-      { expr: 'T = \\dfrac{2\\pi r}{v}', desc: 'the period: the time for one trip round (here T is a time, not the tension)' }] }; }
+      { expr: 'T = \\dfrac{2\\pi r}{v}', desc: 'the period: the time for one trip around (here T is a time, not the tension)' }] }; }
 
   bugForm() { const app = this.app, st = this.ui, res = st.bugResult || '';
     return { showBug: !!st.showBug, onCloseBug: () => app.setState({ showBug: false }), stopBug: (e) => e.stopPropagation(), onBugText: (e) => app.setState({ bugText: e.target.value }), onBugEmail: (e) => app.setState({ bugEmail: e.target.value }),

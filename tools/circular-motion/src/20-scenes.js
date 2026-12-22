@@ -66,7 +66,8 @@ class FlatCurve extends Situation {
   get vmax() { return Math.sqrt(this.mu.s * G * this.vals.r); }
   get holds() { return this.need <= this.most * (1 + Situation.SLACK); }
   check() { if (this.skid || this.holds) return; const k = Situation.round(this.vals.r, this.phi, this.vals.v, 0.6); this.skid = { p: k.p, v: k.v };
-    this.event = 'Too fast for a ' + this.mu.name.toLowerCase() + ': going round takes m v²/r = ' + Fmt.N(this.need) + ' of friction, but static friction can give at most μₛ times the normal force, ' + Fmt.N(this.most) + '. The tyres slide, and the car skids on in a nearly straight line.'; }
+    this.brief = 'Too fast for a ' + this.mu.name.toLowerCase() + ': static friction cannot hold the car, and it skids.';
+    this.event = 'Too fast for a ' + this.mu.name.toLowerCase() + ': going around takes m v²/r = ' + Fmt.N(this.need) + ' of friction, but static friction can give at most μₛ times the normal force, ' + Fmt.N(this.most) + '. The tires slide, and the car skids on in a nearly straight line.'; }
   step(h) { const { r, v } = this.vals; if (!this.skid) { this.phi += v / r * h; return; }
     const s = this.skid, sp = V3.len(s.v), dv = Math.min(sp, this.mu.k * G * h); if (sp > 0) s.v = V3.mul(s.v, (sp - dv) / sp); s.p = V3.at(s.p, s.v, h);
     if (Math.hypot(s.p.x, s.p.y) > r + FlatCurve.ROAD + 1) this.done = 'The car skidded off the road.'; else if (V3.len(s.v) < 1e-6) this.done = 'The car skidded to a stop.'; }
@@ -93,7 +94,8 @@ class BankedCurve extends Situation {
   // cone-shaped road: s metres up the slope from the centre line (so its distance from the axis is r + s cosθ),
   // its speed up the slope vs and round the curve vphi, and its angle round phi.
   check() { if (this.holds) return; const { n, f } = this.needs; this.slip = f > 0 ? 'up' : 'down'; this.slide = { s: 0, vs: 0, vphi: this.vals.v, phi: this.phi };
-    this.event = (f > 0 ? 'Too fast for this bank: going round would take ' + Fmt.N(f) + ' of friction down the bank' : 'Too slow for this bank: going round would take ' + Fmt.N(-f) + ' of friction up the bank') + ', but static friction can give at most μₛ times the normal force, ' + Fmt.N(this.mu.s * n) + '. The tyres slide, and the car slides ' + this.slip + ' the bank.' + (this.quiet ? '' : ' Design speed (no friction needed): ' + Fmt.vel(this.design) + '.'); }
+    this.brief = 'Static friction cannot hold the car here: it slides ' + this.slip + ' the bank.';
+    this.event = (f > 0 ? 'Too fast for this bank: going around would take ' + Fmt.N(f) + ' of friction down the bank' : 'Too slow for this bank: going around would take ' + Fmt.N(-f) + ' of friction up the bank') + ', but static friction can give at most μₛ times the normal force, ' + Fmt.N(this.mu.s * n) + '. The tires slide, and the car slides ' + this.slip + ' the bank.' + (this.quiet ? '' : ' Design speed (no friction needed): ' + Fmt.vel(this.design) + '.'); }
   // the bank at the car: unit vectors out of the road, and down the slope toward the centre
   frame(k) { const c = Math.cos(this.th), s = Math.sin(this.th); return { nhat: V3.add(V3.mul(V3.Z, c), V3.mul(k.rhat, s)), down: V3.sub(V3.mul(k.rhat, c), V3.mul(V3.Z, s)) }; }
   // The sliding car, as a block on the cone: gravity, the normal force F_N = m (g cosθ + (vphi²/ρ) sinθ), and kinetic
@@ -240,7 +242,7 @@ class Orbit extends Situation {
   // velocity Verlet on the warped clock: about 6000 steps a circular orbit
   advance(dt) { if (this.done) return; const total = dt * this.warp, n = Math.max(1, Math.ceil(total / this.h)), h = total / n;
     for (let i = 0; i < n && !this.done; i++) { const a0 = this.acc(this.p), vh = V3.at(this.vel, a0, h / 2); this.p = V3.at(this.p, vh, h); this.vel = V3.at(vh, this.acc(this.p), h / 2); this.t += h;
-      const r = V3.len(this.p); if (r <= Orbit.RE) { this.p = V3.mul(this.p, Orbit.RE / r); this.crashed = true; this.done = 'It hit the Earth: too slow for this height, so gravity pulled it in faster than it could go round.'; }
+      const r = V3.len(this.p); if (r <= Orbit.RE) { this.p = V3.mul(this.p, Orbit.RE / r); this.crashed = true; this.done = 'It hit the Earth: too slow for this height, so gravity pulled it in faster than it could go around.'; }
       else if (r > this.edge) this.done = this.shape.bound ? 'It has gone off the edge of the view. It is still in orbit, and comes back after one period, ' + Orbit.dur(this.shape.T) + '.' : 'It has escaped: going faster than √(2GM/r), it never comes back.'; } }
   static dur(t) { return t < 5400 ? Fmt.num(t / 60, 1) + ' min' : Fmt.num(t / 3600, 2) + ' h'; }
   clock() { return 't = ' + Orbit.dur(this.t); }
