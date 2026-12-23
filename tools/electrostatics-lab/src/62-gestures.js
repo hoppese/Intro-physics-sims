@@ -31,7 +31,7 @@ class PointerTool {
     for (const p of sc.parts) if (!['charge', 'probe', 'volt', 'uniform'].includes(p.kind) && d(p.pos) < (p.isBody ? Math.max(tol * 2, Shape.rmax(p) * cam.s0 * 0.7) : tol * 2)) return { part: p };
     return null; }
   hit(sx, sy, coarse) { if (this.b.is3d) return this.hit3(sx, sy, coarse); const b = this.b, v = b.view, sc = b.scene, tol = coarse ? 18 : 11, P = (q) => v.toCanvas(q), d = (q) => { const c = P(q); return Math.hypot(c.x - sx, c.y - sy); };
-    const sel = b.selected; if (sel) for (const h of Handles.of(sel)) if (d(h.at) < tol) return { part: sel, key: h.key };
+    const sel = b.selected; if (sel) for (const h of Handles.of(sel)) if (b.canHandle(sel, h.key) && d(h.at) < tol) return { part: sel, key: h.key };
     const vm = sc.volt; if (vm) { if (d(vm.A) < tol) return { part: vm, key: 'A' }; if (d(vm.B) < tol) return { part: vm, key: 'B' }; }
     if (sc.probe && d(sc.probe) < tol + 2) return { part: sc.probe };
     let best = null, bd = tol + 3; for (const c of sc.charges) { const e = d(c); if (e < bd) { bd = e; best = c; } } if (best) return { part: best };
@@ -50,7 +50,7 @@ class PointerTool {
       b.dirty = true; return; }
     if (h) { b.select(h.part.id); if (b.locked(h.part)) { this.drag = { kind: 'none' }; return; } const w = b.view.toWorld(e.sx, e.sy), anchor = h.key && h.key.length > 1 ? null : (h.key === 'A' ? h.part.A : h.key === 'B' ? h.part.B : h.part.pos);
       this.drag = { kind: h.key && !['A', 'B'].includes(h.key) ? 'handle' : 'part', part: h.part, key: h.key, off: anchor ? V.sub(anchor, w) : { x: 0, y: 0 } }; b.beginDrag(); }
-    else { if (!b.task.lock.has('view')) this.drag = { kind: 'pan', x: e.sx, y: e.sy }; else this.drag = { kind: 'none' }; this.deselect = true; }
+    else { if (!b.task.lock.has('view')) this.drag = { kind: 'pan', x: e.sx, y: e.sy, was: { cx: b.view.cx, cy: b.view.cy, auto: b.view.auto } }; else this.drag = { kind: 'none' }; this.deselect = true; }
     b.dirty = true; }
   move(e) { const b = this.b, d = this.drag; if (!d) { const h = this.hit(e.sx, e.sy, e.coarse); const id = h ? h.part.id : null; if (id !== b.hoverId) { b.hoverId = id; b.dirty = true; } this.hover = !!h; return; }
     if (Math.hypot(e.sx - this.start.sx, e.sy - this.start.sy) > (e.coarse ? 9 : 3)) this.moved = true; if (!this.moved) return;
@@ -63,7 +63,7 @@ class PointerTool {
     else if (d.kind === 'part') b.dragTo(d.part, V.add(w, d.off), d.key);
     else if (d.kind === 'handle') b.dragHandle(d.part, d.key, w); }
   up() { const b = this.b, d = this.drag; this.drag = null; if (!d) return; if (['part', 'handle', 'part3', 'z'].includes(d.kind)) b.endDrag(d.part.id); else if ((d.kind === 'pan' || d.kind === 'orbit') && this.deselect && !this.moved) b.select(null); this.deselect = false; b.dirty = true; }
-  cancel() { if (!this.drag) return false; const d = this.drag; this.drag = null; if (['part', 'handle', 'part3', 'z'].includes(d.kind) && this.b.dragBefore) { this.b.load(this.b.dragBefore); this.b.dragging = false; this.b.dragBefore = null; } return true; }
+  cancel() { if (!this.drag) return false; const d = this.drag; this.drag = null; if (d.kind === 'pan' && d.was) { Object.assign(this.b.view, d.was); this.b.dirty = true; } if (['part', 'handle', 'part3', 'z'].includes(d.kind) && this.b.dragBefore) { this.b.load(this.b.dragBefore); this.b.dragging = false; this.b.dragBefore = null; this.b.dragAt = null; } return true; }
   leave() { if (this.b.hoverId) { this.b.hoverId = null; this.b.dirty = true; } this.hover = false; }
   reset() { this.cancel(); this.touches.clear(); this.pinch = null; }
   // ---- touch ----

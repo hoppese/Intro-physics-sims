@@ -98,7 +98,8 @@ class CapacitorPainter extends Painter {
     if (charged) { g.fillStyle = 'rgba(224,184,90,' + (0.06 + 0.4 * frac).toFixed(3) + ')'; const c = [f.pt(-5, -ph), f.pt(5, -ph), f.pt(5, ph), f.pt(-5, ph)]; g.beginPath(); c.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath(); g.fill(); }
     g.strokeStyle = this.color(st); g.lineWidth = 3; g.lineCap = 'butt'; Draw.line(g, f.pt(-5, -ph), f.pt(-5, ph)); Draw.line(g, f.pt(5, -ph), f.pt(5, ph)); g.lineCap = 'round';
     if (charged) { const pos = el.vc > 0 ? -1 : 1; this.sign(g, f, pos * 13, 9, '+', st, 10, 'rgba(224,184,90,0.95)'); this.sign(g, f, -pos * 13, 9, '−', st, 10, 'rgba(224,184,90,0.95)'); } }
-  label(el, name, st) { return { ...this.valueLabel(el, name, ['Q = ' + (st.hide ? '?' : Fmt.Q(Math.abs(el.charge)))]), room: 12 }; }
+  // (the charge that goes with the voltage of the same instant as the meters' readings: see Component.read)
+  label(el, name, st) { const v = st.sol ? st.sol.drop(el.a, el.b) : NaN; return { ...this.valueLabel(el, name, ['Q = ' + (st.hide ? '?' : Fmt.Q(Math.abs(isFinite(v) ? el.farads * v : el.charge)))]), room: 12 }; }
 }
 
 // A coil: four humps standing on the line of the leads, one unbroken stroke from lead to lead
@@ -117,7 +118,7 @@ class BatteryPainter extends Painter {
   paint(g, el, st) { const f = this.leads(g, el, st), offs = [-15, -5, 5, 15], hw = [11, 5, 11, 5], lw = [2.6, 4.2, 2.6, 4.2]; g.strokeStyle = this.color(st); g.lineCap = 'butt';
     offs.forEach((o, i) => { g.lineWidth = lw[i]; Draw.line(g, f.pt(o, -hw[i]), f.pt(o, hw[i])); }); g.lineCap = 'round';
     this.sign(g, f, -24, 10, '+', st); this.sign(g, f, 24, 10, '−', st); }
-  label(el, name) { return this.valueLabel(el, name, el.ri > 0 ? ['r = ' + Fmt.num(el.ri, 2) + ' Ω'] : []); }
+  label(el, name) { return this.valueLabel(el, name, [...(el.outlet && !el.tag ? ['wall outlet'] : []), ...(el.ri > 0 ? ['r = ' + Fmt.num(el.ri, 2) + ' Ω'] : [])]); }
 }
 
 class AcPainter extends Painter {

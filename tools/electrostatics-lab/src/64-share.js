@@ -6,13 +6,16 @@
 //   ?setup=<base64url JSON>   a bench (Scene.toJSON(); the same format as presets and undo)
 //   ?preset=<key>             one of PRESETS
 //   &values=0                 open with the numbers hidden (the Values switch off)
+//   &cover=flux               a kind of number (E V F U dV W flux Q) shown as "?" until the student presses "Show the flux"
+//   &snap=0.1                 the step of the Snap grid in cm (0.5 without it, 0.1 in a task); snap=0 opens with Snap off
 //   &task=1 &allow= &lock= &show= &hide=     see Task
 // =====================================================================
 const ShareLink = {
+  COVER: { E: 'the field', V: 'the potential', F: 'the forces', U: 'the energy', dV: 'the voltage', W: 'the work', flux: 'the flux', Q: 'the charge on the metal' },
   url(scene, values) { const p = new URLSearchParams(); p.set('setup', scene.encode()); if (values === false) p.set('values', '0');
     const loc = typeof location !== 'undefined' ? location : { origin: '', pathname: '' }; return (loc.origin || '') + loc.pathname + '?' + p.toString(); },
-  read(search) { const none = { setup: null, preset: null, values: true }; try { const q = new URLSearchParams(search == null ? location.search : search), v = q.get('values');
-      return { setup: q.get('setup') || q.get('lab'), preset: q.get('preset'), values: !(v === '0' || v === 'false') }; } catch (e) { return none; } },
+  read(search) { const none = { setup: null, preset: null, values: true, cover: [], snap: null }; try { const q = new URLSearchParams(search == null ? location.search : search), v = q.get('values');
+      return { setup: q.get('setup') || q.get('lab'), preset: q.get('preset'), values: !(v === '0' || v === 'false'), cover: (q.get('cover') || '').split(',').map((s) => s.trim()).filter((s) => ShareLink.COVER[s]), snap: /^\d*\.?\d+$/.test(q.get('snap') || '') ? Math.min(5, +q.get('snap')) : null }; } catch (e) { return none; } },
 };
 
 // A task: what the page around the bench allows. Unknown words are ignored, never an error.

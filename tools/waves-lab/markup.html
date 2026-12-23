@@ -84,12 +84,16 @@
         <div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;"><sc-if value="{{ hasEnv }}" hint-placeholder-val="{{ true }}"><span style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-right:3px;">g</span><sc-for list="{{ envChips }}" as="ec" hint-placeholder-count="3"><button sc-camel-on-click="{{ ec.onClick }}" title="{{ ec.title }}" style="{{ ec.style }}">{{ ec.label }}</button></sc-for><span style="width:6px;"></span></sc-if><sc-for list="{{ addChips }}" as="ac" hint-placeholder-count="3"><button sc-camel-on-click="{{ ac.onClick }}" title="{{ ac.title }}" style="{{ ac.style }}">{{ ac.label }}</button></sc-for></div>
       </sc-if>
 
+      <sc-if value="{{ hasPick }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;"><span style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-right:3px;">{{ pickHead }}</span><sc-for list="{{ pickChips }}" as="pc" hint-placeholder-count="2"><button sc-camel-on-click="{{ pc.onClick }}" title="{{ pc.title }}" style="{{ pc.style }}">{{ pc.label }}</button></sc-for></div>
+      </sc-if>
+
       <sc-if value="{{ hasCard }}" hint-placeholder-val="{{ true }}">
         <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:4px;">
           <div style="display:flex;align-items:center;gap:6px;"><span style="{{ cardDotStyle }}"></span><span style="font-size:12.5px;font-weight:700;color:#2a3038;flex:1;">{{ cardTitle }}</span><sc-if value="{{ canRemove }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ onRemove }}" title="Take it away" style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;cursor:pointer;border:1px solid #e0c4c4;background:#fff;color:#a33;">× Remove</button></sc-if></div>
           <sc-if value="{{ hasCardChips }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:3px;"><sc-for list="{{ cardChips }}" as="cc" hint-placeholder-count="5"><button sc-camel-on-click="{{ cc.onClick }}" title="{{ cc.title }}" style="{{ cc.style }}">{{ cc.label }}</button></sc-for></div></sc-if>
           <sc-for list="{{ fields }}" as="f" hint-placeholder-count="3">
-            <div style="display:grid;grid-template-columns:118px minmax(60px,1fr) 58px 34px;align-items:center;gap:5px;height:24px;">
+            <div style="display:grid;grid-template-columns:minmax(78px,118px) minmax(36px,1fr) 54px 28px;align-items:center;gap:5px;height:24px;">
               <span style="display:flex;align-items:baseline;gap:4px;font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;overflow:hidden;">{{ f.label }} <x-formula data-tex="{{ f.tex }}" style="font-size:12px;color:#3a414a;"></x-formula></span>
               <input type="range" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-input="{{ f.onSlide }}" style="width:100%;accent-color:#bf8a1e;margin:0;">
               <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.text }}" sc-camel-on-input="{{ f.onType }}" sc-camel-on-blur="{{ f.onCommit }}" style="width:100%;height:22px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#8a6310;background:#fff;outline:none;">

@@ -98,6 +98,9 @@ const Fmt = {
   // an energy, to three figures in nJ, µJ, mJ, J or kJ (20 H carrying 20 A holds 4 kJ)
   J(u) { if (!isFinite(u)) return '—'; const a = Math.abs(u); if (a < 5e-10) return '0 mJ';
     return a < 0.9995e-6 ? Fmt.sig3(a * 1e9) + ' nJ' : a < 0.9995e-3 ? Fmt.sig3(a * 1e6) + ' µJ' : a < 0.9995 ? Fmt.sig3(a * 1e3) + ' mJ' : a < 999.5 ? Fmt.sig3(a) + ' J' : Fmt.sig3(a / 1e3) + ' kJ'; },
+  // a power, to three figures in nW, µW, mW, W or kW
+  W(p) { if (!isFinite(p)) return '—'; const a = Math.abs(p); if (a < 5e-10) return '0 mW';
+    return a < 0.9995e-6 ? Fmt.sig3(a * 1e9) + ' nW' : a < 0.9995e-3 ? Fmt.sig3(a * 1e6) + ' µW' : a < 0.9995 ? Fmt.sig3(a * 1e3) + ' mW' : a < 999.5 ? Fmt.sig3(a) + ' W' : Fmt.sig3(a / 1e3) + ' kW'; },
   // a plain number to three significant figures, with no trailing zeros: 5.03, 0.629, 126, 0.05
   fig3(x) { return String(Number(x.toPrecision(3))); },
   num(x, d) { const p = Math.pow(10, d == null ? 2 : d); return (Math.round(x * p) / p).toString(); },

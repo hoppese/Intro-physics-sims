@@ -218,6 +218,7 @@ class Solid extends Element {
   indexAt(nm) { return Glass.index(this.n, this.spread, nm); }
   get material() { return Glass.named(this.n, this.spread); }
   get glassy() { return true; }
+  get isWater() { return Math.abs(this.n - 1.333) < 0.004; }              // (n = 1.33, as a page would write it)
   // the chips that set both numbers of a named glass at once (a lens offers the same ones)
   static materials(el) { return { label: 'Material', items: Glass.MATERIALS.map((m) => ({ label: m.label, on: el.material === m, title: 'n = ' + m.n + ' for yellow light; violet minus red = ' + m.spread, pick: () => { el.set('n', m.n); return el.set('spread', m.spread); } })) }; }
   choices() { return [Solid.materials(this)]; }

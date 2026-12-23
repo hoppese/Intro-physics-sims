@@ -32,6 +32,22 @@ UI.icons = {
   ground: UI.icon('<path ' + UI.S + ' d="M12,1 L12,6 M6,6 L18,6 M8.5,9 L15.5,9 M10.8,12 L13.2,12"/>'),
 };
 
+UI.icons.wire = UI.icon('<path ' + UI.S + ' d="M1,7 L23,7 M12,7 L12,13"/><circle cx="12" cy="7" r="2.2" fill="#6b5a2a"/>');
+// what each symbol means, in the order the key lists them
+UI.KEY = {
+  battery: ['Battery', 'The long, thin line at one end is the + end. The short, thick line at the other end is the − end. This bench draws two pairs of lines, and a book often draws one pair. Both mean one battery.'],
+  resistor: ['Resistor', 'Anything that turns electrical energy into thermal energy: a heater, a lamp, a person.'],
+  amm: ['Ammeter', 'Reads the current that passes through it. It goes into the line. The reading is positive when the current enters at its + end.'],
+  volt: ['Voltmeter', 'Reads the potential difference between its two ends. It goes across a part.'],
+  wire: ['Wire, with a junction', 'All of a wire is at one potential. A dot marks a place where wires are joined and the current can split.'],
+  switch: ['Switch', 'Lever up: open, no current. Lever down: closed, like a piece of wire. Click the lever.'],
+  swdt: ['Two-way switch', 'The lever joins the single end to contact 1 or to contact 2. Click the lever.'],
+  cap: ['Capacitor', 'Two plates that store charge. Its two lines have the same length, unlike a battery’s.'],
+  ind: ['Inductor', 'A coil of wire. It resists a change of the current.'],
+  ac: ['AC source', 'Its potential difference swings back and forth.'],
+  ground: ['Ground', 'The place we call 0 V. The circuit touches it at one point only, so no current goes that way, and no reading changes if you leave it out.'],
+};
+
 class Panel {
   constructor(app) { this.app = app; }
   get bench() { return this.app.bench; }
@@ -42,8 +58,10 @@ class Panel {
   get rules() { const t = this.bench.task; return t ? t.rules : null; }
   // a task that hides the readings (hide=values): no "check" to peek, no Show-solution button
   get sealed() { const R = this.rules; return !!(R && R.hides('values')); }
+  // the page asked for the readings to start covered (cover=readings), and they still are
+  get covered() { return !!this.ui.cover && !!this.ui.hide && !this.sealed; }
 
-  all() { return { ...this.header(), ...this.toolbar(), ...this.inspector(), ...this.meters(), ...this.summary(), ...this.share(), ...this.info(), ...this.exampleCard(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
+  all() { return { ...this.header(), ...this.toolbar(), ...this.inspector(), ...this.meters(), ...this.summary(), ...this.share(), ...this.info(), ...this.key(), ...this.quick(), ...this.exampleCard(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
 
   // ---- title bar: hide / show solution, the menu ----
   header() { const app = this.app, st = this.ui, set = (p) => () => app.setState(p);
@@ -55,6 +73,7 @@ class Panel {
     // (a task keeps the student in the task: no other sims, no other circuits, no share link; the open bench is a new tab)
     const R = this.rules, b = this.bench, menuItems = R ? [
       mk('ⓘ', 'Info', () => app.setState((s) => ({ showInfo: !s.showInfo, menuOpen: false })), !!st.showInfo),
+      mk('⏚', 'What the symbols mean', set({ showKey: true, menuOpen: false }), !!st.showKey),
       mk('↺', 'Reset the task', then(() => b.resetTask())),
       ...(R.canWire() && !R.hides('tidy') ? [mk('⚒', 'Clean up wires', then(() => b.tidyWires()))] : []),
       ...(R.canWire() && !R.hides('tidy') && !R.words.has('layout') ? [mk('✨', 'Clean up circuit', then(() => b.tidyLayout()))] : []),
@@ -63,23 +82,29 @@ class Panel {
     ] : [
       mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} }),
       mk('ⓘ', 'Info', () => app.setState((s) => ({ showInfo: !s.showInfo, menuOpen: false })), !!st.showInfo),
-      mk('✎', 'Worked example', set({ showExample: true, showSol: false, menuOpen: false }), !!st.showExample),
-      mk('↺', 'Clear circuit', then(() => this.bench.loadPreset('blank'))),
-      mk('⚒', 'Clean up wires', then(() => this.bench.tidyWires())),
-      mk('✨', 'Clean up circuit', then(() => this.bench.tidyLayout())),
-      mk('↗', 'Share link', () => app.setState((s) => ({ showShare: true, menuOpen: false, shareCopied: false, shareHide: !!s.hide }))),   // the box starts as the sim is now
+      mk('⏚', 'What the symbols mean', set({ showKey: true, menuOpen: false }), !!st.showKey),
+      ...(b.has('example') ? [mk('✎', 'Worked example', set({ showExample: true, showSol: false, menuOpen: false }), !!st.showExample)] : []),
+      b.staged ? mk('↺', 'Reset the bench', then(() => this.startOver())) : mk('↺', 'Clear circuit', then(() => this.bench.loadPreset('blank'))),
+      ...(b.has('tidy') ? [mk('⚒', 'Clean up wires', then(() => this.bench.tidyWires())), mk('✨', 'Clean up circuit', then(() => this.bench.tidyLayout()))] : []),
+      ...(!b.has('share') ? [] : [mk('↗', 'Share link', () => app.setState((s) => ({ showShare: true, menuOpen: false, shareCopied: false, shareHide: !!s.hide })))]),   // the box starts as the sim is now
       mk('🐞', 'Submit bug', set({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false })),
     ];
-    return { menuItems, variantNote: R ? 'A task: the page around this bench checks your work' : Scope.on ? 'Probe variant: click any part to plot it' : '', showHideBtn: !this.sealed, showMenuBtn: !app.big, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((s) => ({ menuOpen: !s.menuOpen })), onCloseMenu: set({ menuOpen: false }),
+    // (staged controls, 65-stage.js: a page that opened the bench with only what it needs still has everything one press away.
+    // In a task that lets nothing be added there is nothing more to show.)
+    const all = b.allControls;
+    return { menuItems, showStageBtn: b.stage > 0 && !(R && R.allow && !R.allow.size), stagePressed: all ? 'true' : 'false', stageTitle: all ? 'Back to the controls this page needs' : 'Show every control of the bench', onToggleStage: app.run(() => { b.setAll(!b.allControls); if (app.fit) app.fit.again(); app.setState({ addOpen: false, presetOpen: false }); }),
+      stageBtnStyle: "display:flex;align-items:center;justify-content:center;font-family:'Source Sans 3',sans-serif;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid " + (all ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.22)') + ';background:' + (all ? 'rgba(191,138,30,0.45)' : 'transparent') + ';color:' + (all ? '#fff' : '#cfdae5') + ';',
+      variantNote: R ? 'A task: the page around this bench checks your work' : b.staged ? Stage.NOTE[b.stage] : Scope.on ? 'Probe variant: click any part to plot it' : '', showHideBtn: !this.sealed, showMenuBtn: !app.big, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((s) => ({ menuOpen: !s.menuOpen })), onCloseMenu: set({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;',
-      onToggleHide: () => { if (!this.sealed) app.setState((s) => ({ hide: !s.hide, peek: {} })); }, hideLabel: R ? (st.hide ? 'Show values' : 'Hide values') : (st.hide ? 'Show solution' : 'Hide solution'),   // a task has no "solution" to show: the button only hides the readings
-     
-      hideDotStyle: 'display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (st.hide ? '#7fd1a4' : 'rgba(255,255,255,0.45)') + ';',
-      hideBtnStyle: 'min-width:136px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:6px 12px;border-radius:20px;cursor:pointer;border:1px solid ' + (st.hide ? '#bf8a1e' : 'rgba(255,255,255,0.25)') + ';background:' + (st.hide ? '#8a6310' : 'rgba(255,255,255,0.08)') + ';color:#fff;' }; }
+      onToggleHide: () => { if (!this.sealed) app.setState((s) => ({ hide: !s.hide, peek: {} })); }, hideLabel: st.cover ? (st.hide ? 'Show readings' : 'Hide readings') : R ? (st.hide ? 'Show values' : 'Hide values') : (st.hide ? 'Show solution' : 'Hide solution'),   // a task has no "solution" to show: the button only hides the readings
+      // (lit while a page's link keeps the readings covered: it is the next thing to press)
+      hideBtnStyle: 'display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid ' + (this.covered ? '#f0c860' : 'rgba(255,255,255,0.22)') + ';background:' + (this.covered ? '#a87614' : 'rgba(255,255,255,0.09)') + ';color:#fff;' }; }
+  // back to how it opened -- with the readings covered again, if the page's link covered them
+  startOver() { this.bench.startOver(); if (this.ui.cover && !this.bench.allControls) this.app.setState({ hide: true, peek: {} }); }
 
   // ---- the strip above the canvas, and the zoom buttons on it ----
   toolbar() { const app = this.app, st = this.ui, b = this.bench, sim = b.sim, set = (p) => () => app.setState(p), addItems = [], groups = [];
-    for (const type of Object.keys(ELEMENTS)) { const m = ELEMENTS[type].info.menu; if (!m || !b.canAdd(type)) continue;   // (a task may allow only some kinds)
+    for (const type of Object.keys(ELEMENTS)) { const m = ELEMENTS[type].info.menu; if (!m || !b.offers(type)) continue;   // (a task may allow only some kinds, and a stage has only some)
       let grp = groups.find((x) => x.name === m.group); if (!grp) { grp = { name: m.group, rows: [{ header: true, isBtn: false, label: m.group, rowStyle: UI.header }] }; groups.push(grp); }
       grp.rows.push({ header: false, isBtn: true, label: m.label, title: m.hint, rowStyle: UI.row, iconText: '', iconStyle: UI.icons[m.svg], onClick: () => { b.add(type); app.setState({ addOpen: false }); } }); }
     // two columns of whole groups, so the menu stays inside a short frame
@@ -87,13 +112,14 @@ class Panel {
       for (const grp of groups) { if (col === 1 && row && row + grp.rows.length > Math.ceil(total / 2)) { col = 2; row = 0; }
         for (const it of grp.rows) { row++; it.rowStyle += 'grid-column:' + col + ';grid-row:' + row + ';'; addItems.push(it); } } }
     const R = this.rules, none = 'display:none;';
-    const presetItems = R ? [] : PRESETS.list.map(([name, label]) => ({ label, rowStyle: UI.row, onClick: () => { b.loadPreset(name); app.setState({ presetOpen: false }); } }));
+    const noPresets = !!R || !b.has('presets');
+    const presetItems = noPresets ? [] : PRESETS.list.map(([name, label]) => ({ label, rowStyle: UI.row, onClick: () => { b.loadPreset(name); app.setState({ presetOpen: false }); } }));
     const zoom = (label, title, fn) => ({ label, title, hold: label === '−' || label === '+' ? 'free' : '0', style: UI.zoom, onClick: app.run(fn) }), playing = sim.playing;
     return { big: app.big, setCanvas: app.setCanvas, hintText: '',
-      addOpen: !!st.addOpen, onToggleAdd: () => app.setState((s) => ({ addOpen: !s.addOpen, presetOpen: false })), onCloseAdd: set({ addOpen: false }), addItems, addBtnStyle: UI.drop(st.addOpen) + (addItems.length ? '' : none), addWrapStyle: addItems.length ? '' : none, presetWrapStyle: R ? none : '',
-      presetOpen: !!st.presetOpen, onTogglePreset: () => app.setState((s) => ({ presetOpen: !s.presetOpen, addOpen: false })), onClosePreset: set({ presetOpen: false }), presetItems, presetBtnStyle: UI.drop(st.presetOpen) + (R ? none : ''),
-      onNewCircuit: () => { if (R) b.resetTask(); else b.loadPreset('blank'); app.setState({ addOpen: false, presetOpen: false }); },
-      newLabel: R ? 'Reset' : 'New', newTitle: R ? 'Back to the task’s starting circuit' : 'Clear the canvas and start a new circuit',
+      addOpen: !!st.addOpen, onToggleAdd: () => app.setState((s) => ({ addOpen: !s.addOpen, presetOpen: false })), onCloseAdd: set({ addOpen: false }), addItems, addBtnStyle: UI.drop(st.addOpen) + (addItems.length ? '' : none), addWrapStyle: addItems.length ? '' : none, presetWrapStyle: noPresets ? none : '', showKeyBtn: !!R || b.staged, onShowKey: set({ showKey: true }),
+      presetOpen: !!st.presetOpen, onTogglePreset: () => app.setState((s) => ({ presetOpen: !s.presetOpen, addOpen: false })), onClosePreset: set({ presetOpen: false }), presetItems, presetBtnStyle: UI.drop(st.presetOpen) + (noPresets ? none : ''),
+      onNewCircuit: () => { this.startOver(); app.setState({ addOpen: false, presetOpen: false }); },
+      newLabel: R || b.staged ? 'Reset' : 'New', newTitle: R ? 'Back to the task’s starting circuit' : b.staged ? 'Back to the circuit this page opened' : 'Clear the canvas and start a new circuit',
       onUndo: app.run(() => b.undo()), onRedo: app.run(() => b.redo()), undoStyle: UI.step(b.history.canUndo) + (R && R.hides('undo') ? none : ''), redoStyle: UI.step(b.history.canRedo) + (R && R.hides('undo') ? none : ''),
       showTime: sim.timed && !(R && R.hides('clock')), onPlay: app.run(() => { sim.playing = !sim.playing; }), playLabel: playing ? '❚❚ Pause' : '▶ Run',
       playStyle: 'font-size:11px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;border:1px solid ' + (playing ? '#bf8a1e' : '#5a9e3a') + ';background:' + (playing ? '#f6f0db' : '#eef7e6') + ';color:' + (playing ? '#8a6310' : '#4a8a2c') + ';',
@@ -101,30 +127,33 @@ class Panel {
       zoomBtns: R && R.viewLocked ? [] : [zoom('−', 'Zoom out', () => b.view.zoomBy(1 / 1.25)), zoom('⤡', 'Fit the circuit in view', () => b.fit()), zoom('+', 'Zoom in', () => b.view.zoomBy(1.25))], zoomPct: b.view.percent }; }
 
   // ---- the "Selected component" card ----
-  inspector() { const app = this.app, b = this.bench, el = b.selected; if (!el) return { hasSel: false, noSel: true };
-    const I = el.info, K = el.constructor, name = b.circuit.labels().get(el.id), hide = this.hidden(el), m = b.sol ? b.sol.measure(el) : { dV: NaN, I: NaN };
-    const field = (f) => { const d = this.ui.draft; return d && d.id === el.id && d.field === f ? d.text : String(el[f]); }, type = (f) => (e) => app.typeField(f, e.target.value);
-    const canFlip = !!el.flipped() && b.canMove(el), secret = (s) => hide ? '?' : s;
+  inspector() { const app = this.app, b = this.bench, el = b.selected; if (!el) return { hasSel: false, noSel: true, noSelText: this.noSelText() };
+    const I = el.info, K = el.constructor, U = this.capUnit(el), name = b.circuit.labels().get(el.id), hide = this.hidden(el), m = b.sol ? b.sol.measure(el) : { dV: NaN, I: NaN };
+    const field = (f) => { const d = this.ui.draft; return d && d.id === el.id && d.field === f ? d.text : f === 'value' && U ? String(+(el.value / U.k).toPrecision(6)) : String(el[f]); }, type = (f) => (e) => app.typeField(f, e.target.value);
+    const canFlip = !!el.flipped() && b.canMove(el) && b.has('turn'), secret = (s) => hide ? '?' : s;
     // A battery with current through it is either supplying energy (the current leaves at its + end, `a`) or
     // being charged by a stronger one (the current is pushed in at +). An AC source swaps every half cycle.
     const out = el.constructor === Battery && b.sol && b.sol.solved ? -b.sol.flow(el) : 0;
-    const sourceNote = hide || !(Math.abs(out) >= Fmt.ZERO_A) ? '' : out > 0 ? 'Supplying energy (current leaves at +)' : 'Being charged (current enters at +)';
+    const sourceNote = [el.outlet ? 'It stands in for a wall outlet (a real one swings back and forth).' : '', hide || !(Math.abs(out) >= Fmt.ZERO_A) ? '' : out > 0 ? 'Supplying energy (current leaves at +)' : 'Being charged (current enters at +)'].filter(Boolean).join(' ');
+    // the rate at which it turns electrical energy into thermal energy -- or, for a battery, supplies it
+    const power = el instanceof Resistor || el.constructor === Battery;
     // What a capacitor or an inductor is holding, from the same ΔV and I the card shows.
     const stores = el instanceof Capacitor ? { tex: 'U_C = \\tfrac{1}{2}\\,C\\,(\\Delta V)^2', u: 0.5 * el.farads * el.vc * el.vc }
       : el instanceof Inductor ? { tex: 'U_L = \\tfrac{1}{2}\\,L\\,I^2', u: 0.5 * el.henries * m.I * m.I } : null;
     // An AC source is set in hertz; the formulas (ω₀ = 1/√(LC), X = ωL …) want rad/s. Given data: never hidden.
     const derived = el instanceof AcSource ? ['\\omega = ' + Fmt.fig3(2 * Math.PI * el.freq) + '\\ \\text{rad/s}', 'T = ' + Fmt.fig3(1 / el.freq) + '\\ \\text{s}'] : null;
-    return { hasSel: true, noSel: false, selKind: I.name, selSym: name ? name.tex : '', selHasSym: !!(name && name.tex),
-      selCanDelete: b.canRemove(el), onDeleteSel: app.run(() => b.remove()), selCanRotate: !!I.rotatable && b.canMove(el), onRotateCW: app.run(() => b.rotate(1)), onRotateCCW: app.run(() => b.rotate(-1)),
-      selHasValue: !!I.hasValue, selValLabel: I.valueLabel || '', selUnit: I.unit || '', selMin: Panel.stepBase(I), selMax: I.max, selStep: I.step, selVal: I.hasValue ? field('value') : '', onSelValue: type('value'), onSelBlur: () => app.endField(false),
+    return { hasSel: true, noSel: false, selKind: I.name + (el.tag ? ': ' + el.tag : ''), selSym: name ? name.tex : '', selHasSym: !!(name && name.tex),
+      selCanDelete: b.canRemove(el) && b.has('remove'), onDeleteSel: app.run(() => b.remove()), selCanRotate: !!I.rotatable && b.canMove(el) && b.has('turn'), onRotateCW: app.run(() => b.rotate(1)), onRotateCCW: app.run(() => b.rotate(-1)),
+      selHasValue: !!I.hasValue, selValLabel: I.valueLabel || '', selUnit: U ? '' : I.unit || '', selUnits: U ? this.unitBtns(el, U) : [], selMin: U ? 0 : Panel.stepBase(I), selMax: U ? I.max / U.k : I.max, selStep: U ? (U.name === 'µF' ? 10 : 0.1) : I.step, selVal: I.hasValue ? field('value') : '', onSelValue: type('value'), onSelBlur: () => app.endField(false),
       // (a setting the task fixes is shown as plain text, not a box)
       selValEdit: b.can(el, 'value'), selValFixed: !b.can(el, 'value'), selRiEdit: b.can(el, 'ri'), selRiFixed: !b.can(el, 'ri'), selFreqEdit: b.can(el, 'freq'), selFreqFixed: !b.can(el, 'freq'),
       selLabelW: (K.riLimits || K.freqLimits) ? '62px' : '0',     // two number boxes: line their labels up
-      selHasRi: !!K.riLimits, selRi: K.riLimits ? field('ri') : '', onSelRi: type('ri'), selHasFreq: !!K.freqLimits, selFreq: K.freqLimits ? field('freq') : '', onSelFreq: type('freq'),
+      // (an ideal battery's zero is only worth a line where it can be changed)
+      selHasRi: !!K.riLimits && (el.ri > 0 || (b.has('ri') && !(this.sealed && !b.can(el, 'ri')))), selRi: K.riLimits ? field('ri') : '', onSelRi: type('ri'), selHasFreq: !!K.freqLimits, selFreq: K.freqLimits ? field('freq') : '', onSelFreq: type('freq'),
       // Flip sits beside the value box when there is one, and gets a row of its own when there is not
       onFlipSel: app.run(() => b.flip()), selFlipInRow: canFlip && !!I.hasValue, selFlipBelow: canFlip && !I.hasValue, selFlipLabel: I.isThrow ? '⇄ Flip orientation' : '⇄ Swap + and − leads',
       selFlipTitle: I.isThrow ? 'Mirror which side the two contacts sit on' : 'Swap the + and − ends',
-      selShowMeas: !!I.showMeas, selVdrop: secret(Fmt.absV(m.dV)), selCurrent: secret(Fmt.A(m.I)),
+      selShowMeas: !!I.showMeas, selVdrop: secret(Fmt.absV(m.dV)), selCurrent: secret(Fmt.A(m.I)), selHasPower: power, selPower: power ? secret(Fmt.W(m.dV * m.I)) : '',
       selHasSourceNote: !!sourceNote, selSourceNote: sourceNote,
       selHasEnergy: !!stores, selEnergyTex: stores ? stores.tex : '', selEnergy: stores ? secret(Fmt.J(stores.u)) : '', selHasDerived: !!derived, selDerivedTex: derived ? derived[0] : '', selDerived2Tex: derived ? derived[1] : '',
       selIsCap: el instanceof Capacitor, selCharge: el instanceof Capacitor ? secret(Fmt.Q(Math.abs(el.charge))) : '',
@@ -135,6 +164,26 @@ class Panel {
       ...this.plot(el),
       // kept for the template's older bindings
       selIsBattery: false, selIsSwdt: false }; }
+
+  // what the empty card says: how to begin, with only what is on this bench
+  noSelText() { const b = this.bench, add = Object.keys(ELEMENTS).some((t) => ELEMENTS[t].info.menu && b.offers(t));
+    if (b.task ? !add : !b.has('presets')) return 'Click a part to see what it does and to change its value.' + (b.circuit.parts.some((e) => e.info.isSwitch && b.canSwitch(e)) ? ' Click a switch’s lever to open or close it.' : '') + (add ? ' Use + Add Element for more parts, and drag from a grid dot or the end of a part to lay wire.' : '');
+    return 'Nothing selected. Add parts from + Add Element, then drag from a grid dot or the end of a part to lay wire. Click a part to edit it here; drag it to move it.'; }
+
+  // A capacitor is set in µF or mF: the one that suits the value it had when it was clicked, until the student picks the
+  // other. (Never changed by typing: a number on its way from 1 to 1500 must not be read in two units.)
+  capUnit(el) { if (!(el instanceof Capacitor)) return null; const app = this.app; if (!app.unit || app.unit.id !== el.id) app.unit = { id: el.id, name: el.value < 0.9995 ? 'µF' : 'mF' };
+    return { name: app.unit.name, k: Capacitor.UNITS[app.unit.name] }; }
+  unitBtns(el, U) { const app = this.app; return Object.keys(Capacitor.UNITS).map((name) => ({ label: name, title: 'Give the capacitance in ' + name, onClick: () => { app.endField(false); app.unit = { id: el.id, name }; app.refresh(); },
+    style: "font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:5px 7px;border-radius:7px;cursor:pointer;border:1px solid " + (name === U.name ? '#bf8a1e' : '#d7dbe0') + ';background:' + (name === U.name ? '#f6f0db' : '#fff') + ';color:' + (name === U.name ? '#8a6310' : '#8a929b') + ';' })); }
+
+  // The panel stands under the canvas (a phone held upright, a very narrow frame): what matters about the clicked part shows
+  // on the canvas too, along the edge farther from the part, so nobody has to scroll to find it. (A switch needs none: its
+  // lever is on the canvas, and the card would hide what closing it does.)
+  quick() { const app = this.app, b = this.bench, el = b.selected; if (!app.stacked || !el || app.dock.big || el.isWire || el.info.isSwitch) return { quickOn: false };
+    const mid = b.view.toCanvas(0, View.xy(el.center()).y).y, low = mid < b.view.h / 2;
+    return { quickOn: true, onQuickClose: app.run(() => b.select(null)), quickStyle: 'position:absolute;left:6px;right:6px;' + (low ? 'bottom:' + (app.dock.h + 6) + 'px;' : 'top:6px;')
+      + "z-index:4;background:#f6f8fa;border:1px solid #bf8a1e;border-radius:10px;padding:7px 9px;box-shadow:0 6px 18px rgba(0,0,0,0.4);font-family:'Source Sans 3',sans-serif;" }; }
 
   // The box's `min`. A browser counts the arrow keys' steps from `min`, so a resistor's 0.5 Ω floor with 1 Ω steps
   // made ↑ on 1000 Ω give 1000.5 Ω. Where the floor is not a whole number of steps, the steps count from 0 instead
@@ -158,15 +207,17 @@ class Panel {
 
   // ---- the meter list and whether the graph is showing ----
   meters() { const app = this.app, b = this.bench, names = b.circuit.labels(), list = b.circuit.ofType(Meter);
-    const sealed = this.sealed, noGraph = !!(this.rules && this.rules.hides('graphs'));
+    const sealed = this.sealed;
     const meterList = list.map((m) => { const volt = m instanceof Voltmeter, hidden = this.hidden(m) && !sealed, r = b.sol ? m.reading(b.sol) : { err: 'unsolved' }, color = volt ? '#b23843' : '#4a8a2c', on = !!m.graph, sel = b.selId === m.id;
-      return { id: m.id, label: (names.get(m.id) || {}).text || '', kindLabel: volt ? 'across' : 'in-line', color, hidden, shown: !hidden, graphOn: on,
+      return { id: m.id, label: (names.get(m.id) || {}).text || '', kindLabel: volt ? 'goes across a part' : 'goes in the line', color, hidden, shown: !hidden, graphOn: on,
         reading: sealed ? '?' : r.err ? Fmt.none : (volt ? Fmt.V(r.dV) : Fmt.signedA(r.I)),
         onPeek: (e) => { e.stopPropagation(); if (sealed) return; app.setState((s) => ({ peek: { ...s.peek, [m.id]: true } })); },
         onSelect: app.run(() => { b.select(m); b.probe = null; }), onGraph: (e) => { e.stopPropagation(); b.toggleGraph(m); app.refresh(); },
-        graphBtnStyle: (noGraph ? 'display:none;' : '') + 'font-size:10px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px solid ' + (on ? color : '#d3d8dd') + ';background:' + (on ? (volt ? '#fdeef0' : '#eef7e6') : '#fff') + ';color:' + (on ? color : '#8a929b') + ';',
+        graphBtnStyle: (b.graphs(m) ? '' : 'display:none;') + 'font-size:10px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px solid ' + (on ? color : '#d3d8dd') + ';background:' + (on ? (volt ? '#fdeef0' : '#eef7e6') : '#fff') + ';color:' + (on ? color : '#8a929b') + ';',
         rowStyle: 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;cursor:pointer;border:1px solid ' + (sel ? color : '#eceef0') + ';background:' + (volt ? '#fdf6f7' : '#f7fbef') + ';' }; });
-    return { hasMeters: list.length > 0, noMeters: list.length === 0, meterList, ...this.graph(names) }; }
+    // (a task that hides the readings has nothing to list: each would only say "?", as it does on the canvas)
+    const block = !sealed || list.some((m) => b.graphs(m));
+    return { showMeterBlock: block, selBoxStyle: 'min-height:' + (block && !this.app.stacked ? 234 : 150) + 'px;display:flex;flex-direction:column;', hasMeters: block && list.length > 0, noMeters: block && list.length === 0, meterList, ...this.graph(names) }; }
 
   // ---- the graph: docked along the bottom of the canvas, or enlarged to cover it ----
   graph(names) { const app = this.app, b = this.bench, d = app.dock, c = b.circuit;
@@ -205,14 +256,18 @@ class Panel {
     // every reading zero in a battery circuit: say why, rather than leave the reader to hunt for the gap
     // (zero as the readouts show it: a charged capacitor in an open string leaks a fraction of a nanoamp)
     const dead = wiredUp && !open && !c.clocked && n(Battery) + n(AcSource) > 0 && c.parts.every((e) => !(Math.abs(sol.current(e)) > Fmt.ZERO_A));
+    const idle = c.parts.every((e) => !(Math.abs(sol.current(e)) > Fmt.ZERO_A));
     let text = (open ? 'Switch open — click its lever to close the loop. ' : '') + (bits.join(', ') || 'No source or load yet');
     if (!wiredUp) text += ' — nothing is wired up yet. Drag from a terminal to lay wire.';
     // (an open switch that leaves every branch without current is waiting, not running)
-    else if (c.clocked) text += sim.playing ? (open && c.parts.every((e) => !(Math.abs(sol.current(e)) > Fmt.ZERO_A)) ? '.' : ' — running.') + (open ? '' : ' ' + (switches ? 'Throw a switch or press' : 'Press') + ' ↻ t=0 to watch the transient from the start.') : ' — paused. Press ▶ Run to carry on.';
+    else if (c.clocked) text += sim.playing ? (open && idle ? '.' : ' — running.') + (open ? '' : ' ' + (switches ? 'Throw a switch or press' : 'Press') + ' ↻ t=0 to watch it from the start.') : ' — paused. Press ▶ Run to carry on.';
     else if (dead) text += '. No current is flowing — ' + (Panel.balanced(c, sol) ? 'the loop is complete, but the batteries face each other and their EMFs cancel.' : 'look for a gap in the loop.');
-    else text += c.ofType(Meter).length ? '.' : ' — add meters to read any branch, or click a part to see its ΔV and I.';
-    if (!c.ofType(Ground).length) text += ' Add a ground if you want to probe node potentials.';
-    return { statusText: sim.timed ? Fmt.clock(sim.shown) : 'DC solved', summaryText: text }; }
+    else text += c.ofType(Meter).length ? '.' : ' — add meters to read any branch, or click a part to see its ΔV, I and P.';
+    // the clock keeps going while everything waits for the switch (Seth, 2026-11-18): say what it will do
+    if (open && c.clocked && idle) text += ' The clock starts again from 0 when you close it.';
+    if (this.covered) text = 'The readings are covered: work them out first, then press “Show readings”. ' + text;
+    if (!c.ofType(Ground).length && b.has('part.ground') && !b.task) text += ' Add a ground if you want to probe node potentials.';
+    return { statusText: sim.timed ? Fmt.clock(sim.shown) : 'steady', summaryText: text }; }
 
   // ---- overlays ----
   share() { const app = this.app, st = this.ui;
@@ -220,16 +275,24 @@ class Panel {
       copyBtnStyle: "min-width:86px;flex:none;font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:9px 15px;border-radius:8px;cursor:pointer;border:1px solid " + (st.shareCopied ? '#2f8f56' : 'rgba(224,184,90,0.5)') + ';background:' + (st.shareCopied ? '#2f8f56' : 'rgba(191,138,30,0.3)') + ';color:#fff;',
       shareHide: !!st.shareHide, onToggleShareHide: () => app.setState((s) => ({ shareHide: !s.shareHide, shareCopied: false })), selectAll: (e) => e.target.select() }; }
 
-  info() { const app = this.app;
-    return { showInfo: !!this.ui.showInfo, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
+  info() { const app = this.app, b = this.bench;
+    return { showInfo: !!this.ui.showInfo, infoWhole: !b.staged, infoStaged: b.staged, infoTime: b.staged && b.stage >= 3, infoBuild: b.staged && b.stage >= 2, onCloseInfo: () => app.setState({ showInfo: false }), infoFormulas: [
       { expr: '\\Delta V_R = IR', desc: 'Ohm’s law for each resistor' },
-      { expr: 'I_C = C\\,\\dfrac{d(\\Delta V_C)}{dt}', desc: 'capacitor current follows the rate of voltage change' },
-      { expr: '\\Delta V_L = L\\,\\dfrac{dI}{dt}', desc: 'inductor voltage follows the rate of current change' },
+      { expr: 'P = I\\,\\Delta V', desc: 'power: a resistor turns electrical energy into thermal energy at this rate, and a battery supplies it' },
       { expr: '\\textstyle\\sum I_{\\text{in}}=\\sum I_{\\text{out}}', desc: 'Kirchhoff’s junction law at every node' },
       { expr: '\\textstyle\\sum \\Delta V_{\\text{loop}} = 0', desc: 'Kirchhoff’s loop law around every closed loop' },
       { expr: '\\tau = RC', desc: 'time constant of a charging or discharging capacitor' },
+      { expr: 'I_C = C\\,\\dfrac{d(\\Delta V_C)}{dt}', desc: 'capacitor current follows the rate of voltage change' },
+      { expr: '\\Delta V_L = L\\,\\dfrac{dI}{dt}', desc: 'inductor voltage follows the rate of current change' },
       { expr: '\\tau = \\dfrac{L}{R}', desc: 'time constant of the current in an RL loop' },
-      { expr: '\\omega_0 = \\dfrac{1}{\\sqrt{LC}}', desc: 'natural angular frequency of an LC loop; a series RLC loop driven at it resonates' }] }; }
+      { expr: '\\omega_0 = \\dfrac{1}{\\sqrt{LC}}', desc: 'natural angular frequency of an LC loop; a series RLC loop driven at it resonates' }].filter((x, i) => !b.staged || Stage.INFO[i] <= b.stage) }; }
+
+  // ---- the key to the symbols: the parts of this stage, and whatever else is on the bench ----
+  key() { const app = this.app, b = this.bench; if (!this.ui.showKey) return { showKey: false, keyItems: [] };
+    const here = new Set(b.circuit.parts.map((e) => e.type));
+    const row = (icon, name, text) => ({ name, text, iconStyle: icon + 'width:64px;height:37px;' });
+    const items = Object.keys(UI.KEY).filter((k) => !ELEMENTS[k] || here.has(k) || b.offers(k)).map((k) => row(UI.icons[k], UI.KEY[k][0], UI.KEY[k][1]));
+    return { showKey: true, onCloseKey: () => app.setState({ showKey: false }), keyItems: items }; }
 
   exampleCard() { const app = this.app, st = this.ui, ex = app.example, m = st.showExample ? ex.model() : null, pick = (kind) => () => { app.example = new WorkedExample(kind); app.setState({ showSol: false }); };
     const exKinds = WorkedExample.ORDER.map(([k, label]) => ({ label, onClick: pick(k), style: 'font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer;border:1px solid ' + (ex.kind === k ? 'rgba(240,185,207,0.7)' : 'rgba(224,165,192,0.25)') + ';background:' + (ex.kind === k ? 'rgba(240,185,207,0.28)' : 'rgba(255,255,255,0.05)') + ';color:#fff;' }));

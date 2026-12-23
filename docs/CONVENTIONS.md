@@ -19,6 +19,14 @@ audit checklist** at the bottom against the catalog.
   `coulomb-constant-convention` memory for the full rule + rationale.
 - **Vectors**: arrow over the letter (`\vec{F}`), never bold (`\textbf{F}`).
   See `vector-notation-convention` memory.
+- **Separation vector: from the source to the object that feels the force
+  (decided 2026-12-23, Bridge 8 of Physics 2).** r⃗ = (position of what feels
+  the force) − (position of the source); r̂ = r⃗/r; the force is
+  q₁q₂/(4πε₀r²) times r̂, so like charges push along +r̂. Subscripts in the
+  same order, source first: r⃗₁₂ goes from q₁ to q₂, F⃗₁₂ is the force on q₂
+  from q₁, r⃗₁P goes from q₁ to the field point P. Say it in words on the
+  screen wherever the vector is drawn. Electrostatics Bench,
+  `electrostatics-explorer` and its forks agree.
 - **Unit vectors: x̂, ŷ, ẑ, never î, ĵ, k̂ (decided 2026-12-16).** `\hat{x}`,
   `\hat{y}`, `\hat{z}`: the x direction has unit vector x̂ just as `\vec{F}` has
   unit vector `\hat{F}`. Component form is shown both ways, mixed: ⟨A_x, A_y⟩
@@ -99,7 +107,7 @@ recorded here.
   chase each other and the last rows are cut.
 - **A lab inside a page's fixed frame fills it and stays put** (2026-12-22).
   `FrameFit` (`src/06-frame-fit.js`, the same file in `forces-lab`,
-  `momentum-lab` and `circular-motion`) gives the picture the height that is
+  `momentum-lab`, `circular-motion` and `circuit-lab`) gives the picture the height that is
   there; `energy-track` and `motion-lab` do it in their own height code. It
   settles in the first seconds and never reacts to Run. Run and Pause have
   the same width, so nothing wraps when the clock starts.
@@ -203,6 +211,31 @@ recorded here.
   `magnetic-field-3d`, etc.) — so a given embed can open directly into the
   scenario it's actually testing instead of always showing the sim's generic
   default.
+
+### Arrows of one kind share one scale (2026-12-23)
+
+In one view a bigger force has a longer arrow, in proportion, and the scale
+does not change while something is dragged or typed. When an arrow would no
+longer fit (or all have become too short to see) every arrow of that kind is
+redrawn together, after the drag, and the bench says so on the screen. A scale
+bar shows it. `tools/electrostatics-lab/test/t-scale.js` is the pattern.
+
+A field spans far more than a force does (20 times from one side of a picture
+to the other), so its arrows are in proportion up to about half the longest
+arrow and grow more slowly past that. The bar then says "strong field:
+compressed". A stronger field is always a longer arrow, and all arrows in one
+picture are compressed by the same factor, so the parts still add tip to tail.
+
+### What a bench says under a preset (2026-12-23)
+
+- It must be true at every moment. When a change could make any of it false,
+  it gives way to a plain line ("Changed from the preset …").
+- With the values hidden it is not shown, and neither is the tooltip of the
+  preset menu.
+- It does not answer the question a page is likely to ask with it. Waves
+  Bench shows a prompt (`ASK` in `40-presets.js`: something to do or find out,
+  no numbers); the telling note is only the tooltip in the menu.
+- Each bench has a `test/t-note.js`.
 
 ## Canvas label placement & readability
 
@@ -732,6 +765,21 @@ it works with each sim's own camera — perspective or orthographic.
   right to 2 parts in a million, a tank 0.1 % off resonance within 0.3 % in
   current, an RLC step response within 0.3 mV at every step, and no
   overshoot above 0.1 mV on a decay far faster than the step.
+
+### Circuit Bench behaviour (added 2026-12-23; change deliberately)
+
+- **The panel stays beside the canvas** down to a 636 px frame (the canvas
+  shrinks first). Below that it stands under it, and a clicked part shows a
+  small card on the canvas; a switch does not, its lever is the control.
+- **Power** (`P = IΔV`) stands under ΔV and I for a resistor and a battery,
+  and hides with them.
+- **Capacitance** is written in µF below 1 mF. The box has a µF / mF choice,
+  set when the part is clicked and never changed by typing. `net=` stays in
+  mF.
+- **EMF goes to 120 V**; from 100 V up the battery is labeled "wall outlet".
+- **The clock keeps running while a switch is open**, and the summary says
+  that closing it starts the clock again from 0.
+- **Labels and panel show the same instant**: both are refreshed together.
 
 ## Process conventions (how, not what)
 

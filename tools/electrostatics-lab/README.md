@@ -134,7 +134,18 @@ important first:
 
 (+1.73 nC at (0, 6) cm meets it: E₀d²·4πε₀ with E₀ = 1.73×10⁴ N/C, d = 3 cm.)
 
+## Stages, one scale, and the separation vector
+
+`?stage=1|2|3|4` (`src/65-stage.js`, `docs/STAGED-CONTROLS.md`): charges and forces; vectors; fields; flux and energy; no option is the whole
+bench. Force arrows (and E arrows) keep one scale: `Renderer.scaleFor` refits all of them together, never during a drag, and
+says so. Field arrows use `Renderer.fieldScale`: in proportion up to 0.55 of the longest arrow, compressed past that, and the
+scale bar says so. `cover=` hides a value behind a "Show the …" chip, `snap=` sets the drag step in cm. r⃗₁₂ goes from q₁, the source, to q₂, which feels the force (`Renderer.pair`). A preset's note (or `ask`) gives way
+to a plain line once the scene has changed (`Workbench.presetChanged`) or the values are hidden.
+
 ## Tests
+
+`t-scale` (one scale, never a shorter arrow for a bigger force during a drag), `t-stage` (each stage's controls, All controls,
+tasks), and
 
 `t-physics` (hand calculations: Coulomb, three charges, the worked example, zero-field point, dipole 1/r³, plates σ/ε₀
 and σ/2ε₀, rod and ring against brute-force sums, energy, E = −∇V, conductors against image charges, cavity, shielding,

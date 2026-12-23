@@ -68,6 +68,11 @@ class StringSim {
     // (run on to t, rebuilding the envelope on the way so the nodes are still marked)
     this.env.fill(0); const every = Math.max(1, Math.round(StringSim.REC / this.dt)), k = Math.exp(-every * this.dt / this.tau), N = this.N;
     while (this.n < n) { this.step(); if (this.n % every === 0 || this.n === n) for (let i = 0; i <= N; i++) this.env[i] = Math.max(Math.abs(this.y(i)), this.env[i] * k); } return true; }
+  // the pink dot moved along the string to x: the same run, its graph drawn again for the new place (a replay of the last
+  // half minute up to the furthest time reached; the clock stays where it is)
+  setMarker(x, reached) { const tt = this.tt == null ? this.t : this.tt, end = Math.round(Math.max(reached || 0, tt) / this.dt), from = end - Math.round(30 / this.dt); this.s = { ...this.s, marker: x };
+    let s = this.snaps[0]; for (const q of this.snaps) if (q.n <= from) s = q; if (!s) return; this.n = s.n; this.ch.forEach((c, i) => { c.y = Float64Array.from(s.ch[i].y); c.yo = Float64Array.from(s.ch[i].yo); c.half = s.ch[i].half; });
+    this.rec = { t: [], y: [], parts: [] }; this.record(); while (this.n < end) { this.step(); if (this.t >= this.recAt + StringSim.REC - 1e-12) this.record(); } this.seek(tt); }
   get tau() { return Math.max(0.6, this.s.left.kind === 'sine' ? 2.5 / this.s.left.f : 0.6); }
   // after a seek, running on forgets what came after
   truncate() { const t = this.t; this.snaps = this.snaps.filter((q) => q.n <= this.n); const R = this.rec; while (R.t.length && R.t[R.t.length - 1] > t + 1e-12) { R.t.pop(); R.y.pop(); R.parts.pop(); } this.recAt = R.t.length ? R.t[R.t.length - 1] : 0; this.hand = this.hand.filter((h) => h[0] <= t + 1e-12); if (!this.hand.length) this.hand = [[0, 0]]; }

@@ -13,7 +13,9 @@ class Workbench {
   // the light, traced when first asked for after a change
   get result() { if (!this._result) this._result = Tracer.trace(this.scene); return this._result; }
   touch() { this._result = null; this.dirty = true; this.rev++; }
-  hide(on) { on = !!on; if (on === this.hidden) return; this.endTyping(); this.hidden = on; this.dirty = true; this.rev++; }
+  hide(on) { on = !!on; if (on === this.hidden) return; this.endTyping(); this.hidden = on; this.dirty = true; this.rev++;
+    // (the rays come back: if nobody has moved the view, and an image they make on the bench is out of it, show it)
+    if (!on && this.view.auto) { const v = this.view.visible; if (this.result.images.some(({ p }) => p.x >= BOARD.x0 && p.x <= BOARD.x1 && p.y >= BOARD.y0 && p.y <= BOARD.y1 && (p.x < v.x0 || p.x > v.x1 || p.y < v.y0 || p.y > v.y1))) this.fit(); } }
   get selected() { return this.scene.get(this.selId); }
   select(el) { this.endTyping(); const id = el ? el.id : 0; if (id !== this.selId) { this.selId = id; this.dirty = true; } }
   say(text) { this.notice = { text, at: Date.now() }; this.dirty = true; }

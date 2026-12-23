@@ -117,7 +117,7 @@ class Element {
   setValue(v) { const I = this.info; if (!I.hasValue || !isFinite(v)) return false; this.value = Math.max(I.min, Math.min(I.max, v)); return true; }
   // the range a typed number is held to: { min, max, unit, label }, or null for a field this part lacks
   limits(field) { const I = this.info; return field === 'value' && I.hasValue ? { min: I.min, max: I.max, unit: I.unit, label: I.valueLabel, say: (x) => this.constructor.say(x) } : null; }
-  // a value of this kind of part, written out with its unit ("220 Ω", "4.7 kΩ", "0.47 mF")
+  // a value of this kind of part, written out with its unit ("220 Ω", "4.7 kΩ", "470 µF")
   static say(v) { return Fmt.num(v, 3) + ' ' + this.info.unit; }
   valueText() { return this.constructor.say(this.value); }
 
@@ -150,8 +150,11 @@ class Resistor extends Element {
 
 class Capacitor extends Element {
   static type = 'cap'; static code = 'c';
-  static info = { name: 'Capacitor', prefix: 'C', sym: 'C', unit: 'mF', valueLabel: 'Capacitance', def: 10, min: 0.1, max: 200, step: 0.1,
+  static info = { name: 'Capacitor', prefix: 'C', sym: 'C', unit: 'mF', valueLabel: 'Capacitance', def: 10, min: 0.01, max: 200, step: 0.01,
     hasValue: true, rotatable: true, showMeas: true, menu: { group: 'Load', label: 'Capacitor', svg: 'cap' } };
+  // (kept in mF; shown, and typed, in µF below 1 mF -- see Panel.capUnit)
+  static UNITS = { 'µF': 1e-3, 'mF': 1 };
+  static say(v) { return v < 0.9995 ? Fmt.num(v * 1000, 1) + ' µF' : Fmt.num(v, 3) + ' mF'; }
   constructor(a, b, value) { super(a, b, value); this.vc = 0; this.vc1 = this.vc2 = this.vc3 = null; }   // voltage now, and one, two and three steps ago
   get reactive() { return true; }
   get farads() { return this.value * 1e-3; }
@@ -192,9 +195,12 @@ class Inductor extends Element {
 
 class Battery extends Element {
   static type = 'battery'; static code = 'b';
-  static info = { name: 'Battery', prefix: 'ε', skipFirstSub: true, sym: '\\varepsilon', unit: 'V', valueLabel: 'EMF', def: 6, min: 0.5, max: 24, step: 0.5,
+  static info = { name: 'Battery', prefix: 'ε', skipFirstSub: true, sym: '\\varepsilon', unit: 'V', valueLabel: 'EMF', def: 6, min: 0.5, max: 120, step: 0.5,
     hasValue: true, rotatable: true, showMeas: true, vertical: true, menu: { group: 'Voltage Source', label: 'Battery', svg: 'battery' } };
   static riLimits = [0, 50];
+  // a source this strong is no battery on a bench: it stands in for the 120 V of a wall outlet, and says so
+  static OUTLET = 100;
+  get outlet() { return this.value >= Battery.OUTLET; }
   constructor(a, b, value) { super(a, b, value); this.ri = 0; }
   // a is the + terminal
   branch() { return { a: this.a, b: this.b, src: true, V: this.value, ri: this.ri || 0 }; }
@@ -271,7 +277,7 @@ class Meter extends Element {
 class Voltmeter extends Meter {
   static type = 'volt'; static code = 'v';
   static info = { name: 'Voltmeter', prefix: 'V', sym: '\\mathrm{V}', unit: 'V', hasValue: false, rotatable: true, showMeas: false, isMeter: true,
-    note: 'Ideal voltmeter — an open circuit across its two nodes; reads the potential difference and draws no current.',
+    note: 'It goes across a part, with one lead on each side, and reads the potential difference between its leads. This one is ideal: no current goes through it.',
     menu: { group: 'Meter', label: 'Voltmeter', svg: 'volt', hint: 'Voltmeter (across)' } };
   flipped() { return { a: { ...this.b }, b: { ...this.a } }; }
   // reads the potential difference V(a) - V(b); needs no ground
@@ -281,7 +287,7 @@ class Voltmeter extends Meter {
 class Ammeter extends Meter {
   static type = 'amm'; static code = 'a';
   static info = { name: 'Ammeter', prefix: 'A', sym: '\\mathrm{A}', unit: 'A', hasValue: false, rotatable: true, showMeas: false, isMeter: true,
-    note: 'Ideal ammeter — a short in-line with the wire; reads the current passing through and adds no resistance.',
+    note: 'It goes into the line, so that the current passes through it, and reads that current. This one is ideal: it adds no resistance.',
     menu: { group: 'Meter', label: 'Ammeter', svg: 'amm', hint: 'Ammeter (in-line)' } };
   shorts() { return [[this.a, this.b]]; }
   flipped() { return { a: { ...this.b }, b: { ...this.a } }; }

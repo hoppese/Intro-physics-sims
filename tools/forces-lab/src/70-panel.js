@@ -109,7 +109,7 @@ class Panel {
     const task = b.task, R = task && task.rules; for (let i = addItems.length - 1; i >= 0; i--) { const it = addItems[i], m = ADD_MENU.find((x) => x.label === it.label && it.isBtn); if (m && !b.canAdd(m.key)) addItems.splice(i, 1); }
     // (a group heading with nothing left under it goes too; the rest keep their places in the two columns)
     for (let i = addItems.length - 1; i >= 0; i--) if (addItems[i].header && (i + 1 >= addItems.length || addItems[i + 1].header)) addItems.splice(i, 1);
-    const presetItems = PRESETS.filter((p) => b.has(Stage.preset(p.key))).map((p) => ({ label: p.label, title: p.note, rowStyle: UI.row, onClick: () => { b.loadPreset(p.key); close(); app.refresh(); } }));
+    const presetItems = PRESETS.filter((p) => b.has(Stage.preset(p.key))).map((p) => ({ label: p.label, title: b.hidden ? '' : p.note, rowStyle: UI.row, onClick: () => { b.loadPreset(p.key); close(); app.refresh(); } }));
     const viewItems = Panel.VIEW.filter(([key]) => !(R && R.hides(key)) && b.has('view.' + key)).map(([key, label, title]) => ({ label, title, mark: b.scene.opts[key] ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.toggleOpt(key)) }));
     // (after the arrows: their numbers, which can go while the arrows stay)
     if (!(R && R.hides('values')) && b.has('view.values')) viewItems.splice(Math.min(1, viewItems.length), 0, { label: 'Values', title: 'The magnitude of each force written beside its arrow (off: just the symbol, F_G, F_N, F_T, f …)', mark: b.values ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });

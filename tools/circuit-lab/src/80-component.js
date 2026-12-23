@@ -5,7 +5,7 @@
 // the result. Nothing about circuits is decided here.
 // =====================================================================
 class Component extends DCLogic {
-  state = { hide: false, peek: {}, menuOpen: false, addOpen: false, presetOpen: false, showShare: false, shareCopied: false, shareHide: false, showInfo: false, showExample: false, showSol: false,
+  state = { hide: false, peek: {}, menuOpen: false, addOpen: false, presetOpen: false, showShare: false, shareCopied: false, shareHide: false, showInfo: false, showExample: false, showSol: false, showKey: false, cover: false,
     showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, graphBig: false };
   big = false;
   static SLIM = 480;     // a canvas narrower than this (CSS px) puts the graph under the circuit...
@@ -17,6 +17,8 @@ class Component extends DCLogic {
   graphs = new GraphPainter();
   example = new WorkedExample('series');
   panel = new Panel(this);
+  fit = new FrameFit();
+  stacked = false;       // is the panel under the canvas, not beside it? (measured: see place)
   dirty = false;
 
   renderVals() { return this.panel.all(); }
@@ -27,11 +29,14 @@ class Component extends DCLogic {
     if (!document.title) document.title = 'Circuit Bench' + (Scope.on ? ' (Probe)' : '');
     if (link) { try { const c = Circuit.decode(link.net, Workbench.NC, Workbench.NR); if (!c.isEmpty) { b.replace(c); loaded = true; if (link.hide) this.setState({ hide: true }); } } catch (e) {} }
     if (!loaded) b.loadPreset('series');
+    // how the page wants it opened: names on parts, readings covered until asked for (ShareLink.look)
+    const look = ShareLink.look(); if (look.cover) this.setState({ cover: true, hide: true, peek: {} });
     b.history.clear();
     // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was
     const tp = TaskParams.read(); if (tp.on) { b.startTask(tp); const R = b.task.rules;
       if (R.hides('values') || (b.task.hide && !R.shows('values'))) this.setState({ hide: true, peek: {} }); else if (R.shows('values')) this.setState({ hide: false, peek: {} });
       this.taskLink(); }
+    if (!b.task) ShareLink.tag(b.circuit, look.names); b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     this.publish(); this.forceUpdate(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
   componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
@@ -39,7 +44,7 @@ class Component extends DCLogic {
 
   // run something from a button, then show the result
   run(fn) { return () => { fn(); this.refresh(); }; }
-  refresh() { this.dirty = false; this.forceUpdate(); }
+  refresh() { this.dirty = false; this.read = this.bench.sol; this.forceUpdate(); }
 
   // ---- canvases ----
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return;
@@ -64,17 +69,29 @@ class Component extends DCLogic {
     // by the graph's. (Only the height this code set itself is ever taken off again.)
     // (A height the user dragged out with the corner handle is a stylesheet rule marked important, so it wins;
     // then the graph goes back to taking its share of whatever height that is.)
-    else { const wNow = Math.round(c.clientWidth) || 560, slim = wNow < Component.SLIM && this.bench.sim.graphing, px = slim ? Math.round(wNow * 400 / 560) + Component.UNDER : 0, want = px ? px + 'px' : '';
+    // (In a page's frame of a fixed height, FrameFit has worked out the height that fills it: see fitFrame.)
+    else { const wNow = Math.round(c.clientWidth) || 560, slim = wNow < Component.SLIM && this.bench.sim.graphing, px = slim ? Math.round(wNow * 400 / 560) + Component.UNDER : this.fit.h, want = px ? px + 'px' : '';
       if ((this._slimH || '') !== want) { c.style.height = want; this._slimH = want; }
-      this._under = px && Math.abs(Math.round(c.clientHeight) - px) <= 2 ? Component.UNDER : 0; }
+      this._under = slim && px && Math.abs(Math.round(c.clientHeight) - px) <= 2 ? Component.UNDER : 0; }
     const w = Math.round(c.clientWidth) || 560, h = Math.round(c.clientHeight) || 400; this._cw = w; this._ch = h;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     this.dpr = dpr; }
+
+  // where the panel is, beside the canvas or under it; and in a page's frame of a fixed height, with the panel beside it, the
+  // picture takes the height that is there (06-frame-fit.js), so that nothing is cut off at the bottom
+  place(now) { if (!this.canvas) return; const card = this.canvas.closest('[data-bench-card]'), panel = document.querySelector('[data-panel]'); if (!card || !panel) return;
+    const c = this.canvas.getBoundingClientRect(), side = panel.getBoundingClientRect().left > c.right - 2;
+    if (side === this.stacked) { this.stacked = !side; this.dirty = true; }
+    if (!this.framed || this.bench.task || this._obBig || this.state.graphBig || this._under) return;   // (_under: a narrow canvas has grown for its graph)
+    if (this.fit.step(now, { frame: { w: window.innerWidth, h: window.innerHeight }, card: card.offsetHeight, pic: c.height, graph: 0, width: c.width, g0: 0, side })) this.dirty = true; }
 
   // ---- the clock ----
   frame() { const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000)); this.last = now; const sim = this.bench.sim;
     const moved = sim.advance(dt); if (!sim.timed || sim.playing) this.renderer.advance(dt, this.bench.circuit, sim.sol);
     if (moved && (this.ticks = (this.ticks || 0) + 1) % 4 === 0) this.dirty = true;
+    this.place(now);
+    // (the labels on the canvas change when the panel does, so that the same meter never says two things at once)
+    if (this.dirty || !sim.running) this.read = sim.sol;
     this.draw(); if (this.dirty) this.refresh(); }
 
   get still() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) { return false; } }
@@ -93,7 +110,7 @@ class Component extends DCLogic {
       if (!(u >= 0 && u < 1) || this.still) b.turn = null;
       else turn = { id: T.id, pivot: T.pivot, settled: T.ok ? u : 1, angle: T.ok ? -T.dir * (Math.PI / 2) * (1 - u) ** 2.4 : T.dir * 0.3 * Math.sin(Math.PI * u) * (1 - u) }; }
     const R = b.task && b.task.rules, sealed = !!(R && R.hides('values'));
-    const scene = { circuit: b.circuit, view: b.view, sol: b.sol, dpr: this.dpr, names: b.circuit.labels(), selId: b.selId, hide: !!st.hide || sealed, revealed: (id) => !sealed && !!st.peek[id], flowing: !(R && R.hides('current')),
+    const scene = { circuit: b.circuit, view: b.view, sol: b.sol, read: this.read || b.sol, dpr: this.dpr, names: b.circuit.labels(), selId: b.selId, hide: !!st.hide || sealed, revealed: (id) => !sealed && !!st.peek[id], flowing: !(R && R.hides('current')),
       probe: b.probe, probeV: b.probeV, turn,
       message: b.notice ? { text: b.notice.text, bad: b.notice.bad, at: b.notice.at, alpha: fade((life - (now - b.notice.at)) / 400) } : null,
       flash: b.flash ? { segs: b.flash.segs, alpha: fade(1 - (now - b.flash.at) / 700) } : null };
@@ -133,11 +150,11 @@ class Component extends DCLogic {
   onWindowBlur = () => { this.tool.space = false; this.tool.touches.clear(); };
 
   // ---- keyboard ----
-  get overlayOpen() { const s = this.state; return s.showShare || s.showInfo || s.showExample || s.showBug; }
+  get overlayOpen() { const s = this.state; return s.showShare || s.showInfo || s.showExample || s.showBug || s.showKey; }
   onKeyUp = (e) => { if (e.code === 'Space') this.tool.space = false; };
   onKeyDown = (e) => { const b = this.bench, tag = (e.target && e.target.tagName) || '', key = e.key, mod = e.metaKey || e.ctrlKey;
     // a dialog owns the keyboard: Escape closes it wherever the focus is (its link box, its tick box, the report text)
-    if (this.overlayOpen) { if (key === 'Escape') this.setState({ showShare: false, showInfo: false, showExample: false, showBug: false }); return; }
+    if (this.overlayOpen) { if (key === 'Escape') this.setState({ showShare: false, showInfo: false, showExample: false, showBug: false, showKey: false }); return; }
     // the enlarged graph hides the circuit, so nothing may be edited behind it: Escape puts the graph back
     if (this.state.graphBig) { if (key === 'Escape') { this.setState({ graphBig: false }); e.preventDefault(); } return; }
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
@@ -157,7 +174,7 @@ class Component extends DCLogic {
     else if (key === 'f' || key === 'F') { b.flip(); done(); } };
 
   // ---- typed values: the box shows what was typed, the part follows along ----
-  typeField(field, text) { const el = this.bench.selected; if (!el) return; this.bench.type(field, parseFloat(text)); this.setState({ draft: { id: el.id, field, text } }); }
+  typeField(field, text) { const el = this.bench.selected; if (!el) return; const U = field === 'value' ? this.panel.capUnit(el) : null; this.bench.type(field, U ? +(parseFloat(text) * U.k).toPrecision(12) : parseFloat(text)); this.setState({ draft: { id: el.id, field, text } }); }
   endField(cancel) { this.bench.endTyping(!!cancel); this.setState({ draft: null }); }
 
   // ---- what the page tells the outside world ----

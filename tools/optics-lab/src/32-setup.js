@@ -41,7 +41,7 @@ const FIELDS = {
   view: [{ key: 'range', label: 'Screen shown', tex: '\\pm', unit: 'mm', k: 1e3, min: 0.002, max: 1500, step: 0.001, lock: 'view', log: true },
     { key: 'center', label: 'Centered on', tex: 'y_c', unit: 'mm', k: 1e3, min: -1500, max: 1500, step: 0.001, lock: 'view' },
     { key: 'exposure', label: 'Brightness', tex: '', unit: 'stops', k: 1, min: -8, max: 8, step: 0.1, lock: 'view' }],
-  pol: [{ key: 'angle', label: 'Axis angle', tex: '\\phi', unit: '°', k: 1, min: 0, max: 180, step: 0.5, lock: 'angle' }],
+  pol: [{ key: 'angle', label: 'Axis angle', tex: '\\phi', unit: '°', k: 1, min: 0, max: 180, step: 0.5, lock: 'angle', wrap: 180 }],      // (an axis at −52° is the axis at 128°: a typed number is turned round, not cut off at 0)
   psrc: [{ key: 'angle', label: 'Angle', tex: '\\phi_0', unit: '°', k: 1, min: 0, max: 180, step: 0.5, lock: 'source' },
     { key: 'ratio', label: 'Short / long axis', tex: 'b/a', unit: '', k: 1, min: 0, max: 1, step: 0.01, lock: 'source' }],
   reflect: [{ key: 'theta', label: 'Incidence', tex: '\\theta_1', unit: '°', k: 1, min: 0, max: 89.5, step: 0.1, lock: 'incidence' },
@@ -92,7 +92,15 @@ const Setup = {
     // two slits cannot overlap: the spacing is at least the width (and a whisker)
     if (out.ap.d < out.ap.a * 1.05) out.ap.d = Math.min(2e-3, out.ap.a * 1.05);
     for (const k of Object.keys(D.show)) out.show[k] = Setup.bool(show[k], D.show[k]);
+    // (no piece of screen asked for: one that shows what this aperture does)
+    if (!(Number(view.range) > 0)) out.view.range = Setup.autoRange(out);
     return out; },
+  // half the height of screen that shows the pattern: past the first dark places of one slit, a hair or a hole, past the first
+  // bright line of a grating; for a few slits the usual ±22 mm, unless their fringes would be too few or too fine in it
+  autoRange(w) { const g = Setup.aperture(w), lam = w.src.nm * 1e-9, f = FIELDS.view[0], at = (s) => w.L * Math.tan(Math.asin(Math.min(0.9, s))), usual = Setup.DEFAULT.waves.view.range; let r;
+    if (g.kind === 'single' || g.kind === 'wire') r = Math.max(usual, 1.7 * at(lam / (g.kind === 'wire' ? g.w : g.a))); else if (g.kind === 'hole') r = 2.5 * at(1.22 * lam / g.D) + (w.src.kind === 'pair' ? w.src.sep * w.L / 2 : 0); else if (g.grating) r = 1.35 * at(lam / g.d);
+    else { const dy = lam * w.L / g.d; r = usual / dy < 2.2 || usual / dy > 14 ? 4.4 * dy : usual; }
+    const p = Math.pow(10, Math.floor(Math.log10(r)) - 1); return Num.clamp(Math.round(r / p) * p, f.min / f.k, f.max / f.k); },
   pol(p) { const D = Setup.DEFAULT.pol; p = p && typeof p === 'object' ? p : {}; const src = p.src || {}, r = p.reflect || {}, ids = new Set();
     const out = { scene: p.scene === 'reflect' ? 'reflect' : 'chain', ...Setup.fix(p, 'beam', D), src: { kind: Setup.pick(src.kind, PSRC_KINDS, D.src.kind), ...Setup.fix(src, 'psrc', D.src), turn: src.turn === 'ccw' ? 'ccw' : 'cw' }, els: [],
       reflect: { ...Setup.fix(r, 'reflect', D.reflect), src: ['unpol', 's', 'p'].includes(r.src) ? r.src : 'unpol', glasses: !!r.glasses }, view: p.view === '3d' ? '3d' : '2d', show: { components: Setup.bool(p.show && p.show.components, true) } };

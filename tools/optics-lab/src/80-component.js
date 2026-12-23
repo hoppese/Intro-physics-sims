@@ -59,12 +59,14 @@ class Component extends DCLogic {
   onMessage = (e) => { if (!this.bridge || e.source !== window.parent) return; if (this.bridge.receive(e.data)) this.refresh(); };
   onResize = () => { if (this.bridge) this.bridge.size(); if (this.lab.mode === 'film') this.refresh(); };
   get rays() { return this.lab.mode === 'rays'; }
+  // the canvas is too narrow (a phone held upright) to hold its buttons: they go in a row under it
+  get narrow() { return (this._cw || 560) < 440; }
 
   // run something from a button, then show the result
   run(fn) { return () => { fn(); this.refresh(); }; }
   refresh() { this.shown = this.stamp; if (!this.rays) this.lab.dirty = true; this.forceUpdate(); }
   // everything the side panel depends on, in one string: when it changes, the panel is drawn again
-  get stamp() { const b = this.bench, h = b.history, l = this.lab; return b.rev + '|' + b.selId + '|' + b.view.percent + '|' + (b.hidden ? 1 : 0) + '|' + h.past.length + '|' + h.future.length + '|' + l.mode + '|' + l.rev + '|' + (l.notice ? 1 : 0); }
+  get stamp() { const b = this.bench, h = b.history, l = this.lab; return b.rev + '|' + b.selId + '|' + b.view.percent + '|' + (b.hidden ? 1 : 0) + '|' + h.past.length + '|' + h.future.length + '|' + l.mode + '|' + l.rev + '|' + (l.notice ? 1 : 0) + '|' + (this.narrow ? 1 : 0); }
 
   // ---- canvas ----
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return;
@@ -92,8 +94,10 @@ class Component extends DCLogic {
 
   // (changes no state but the view, which follows the canvas's size)
   draw() { const g = this.ctx, b = this.bench; if (!g) return;
-    if (!this.rays) { this.lab.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.live = this.modeRenderers[this.lab.mode].draw(g, this.lab, this._cw, this._ch); return; }
-    if (b.view.resize(this._cw, this._ch) && b.view.auto) b.fit();
+    if (!this.rays) { this.lab.dirty = false; this.modeRenderers[this.lab.mode].tools = this.toolsBox(); g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.live = this.modeRenderers[this.lab.mode].draw(g, this.lab, this._cw, this._ch); return; }
+    // (the view re-fits itself only when the canvas changes shape: a few pixels more or less, from a page's scroll bar, are
+    // no reason to slide the picture sideways when an element is let go)
+    const was = b.view.h / b.view.w; if (b.view.resize(this._cw, this._ch) && b.view.auto && Math.abs(this._ch / this._cw - was) > 0.02 * was) b.fit();
     b.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.renderer.tools = this.toolsBox();
     this.live = this.renderer.draw(g, b, this.tool);

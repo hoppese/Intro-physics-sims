@@ -40,6 +40,8 @@ class View {
     this.cx = p.x - (sx - this.w / 2) / s; this.cy = p.y + (sy - this.h / 2) / s; this.auto = false; this.clamp(); }
   zoomBy(k) { this.zoomAbout(this.w / 2, this.h / 2, k); }
   panBy(dx, dy) { const s = this.scale; this.cx -= dx / s; this.cy += dy / s; this.auto = false; this.clamp(); }
+  // exactly this box (a link's box=), as large as it fits
+  frame(b) { this.auto = true; const bw = b.x1 - b.x0, bh = b.y1 - b.y0; this.zoom = Math.max(View.ZMIN, Math.min(View.ZMAX, View.SPAN / Math.max(1e-6, bw), bh > 0 ? View.SPAN * this.h / this.w / bh : Infinity)); this.cx = (b.x0 + b.x1) / 2; this.cy = (b.y0 + b.y1) / 2; this.clamp(); }
   // show a box of bench {x0, y0, x1, y1} with room round it; the zoom keeps to a few round steps so tick marks stay tidy
   fit(box) { this.auto = true; if (!box) { this.zoom = 1; this.cx = 0; this.cy = 0; return; }
     const pad = 0.035, bw = box.x1 - box.x0 + 2 * pad, bh = box.y1 - box.y0 + 2 * pad;

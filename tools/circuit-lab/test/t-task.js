@@ -59,7 +59,7 @@ const dp = (s, id) => s.derived.parts.find((x) => x.id === id), part = (s, id) =
   ok(b.can(R, 'value') && b.canMove(R) && b.canRemove(R) && b.canAdd('battery') && b.canSwitch(sw) && b.canWire() && b.lawful(), 'no task: everything may change');
   const panel = new Panel(mkApp(b)), all = panel.all();
   ok(!/display:none/.test(all.presetBtnStyle) && !/display:none/.test(all.addBtnStyle) && all.presetItems.length === PRESETS.list.length && all.newLabel === 'New' && all.showHideBtn && all.hideLabel === 'Hide solution', 'no task: presets, add, New, Hide solution as always');
-  ok(all.menuItems.map((m) => m.label).join('|') === 'All sims|Info|Worked example|Clear circuit|Clean up wires|Clean up circuit|Share link|Submit bug', 'and the menu is the same: ' + all.menuItems.map((m) => m.label).join('|'));
+  ok(all.menuItems.map((m) => m.label).join('|') === 'All sims|Info|What the symbols mean|Worked example|Clear circuit|Clean up wires|Clean up circuit|Share link|Submit bug', 'and the menu is the same: ' + all.menuItems.map((m) => m.label).join('|'));
   ok(all.addItems.filter((x) => x.isBtn).length === 10 && all.zoomBtns.length === 3 && !/display:none/.test(all.undoStyle) && all.variantNote === '', 'every part in the Add menu, zoom buttons, undo');
   b.select(R); const ins = panel.inspector(); ok(ins.selValEdit && !ins.selValFixed && ins.selCanDelete && ins.selCanRotate && ins.selRiEdit && ins.selFreqEdit, 'every setting is a box, Delete and Rotate are there');
   ok(b.loadPreset('series') === true && b.circuit.ofType(Resistor).length === 2, 'presets load'); const ex = new WorkedExample('rc'); ok(ex.build(b) !== false && b.circuit.ofType(Capacitor).length === 1, 'a worked example builds');
@@ -85,7 +85,7 @@ const dp = (s, id) => s.derived.parts.find((x) => x.id === id), part = (s, id) =
   // the panel: no presets, no Add, Reset instead of New, fixed settings are plain values
   const panel = new Panel(mkApp(b)); let all = panel.all();
   ok(/display:none/.test(all.presetBtnStyle) && all.presetItems.length === 0 && /display:none/.test(all.addBtnStyle) && all.addItems.length === 0 && all.newLabel === 'Reset', 'task: no presets, no Add, Reset not New');
-  ok(all.menuItems.map((m) => m.label).join('|') === 'Info|Reset the task|Submit bug|Open the full bench (ungraded)' && all.variantNote, 'the menu keeps the student in the task: ' + all.menuItems.map((m) => m.label).join('|'));
+  ok(all.menuItems.map((m) => m.label).join('|') === 'Info|What the symbols mean|Reset the task|Submit bug|Open the full bench (ungraded)' && all.variantNote, 'the menu keeps the student in the task: ' + all.menuItems.map((m) => m.label).join('|'));
   b.select(c.byId(4)); all = panel.all(); ok(all.selValFixed && !all.selValEdit && !all.selCanDelete && !all.selCanRotate && !all.selFlipInRow, 'R2: value fixed, no Delete, Rotate or Flip');
   b.select(R1()); all = panel.all(); ok(all.selValEdit && !all.selValFixed && !all.selCanDelete, 'R1: its value is a box');
   b.select(c.byId(1)); all = panel.all(); ok(all.selValFixed && all.selRiFixed && !all.selFlipInRow, 'the battery: EMF and internal R fixed, no flip');

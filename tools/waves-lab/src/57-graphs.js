@@ -14,7 +14,7 @@ class Graphs {
   static OSC = ['#7fd6ff', '#ffb35c', '#c9a0ff'];
   static M = { l: 54, r: 12, t: 6, b: 20, gap: 7 };
   static tabs(lab) { const k = lab.kind, s = lab.setup;
-    if (k === 'osc') { const sel = s.osc.parts.find((p) => p.id === lab.sel) || s.osc.parts[0], out = [['motion', 'x, v, a', 'Displacement, velocity and acceleration against time'], ['energy', 'Energy', 'Kinetic, potential and total energy against time'], ['ux', 'Energy vs x', 'Potential energy against displacement, and the total E']];
+    if (k === 'osc') { const sel = s.osc.parts.find((p) => p.id === lab.sel) || s.osc.parts[0], out = [['motion', 'x, v, a', 'Displacement, velocity and acceleration against time']]; if (lab.vis('energy')) out.push(['energy', 'Energy', 'Kinetic, potential and total energy against time'], ['ux', 'Energy vs x', 'Potential energy against displacement, and the total E']);
       if (sel.kind !== 'pendulum' && sel.F0 > 0) out.push(['resonance', 'Resonance', 'Steady amplitude against driving frequency']); return out; }
     if (k === 'string') return [['both', 'y(x) and y(t)', 'The snapshot of the whole string, and the motion of the dot'], ['yt', 'y(t) only', 'The motion of the dot, wider']];
     if (k === 'ripple') return [['detector', 'y(t) at P', 'The water’s height at the detector P against time'], ['screen', 'Along the screen', 'How strongly the water moves along the screen line (time-averaged)']];
@@ -26,7 +26,8 @@ class Graphs {
   static sym(lo, hi) { const m = Math.max(Math.abs(lo), Math.abs(hi)) || 1; return [-m, m]; }
 
   draw(g, lab, W, H) { this.g = g; this.W = W; this.H = H; this.area = null; this.reads = []; g.fillStyle = Graphs.C.bg; g.fillRect(0, 0, W, H); const kind = lab.graph; if (!kind || kind === 'off') return;
-    if (!lab.vis('graph')) return this.note('Graphs are off for this task.'); this.lab = lab; const w = lab.world;
+    if (!lab.vis('graph')) return this.note('Graphs are off for this task.'); this.lab = lab; const w = lab.world; this.plots = [];
+    if ((kind === 'energy' || kind === 'ux') && !lab.vis('energy')) return this.note('The energies are hidden in this task: the x, v, a graphs are here.');
     if (kind === 'motion' || kind === 'energy') return this.oscTime(lab, kind); if (kind === 'ux') return this.ux(lab); if (kind === 'resonance') return this.resonance(lab);
     if (kind === 'both' || kind === 'yt') return this.string(lab, kind);
     if (kind === 'detector') return this.detector(lab); if (kind === 'screen') return this.screen(lab);
@@ -71,9 +72,9 @@ class Graphs {
 
   // ---- the oscillator ----
   oscSel(lab) { const w = lab.world; return w.get(lab.sel) || w.list[0]; }
-  oscTime(lab, kind) { const w = lab.world, o = this.oscSel(lab), span = Math.max(6, 4 * (isFinite(o.T) ? o.T : o.T0)), [t0, t1] = this.win(span), up = lab.reached, pend = o.kind === 'pendulum', cm = (v) => v * 100;
+  oscTime(lab, kind) { const w = lab.world, o = this.oscSel(lab), many = w.list.length > 1, me = Graphs.OSC[w.list.indexOf(o)], who = many ? { name: (o.kind === 'pendulum' ? 'pendulum ' : 'spring ') + (w.list.indexOf(o) + 1) } : {}, span = Math.max(6, 4 * (isFinite(o.T) ? o.T : o.T0)), [t0, t1] = this.win(span), up = lab.reached, pend = o.kind === 'pendulum', cm = (v) => v * 100;
     let rows; const others = w.list.length > 1 ? w.list.map((q, i) => ({ f: (t) => cm(q.at(t).x), col: Graphs.OSC[i], glow: q === o, width: q === o ? 2 : 1.3, alpha: q === o ? 1 : 0.75, name: String(i + 1) })) : [{ f: (t) => cm(o.at(t).x), col: '#7fd6ff', glow: true }];
-    if (kind === 'motion') rows = [{ title: [w.list.length > 1 ? 'x, s' : pend ? 's' : 'x', 'cm'], series: others, symmetric: true }, { title: ['v', 'cm/s'], series: [{ f: (t) => cm(o.at(t).v), col: '#9fe6b8' }], symmetric: true }, { title: ['a', pend ? 'cm/s² (along the arc)' : 'cm/s²'], series: [{ f: (t) => cm(o.at(t).a), col: '#ffb35c' }], symmetric: true }];
+    if (kind === 'motion') rows = [{ title: [w.list.length > 1 ? 'x, s' : pend ? 's' : 'x', 'cm'], series: others, symmetric: true }, { title: ['v', 'cm/s'], series: [{ f: (t) => cm(o.at(t).v), col: many ? me : '#9fe6b8', ...who }], symmetric: true }, { title: ['a', pend ? 'cm/s² (along the arc)' : 'cm/s²'], series: [{ f: (t) => cm(o.at(t).a), col: many ? me : '#ffb35c', ...who }], symmetric: true }];
     else { const E0 = o.E0; rows = [{ title: ['E', 'J'], series: [{ f: (t) => o.at(t).K, col: '#6cb8ff', name: 'K' }, o.kind === 'spring' ? { f: (t) => o.at(t).Us, col: '#7fd68f', name: 'U spring' } : o.kind === 'hang' ? { f: (t) => o.at(t).U, col: '#7fd68f', name: 'U spring + gravity (from the middle)' } : { f: (t) => o.at(t).Ug, col: '#c9a0ff', name: 'U gravity' }, { f: (t) => o.at(t).E, col: '#f0e4c0', name: 'E total', dash: [5, 4] }], lo: 0, hi: E0 * 1.05 + 1e-9 }]; }
     const P = this.rows(rows, t0, t1, { cur: w.t, upto: up, time: true }); this.keep(P, t0, t1, (u) => 't = ' + Fmt.fix(u, 3) + ' s'); }
   ux(lab) { const o = this.oscSel(lab), w = lab.world, q = o.at(w.t), A = Math.max(0.02, o.kind === 'pendulum' ? o.L * Math.abs(o.th0) : Math.abs(o.p.x0) + 2 * (o.Ap || 0)) * 1.15, E = o.E0, cm = 100;
@@ -102,7 +103,8 @@ class Graphs {
       const parts = lab.show.parts && w.ch.length > 1 ? w.ch.map((c, k) => { const p = []; for (let i = 0; i <= w.N; i += Math.max(1, Math.floor(w.N / 300))) p.push([w.x[i], c.y[i] * cm]); return { pts: p, col: ['#ffb35c', '#c9a0ff', '#9fe6b8'][k % 3], alpha: 0.55, width: 1.2 }; }) : [];
       const P1 = this.rows([{ title: ['y', 'cm'], series0: 0, series: [...parts, { pts, col: '#7fd6ff', glow: true }], lo: -amp, hi: amp, marks: [{ u: S.marker, col: '#ff7a9a', dash: [3, 3] }] }], 0, S.L, { rect: yx, xlab: 'x (m)' });
       this.keepBoth = { P1, L: S.L }; }
-    const span = 4, [t0, t1] = this.win(span), pts = []; for (let i = 0; i < R.t.length; i++) if (R.t[i] >= t0 - 1e-9 && R.t[i] <= w.t + 1e-9) pts.push([R.t[i], R.y[i] * cm]);
+    // (a steady wave that is let out at the far end: about eight cycles, so that one can be read off)
+    const span = S.left.kind === 'sine' && S.right.kind === 'absorb' ? clamp(8 / S.left.f, 1, 8) : 4, [t0, t1] = this.win(span), pts = []; for (let i = 0; i < R.t.length; i++) if (R.t[i] >= t0 - 1e-9 && R.t[i] <= w.t + 1e-9) pts.push([R.t[i], R.y[i] * cm]);
     const ahead = []; for (let i = 0; i < R.t.length; i++) if (R.t[i] > w.t && R.t[i] >= t0) ahead.push([R.t[i], R.y[i] * cm]);
     const P2 = this.rows([{ title: ['y', 'cm, pink dot'], series: [{ pts, col: '#ff7a9a', glow: true }, { pts: ahead, col: '#ff7a9a', alpha: 0.3 }], lo: -amp, hi: amp }], t0, t1, { rect, cur: w.t, time: true, upto: up });
     this.keep(P2, t0, t1, (u) => 't = ' + Fmt.fix(u, 3) + ' s', (v) => Fmt.sig(v, 3) + ' cm');

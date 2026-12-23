@@ -48,7 +48,7 @@ class Renderer {
     if (opts.field && P) this.fieldAtP(bench, P);
     if (sel) this.handles(sel);
     if (sc.ofKind('uniform').length) this.uniformBadge(sc.ofKind('uniform')[0], sel && sel.kind === 'uniform');
-    this.readout(bench); if (opts.vmap && heavy.pot) this.legend(heavy);
+    this.readout(bench); this.bars(bench); if (opts.vmap && heavy.pot) this.legend(heavy);
     this.reserved = this.boxes.length;
     this.placeLabels(); this.writeMetalNotes();
     if (opts.axes) this.ticks();
@@ -96,7 +96,7 @@ class Renderer {
       const slid = Math.max(4, Math.min(this.w - tw - 4, x0)), slip = Math.abs(slid - x0); x0 = slid; const box = { x0: x0 - 3, y0: c.y - th / 2, x1: x0 + tw + 3, y1: c.y + th / 2, tx: x0 };
       let cost = (c.far || i * 2) + 2 * slip + 200 * (Math.max(0, 2 - box.y0) + Math.max(0, box.y1 - this.h + 2)) - (i === prev ? 6 : 0); if (cost >= least) continue;
       for (const b of this.boxes) { const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) cost += 400 + 40 * ox * oy; } if (cost >= least) continue;
-      for (const b of this.objs) { const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) cost += 80 + 4 * ox * oy; } if (cost >= least) continue;
+      for (const b of this.objs) { if (o.inside && !b.small && anchor && anchor.x > b.x0 && anchor.x < b.x1 && anchor.y > b.y0 && anchor.y < b.y1) continue; const ox = Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), oy = Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0); if (ox > 0 && oy > 0) cost += 80 + 4 * ox * oy; } if (cost >= least) continue;
       for (const l of this.lines) { cost += 5 * Renderer.within(l, box.x0, box.y0 + 2, box.x1, box.y1 - 2); if (cost >= least) break; }
       if (cost < least) { least = cost; best = { c, box, i }; } }
     if (!best || (o.optional && least >= 60)) return;
@@ -127,7 +127,7 @@ class Renderer {
   legend(H) { const g = this.g, w = 150, x = 10, y = this.h - 40; g.save(); g.fillStyle = 'rgba(15,23,34,0.82)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.rect(x - 4, y - 18, w + 8, 46); g.fill(); g.stroke();
     const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, 'rgba(70,130,240,0.9)'); gr.addColorStop(0.5, 'rgba(40,50,60,0.6)'); gr.addColorStop(1, 'rgba(232,84,84,0.9)'); g.fillStyle = gr; g.fillRect(x, y, w, 9);
     g.font = '11px ' + Renderer.MONO; g.fillStyle = 'rgba(220,230,240,0.85)'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const sv = this.b.shows('V');
-    g.fillText(sv ? Fmt.MINUS + Fmt.sci(H.Vs) + ' V' : 'V < 0', x, y + 22); g.textAlign = 'right'; g.fillText(sv ? '+' + Fmt.sci(H.Vs) + ' V' : 'V > 0', x + w, y + 22); g.textAlign = 'left'; g.fillText('potential', x, y - 6); g.restore();
+    g.fillText(sv ? Fmt.MINUS + Fmt.sci(H.Vs) + ' V' : 'V < 0', x, y + 22); g.textAlign = 'right'; g.fillText(sv ? '+' + Fmt.sci(H.Vs) + ' V' : 'V > 0', x + w, y + 22); g.textAlign = 'left'; g.fillText('potential, ' + (this.b.scene.ofKind('uniform').length ? '0 at gray' : '0 far away'), x, y - 6); g.restore();
     this.boxes.push({ x0: x - 4, y0: y - 18, x1: x + w + 4, y1: y + 28 }); }
   // the cm grid: lines every 1, 2 or 5 cm so that they are at least 14 px apart; axes through the origin
   gridStep() { const s = this.s / 100; for (const st of [0.5, 1, 2, 5, 10, 20]) if (st * s >= 14) return st; return 50; }
@@ -154,10 +154,15 @@ class Renderer {
   arrowGrid() { const g = this.g, f = this.f, sp = 34, cols = Math.floor(this.w / sp), rows = Math.floor(this.h / sp), ox = (this.w - (cols - 1) * sp) / 2, oy = (this.h - (rows - 1) * sp) / 2, pts = [];
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const c = { x: ox + i * sp, y: oy + j * sp }, w = this.v.toWorld(c.x, c.y);
       if (this.sc.charges.some((q) => Math.hypot(this.P(q).x - c.x, this.P(q).y - c.y) < 12)) continue; const E = f.E(w.x, w.y); if (E.inMetal) continue; const m = V.len(E); if (isFinite(m) && m > 0) pts.push({ c, E, m }); }
-    if (!pts.length) return; const ms = pts.map((p) => p.m).sort((a, b) => a - b), top = ms[Math.floor(ms.length * 0.9)] || ms[ms.length - 1], lo = top / 60;
+    if (!pts.length) return; const ms = pts.map((p) => p.m).sort((a, b) => a - b), top = this.gridTop(ms[Math.floor(ms.length * 0.9)] || ms[ms.length - 1]), lo = top / 60;
     for (const p of pts) { const t = Math.max(0, Math.min(1, Math.log(p.m / lo) / Math.log(top / lo))), L = 6 + 20 * t, u = { x: p.E.x / p.m, y: -p.E.y / p.m };
       const a = { x: p.c.x - u.x * L / 2, y: p.c.y - u.y * L / 2 }, b = { x: p.c.x + u.x * L / 2, y: p.c.y + u.y * L / 2 }; g.save(); g.globalAlpha = 0.35 + 0.6 * t; g.strokeStyle = '#bfe3ff'; g.fillStyle = '#bfe3ff'; g.lineWidth = 1.3;
       g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - u.x * 5 - u.y * 2.6, b.y - u.y * 5 + u.x * 2.6); g.lineTo(b.x - u.x * 5 + u.y * 2.6, b.y - u.y * 5 - u.x * 2.6); g.closePath(); g.fill(); g.restore(); } }
+  // the value of the longest arrow of the grid: held like the other scales, until the field is 4 times stronger or weaker
+  gridTop(now) { const S = (this._sc = this._sc || {}), id = this.b.sceneId + '|' + this.sc.opts.unit, c = S.grid; if (!c || c.id !== id || (!this.b.dragging && (now > 4 * c.top || now < c.top / 4))) S.grid = { id, top: now }; return S.grid.top; }
+  gridKey(y) { const g = this.g, c = this._sc && this._sc.grid; if (!c) return; const v = (x) => Fmt.sci(Number(x.toPrecision(1)), 1), run = [{ t: this.b.shows('E') ? 'arrows: ' + v(c.top / 60) + ' to ' + v(c.top) + ' N/C, log scale' : 'arrows: log scale', f: '600 11px ' + Renderer.SANS }], w = this.runsWidth(run) + 46;
+    g.save(); g.fillStyle = 'rgba(15,23,34,0.78)'; g.fillRect(8, y - 9, w, 18); g.restore(); const n = this.lines.length; this.arrow({ x: 13, y }, { x: 19, y }, '#bfe3ff', 1.3, { alpha: 0.5 }); this.arrow({ x: 23, y }, { x: 47, y }, '#bfe3ff', 1.3); this.lines.length = n;
+    this.runs(run, 50, y, { color: '#bfe3ff', halo: 0.01 }); this.boxes.push({ x0: 8, y0: y - 9, x1: 8 + w, y1: y + 9 }); this.reserved = this.boxes.length; }
   // field lines and their direction marks (one every ~95 px, skipped where lines crowd), as in the conductors-and-insulators sim
   fieldLines(lines) { const g = this.g, SP = 95, path = [], chev = []; const toC = (x, y) => this.P({ x, y });
     lines.forEach((ln, li) => { const pts = ln.pts, n = pts.length / 3; if (n < 2) return; const cp = []; for (let i = 0; i < n; i++) cp.push(toC(pts[3 * i], pts[3 * i + 1])); path.push(cp);
@@ -175,10 +180,10 @@ class Renderer {
     const offPage = !this.is3 && Math.abs(p.z || 0) > 1e-9; if (offPage) g.globalAlpha = 0.55;
     g.beginPath(); g.arc(c.x, c.y, r, 0, 2 * Math.PI); g.fillStyle = p.q === 0 ? '#7a8794' : gr; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.3; if (offPage) g.setLineDash([3, 2]); g.stroke(); g.setLineDash([]);
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(c.x - r * 0.45, c.y); g.lineTo(c.x + r * 0.45, c.y); if (pos && p.q) { g.moveTo(c.x, c.y - r * 0.45); g.lineTo(c.x, c.y + r * 0.45); } g.stroke(); g.restore();
-    this.keep(c, r + 2); const sub = p.id.replace(/^\D+/, ''), off = !this.is3 && Math.abs(p.z || 0) > 1e-9; this.label([...Renderer.sym('q', sub), ...(this.b.values ? [Renderer.val(' ' + this.qText(p.q, u))] : []), ...(off ? [{ t: ' (z = ' + Fmt.cm(p.z) + ')', f: '600 11px ' + Renderer.MONO }] : [])], c, { r: r + 2, key: 'q' + p.id, color: Renderer.lt(p.q) }); }
+    this.keep(c, r + 2); const sub = p.id.replace(/^\D+/, ''), off = !this.is3 && Math.abs(p.z || 0) > 1e-9; this.label([...Renderer.sym('q', sub), ...(this.b.values ? [Renderer.val(' ' + this.qText(p.q, u))] : []), ...(off ? [{ t: ' (z = ' + Fmt.cm(p.z) + ')', f: '600 11px ' + Renderer.MONO }] : [])], c, { r: r + 2, key: 'q' + p.id, color: Renderer.lt(p.q), inside: true }); }
   probe(p, sel) { const g = this.g, c = this.P(p); g.save(); g.strokeStyle = sel ? '#f0c860' : Renderer.C.probe; g.lineWidth = 1.6; g.beginPath(); g.arc(c.x, c.y, 7, 0, 2 * Math.PI); g.stroke();
     g.beginPath(); g.moveTo(c.x - 11, c.y); g.lineTo(c.x - 3, c.y); g.moveTo(c.x + 3, c.y); g.lineTo(c.x + 11, c.y); g.moveTo(c.x, c.y - 11); g.lineTo(c.x, c.y - 3); g.moveTo(c.x, c.y + 3); g.lineTo(c.x, c.y + 11); g.stroke();
-    g.fillStyle = sel ? '#f0c860' : Renderer.C.probe; g.beginPath(); g.arc(c.x, c.y, 1.8, 0, 2 * Math.PI); g.fill(); g.restore(); this.keep(c, 11); this.label(Renderer.sym('P', ''), c, { r: 12, key: 'P', color: '#f4f7fa' }); }
+    g.fillStyle = sel ? '#f0c860' : Renderer.C.probe; g.beginPath(); g.arc(c.x, c.y, 1.8, 0, 2 * Math.PI); g.fill(); g.restore(); this.keep(c, 11); this.label(Renderer.sym('P', ''), c, { r: 12, key: 'P', color: '#f4f7fa', inside: true }); }
   voltmeter(p, sel) { const g = this.g, A = this.P(p.A), B = this.P(p.B); g.save(); g.strokeStyle = 'rgba(240,200,96,0.55)'; g.lineWidth = 1.2; g.setLineDash([4, 4]); this.line(A, B); g.setLineDash([]);
     for (const [c, col, nm] of [[A, '#e06c6c', 'A'], [B, '#cfd8e2', 'B']]) { g.beginPath(); g.arc(c.x, c.y, 6.5, 0, 2 * Math.PI); g.fillStyle = col; g.fill(); g.strokeStyle = sel ? '#f0c860' : 'rgba(10,17,25,0.9)'; g.lineWidth = sel ? 2 : 1.5; g.stroke();
       g.fillStyle = '#10161e'; g.beginPath(); g.arc(c.x, c.y, 2, 0, 2 * Math.PI); g.fill(); this.keep(c, 8); this.label([{ t: nm, f: 'italic 600 14px ' + Renderer.SERIF }], c, { r: 10, key: 'volt' + nm, color: col }); }
@@ -211,17 +216,19 @@ class Renderer {
     g.fillStyle = gr; g.fill('evenodd'); this.outline(b); g.strokeStyle = sel ? '#f0c860' : 'rgba(225,235,245,0.9)'; g.lineWidth = sel ? 2.2 : 1.4; g.stroke(); if (b.cav) { this.outline(b, b.cav); g.strokeStyle = 'rgba(225,235,245,0.75)'; g.lineWidth = 1.2; g.stroke(); }
     // the surface charge in the page: + and − marks just inside each surface, as strong as σ there
     // (one scale for the whole conductor, so a wall with next to no charge -- an empty cavity's -- shows next to no marks)
-    const fc = this.f.conds.find((k) => k.id === b.id), walls = fc ? (b.cav ? [0, 1] : [0]).map((wi) => this.f.sigmaAlong(fc, wi)) : [], smax = Math.max(1e-30, ...walls.flat().map((s) => Math.abs(s.s)));
+    const fc = this.f.conds.find((k) => k.id === b.id), walls = fc ? (b.cav ? [0, 1] : [0]).map((wi) => this.f.sigmaAlong(fc, wi)) : [], smax = Math.max(1e-30, ...walls.flat().map((s) => Math.abs(s.s))), held = this.marksScale(b.id, smax), big = Math.max(0.6, Math.min(1.9, Math.sqrt(smax / held))), mean = walls.length && walls[0].length ? walls[0].reduce((t, s) => t + Math.abs(s.s), 0) / walls[0].length : 0;
     if (fc) for (const wi of b.cav ? [0, 1] : [0]) { const sg = walls[wi]; if (!sg.length) continue; const fmul = wi ? b.cav : 1, inset = wi ? -6 : 6;
       const per = Math.max(1, Math.round(sg.length / Math.max(8, Math.min(40, 2 * Math.PI * R * fmul / 16)))); g.lineWidth = 1.5;
-      for (let i = 0; i < sg.length; i += per) { const s = sg[i], a = Math.abs(s.s) / smax; if (a < 0.1) continue; const r = Shape.r(b, s.th) * fmul, pp = this.P({ x: b.x + r * Math.cos(s.th), y: b.y + r * Math.sin(s.th) }), q = { x: pp.x - Math.cos(s.th) * inset, y: pp.y + Math.sin(s.th) * inset };
-        g.globalAlpha = 0.35 + 0.65 * a; g.strokeStyle = s.s > 0 ? '#ff8080' : '#80b0ff'; const m = 2.8; g.beginPath(); g.moveTo(q.x - m, q.y); g.lineTo(q.x + m, q.y); if (s.s > 0) { g.moveTo(q.x, q.y - m); g.lineTo(q.x, q.y + m); } g.stroke(); } g.globalAlpha = 1; }
+      for (let i = 0; i < sg.length; i += per) { const s = sg[i], a = Math.abs(s.s) / smax; if (a < 0.1 && Math.abs(s.s) < 0.15 * mean) continue; const r = Shape.r(b, s.th) * fmul, pp = this.P({ x: b.x + r * Math.cos(s.th), y: b.y + r * Math.sin(s.th) }), q = { x: pp.x - Math.cos(s.th) * inset, y: pp.y + Math.sin(s.th) * inset };
+        g.globalAlpha = 0.35 + 0.65 * a; g.strokeStyle = s.s > 0 ? '#ff8080' : '#80b0ff'; const m = 2.8 * big; g.beginPath(); g.moveTo(q.x - m, q.y); g.lineTo(q.x + m, q.y); if (s.s > 0) { g.moveTo(q.x, q.y - m); g.lineTo(q.x, q.y + m); } g.stroke(); } g.globalAlpha = 1; }
     g.restore(); this.objs.push(this.bodyBox(b));
     const txt = this.sc.label(b) + (b.ground ? ' (grounded)' : '');
     this.label([{ t: txt, f: '600 12px ' + Renderer.SANS }], { x: c.x, y: c.y - Shape.r(b, Math.PI / 2) * this.s }, { r: 6, key: 'c' + b.id, color: '#dfe7ef', prefer: [{ x: c.x, y: c.y - Shape.r(b, Math.PI / 2) * this.s - 12 }] });
     // "E = 0" written in the metal, where nothing else is
     if ((this.sc.opts.lines || this.sc.opts.field) && R > 30) { const cand = []; for (const f of b.cav ? [(1 + b.cav) / 2] : [0, 0.45, 0.6]) for (const a of [-90, 90, 0, 180]) { const th = a * Math.PI / 180, r = Shape.r(b, th) * f; cand.push(this.P({ x: b.x + r * Math.cos(th), y: b.y + r * Math.sin(th) })); }
       this.metalNotes = (this.metalNotes || []); this.metalNotes.push(cand); } }
+  // (their size follows the charge: 1 as the bench opened, bigger when there is more charge on the surface)
+  marksScale(id, smax) { const S = (this._sc = this._sc || {}), key = 'marks' + id, sid = this.b.sceneId + '|' + this.sc.opts.unit; if (!S[key] || S[key].id !== sid) S[key] = { id: sid, s: smax }; return S[key].s; }
   insulator(b, sel) { const g = this.g, c = this.P(b.pos), R = Shape.rmax(b) * this.s, pos = b.Q >= 0; g.save(); this.outline(b); const gr = g.createRadialGradient(c.x - R * 0.3, c.y - R * 0.3, R * 0.1, c.x, c.y, R); gr.addColorStop(0, 'rgba(236,196,130,0.55)'); gr.addColorStop(1, 'rgba(170,120,60,0.5)');
     g.fillStyle = gr; g.fill(); g.strokeStyle = sel ? '#f0c860' : 'rgba(236,196,130,0.9)'; g.lineWidth = sel ? 2.2 : 1.3; g.setLineDash([5, 3]); g.stroke(); g.setLineDash([]);
     // its charge, spread through it: small marks on a fixed scatter
@@ -238,40 +245,74 @@ class Renderer {
     this.runs([...Renderer.sym('E', '0', { vec: true }), ...(this.b.values ? [Renderer.val(' = ' + Fmt.q(u.E, 'N/C'))] : [])], x + 40, y, { color: '#bfe3ff' }); }
 
   // ---------------------------------------------------------------- vector layers
-  // a scale (px per unit) for a family of arrows: the longest is about `len` px; kept while the arrows stay within a factor of two of it
-  scaleFor(key, maxMag, len) { this._sc = this._sc || {}; const want = len / (maxMag || 1), cur = this._sc[key]; if (!cur || cur > want * 1.6 || cur < want / 1.6) this._sc[key] = want; return this._sc[key]; }
+  // One scale (length on screen per unit) for a whole family of arrows, F or E, so that lengths are in proportion to the values.
+  // It is set when a bench opens (the longest arrow `len` long, so that a quarter of it still shows past the charge) and then HELD, so a force that grows is an arrow that grows.
+  // It changes only when the longest arrow would no longer fit (over `most`) or could not be seen, never while something is
+  // being dragged, always for every arrow together, and the bench says so (say + the scale bar).
+  scaleFor(key, maxMag, len, most) { const b = this.b, S = (this._sc = this._sc || {}), id = b.sceneId + '|' + this.sc.opts.unit; let c = S[key]; const seen = maxMag > 1e-29;
+    if (!c || c.id !== id) { if (!seen) return c ? c.k : len; c = S[key] = { id, k: len / maxMag, note: '' }; return c.k; }
+    const L = c.k * maxMag; if (b.dragging || b.typing || !seen || (L <= most && L >= len * 0.12)) return c.k;
+    const was = c.k; c.k = (L > most ? most * 0.7 : len) / maxMag; const r = was / c.k, n = Fmt.num(r > 1 ? r : 1 / r, 1), what = key[0] === 'F' ? 'force' : 'field'; c.note = 'new scale';
+    b.say('The ' + what + ' got too ' + (r > 1 ? 'strong' : 'weak') + ' for the old scale: every ' + what + ' arrow is now drawn ' + n + ' times ' + (r > 1 ? 'shorter' : 'longer') + '.'); return c.k; }
+  // The field at P runs over a far wider range than the forces of one bench (one drag past a charge is a factor of 1000), so its
+  // scale is set when the bench opens and never changed. Up to about half of the longest arrow that fits, the length is in
+  // proportion to |E|; beyond that it goes on growing, ever more slowly, and the scale bar says so ("compressed"). Whatever
+  // is done is done to every arrow of the picture at once, so the parts still add up to the net field, and the bar (redrawn
+  // for the picture as it is) measures them all. `m` is |E|, `big` the strongest arrow of the picture.
+  fieldScale(key, m, big, len, most) { const S = (this._sc = this._sc || {}), id = this.b.sceneId + '|' + this.sc.opts.unit; let c = S[key];
+    if (!c || c.id !== id) { if (!(big > 1e-29)) return c ? c.now : len; c = S[key] = { id, k: len / big, note: '' }; }
+    const bend = (x, knee, top) => (x <= knee ? 1 : (knee + (top - knee) * (1 - 1 / (1 + 0.6 * Math.log(x / knee)))) / x), x = c.k * big, low = 0.2 * len;
+    let f = Math.min(bend(c.k * m, 0.55 * most, most), bend(x, 0.9 * most, 1.35 * most)); if (x > 0 && x < low) f = Math.pow(low / x, 0.75);
+    c.note = f < 0.999 ? 'strong field: compressed' : f > 1.001 ? 'weak field: enlarged' : ''; c.now = c.k * f; return c.now; }
+  get longest() { return 0.6 * Math.min(this.w, this.h); }
+  // the scale bar, lower left: how long an arrow of a round value is (hidden values and 3D: only that the scale is a new one)
+  scaleBar(b, list) { const g = this.g; let y = this.h - 16; for (const [key, unit, col, show] of list) { const c = this._sc && this._sc[key]; if (!c) continue; const ck = c.now || c.k; let v = 0, text = '', L = 0;
+      if (show && !this.is3) { const raw = 90 / ck, p = Math.pow(10, Math.floor(Math.log10(raw))); v = [5, 2, 1].map((m) => m * p).find((x) => x <= raw); L = v * ck; text = Fmt.sci(v, 1) + ' ' + unit; }
+      if (c.note) text += text ? ' (' + c.note + ')' : key[0] + ' arrows: ' + c.note; if (!text || (this.w < 420 && list.length > 1 && !c.note)) continue; const run = [{ t: text, f: '600 11px ' + Renderer.SANS }], w = this.runsWidth(run) + (L ? L + 8 : 0) + 14;
+      g.save(); g.fillStyle = 'rgba(15,23,34,0.78)'; g.fillRect(8, y - 9, w, 18); if (L) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(15, y); g.lineTo(15 + L, y); g.moveTo(15, y - 4); g.lineTo(15, y + 4); g.moveTo(15 + L, y - 4); g.lineTo(15 + L, y + 4); g.stroke(); } g.restore();
+      this.runs(run, 15 + (L ? L + 8 : 0), y, { color: col, halo: 0.01 }); this.boxes.push({ x0: 8, y0: y - 9, x1: 8 + w, y1: y + 9 }); this.reserved = this.boxes.length; y -= 21; } return y; }
   vecTo(from, vec, k) { const c = this.P(from); return { a: c, b: { x: c.x + vec.x * k, y: c.y - vec.y * k } }; }
   srcName(id) { const p = this.sc.get(id); if (!p) return ['?', '']; if (p.kind === 'charge') return [id.replace(/^\D+/, ''), Renderer.lt(p.q)]; if (p.kind === 'uniform') return ['0', '#bfe3ff'];
-    return [{ rod: 'rod', ring: 'ring', plates: 'pl', conductor: 'cond', insulator: 'ins' }[p.kind] + (this.sc.ofKind(p.kind).length > 1 ? (id.match(/\d+$/) || [''])[0] : ''), p.kind === 'conductor' ? '#c4d0dc' : Renderer.lt(p.Q != null ? p.Q : p.sigma || 1)]; }
+    return [Renderer.source(this.sc, p), p.kind === 'conductor' ? '#c4d0dc' : Renderer.lt(p.Q != null ? p.Q : p.sigma || 1)]; }
+  // the word under F or E for the part that makes it: E_metal is the field of the charge that sits on the metal
+  static source(sc, p) { return { rod: 'rod', ring: 'ring', plates: p.n === 1 ? 'sheet' : 'plates', conductor: 'metal', insulator: 'insulator', uniform: '0' }[p.kind] + (sc.ofKind(p.kind).length > 1 ? (p.id.match(/\d+$/) || [''])[0] : ''); }
   forces(b) { const f = this.f, sc = this.sc, sel = b.selected, list = sc.charges.map((c) => ({ c, F: f.forceOn(c.id) })).filter((x) => x.F), max = Math.max(1e-30, ...list.map((x) => V.len(x.F.net)), ...(sel && sel.kind === 'charge' ? list.filter((x) => x.c === sel).flatMap((x) => x.F.parts.map((p) => Math.hypot(p.F.x, p.F.y))) : []));
-    const k = this.scaleFor('F', max, 70), tip = sc.opts.tip;
+    const k = this.scaleFor('F', max, 0.4 * this.longest, this.longest), tip = sc.opts.tip; this.hasF = list.length > 0 && max > 1e-29;
     for (const { c, F } of list) { const mine = sel === c; let at = { x: c.x, y: c.y };
       if (mine) for (const part of F.parts) { const m = V.len(part.F); if (m * k < 2) continue; const [nm, col] = this.srcName(part.id), from = tip ? at : { x: c.x, y: c.y }, seg = this.vecTo(from, part.F, k), cn = c.id.replace(/^\D+/, ''), fs = /^\d+$/.test(nm) ? nm + cn : nm + ',' + cn;
         this.arrow(seg.a, seg.b, col, 1.8, { alpha: 0.95, dash: tip ? [] : [] }); this.label(Renderer.sym('F', fs, { vec: true, px: 14 }), seg.b, { r: 8, key: 'F' + part.id + c.id, color: col });
         if (tip) at = { x: at.x + part.F.x * k / this.s, y: at.y + part.F.y * k / this.s }; }
       const seg = this.vecTo(c, F.net, k); if (Math.hypot(seg.b.x - seg.a.x, seg.b.y - seg.a.y) < 2) continue; this.arrow(seg.a, seg.b, Renderer.C.net, mine ? 3 : 2.4, { glow: mine });
       this.label([...Renderer.sym('F', 'net', { vec: true, px: 14 }), ...(mine && b.shows('F') ? [Renderer.val(' = ' + Fmt.q(V.len(F.net), 'N'))] : [])], seg.b, { r: 8, key: 'Fn' + c.id, color: Renderer.C.net }); } }
-  fieldAtP(b, P) { const fa = b.fieldAt(P.x, P.y, P.z), E = fa.E, parts = fa.parts, m = V.len(E), max = Math.max(1e-30, m, ...parts.map((p) => V.len(p.E))), k = this.scaleFor('E', max, 78), tip = this.sc.opts.tip; let at = { x: P.x, y: P.y };
+  fieldAtP(b, P) { const fa = b.fieldAt(P.x, P.y, P.z), E = fa.E, parts = fa.parts, m = V.len(E), max = Math.max(1e-30, m, ...parts.map((p) => V.len(p.E))), k = this.fieldScale('E', m, max, 62, this.longest), tip = this.sc.opts.tip; let at = { x: P.x, y: P.y };
     if (parts.length > 1) for (const part of parts) { const pm = V.len(part.E); if (pm * k < 2) continue; const [nm, col] = this.srcName(part.id), seg = this.vecTo(tip ? at : P, part.E, k);
       this.arrow(seg.a, seg.b, col, 1.7, { alpha: 0.9 }); this.label(Renderer.sym('E', nm, { vec: true, px: 14 }), seg.b, { r: 8, key: 'E' + part.id, color: col }); if (tip) at = { x: at.x + part.E.x * k / this.s, y: at.y + part.E.y * k / this.s }; }
     const seg = this.vecTo(P, E, k); if (m * k >= 2) this.arrow(seg.a, seg.b, Renderer.C.field, 3, { glow: true });
     this.label([...Renderer.sym('E', '', { vec: true, px: 15 }), ...(b.shows('E') ? [Renderer.val(' = ' + Fmt.q(m, 'N/C', 1e-9))] : [])], m * k >= 2 ? seg.b : this.P(P), { r: 9, key: 'Enet', color: Renderer.C.field }); }
-  vectors(b) { const sel = b.selected; if (!sel || sel.kind !== 'charge') return; const t = b.target && b.scene.get(b.target); const O = this.P({ x: 0, y: 0 }), C = Renderer.C, sub = sel.id.replace(/^\D+/, '');
+  // the separation vector the bench shows: from the source to the charge that feels the force (the selected one), or to P
+  static pair(b) { let s = b.selected, t = b.target && b.scene.get(b.target); if (s && s.kind === 'probe') { t = s; s = b.sourceOfP; } if (!s || s.kind !== 'charge' || !t || t === s) return null; const n = (p) => (p.kind === 'probe' ? 'P' : p.id.replace(/^\D+/, ''));
+    const [from, to] = t.kind === 'probe' ? [s, t] : [t, s]; return { from, to, sub: n(from) + n(to) }; }
+  vectors(b) { const sel = b.selected; if (!sel || !['charge', 'probe'].includes(sel.kind)) return; const pr = Renderer.pair(b), t = pr && (pr.from === sel ? pr.to : pr.from), nm = (p) => (p.kind === 'probe' ? 'P' : p.id.replace(/^\D+/, '')); const O = this.P({ x: 0, y: 0 }), C = Renderer.C, sub = nm(sel);
     const g = this.g; g.save(); g.fillStyle = '#cfd8e2'; g.beginPath(); g.arc(O.x, O.y, 2.5, 0, 2 * Math.PI); g.fill(); g.restore(); this.keep(O, 4); this.label([{ t: 'O', f: 'italic 600 13px ' + Renderer.SERIF }], O, { r: 6, key: 'O', color: '#cfd8e2' });
     const pc = this.P(sel); this.arrow(O, pc, C.pvec, 1.5, { dash: [5, 4] }); this.label(Renderer.sym('r', sub, { vec: true, px: 14 }), { x: (O.x + pc.x) / 2, y: (O.y + pc.y) / 2 }, { r: 6, key: 'rv' + sel.id, color: C.pvec });
-    if (!t || t === sel) return; const tc = this.P(t), tn = t.kind === 'probe' ? 'P' : t.id.replace(/^\D+/, ''); this.arrow(O, tc, C.pvec, 1.5, { dash: [5, 4] }); this.label(Renderer.sym('r', tn, { vec: true, px: 14 }), { x: (O.x + tc.x) / 2, y: (O.y + tc.y) / 2 }, { r: 6, key: 'rt' + t.id, color: C.pvec });
-    const col = Renderer.lt(sel.q); this.arrow(pc, tc, col, 2); this.label(Renderer.sym('r', sub + tn, { vec: true, px: 14 }), { x: (pc.x + tc.x) / 2, y: (pc.y + tc.y) / 2 }, { r: 6, key: 'rs' + sel.id, color: col });
-    const d = Math.hypot(tc.x - pc.x, tc.y - pc.y); if (d > 30) { const u = { x: (tc.x - pc.x) / d, y: (tc.y - pc.y) / d }, L = Math.min(0.01 * this.s, d * 0.4), s0 = { x: pc.x + u.x * 14, y: pc.y + u.y * 14 }, s1 = { x: s0.x + u.x * L, y: s0.y + u.y * L };
-      this.arrow({ x: s0.x - u.y * 7, y: s0.y + u.x * 7 }, { x: s1.x - u.y * 7, y: s1.y + u.x * 7 }, '#ffffff', 2.2); this.label(Renderer.sym('r', sub + tn, { hat: true, px: 14 }), { x: s1.x - u.y * 7, y: s1.y + u.x * 7 }, { r: 7, key: 'rh' + sel.id, color: '#ffffff' }); } }
-  handles(p) { const g = this.g; for (const h of Handles.of(p)) { const c = this.P(h.at); g.save(); g.beginPath(); g.arc(c.x, c.y, 5.5, 0, 2 * Math.PI); g.fillStyle = '#f0c860'; g.fill(); g.strokeStyle = 'rgba(10,17,25,0.9)'; g.lineWidth = 1.4; g.stroke(); g.restore(); this.keep(c, 7); } }
+    if (!t) return; const tc = this.P(t), tn = nm(t); this.arrow(O, tc, C.pvec, 1.5, { dash: [5, 4] }); this.label(Renderer.sym('r', tn, { vec: true, px: 14 }), { x: (O.x + tc.x) / 2, y: (O.y + tc.y) / 2 }, { r: 6, key: 'rt' + t.id, color: C.pvec });
+    const a0 = this.P(pr.from.pos), a1 = this.P(pr.to.pos), col = Renderer.lt(pr.from.q); this.arrow(a0, a1, col, 2); this.label(Renderer.sym('r', pr.sub, { vec: true, px: 14 }), { x: (pc.x + tc.x) / 2, y: (pc.y + tc.y) / 2 }, { r: 6, key: 'rs' + sel.id, color: col });
+    const d = Math.hypot(tc.x - pc.x, tc.y - pc.y); if (d > 30) { const u = { x: (a1.x - a0.x) / d, y: (a1.y - a0.y) / d }, L = Math.min(0.01 * this.s, d * 0.4), s0 = { x: a0.x + u.x * 14, y: a0.y + u.y * 14 }, s1 = { x: s0.x + u.x * L, y: s0.y + u.y * L };
+      this.arrow({ x: s0.x - u.y * 7, y: s0.y + u.x * 7 }, { x: s1.x - u.y * 7, y: s1.y + u.x * 7 }, '#ffffff', 2.2); this.label(Renderer.sym('r', pr.sub, { hat: true, px: 14 }), { x: s1.x - u.y * 7, y: s1.y + u.x * 7 }, { r: 7, key: 'rh' + sel.id, color: '#ffffff' }); } }
+  // a part that may move only along x or only along y: its track; and the place of a point thing while it is dragged
+  track(p) { const b = this.b; if (p.kind !== 'charge' && p.kind !== 'probe') return; const fx = b.canEdit(p, 'x'), fy = b.canEdit(p, 'y'), c = this.P(p), g = this.g;
+    if (fx !== fy) { g.save(); g.strokeStyle = 'rgba(240,200,96,0.55)'; g.lineWidth = 1.2; g.setLineDash([2, 5]); if (fx) this.line({ x: 0, y: c.y }, { x: this.w, y: c.y }); else this.line({ x: c.x, y: 0 }, { x: c.x, y: this.h }); g.restore(); }
+    if (b.dragging) this.label([Renderer.val('(' + Fmt.num(p.x * 100, 2) + ', ' + Fmt.num(p.y * 100, 2) + ') cm')], c, { r: 16, key: 'at', color: '#f0c860', inside: true }); }
+  handles(p) { const g = this.g; if (!this.is3) this.track(p); for (const h of Handles.of(p)) { if (!this.b.canHandle(p, h.key)) continue; const c = this.P(h.at); g.save(); g.beginPath(); g.arc(c.x, c.y, 5.5, 0, 2 * Math.PI); g.fillStyle = '#f0c860'; g.fill(); g.strokeStyle = 'rgba(10,17,25,0.9)'; g.lineWidth = 1.4; g.stroke(); g.restore(); this.keep(c, 7); } }
 
   // ---------------------------------------------------------------- read-outs
   readout(b) { const P = b.scene.probe, vm = b.scene.volt, rows = [], f = this.f; if (!P && !vm) return;
-    if (P) { const E = b.fieldAt(P.x, P.y, P.z).E; rows.push([...Renderer.sym('E', 'P', { px: 13 }), Renderer.val(' = ' + (b.shows('E') ? Fmt.q(V.len(E), 'N/C', 1e-9) : '?'))]); rows.push([...Renderer.sym('V', 'P', { px: 13 }), Renderer.val(' = ' + (b.shows('V') ? Fmt.q(f.V(P.x, P.y, P.z), 'V', 1e-9) : '?'))]); }
+    if (P) { const E = b.fieldAt(P.x, P.y, P.z).E; rows.push([...Renderer.sym('E', 'P', { px: 13 }), Renderer.val(' = ' + (b.shows('E') ? Fmt.q(V.len(E), 'N/C', 1e-9) : '?'))]); if (b.tells('V')) rows.push([...Renderer.sym('V', 'P', { px: 13 }), Renderer.val(' = ' + (b.shows('V') ? Fmt.q(f.V(P.x, P.y, P.z), 'V', 1e-9) : '?'))], [{ t: b.zeroOfV, f: '600 11px ' + Renderer.SANS }]); }
     if (vm) { const dV = f.V(vm.bx, vm.by, vm.bz) - f.V(vm.ax, vm.ay, vm.az); rows.push([{ t: 'ΔV', f: 'italic 600 13px ' + Renderer.SERIF }, Renderer.val(' = ' + (b.shows('dV') ? Fmt.q(dV, 'V', 1e-9) : '?'))]); }
     const g = this.g, lh = 19, wmax = Math.max(...rows.map((r) => this.runsWidth(r))), w = wmax + 18, h = rows.length * lh + 10, x = this.w - w - 10, y = this.h - h - 10;
     g.save(); g.fillStyle = 'rgba(15,23,34,0.84)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 7); else g.rect(x, y, w, h); g.fill(); g.stroke(); g.restore();
     rows.forEach((r, i) => this.runs(r, x + 9, y + 5 + lh / 2 + i * lh, { color: '#e6edf3', halo: 0.01 })); this.boxes.push({ x0: x, y0: y, x1: x + w, y1: y + h }); this.reserved = Math.max(this.reserved, this.boxes.length); }
+  bars(b) { const o = b.scene.opts, d = this.is3 ? '3' : '', list = []; if (o.forces && this.hasF) list.push(['F' + d, 'N', Renderer.C.net, b.shows('F')]); if (o.field && b.scene.probe) list.push(['E' + d, 'N/C', Renderer.C.field, b.shows('E')]); const y = this.scaleBar(b, list); if (o.grid && !this.is3) this.gridKey(y); }
   noticeBar(b) { const n = b.notice; if (!n) return false; const age = Date.now() - n.t; if (age > 4500) { b.notice = null; return false; } const g = this.g; g.save(); g.font = '600 12px ' + Renderer.SANS; const tw = Math.min(this.w - 40, g.measureText(n.text).width + 24), x = (this.w - tw) / 2, y = 42;
     g.globalAlpha = Math.min(1, (4500 - age) / 600); g.fillStyle = 'rgba(10,17,25,0.9)'; g.fillRect(x, y, tw, 28); g.fillStyle = '#f3e3b3'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n.text, this.w / 2, y + 14.5, tw - 16); g.restore(); return true; }
   emptyHint() { this.text('Use + Add to put charges on the bench, or start from a preset.', this.w / 2, this.h / 2, { font: '500 13px ' + Renderer.SANS, color: 'rgba(220,230,240,0.8)' }); }

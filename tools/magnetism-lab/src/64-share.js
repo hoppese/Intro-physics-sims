@@ -11,13 +11,17 @@
 //   &t=<seconds>              run the particles to that moment (real time, e.g. 6.5e-7) and stop there
 //   &sel=<id>                 open with that part selected (its card open)
 //   &info=1 | example         open with the Info panel (or its worked example) showing
+//   &note=0                   a preset opens without its note (the note may tell what the page asks)
+//   &box=x0,y0,x1,y1          show that piece of the page (cm); or &zoom=1.5 (100% is 30 cm across), about the middle of the set-up
+//   &stage=1 … 5              only the controls of that stage (65-stage.js)
 //   &task=1 &allow= &lock= &show= &hide=     see Task
 // =====================================================================
 const ShareLink = {
   url(scene, values) { const p = new URLSearchParams(); p.set('setup', scene.encode()); if (values === false) p.set('values', '0');
     const loc = typeof location !== 'undefined' ? location : { origin: '', pathname: '' }; return (loc.origin || '') + loc.pathname + '?' + p.toString(); },
+  box(s) { const a = String(s || '').split(',').map(Number); return s && a.length === 4 && a.every((x) => isFinite(x) && Math.abs(x) <= 100) && a[2] - a[0] >= 1 && a[3] - a[1] >= 1 ? { x0: a[0] / 100, y0: a[1] / 100, x1: a[2] / 100, y1: a[3] / 100 } : null; },
   read(search) { const none = { setup: null, preset: null, values: true, view: null }; try { const q = new URLSearchParams(search == null ? location.search : search), v = q.get('values'), w = q.get('view');
-      const t = Number(q.get('t')); return { setup: q.get('setup') || q.get('lab'), preset: q.get('preset'), values: !(v === '0' || v === 'false'), view: w === '3d' || w === '2d' ? w : null, t: q.get('t') != null && t > 0 && t < 1 ? t : null, sel: q.get('sel'), info: q.get('info') }; } catch (e) { return none; } },
+      const t = Number(q.get('t')); return { setup: q.get('setup') || q.get('lab'), preset: q.get('preset'), values: !(v === '0' || v === 'false'), view: w === '3d' || w === '2d' ? w : null, t: q.get('t') != null && t > 0 && t < 1 ? t : null, sel: q.get('sel'), info: q.get('info'), note: q.get('note') !== '0', box: ShareLink.box(q.get('box')), zoom: +q.get('zoom') > 0 ? clamp(+q.get('zoom'), View.ZMIN, View.ZMAX) : null }; } catch (e) { return none; } },
 };
 
 // A task: what the page around the bench allows. Unknown words are ignored, never an error.
@@ -27,8 +31,8 @@ const ShareLink = {
 //             layers  values  run (no Run button)
 //             current (every I and N)  field (the uniform B and E)  particle (species, charge, mass, speed, direction)
 //             layout (every position, direction and size)  size (R, L, w, h)  direction (every angle and tilt)
-//   show= / hide=   layers: field tip grid lines marks forces rhr path axes lines3d;
-//                   hide= also takes values (every number) or one kind: B F tau m circ r T; and presets share
+//   show= / hide=   layers: field tip grid lines marks forces rhr path axes lines3d; (show=emf: a loop can be given a speed)
+//                   hide= also takes values (every number) or one kind: B F tau m circ r T emf; and presets share
 class Task {
   static NO = 'That is fixed for this task.';
   static POS = ['x', 'y', 'z', 'ax', 'ay', 'az', 'bx', 'by', 'bz']; static SIZE = ['R', 'L', 'w', 'h']; static DIR = ['ang', 'tilt'];
@@ -61,7 +65,7 @@ const Summary = {
     switch (p.kind) {
       case 'wire': return Object.assign(o, { point: pt(p.pos), dir: vec(p.axis), I: r(p.I) });
       case 'seg': return Object.assign(o, { A: pt(p.A), B: pt(p.B), L: r(p.L), I: r(p.I) });
-      case 'loop': return Object.assign(o, { centre: pt(p.pos), axis: vec(p.axis), shape: p.shape, R: r(p.R), N: p.N, I: r(p.I), area: r(p.area), m: vec(p.moment) });
+      case 'loop': return Object.assign(o, { centre: pt(p.pos), axis: vec(p.axis), shape: p.shape, R: r(p.R), N: p.N, I: r(p.I), area: r(p.area), m: vec(p.moment), ...(p.v != null ? { v: vec(p.vel) } : {}) });
       case 'sol': return Object.assign(o, { centre: pt(p.pos), axis: vec(p.axis), R: r(p.R), L: r(p.L), N: p.N, I: r(p.I), n: r(p.n) });
       case 'magnet': return Object.assign(o, { centre: pt(p.pos), axis: vec(p.axis), shape: p.shape, m: vec(p.moment), L: p.shape === 'bar' ? r(p.L) : null, R: p.shape === 'bar' ? r(p.R) : null });
       case 'charge': return Object.assign(o, { r: pt(p.pos), q: r(p.q), v: vec(p.vel) });
@@ -81,7 +85,7 @@ const Summary = {
     for (const p of sc.particles) if (!derived.particles[p.id]) derived.particles[p.id] = { gone: true };
     for (const x of F.segs) derived.forces.segs[x.id] = { F: vec(x.F) };
     for (const x of F.wires) derived.forces.wires[x.id] = { perL: vec(x.perL), B: vec(x.B) };
-    for (const x of F.loops) derived.forces.loops[x.id] = { F: vec(x.F), tau: vec(x.tau), m: vec(x.m), B: vec(x.B), flux: r(x.flux) };
+    for (const x of F.loops) derived.forces.loops[x.id] = { F: vec(x.F), tau: vec(x.tau), m: vec(x.m), B: vec(x.B), flux: r(x.flux), ...(sc.get(x.id).v != null ? { emf: r(x.emf) } : {}) };
     for (const x of F.dipoles) derived.forces.magnets[x.id] = { F: vec(x.F), tau: vec(x.tau), m: vec(x.m), B: vec(x.B), U: r(x.U) };
     for (const p of sc.ofKind('sol')) derived.sources[p.id] = { n: r(p.n), mu0nI: r(PHYS.MU0 * p.n * p.I) };
     for (const p of sc.ofKind('loop')) derived.sources[p.id] = { centreB: r(p.shape === 'circle' ? PHYS.MU0 * p.N * p.I / (2 * p.R) : null), m: vec(p.moment) };

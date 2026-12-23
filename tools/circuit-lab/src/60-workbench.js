@@ -176,7 +176,8 @@ class Workbench {
   static NC = 64; static NR = 44;
   static SETTERS = { value: 'setValue', ri: 'setRi', freq: 'setFreq' };
   constructor() { this.circuit = new Circuit(Workbench.NC, Workbench.NR); this.history = new History(); this.view = new View(View.boardOf(Workbench.NC, Workbench.NR)); this.sim = new Simulation(this.circuit);
-    this.selId = null; this.probe = null; this.notice = null; this.flash = null; this.turn = null; this.typing = null; this.task = null; }
+    this.selId = null; this.probe = null; this.notice = null; this.flash = null; this.turn = null; this.typing = null; this.task = null;
+    this.stage = 0; this.allControls = false; this.opened = null; }   // staged controls (65-stage.js): 0 is the whole bench; how it opened, for Reset
   get sol() { return this.sim.sol; }
   get selected() { return this.selId == null ? null : this.circuit.byId(this.selId); }
   select(el) { this.endTyping(); this.selId = el ? el.id : null; }
@@ -240,6 +241,24 @@ class Workbench {
   drawWire(pts) { if (!this.canWire()) { this.say(TaskRules.NO, true); return { ok: false, why: TaskRules.NO }; } const r = this.edit((c) => c.addWire(pts)); if (!r.ok) { this.refuse('draw that wire', r.why); this.flashPath(pts); } return r; }
   tidyWires() { const r = this.edit((c) => ({ ok: c.tidyWires() })); this.say(r.locked ? TaskRules.NO : r.ok ? 'Wires tidied' : 'The wires are already tidy', !!r.locked); }
   tidyLayout() { const r = this.edit((c) => ({ ok: c.tidyLayout() })); this.say(r.locked ? TaskRules.NO : r.ok ? 'Circuit tidied' : 'Nothing to tidy', !!r.locked); }
+
+  // ---- staged controls (65-stage.js): which controls are there ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(word) { return !this.staged || (Stage.FROM[word] || Stage.LAST) <= this.stage; }
+  // may this kind of part be added from the menu? (what a task allows by name is there at any stage)
+  offers(type) { return this.canAdd(type) && (!!(this.task && this.task.rules.allow) || this.has('part.' + type)); }
+  setStage(n) { this.stage = n; this.allControls = false; this.keepOpening(); }
+  setAll(on) { if (!this.stage) return; this.endTyping(); this.allControls = !!on; this.toStage(); }
+  // put away whatever the stage has no button for, so that nothing is left on that cannot be turned off
+  toStage() { if (this.has('graphs') || (this.task && this.task.rules.shows('graphs'))) return; const asked = this.opened ? this.opened.els : [];
+    for (const m of this.circuit.ofType(Meter)) if (m.graph && !asked.some((e) => e.id === m.id && e.graph)) m.graph = false; this.sim.face(); }
+  // may this meter's graph be switched on (or off) here?
+  graphs(m) { return !(this.task && this.task.rules.hides('graphs')) && (this.has('graphs') || !!m.graph || (this.opened ? this.opened.els : []).some((e) => e.id === m.id && e.graph)); }
+  keepOpening() { this.opened = this.circuit.snapshot(); }
+  // Reset at a stage: the circuit the page opened (undoable, like New)
+  reopen() { const o = this.opened; if (!o) return false; this.endTyping(); const before = this.circuit.snapshot(); this.circuit.restore(o); this.opened = this.circuit.snapshot(); this.history.record(before, true); this.fresh(); return true; }
+  // the button left of undo: a task's own start, the page's circuit, or an empty canvas
+  startOver() { if (this.task) return this.resetTask(); if (this.staged) return this.reopen(); return this.loadPreset('blank'); }
 
   // ---- task mode: what the student may change (TaskRules); with no task everything may ----
   can(el, key) { return !this.task || this.task.rules.canEdit(el, key); }

@@ -39,12 +39,12 @@ class Panel {
   // ---- the panel's head: scene tabs, presets, the note (in a task: just the task and Start over) ----
   head() { const app = this.app, s = this.lab, open = !!this.ui.presetsOpen, task = !!s.task, few = task || !s.has('scenes');
     const sceneTabs = few ? [] : SCENE_KEYS.map((k) => ({ label: SCENES[k].icon + ' ' + SCENES[k].label, title: SCENES[k].what, style: UI.tab(k === s.scene), onClick: () => { if (k !== s.scene) s.load(k, PRESETS[k][0].key); app.setState({ presetsOpen: false }); app.refresh(); } }));
-    const presetItems = PRESETS[s.scene].map((p) => ({ label: p.label, title: p.note, style: UI.pick(p.key === s.setup.preset), onClick: () => { s.load(s.scene, p.key); app.setState({ presetsOpen: false }); app.refresh(); } }));
+    const presetItems = PRESETS[s.scene].map((p) => ({ label: p.label, title: s.hidden ? '' : p.note, style: UI.pick(p.key === s.setup.preset), onClick: () => { s.load(s.scene, p.key); app.setState({ presetsOpen: false }); app.refresh(); } }));
     const p = s.presetKey ? PRESET(s.scene, s.presetKey) : null, changed = !s.setup.preset;
     return { notTask: !few, isTask: few, headLabel: task ? 'Task' : 'Set-up', hasUndo: s.has('undo'), sceneTabs, presetItems, presetsOpen: open, presetName: (p ? p.label : 'Presets') + (p && changed ? ' (changed)' : ''),
       onTogglePresets: () => app.setState((x) => ({ presetsOpen: !x.presetsOpen, menuOpen: false, addOpen: false })), onClosePresets: () => app.setState({ presetsOpen: false }),
       presetBtnStyle: "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;',
-      presetNote: task ? 'Change what the task asks, then press ▶ Run.' : p && !changed ? p.note : p ? (few ? 'Changed: press Reset to start afresh.' : 'Changed from the preset: pick it again to start afresh.') : SCENES[s.scene].what,
+      presetNote: task ? 'Change what the task asks, then press ▶ Run.' : p && !changed ? (s.hidden ? 'The values are hidden: predict first. The note comes back with them.' : p.note) : p ? (few ? 'Changed: press Reset to start afresh.' : 'Changed from the preset: pick it again to start afresh.') : SCENES[s.scene].what,
       onRestart: app.run(() => s.restart()) }; }
 
   // ---- the parts on the bench, + Add, undo ----

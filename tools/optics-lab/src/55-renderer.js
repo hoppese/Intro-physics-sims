@@ -17,7 +17,7 @@ class Renderer {
   draw(g, bench, tool) { const v = bench.view, sc = bench.scene, res = bench.result, C = Renderer.C; this.g = g; this.v = v; this.sc = sc; this.s = v.scale; this.w = v.w; this.h = v.h;
     const hidden = bench.hidden, opts = sc.opts, sel = bench.selected, hov = bench.hoverId && bench.hoverId !== bench.selId ? sc.get(bench.hoverId) : null;
     // where words already are (to begin with: the zoom buttons, and the pointer read-out in the corner)
-    this.boxes = [this.tools ? { ...this.tools } : { x0: this.w - 262, y0: this.h - 52, x1: this.w, y1: this.h }, { x0: 0, y0: 0, x1: 150, y1: 24 }]; this.letters = []; this.labels = []; this.hotFocus = bench.hotFocus || null;
+    this.boxes = [this.tools ? { ...this.tools } : { x0: this.w - 262, y0: this.h - 52, x1: this.w, y1: this.h }, { x0: 0, y0: 0, x1: 150, y1: 24 }]; this.letters = []; this.labels = []; this.hotFocus = bench.hotFocus || null; this.power = !!bench.power; this.eye = bench.eye ? Renderer.eyeOf(sc) : null;
     // ... and where the light runs, so that a label can keep off a ray when there is a clear place for it
     // ... and where the light sources sit: a label is kept off a neighbouring source's body (a copy lands close by)
     this.bodies = []; for (const el of sc.els) { if (!el.emits) continue; const bb = el.bounds(), p = this.P({ x: bb.x0, y: bb.y1 }), q = this.P({ x: bb.x1, y: bb.y0 }); this.bodies.push({ x0: p.x, y0: p.y, x1: q.x, y1: q.y }); }
@@ -26,6 +26,7 @@ class Renderer {
     this.edges = []; for (const el of sc.els) { if (el.emits) continue; const o = el.outline(), pts = o.pts.map((q) => this.P(q)); for (let i = 0; i + 1 < pts.length; i++) this.edges.push([pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y]); if (o.closed && pts.length > 2) this.edges.push([pts[pts.length - 1].x, pts[pts.length - 1].y, pts[0].x, pts[0].y]); }
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
     this.ground(opts.grid);
+    if (this.eye) this.eyeball(this.eye);
     for (const el of sc.els) if (el.glassy) this.glass(el);
     this.rays(res, hidden);
     if (opts.extend && !hidden) this.extensions(res);
@@ -42,6 +43,7 @@ class Renderer {
     if (sel) this.handle(sel, tool);
     this.tape(bench.measure); this.angle(bench.measure);          // (before the names, which then keep off them)
     // the words, most important first: each goes where it does not sit on one already written
+    this.letterKey(sc);
     for (const im of shown) this.imageName(im);
     const L = sc.labels(); for (const el of sc.els) this.label(el, L.get(el.id), el === sel);
     for (const l of this.letters) this.put(l.str, [{ x: l.c.x, y: l.c.y + 12 }, { x: l.c.x, y: l.c.y - 12 }, { x: l.c.x + 11, y: l.c.y + 9 }, { x: l.c.x - 11, y: l.c.y + 9 }], { font: 'italic 600 14px ' + Renderer.SERIF, color: l.color, halo: 3.5 });
@@ -154,6 +156,9 @@ class Renderer {
     this.focal(V.at(el.pos, el.dir, el.f), 'F', C.lens, el, 1); this.focal(V.at(el.pos, el.dir, -el.f), 'F', C.lens, el, -1); }
 
   mirror(el) { const g = this.g, C = Renderer.C, o = el.outline().pts.map((p) => this.P(p)), N = this.D(el.dir), a = el.sphere ? el.arc : null, cc = a ? this.P(a.c) : null; g.setLineDash([]);
+    // (an ideal curved mirror reflects at the flat line; a faint arc behind it shows the way the real surface curves, radius 2f)
+    if (el.curved && !el.sphere) { const R = 2 * Math.abs(el.f), hh = Math.min(el.height / 2, 0.98 * R), k = el.f > 0 ? 1 : -1, pts = []; for (let i = -16; i <= 16; i++) { const t = hh * i / 16; pts.push(V.add(V.at(el.pos, el.dir, k * (R - Math.sqrt(R * R - t * t))), V.mul(el.across, t))); }
+      this.path(pts); g.strokeStyle = 'rgba(238,243,248,0.38)'; g.lineWidth = 1.6; g.stroke(); }
     // the hatching on the side that does not reflect
     const back = (c) => { if (!a) return { x: -N.x, y: -N.y }; const r = Math.hypot(c.x - cc.x, c.y - cc.y) || 1; return { x: -a.sign * (c.x - cc.x) / r, y: -a.sign * (c.y - cc.y) / r }; };
     g.strokeStyle = 'rgba(200,214,228,0.5)'; g.lineWidth = 1; g.beginPath(); let run = 3.5;
@@ -166,6 +171,18 @@ class Renderer {
       g.moveTo(e0.x, e0.y); g.quadraticCurveTo(e0.x - u.x * 5, e0.y - u.y * 5, e0.x - u.x * 6 + N.x * k * 7, e0.y - u.y * 6 + N.y * k * 7); g.moveTo(e1.x, e1.y); g.quadraticCurveTo(e1.x + u.x * 5, e1.y + u.y * 5, e1.x + u.x * 6 + N.x * k * 7, e1.y + u.y * 6 + N.y * k * 7); }
     g.stroke();
     if (el.curved) { this.focal(V.at(el.pos, el.dir, el.f), 'F', C.mirror, el, 1); this.focal(V.at(el.pos, el.dir, 2 * el.f), 'C', 'rgba(238,243,248,0.7)', el, 2); } }
+
+  // what the letters mean, in the corner, while a curved mirror is on the bench (a lens's F is the F of the pages)
+  letterKey(sc) { if (!sc.els.some((e) => e instanceof Mirror && e.curved)) return; const y = this.h - 27; this.put('F: focal point   C: center of curvature, at 2f', [{ x: 8, y, align: 'left' }, { x: 8, y: 34, align: 'left' }, { x: this.w - 8, y: 34, align: 'right' }], { font: '500 12px ' + Renderer.SANS, color: Renderer.C.dim, halo: 3.5 }); }
+  // an eye (show=eye): the last screen on the bench is its retina, and the lens nearest before it is its cornea and lens
+  static DEEP = 2;             // cm: from the front of a real eye to its retina
+  static eyeOf(sc) { const s = sc.els.filter((e) => e instanceof Screen).pop(); if (!s) return null; const ls = sc.els.filter((e) => e instanceof Lens).map((e) => ({ e, d: V.dist(e.pos, s.pos) })).sort((a, b) => a.d - b.d)[0]; return ls && ls.d > 0 ? { lens: ls.e, screen: s, depth: ls.d } : null; }
+  eyeball(E) { const g = this.g, a = this.P(E.lens.pos), b = this.P(E.screen.pos), c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, ry = Math.max(E.lens.height, E.screen.height) / 2 * this.s + 6, rx = Math.hypot(b.x - a.x, b.y - a.y) / 2 + 10, tilt = Math.atan2(b.y - a.y, b.x - a.x);
+    g.save(); g.setLineDash([]); g.beginPath(); g.ellipse(c.x, c.y, rx, ry, tilt, 0, 2 * Math.PI); g.fillStyle = 'rgba(255,240,225,0.06)'; g.fill(); g.strokeStyle = 'rgba(255,225,200,0.5)'; g.lineWidth = 1.6; g.stroke(); g.restore();
+    const k = E.depth / Renderer.DEEP, str = k >= 1.5 ? 'eye, drawn ' + Fmt.num(k, k < 10 ? 1 : 0) + ' times too large' : 'eye'; this.put(str, [{ x: c.x, y: c.y - ry - 11 }, { x: c.x, y: c.y + ry + 28 }], { font: '500 12px ' + Renderer.SANS, color: '#ffe1c8', halo: 3.5 }); }
+  // what is added to an element's name on the bench: the kind of a curved mirror, water, the parts of an eye
+  what(el) { const E = this.eye; if (E && el === E.lens) return ' (eye)'; if (E && el === E.screen) return ' (retina)'; return el instanceof Mirror && el.curved ? (el.f > 0 ? ' (concave)' : ' (convex)') : el instanceof Solid && el.isWater ? ' (water)' : ''; }
+  tagOf(el) { return this.power && el instanceof Lens && !(this.eye && el === this.eye.lens) ? el.tag + ', P = ' + Fmt.num(100 / el.f, 2) + ' D' : el.tag; }
 
   screen(el) { const g = this.g, [e0, e1] = el.ends.map((p) => this.P(p)), N = this.D(el.dir); g.setLineDash([]);
     g.strokeStyle = '#4a5868'; g.lineWidth = 4; g.lineCap = 'butt'; this.line({ x: e0.x - N.x * 3, y: e0.y - N.y * 3 }, { x: e1.x - N.x * 3, y: e1.y - N.y * 3 });
@@ -257,7 +274,7 @@ class Renderer {
     if (tool.stretching === el) { const c = this.P(el instanceof Figure ? el.tip : el.ends[1]), u = this.D(el.across); this.text('height ' + Fmt.cm(el.height), c.x + u.x * 22 + 30, c.y + u.y * 22, { font: Renderer.LABEL, color: C.gold }); } }
 
   // "Lens 1  f = 20 cm", under the element
-  label(el, name, selected) { const b = el.bounds(), c = this.P({ x: (b.x0 + b.x1) / 2, y: b.y0 }), str = name + (el.tag ? '  ' + el.tag : ''); if (c.x < -60 || c.x > this.w + 60 || c.y > this.h + 4 || c.y < -30) return;
+  label(el, name, selected) { const b = el.bounds(), c = this.P({ x: (b.x0 + b.x1) / 2, y: b.y0 }), str = name + this.what(el) + (el.tag ? '  ' + this.tagOf(el) : ''); if (c.x < -60 || c.x > this.w + 60 || c.y > this.h + 4 || c.y < -30) return;
     const top = this.P({ x: (b.x0 + b.x1) / 2, y: b.y1 }), under = { x: c.x, y: c.y + 15 }, over = { x: c.x, y: top.y - 13 }, cands = [under, over, { x: c.x, y: c.y + 32 }, { x: c.x, y: top.y - 30 }];
     // a light source is named behind it, out of its own light, when there is room
     if (el.emits) { const d = this.D(el.dir), l = this.P({ x: b.x0, y: b.y0 }).x, r = this.P({ x: b.x1, y: b.y0 }).x, my = (c.y + top.y) / 2;
@@ -296,7 +313,8 @@ class Renderer {
     if (bench.scene.isEmpty) { this.text('The bench is empty.', this.w / 2, this.h / 2 - 12, { font: '600 15px ' + Renderer.SANS, color: C.text }); this.text('Use + Add Element to put a light source on it, or pick a preset.', this.w / 2, this.h / 2 + 12, { font: '500 13px ' + Renderer.SANS, color: C.dim }); }
     else if (!bench.scene.sources.length) this.text('No light yet: add a light source.', this.w / 2, 34, { font: '600 13px ' + Renderer.SANS, color: C.gold });
     const m = bench.measure;
-    if (m.angleOn) { const A = m.angle, k = m.fresh().length;
+    if (tool.turning) this.text('5° steps. Finer: the Fine turn buttons, or type the angle', 34, 34, { font: '600 12px ' + Renderer.SANS, color: C.gold, align: 'left', halo: 3.5 });
+    else if (m.angleOn) { const A = m.angle, k = m.fresh().length;
       this.text(A ? (A.at ? 'Angle between the lines: ' + Fmt.deg(A.deg) + ' (' + Fmt.deg(A.other) + ' on the other side)' : 'The lines are parallel') : 'Angle: click a ray or a flat surface (' + k + ' of 2)', 10, 34, { ...small, color: '#7fe0ff' }); }
     const n = bench.notice;
     if (n) { const age = Date.now() - n.at, life = 2600 + 35 * Math.max(0, n.text.length - 40); if (age >= life) bench.notice = null;

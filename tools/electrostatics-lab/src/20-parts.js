@@ -130,6 +130,7 @@ class Uniform extends Part {
 Part.reg(Uniform);
 
 class Body extends Part {
+  get sizeName() { return this.shape === 'circle' ? 'radius' : 'size'; }
   get isBody() { return true; }
   static SHAPES = [['circle', 'Sphere'], ['potato', 'Potato'], ['square', 'Square']];
   tidy() { super.tidy(); if (!['circle', 'potato', 'square'].includes(this.shape)) this.shape = 'circle'; this.seed = Math.max(1, Math.round(+this.seed || 1)); }
@@ -141,7 +142,7 @@ class Conductor extends Body {
   tidy() { super.tidy(); this.cav = this.cav ? 0.5 : 0; this.ground = this.ground ? 1 : 0; }
   fieldSpecs(unit) { const s = Part.qScale(unit), f = [];
     if (!this.ground) f.push({ key: 'Q', label: 'net Q', unit, scale: s, min: -50, max: 50, step: 0.5 });
-    f.push({ key: 'R', label: 'size', unit: 'cm', scale: 100, min: 1, max: 20, step: 0.5 }, { key: 'x', label: 'x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }); return f; }
+    f.push({ key: 'R', label: this.sizeName, unit: 'cm', scale: 100, min: 1, max: 20, step: 0.5 }, { key: 'x', label: 'x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }); return f; }
   choices() { return [this.shapeChoice(), { label: 'Inside', items: [{ label: 'Solid', on: !this.cav, set: { cav: 0 } }, { label: 'Cavity', on: !!this.cav, set: { cav: 0.5 } }] },
     { label: 'Wired', items: [{ label: 'Isolated', on: !this.ground, set: { ground: 0 } }, { label: 'Grounded (V = 0)', on: !!this.ground, set: { ground: 1 } }] }]; }
 }
@@ -150,7 +151,7 @@ class Insulator extends Body {
   static kind = 'insulator'; static keys = ['x', 'y', 'R', 'shape', 'seed', 'Q'];
   static defaults() { return { x: 0, y: 0, R: 0.04, shape: 'circle', seed: 5, Q: 4e-9 }; }
   get cav() { return 0; } set cav(v) {}
-  fieldSpecs(unit) { const s = Part.qScale(unit); return [{ key: 'Q', label: 'Q (spread through it)', unit, scale: s, min: -50, max: 50, step: 0.5 }, { key: 'R', label: 'size', unit: 'cm', scale: 100, min: 1, max: 20, step: 0.5 },
+  fieldSpecs(unit) { const s = Part.qScale(unit); return [{ key: 'Q', label: 'Q (spread through it)', unit, scale: s, min: -50, max: 50, step: 0.5 }, { key: 'R', label: this.sizeName, unit: 'cm', scale: 100, min: 1, max: 20, step: 0.5 },
     { key: 'x', label: 'x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }]; }
   choices() { return [this.shapeChoice()]; }
 }
@@ -159,7 +160,7 @@ class Gauss extends Body {
   static kind = 'gauss'; static keys = ['x', 'y', 'R', 'shape', 'seed'];
   static defaults() { return { x: 0, y: 0, R: 0.05, shape: 'circle', seed: 7 }; }
   get cav() { return 0; } set cav(v) {}
-  fieldSpecs() { return [{ key: 'R', label: 'size', unit: 'cm', scale: 100, min: 0.5, max: 30, step: 0.5 }, { key: 'x', label: 'x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }]; }
+  fieldSpecs() { return [{ key: 'R', label: this.sizeName, unit: 'cm', scale: 100, min: 0.5, max: 30, step: 0.5 }, { key: 'x', label: 'x', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }, { key: 'y', label: 'y', unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }]; }
   choices() { return [this.shapeChoice()]; }
 }
 Part.reg(Gauss);
@@ -168,7 +169,7 @@ Part.reg(Gauss);
 const ADD_MENU = [
   { group: 'Charges', key: 'charge', label: 'Positive charge', make: { k: 'charge', q: 3e-9 }, hint: 'A point charge (drag it; its value is on its card)' },
   { group: 'Charges', key: 'charge', label: 'Negative charge', make: { k: 'charge', q: -3e-9 }, hint: 'A point charge with q < 0' },
-  { group: 'Charges', key: 'probe', label: 'Field point P', make: { k: 'probe' }, hint: 'The point where the field and potential are read, with a test charge q₀' },
+  { group: 'Charges', key: 'probe', label: 'Field point P', make: { k: 'probe' }, hint: 'The point where the field is read, with a test charge q₀' },
   { group: 'Charges', key: 'volt', label: 'Voltmeter', make: { k: 'volt' }, hint: 'Two leads A and B: the potential difference between them, and the work to carry q₀ from A to B' },
   { group: 'Spread-out charge', key: 'rod', label: 'Charged rod', make: { k: 'rod' }, hint: 'A thin rod with its charge spread evenly along it' },
   { group: 'Spread-out charge', key: 'ring', label: 'Charged ring', make: { k: 'ring' }, hint: 'A thin ring seen edge-on: its axis lies in the page' },

@@ -86,8 +86,12 @@ class Lab {
     if (JSON.stringify(next) === before) return false; if (!this.lawful(this.setup, next)) { this.say('That is fixed for this task.'); return false; }
     if (this.dragging) this.dragChanged = true; else this.history.record(before);
     if (this.presetKey) { const P = PRESET(this.presetKey); if (P && P.scene !== next.scene) this.presetKey = null; }
+    if (Lab.onlyDot(this.setup, next)) { this.moveDot(next); this.outbox.push({ type: 'changed' }); return true; }
     this.setup = next; const steady = this.scene === 'ripple' || (this.scene === 'sound' && this.setup.sound.kind !== 'doppler');
     if (!steady) this.playing = false; this.build(steady); if (o.refit !== false && !this.dragging) this.fit(); this.outbox.push({ type: 'changed' }); return true; }
+  // the pink dot is only where we look: moving it leaves the string, the clock and both graphs as they are (its own graph is redrawn for the new place)
+  static onlyDot(a, b) { if (a.scene !== 'string' || b.scene !== 'string') return false; const t = Setup.clone(b); t.string.marker = a.string.marker; return JSON.stringify(t) === JSON.stringify(a); }
+  moveDot(next) { this.setup = next; this.world.setMarker(next.string.marker, this.reached); this.bump(); }
   // set one number (SI) of one part
   setField(id, key, v) { const g = this.group(id); if (!g || !this.canEdit(id, key)) return false; const f = Setup.field(g.group, key); if (!f || !isFinite(v)) return false;
     return this.edit((s) => { const h = this.group(id, s); h.obj[key] = v; if (g.group === 'tube' && key === 'n') h.obj.n = Math.round(v); }); }
@@ -107,8 +111,8 @@ class Lab {
     if (id) this.sel = id; return id; }
   remove(id) { if (!this.canRemove(id)) return false; const ok = this.edit((s) => { if (s.scene === 'osc') s.osc.parts = s.osc.parts.filter((p) => p.id !== id); else s.ripple.sources = s.ripple.sources.filter((p) => p.id !== id); }); if (ok) this.sel = this.defaultSel(); return ok; }
   select(id) { this.sel = id || null; this.bump(); }
-  undo() { const s = this.history.undo(JSON.stringify(this.setup)); if (!s) return false; this.setup = JSON.parse(s); this.playing = false; if (!this.group(this.sel)) this.sel = this.defaultSel(); this.build(false); this.fit(); return true; }
-  redo() { const s = this.history.redo(JSON.stringify(this.setup)); if (!s) return false; this.setup = JSON.parse(s); this.playing = false; this.build(false); this.fit(); return true; }
+  undo() { const s = this.history.undo(JSON.stringify(this.setup)); if (!s) return false; const n = JSON.parse(s); if (Lab.onlyDot(this.setup, n)) { this.moveDot(n); return true; } this.setup = n; this.playing = false; if (!this.group(this.sel)) this.sel = this.defaultSel(); this.build(false); this.fit(); return true; }
+  redo() { const s = this.history.redo(JSON.stringify(this.setup)); if (!s) return false; const n = JSON.parse(s); if (Lab.onlyDot(this.setup, n)) { this.moveDot(n); return true; } this.setup = n; this.playing = false; this.build(false); this.fit(); return true; }
   // back to where this bench started: the task's set-up, or the preset
   restart() { const p = this.preset; if (this.task || !p) this.use(Setup.clone(this.origin), false); else { const g = this.graph, sp = this.speed; this.load(p.key); this.graph = g; this.speed = sp; } this.history.clear(); this.bump(); }
   // a saved set-up from the page (task protocol `load`): Reset still goes back to the task's own set-up

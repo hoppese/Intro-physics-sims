@@ -6,7 +6,8 @@
 // =====================================================================
 class Workbench {
   constructor() { this.scene = new Scene(); this.history = new History(); this.view = new View(); this.pan3 = { x: 0, y: 0, z: 0 }; this.selId = null; this.hoverId = null; this.values = true; this.snap = true;
-    this.rev = 1; this.dirty = true; this.dragging = false; this.notice = null; this.task = Task.none(); this.base = null; this.changedIds = new Set(); this.presetKey = null; this.motion = null; this.running = false; this.outbox = []; }
+    this.rev = 1; this.dirty = true; this.dragging = false; this.notice = null; this.task = Task.none(); this.base = null; this.changedIds = new Set(); this.presetKey = null; this.motion = null; this.running = false; this.outbox = [];
+    this.stage = 0; this.allControls = false; this.asked = new Set(); this.openText = null; this.typed = new Set(); this.quiet = false; this.box = null; this.badgeBoxes = []; }
   get field() { if (this._fk !== this.rev) { this._f = new Field(this.scene); this._fk = this.rev; } return this._f; }
   get selected() { return this.selId ? this.scene.get(this.selId) : null; }
   get is3d() { return this.scene.opts.mode === '3d'; }
@@ -25,7 +26,7 @@ class Workbench {
     // (a torque or force smaller than a billionth of its natural size, m·B or N·I·perimeter·B, is rounding and reads 0)
     const crumb = (v, k) => (V.len(v) < 1e-9 * k ? V.zero() : v);
     for (const p of sc.ofKind('loop')) { const r = f.loopForce(p), Bc = Math.max(V.len(r.B), ...r.sides.map((s) => V.len(f.B(s.mid, p.id))), 1e-30), k = V.len(r.m) * Bc, kF = Math.abs(p.N * p.I) * 2 * Math.PI * p.R * Bc;
-      out.loops.push({ id: p.id, F: crumb(r.F, kF), tau: crumb(r.tau, k), m: r.m, sides: r.sides, B: r.B, flux: f.flux(p) }); }
+      out.loops.push({ id: p.id, F: crumb(r.F, kF), tau: crumb(r.tau, k), m: r.m, sides: r.sides, B: r.B, flux: f.flux(p), emf: f.emf(p) }); }
     for (const p of [...sc.ofKind('magnet'), ...sc.ofKind('sol')]) { const r = f.dipoleForce(p), k = V.len(r.m) * Math.max(V.len(r.B), 1e-30); out.dipoles.push({ id: p.id, F: r.F, tau: crumb(r.tau, k), m: r.m, B: r.B, U: r.U }); }
     this._Fk = key; this._F = out; return out; }
   ampere() { const a = this.scene.amp; if (!a) return null; if (this._Ak !== this.rev) { this._A = Ampere.of(this.field, this.scene, a); this._Ak = this.rev; } return this._A; }
@@ -51,7 +52,8 @@ class Workbench {
   lawful(beforeText) { return this.task.lawful(JSON.parse(beforeText), this.scene, this.base ? JSON.parse(this.base) : null); }
   locked(p, key) { return this.task.locked(p, key, this.baseIds()); }
   baseIds() { if (this._bk !== this.base) { this._bk = this.base; this._bi = new Set(this.base ? (JSON.parse(this.base).parts || []).map((p) => p.id) : []); } return this._bi; }
-  canAdd(item) { if (this.task.lock.has('add') || this.task.lock.has('all') && !this.task.allow) return false; if (this.task.allow && !this.task.allow.has(item.key)) return false; return this.scene.canAdd(item.make.k); }
+  offers(item) { return this.has('kind.' + item.make.k) && (item.make.shape !== 'dipole' || this.has('dipole')); }
+  canAdd(item) { if (!this.offers(item)) return false; if (this.task.lock.has('add') || this.task.lock.has('all') && !this.task.allow) return false; if (this.task.allow && !this.task.allow.has(item.key)) return false; return this.scene.canAdd(item.make.k); }
   add(item) { if (!this.canAdd(item)) { this.say('There is no room for another ' + item.label.toLowerCase() + ' on this bench.'); return null; }
     const p = this.edit(() => { const p = Part.from({ ...item.make, ...this.freeSpot(item.make.k) }); this.scene.add(p); this.selId = p.id; return p; }, null, []);
     if (p) { this.changedIds.add(p.id); if (this.onChange) this.onChange(); } return p; }
@@ -64,8 +66,11 @@ class Workbench {
   // ---- typed values (in the card's units; stored in SI) ----
   // (while the box has focus -- live -- only a number inside the box's range is followed, so "1" on the way to "10" in a
   // box that starts at 4 leaves the bench as it was; the commit, on Enter or leaving the box, clamps to the range)
-  type(key, text, live) { const p = this.selected; if (!p) return; if (this.locked(p, key)) { this.say(Task.NO); return; } const spec = p.fieldSpecs(true).find((s) => s.key === key); const v = Number(String(text).trim()); if (!spec || String(text).trim() === '' || !isFinite(v)) return;
-    if (live && (v < spec.min || v > spec.max)) return; const val = clamp(v, spec.min, spec.max) / (spec.scale || 1); this.edit(() => { p[key] = val; p.tidy(); }, 'type:' + p.id + key); }
+  type(key, text, live) { const p = this.selected; if (!p) return; if (this.locked(p, key)) { this.say(Task.NO); return; } const spec = [...p.fieldSpecs(true), ...(this.canMove(p) ? Loop.moveSpecs() : [])].find((s) => s.key === key); const v = Number(String(text).trim()); if (!spec || String(text).trim() === '' || !isFinite(v)) return;
+    // (an angle has no end: 190° is a direction like any other. More than a full turn is brought back, and the bench says so)
+    if (spec.turn) { this.edit(() => { p[key] = v; p.tidy(); }, 'type:' + p.id + key); if (!live && p[key] !== v && this.scene.get(p.id) === p) this.say(Fmt.num(v, 1) + '° is the same direction as ' + Fmt.num(p[key], 1) + '°.'); return; }
+    if (live && (v < spec.min || v > spec.max)) return; const c = clamp(v, spec.min, spec.max), val = c / (spec.scale || 1); this.edit(() => { p[key] = val; p.tidy(); this.typed.add(p.id + '.' + key); }, 'type:' + p.id + key);
+    if (!live && c !== v) this.say('This box goes from ' + Fmt.num(spec.min, 4) + ' to ' + Fmt.num(spec.max, 4) + (spec.unit ? ' ' + spec.unit : '') + ', so it is now ' + Fmt.num(c, 4) + '.'); }
   pick(set) { const p = this.selected; if (!p) return; if (Object.keys(set).some((k) => this.locked(p, k))) { this.say(Task.NO); return; } this.edit(() => { Object.assign(p, set); p.tidy(); }); }
   // ---- layers, view, Values ----
   layerLocked(k) { return this.task.lock.has('layers') || this.task.hide.has(k); }
@@ -96,11 +101,11 @@ class Workbench {
   dragHandle(p, h, w) { const c = p.pos, d = V.sub({ ...w, z: c.z }, c), r = Math.hypot(d.x, d.y), a = Math.atan2(d.y, d.x) * 180 / Math.PI, snapA = (x) => (this.snap ? Math.round(x / 15) * 15 : Math.round(x)), snapL = (x) => (this.snap ? Math.round(x * 200) / 200 : x);
     const set = (k, v) => { if (this.locked(p, k)) return; p[k] = v; };
     if (h === 'dir') { set('ang', snapA(a)); if (Math.abs(p.tilt) < 89.9) set('tilt', 0); else set('tilt', 0); }
-    else if (h === 'turn') { set('ang', snapA(a)); }
+    else if (h === 'turn') { set('ang', snapA(a)); if (Math.cos((p.tilt || 0) * Math.PI / 180) < 0) set('tilt', p.tilt > 0 ? 180 - p.tilt : -180 - p.tilt); }
     else if (h === 'size') { if (p.kind === 'amp' && p.shape === 'rect') { set('w', Math.max(0.005, snapL(2 * Math.abs(V.dot(d, Ampere.frame(p).e1))))); set('h', Math.max(0.005, snapL(2 * Math.abs(V.dot(d, Ampere.frame(p).e2))))); }
       else if (p.kind === 'uniform' || p.kind === 'efield') { set('w', Math.max(0.01, snapL(2 * Math.abs(w.x - p.x)))); set('h', Math.max(0.01, snapL(2 * Math.abs(w.y - p.y)))); }
-      else if (p.kind === 'loop' && p.shape === 'square') set('R', Math.max(0.005, snapL(Math.max(Math.abs(V.dot(d, p.basis[0])), Math.abs(V.dot(d, p.basis[1]))))));
-      else set('R', Math.max(0.005, snapL(r))); }
+      else if (p.kind === 'loop' && p.shape === 'square') set('R', Math.max(0.005, snapL(Math.max(Math.abs(V.dot(d, p.basis[0])), Math.abs(V.dot(d, p.basis[1]))) - Handles.gap(p, this))));
+      else set('R', Math.max(0.005, snapL(p.kind === 'sol' ? Math.abs(-d.x * p.axis.y + d.y * p.axis.x) / Math.max(0.05, Math.hypot(p.axis.x, p.axis.y)) - Handles.gap(p, this) : r - Handles.gap(p, this)))); }
     else if (h === 'len') set('L', Math.max(0.01, snapL(2 * Math.abs(V.dot(d, p.axis)) / Math.max(0.05, Math.hypot(p.axis.x, p.axis.y)))));
     p.tidy(); this.moved(p); }
   say(text) { this.notice = { text, t: Date.now() }; this.dirty = true; }
@@ -108,20 +113,41 @@ class Workbench {
   undo() { const s = this.history.undo(this.scene.text()); if (s) this.load(s); }
   redo() { const s = this.history.redo(this.scene.text()); if (s) this.load(s); }
   load(text) { this.scene = Scene.from(JSON.parse(text)); if (this.selId && !this.scene.get(this.selId)) this.selId = null; this.touch(); }
-  replace(scene, fit, box) { const before = this.scene.text(); this.scene = scene; this.pan3 = { x: 0, y: 0, z: 0 }; this.selId = null; if (before !== scene.text()) this.history.record(before); this.motion = null; this.running = false; this.touch(); if (fit !== false) this.fit(box); }
-  clear() { if (this.task.on) return this.resetTask(); const s = new Scene(); s.opts = { ...this.scene.opts, cam: { ...this.scene.opts.cam } }; this.presetKey = null; this.replace(s); this.view.fit(null); }
-  loadPreset(key) { const p = PRESET(key); if (!p) return false; this.replace(presetScene(p), true, p.box); if (p.box && !(p.cam && p.cam.zoom)) this.scene.opts.cam.zoom = this.view.zoom; this.presetKey = key; this.changedIds.clear(); this.base = this.scene.text(); return true; }
+  replace(scene, fit, box) { this.typed.clear(); const before = this.scene.text(); this.scene = scene; this.pan3 = { x: 0, y: 0, z: 0 }; this.selId = null; if (before !== scene.text()) this.history.record(before); this.motion = null; this.running = false; this.touch(); if (fit !== false) this.fit(box); }
+  clear() { if (this.task.on) return this.resetTask(); if (this.staged && this.openText) { const k = this.presetKey; this.replace(Scene.from(JSON.parse(this.openText))); this.presetKey = k; this.changedIds.clear(); return; } this.box = null; const s = new Scene(); s.opts = { ...this.scene.opts, cam: { ...this.scene.opts.cam } }; this.presetKey = null; this.replace(s); this.view.fit(null); }
+  // has anything on the bench changed since the preset was opened? (its note may no longer be true; a run is not a change)
+  get presetChanged() { if (!this.presetKey || !this.base) return false; const k = this.rev + '|' + this.presetKey; if (this._pc !== k) { this._pc = k; this._pd = Summary.changes(JSON.parse(this.base), this.scene).count > 0; } return this._pd; }
+  loadPreset(key) { const p = PRESET(key); if (!p) return false; this.box = null; this.replace(presetScene(p), true, p.box); if (p.box && !(p.cam && p.cam.zoom)) this.scene.opts.cam.zoom = this.view.zoom; this.presetKey = key; this.changedIds.clear(); this.base = this.scene.text(); return true; }
   resetTask() { if (this.base) { this.replace(Scene.from(JSON.parse(this.base))); this.changedIds.clear(); this.applyTaskLayers(); } }
   // a student's saved bench, put back (Reset still returns to the task's own set-up)
   // (in a task, a saved bench that breaks the task's locks, or holds a part allow= forbids, is refused: the bench stays as it is)
   loadSaved(code) { const s = Scene.decode(code); if (!s) return false; const keep = this.base, base = keep ? JSON.parse(keep) : null;
     if (this.task.on && base && !this.task.lawful(base, s, base)) return false;
     this.replace(s); this.base = keep; this.history.clear(); this.changedIds = new Set(Summary.changes(base || { parts: [] }, this.scene).ids); return true; }
-  fit(box) { this.view.fit(box || this.bounds()); this.dirty = true; }
+  fit(box) { if (!box && this.box) this.view.frame(this.box); else this.view.fit(box || this.bounds()); this.dirty = true; }
+  // the piece of bench a link asks for (box= in cm, or zoom=); ⤡, Reset and a new size of the canvas come back to it
+  setBox(link) { let b = link.box; if (!b && link.zoom) { const q = this.bounds() || { x0: 0, y0: 0, x1: 0, y1: 0 }, h = View.SPAN / link.zoom / 2, cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2; b = { x0: cx - h, x1: cx + h, y0: cy, y1: cy }; }
+    if (!b) return; this.box = b; this.fit(); this.scene.opts.cam.zoom = clamp(this.view.zoom, Cam.ZMIN, Cam.ZMAX); if (this.base) this.base = this.scene.text(); this.touch(); }
+  // ---- staged controls (65-stage.js, docs/STAGED-CONTROLS.md) ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(name) { if (!this.staged) return true; const f = Stage.FROM[name]; if (f && f <= this.stage) return true; const w = name.replace(/^kind\./, ''), t = this.task; return this.asked.has(name) || (t.on && (t.show.has(w) || !!(t.allow && t.allow.has(w)))); }
+  // (last, once the page or the task has opened its bench) the parts it opened with, and a set-up's own layers, count as asked for by name
+  setStage(n) { this.stage = n > 0 && n < Stage.LAST ? n : 0; this.allControls = false; this.asked = new Set(); if (!this.stage) return; const own = !this.presetKey || this.task.on;
+    if (own) for (const k of Object.keys(Scene.LAYERS)) if (this.scene.opts[k]) this.asked.add(k); for (const p of this.scene.parts) this.asked.add('kind.' + p.kind); if (this.scene.opts.sliceZ) this.asked.add('slice'); if (this.scene.ofKind('loop').some((p) => p.v != null)) this.asked.add('row.emf');
+    this.trim(); this.history.clear(); this.openText = this.scene.text(); if (this.base && !this.task.on) this.base = this.openText; }
+  setAll(on) { if (!this.stage || on === this.allControls) return; this.allControls = !!on; if (!on) this.trim(); this.dirty = true; this.rev++; }
+  // a layer this stage has no button for is switched off (what the student put on the bench stays)
+  trim() { if (!this.staged) return; for (const k of Object.keys(Scene.LAYERS)) if (!this.has(k)) this.scene.opts[k] = false; this.keepRun = true; this.touch(); this.keepRun = false; }
+  // may a loop be given a speed? (from the flux stage on; in a task only when its set-up or show=emf brings it)
+  canMove(p) { return p.kind === 'loop' && (p.v != null || (this.task.on ? this.task.show.has('emf') : this.has('row.emf'))); }
+  // the setting boxes of a part's card
+  specs(p) { const s = p.fieldSpecs(this.is3d); return this.canMove(p) ? s.concat(Loop.moveSpecs()) : s; }
   bounds() { let b = null; const grow = (x, y, r) => { r = r || 0; if (!b) b = { x0: x - r, y0: y - r, x1: x + r, y1: y + r }; else { b.x0 = Math.min(b.x0, x - r); b.y0 = Math.min(b.y0, y - r); b.x1 = Math.max(b.x1, x + r); b.y1 = Math.max(b.y1, y + r); } };
     for (const p of this.scene.parts) { if (p.kind === 'uniform' || p.kind === 'efield') { if (p.region) { grow(p.x - p.w / 2, p.y - p.h / 2); grow(p.x + p.w / 2, p.y + p.h / 2); } continue; }
       if (p.kind === 'seg') { grow(p.ax, p.ay); grow(p.bx, p.by); } else if (p.kind === 'sol' || p.kind === 'magnet') { const u = p.axis, h = (p.L || 0) / 2; grow(p.x + u.x * h, p.y + u.y * h, p.R + 0.02); grow(p.x - u.x * h, p.y - u.y * h, p.R + 0.02); }
       else if (p.kind === 'loop') grow(p.x, p.y, p.R * 1.5 + 0.01); else if (p.kind === 'amp') grow(p.x, p.y, p.shape === 'rect' ? Math.max(p.w, p.h) / 2 + 0.01 : p.R + 0.01); else grow(p.x, p.y, 0.03); }
+    // Paths on: the circle a particle is about to make in a field through the page belongs in the picture too (up to 12 cm of radius)
+    if (this.scene.opts.path && !this.scene.parts.some((p) => p.kind === 'efield')) for (const x of this.forces().particles) { const p = this.scene.get(x.id), F = x.Fm, m = Math.hypot(F.x, F.y, F.z), r = x.orbit && x.orbit.r; if (p && r > 0 && r <= 0.12 && Math.hypot(F.x, F.y) > 0.99 * m) grow(p.x + F.x / m * r, p.y + F.y / m * r, r); }
     return b; }
   // ---- a task (see Task in 64-share.js) ----
   applyTask(task) { this.task = task; if (task.setup) { const s = Scene.decode(task.setup); if (s) { this.replace(s); this.history.clear(); } } this.base = this.scene.text(); this.applyTaskLayers(); this.changedIds.clear(); }

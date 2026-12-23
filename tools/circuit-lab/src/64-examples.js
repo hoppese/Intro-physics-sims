@@ -66,7 +66,7 @@ WorkedExample.KINDS = {
     reject: (v) => WorkedExample.one(v.R * v.C / 1000, v.emf / v.R * 1000),
     apply: (v, p) => { p.bat.setValue(v.emf); p.rs[0].setValue(v.R); p.cap.setValue(v.C); },
     solve: (v, T) => { const tau = v.R * v.C / 1000; return {
-      given: [T.eps + ' = ' + v.emf + T.V, 'R = ' + T.R(v.R), 'C = ' + v.C + '\\text{ mF}'],
+      given: [T.eps + ' = ' + v.emf + T.V, 'R = ' + T.R(v.R), 'C = ' + (v.C < 1 ? Math.round(v.C * 1000) + '\\,\\mu\\text{F}' : v.C + '\\text{ mF}')],
       steps: [['Time constant', '\\tau = RC = ' + T.sig(tau) + T.s],
         ['Initial current', 'I_0 = \\dfrac{' + T.eps + '}{R} = ' + T.cur(v.emf / v.R)(v.emf / v.R), 'an empty capacitor starts out like a wire'],
         ['Charging law', T.DV + '_C = ' + T.eps + '\\left(1 - e^{-t/\\tau}\\right)'],
@@ -86,9 +86,17 @@ WorkedExample.KINDS = {
 };
 
 // =====================================================================
-// ShareLink -- the circuit as a URL (?net=...&hide=1) and back.
+// ShareLink -- the circuit as a URL (?net=...&hide=1) and back, and how a page's link says it should open:
+//   &hide=1                  the readings start hidden; the button says "Show solution"
+//   &cover=readings          the same for a page's try-it: the button says "Show readings", and Reset covers them again
+//   &names=3:wires,5:person  what the page calls some of the parts (numbered 1, 2, 3 ... as net= lists them, wires left out)
 // =====================================================================
 const ShareLink = {
   url(circuit, hide) { const p = new URLSearchParams(); p.set('net', circuit.encode()); if (hide) p.set('hide', 1); return (location.origin || '') + location.pathname + '?' + p.toString(); },
+  COVER: /^(1|true|all|readings|values)$/i,
+  look(search) { const none = { cover: false, names: [] }; try { const q = new URLSearchParams(search == null ? location.search : search);
+    return { cover: ShareLink.COVER.test((q.get('cover') || '').trim()), names: (q.get('names') || '').split(',').map((s) => /^\s*(\d+)\s*:\s*(.+?)\s*$/.exec(s)).filter(Boolean).map((m) => ({ n: +m[1], text: m[2].slice(0, 28) })) }; } catch (e) { return none; } },
+  // write the names on the parts
+  tag(circuit, names) { const parts = circuit.parts; for (const { n, text } of names) if (parts[n - 1]) parts[n - 1].tag = text; },
   read() { try { const q = new URLSearchParams(location.search); if (!q.has('net')) return null; const h = q.get('hide'); return { net: q.get('net'), hide: !!h && h !== '0' && h !== 'false' }; } catch (e) { return null; } },
 };

@@ -95,6 +95,13 @@ class Field {
   flux(lp) { const n = lp.axis, [e1, e2] = lp.basis, c = lp.pos; let F = 0;
     if (lp.shape === 'square') { const s = 2 * lp.R; for (let i = 0; i < 3; i++) for (const gi of GL8) for (let j = 0; j < 3; j++) for (const gj of GL8) { const u = -lp.R + s * (i + gi.t) / 3, v = -lp.R + s * (j + gj.t) / 3; F += V.dot(this.B(V.add(c, V.add(V.mul(e1, u), V.mul(e2, v))), lp.id), n) * gi.w * gj.w * (s / 3) * (s / 3); } return F; }
     const M = 64; for (let i = 0; i < 4; i++) for (const g of GL8) { const r = lp.R * (i + g.t) / 4; for (let k = 0; k < M; k++) { const t = (k + 0.5) / M * 2 * Math.PI; F += V.dot(this.B(V.add(c, V.add(V.mul(e1, r * Math.cos(t)), V.mul(e2, r * Math.sin(t)))), lp.id), n) * r * g.w * (lp.R / 4) * (2 * Math.PI / M); } } return F; }
+  // the EMF in a loop that moves with velocity v through everything else's (steady) field: ε = N ∮ (v × B)·dl, + the way a
+  // positive current would run (counterclockwise seen from the tip of the axis). It equals −N dΦ/dt.
+  emf(lp) { const v = lp.vel; if (!(V.len(v) > 0)) return 0; const pts = []; let sum = 0, big = 0;
+    if (lp.shape === 'square') { const k = lp.corners, n = 240; for (let s = 0; s < 4; s++) { const D = V.mul(V.sub(k[(s + 1) % 4], k[s]), 1 / n); for (let i = 0; i < n; i++) pts.push([V.at(k[s], D, i + 0.5), D]); } }
+    else { const [e1, e2] = lp.basis, n = 1440; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * 2 * Math.PI; pts.push([V.add(lp.pos, V.add(V.mul(e1, lp.R * Math.cos(t)), V.mul(e2, lp.R * Math.sin(t)))), V.mul(V.add(V.mul(e1, -Math.sin(t)), V.mul(e2, Math.cos(t))), lp.R * 2 * Math.PI / n)]); } }
+    for (const [p, dl] of pts) { const d = V.dot(V.cross(v, this.B(p, lp.id)), dl); sum += d; big += Math.abs(d); }
+    return Math.abs(sum) < 1e-6 * big ? 0 : lp.N * sum; }
   // a field point inside a magnet or the core of a wire (for drawing)
   inside(p) { for (const s of this.src) { const q = s.part; if (q.kind === 'magnet' && q.shape === 'bar') { const r = V.sub(p, q.pos), u = q.axis, zl = V.dot(r, u), rho = V.len(V.sub(r, V.mul(u, zl))); if (Math.abs(zl) < q.L / 2 && rho < q.R) return q; } } return null; }
 }

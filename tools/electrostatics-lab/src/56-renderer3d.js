@@ -38,7 +38,7 @@ class Renderer3D extends Renderer {
     pts.sort((a, b) => a.d - b.d); for (const o of pts) { if (o.k === 'c') this.charge3(o.p, sel === o.p, bench.hoverId === o.p.id); else if (o.k === 'P') this.probe3(o.p, sel === o.p); else this.lead3(o.vm, o.k, sel === o.vm); }
     if (sel) this.handles3(sel);
     if (sc.ofKind('uniform').length) this.uniformBadge(sc.ofKind('uniform')[0], sel && sel.kind === 'uniform');
-    this.readout(bench); if (opts.vmap && heavy.pot) this.legend(heavy);
+    this.readout(bench); this.bars(bench); if (opts.vmap && heavy.pot) this.legend(heavy);
     this.reserved = this.boxes.length; this.placeLabels(); this.writeMetalNotes();
     const live = this.noticeBar(bench); if (sc.isEmpty) this.emptyHint();
     for (const k of this.memory.keys()) if (!this.seen.has(k)) this.memory.delete(k);
@@ -77,9 +77,9 @@ class Renderer3D extends Renderer {
   charge3(p, sel, hov) { const g = this.g, c = this.P(p), u = this.sc.opts.unit, mag = Math.abs(p.q) * Part.qScale(u), r = Math.max(6, Math.min(16, (7 + 1.4 * Math.log2(1 + mag)) * c.s / this.s));
     if (sel || hov) { g.save(); g.beginPath(); g.arc(c.x, c.y, r + 5, 0, 2 * Math.PI); g.strokeStyle = sel ? 'rgba(240,200,96,0.9)' : 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.stroke(); g.restore(); }
     G3.sphere(g, c.x, c.y, r, p.q >= 0 ? '#e0525a' : '#4a80dc'); g.save(); g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(c.x - r * 0.42, c.y); g.lineTo(c.x + r * 0.42, c.y); if (p.q > 0) { g.moveTo(c.x, c.y - r * 0.42); g.lineTo(c.x, c.y + r * 0.42); } g.stroke(); g.restore();
-    this.keep(c, r + 2); const sub = p.id.replace(/^\D+/, ''); this.label([...Renderer.sym('q', sub), ...(this.b.values ? [Renderer.val(' ' + this.qText(p.q, u))] : [])], c, { r: r + 2, key: 'q' + p.id, color: Renderer.lt(p.q) }); }
+    this.keep(c, r + 2); const sub = p.id.replace(/^\D+/, ''); this.label([...Renderer.sym('q', sub), ...(this.b.values ? [Renderer.val(' ' + this.qText(p.q, u))] : [])], c, { r: r + 2, key: 'q' + p.id, color: Renderer.lt(p.q), inside: true }); }
   probe3(p, sel) { const g = this.g, c = this.P(p); g.save(); g.strokeStyle = sel ? '#f0c860' : '#f4f7fa'; g.lineWidth = 1.6; g.beginPath(); g.arc(c.x, c.y, 6.5, 0, 2 * Math.PI); g.stroke(); g.beginPath(); g.moveTo(c.x - 10, c.y); g.lineTo(c.x - 3, c.y); g.moveTo(c.x + 3, c.y); g.lineTo(c.x + 10, c.y); g.moveTo(c.x, c.y - 10); g.lineTo(c.x, c.y - 3); g.moveTo(c.x, c.y + 3); g.lineTo(c.x, c.y + 10); g.stroke(); g.restore();
-    this.keep(c, 10); this.label(Renderer.sym('P', ''), c, { r: 11, key: 'P', color: '#f4f7fa' }); }
+    this.keep(c, 10); this.label(Renderer.sym('P', ''), c, { r: 11, key: 'P', color: '#f4f7fa', inside: true }); }
   lead3(vm, k, sel) { const g = this.g, c = this.P(vm[k]), col = k === 'A' ? '#e06c6c' : '#cfd8e2'; G3.sphere(g, c.x, c.y, 6, col, { shadow: false }); if (sel) { g.save(); g.strokeStyle = '#f0c860'; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, 8.5, 0, 2 * Math.PI); g.stroke(); g.restore(); }
     this.keep(c, 8); this.label([{ t: k, f: 'italic 600 14px ' + Renderer.SERIF }], c, { r: 9, key: 'volt' + k, color: col }); }
   handles3(p) { for (const h of Handles.of3(p)) { const c = this.P(h.at), g = this.g; if (h.stem) G3.seg(g, this.P(h.stem), c, 1.2, '#f0c860', { R: this.R, alpha: 0.7 }); g.save(); g.beginPath(); g.arc(c.x, c.y, 5.5, 0, 2 * Math.PI); g.fillStyle = '#f0c860'; g.fill(); g.strokeStyle = 'rgba(10,17,25,0.9)'; g.lineWidth = 1.4; g.stroke(); g.restore(); this.keep(c, 7);
@@ -115,25 +115,25 @@ class Renderer3D extends Renderer {
   // ---- vectors: true 3D arrows; world length = value × k, k chosen so the longest is about `len` metres ----
   arrow3w(a, b, col, lw, o) { o = o || {}; const A = this.P(a), B = this.P(b); if (Math.hypot(B.x - A.x, B.y - A.y) < 2) return B; G3.arrow3(this.g, (p) => this.P(p), a, b, col, { lw, glow: o.glow ? 8 : 0, dash: o.dash, alpha: o.alpha, startGap: o.gap || 0 }); this.lines.push([A.x, A.y, B.x, B.y]); return B; }
   forces3(b) { const f = this.f, sel = b.selected, list = this.sc.charges.map((c) => ({ c, F: f.forceOn(c.id) })).filter((x) => x.F), max = Math.max(1e-30, ...list.map((x) => V.len(x.F.net)), ...(sel && sel.kind === 'charge' ? list.filter((x) => x.c === sel).flatMap((x) => x.F.parts.map((p) => V.len(p.F))) : []));
-    const k = this.scaleFor('F3', max, this.R * 0.3), tip = this.sc.opts.tip;
+    const k = this.scaleFor('F3', max, this.R * 0.3, this.R * 1.1), tip = this.sc.opts.tip; this.hasF = list.length > 0 && max > 1e-29;
     for (const { c, F } of list) { const mine = sel === c, cn = c.id.replace(/^\D+/, ''); let at = c.pos;
       if (mine) for (const part of F.parts) { if (V.len(part.F) * k < 1e-4) continue; const [nm, col] = this.srcName(part.id), from = tip ? at : c.pos, to = V.add(from, V.mul(part.F, k)), B = this.arrow3w(from, to, col, 1.8);
         this.label(Renderer.sym('F', /^\d+$/.test(nm) ? nm + cn : nm + ',' + cn, { vec: true, px: 14 }), B, { r: 8, key: 'F3' + part.id + c.id, color: col }); if (tip) at = to; }
       const to = V.add(c.pos, V.mul(F.net, k)), B = this.arrow3w(c.pos, to, Renderer.C.net, mine ? 3 : 2.4, { glow: mine }); if (mine) this.legs(V.mul(F.net, k), 'rgba(255,209,102,0.7)', 1, c.pos);
       this.label([...Renderer.sym('F', 'net', { vec: true, px: 14 }), ...(mine && b.shows('F') ? [Renderer.val(' = ' + Fmt.q(V.len(F.net), 'N'))] : [])], B, { r: 8, key: 'Fn3' + c.id, color: Renderer.C.net }); } }
-  field3(b, P) { const fa = b.fieldAt(P.x, P.y, P.z), E = fa.E, parts = fa.parts, m = V.len(E), max = Math.max(1e-30, m, ...parts.map((p) => V.len(p.E))), k = this.scaleFor('E3', max, this.R * 0.32), tip = this.sc.opts.tip; let at = P.pos;
+  field3(b, P) { const fa = b.fieldAt(P.x, P.y, P.z), E = fa.E, parts = fa.parts, m = V.len(E), max = Math.max(1e-30, m, ...parts.map((p) => V.len(p.E))), k = this.fieldScale('E3', m, max, this.R * 0.32, this.R * 1.1), tip = this.sc.opts.tip; let at = P.pos;
     if (parts.length > 1) for (const part of parts) { if (V.len(part.E) * k < 1e-4) continue; const [nm, col] = this.srcName(part.id), from = tip ? at : P.pos, to = V.add(from, V.mul(part.E, k)), B = this.arrow3w(from, to, col, 1.7, { alpha: 0.95 });
       this.label(Renderer.sym('E', nm, { vec: true, px: 14 }), B, { r: 8, key: 'E3' + part.id, color: col }); if (tip) at = to; }
     const to = V.add(P.pos, V.mul(E, k)), B = m * k > 1e-4 ? this.arrow3w(P.pos, to, Renderer.C.field, 3, { glow: true }) : this.P(P); if (m * k > 1e-4) this.legs(V.mul(E, k), 'rgba(127,224,196,0.75)', 1.1, P.pos);
     this.label([...Renderer.sym('E', '', { vec: true, px: 15 }), ...(b.shows('E') ? [Renderer.val(' = ' + Fmt.q(m, 'N/C', 1e-9))] : [])], B, { r: 9, key: 'Enet3', color: Renderer.C.field }); }
-  vectors3(b) { const sel = b.selected; if (!sel || sel.kind !== 'charge') return; const t = b.target && b.scene.get(b.target), O = { x: 0, y: 0, z: 0 }, C = Renderer.C, sub = sel.id.replace(/^\D+/, ''), g = this.g, Op = this.P(O);
+  vectors3(b) { const sel = b.selected; if (!sel || !['charge', 'probe'].includes(sel.kind)) return; const pr = Renderer.pair(b), t = pr && (pr.from === sel ? pr.to : pr.from), nm = (p) => (p.kind === 'probe' ? 'P' : p.id.replace(/^\D+/, '')), O = { x: 0, y: 0, z: 0 }, C = Renderer.C, sub = nm(sel), g = this.g, Op = this.P(O);
     g.save(); g.fillStyle = '#cfd8e2'; g.beginPath(); g.arc(Op.x, Op.y, 2.5, 0, 2 * Math.PI); g.fill(); g.restore(); this.keep(Op, 4); this.label([{ t: 'O', f: 'italic 600 13px ' + Renderer.SERIF }], Op, { r: 6, key: 'O3', color: '#cfd8e2' });
     const mid = (a, c) => this.P({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2, z: ((a.z || 0) + (c.z || 0)) / 2 });
     this.arrow3w(O, sel.pos, C.pvec, 1.5, { dash: [5, 4] }); this.label(Renderer.sym('r', sub, { vec: true, px: 14 }), mid(O, sel.pos), { r: 6, key: 'rv3' + sel.id, color: C.pvec });
-    if (!t || t === sel) return; const tn = t.kind === 'probe' ? 'P' : t.id.replace(/^\D+/, ''); this.arrow3w(O, t.pos, C.pvec, 1.5, { dash: [5, 4] }); this.label(Renderer.sym('r', tn, { vec: true, px: 14 }), mid(O, t.pos), { r: 6, key: 'rt3' + t.id, color: C.pvec });
-    const col = Renderer.lt(sel.q); this.arrow3w(sel.pos, t.pos, col, 2, { gap: 10 }); this.label(Renderer.sym('r', sub + tn, { vec: true, px: 14 }), mid(sel.pos, t.pos), { r: 6, key: 'rs3' + sel.id, color: col });
-    const d = V.sub(t.pos, sel.pos), L = V.len(d); if (L > 0.015) { const u = V.mul(d, 1 / L), side = V.unit(V.cross(u, Math.abs(u.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 })), s0 = V.add(V.add(sel.pos, V.mul(u, 0.006)), V.mul(side, 0.006)), s1 = V.add(s0, V.mul(u, 0.01));
-      const B = this.arrow3w(s0, s1, '#ffffff', 2.2); this.label(Renderer.sym('r', sub + tn, { hat: true, px: 14 }), B, { r: 7, key: 'rh3' + sel.id, color: '#ffffff' }); } }
+    if (!t) return; const tn = nm(t); this.arrow3w(O, t.pos, C.pvec, 1.5, { dash: [5, 4] }); this.label(Renderer.sym('r', tn, { vec: true, px: 14 }), mid(O, t.pos), { r: 6, key: 'rt3' + t.id, color: C.pvec });
+    const s = pr.from.pos, e = pr.to.pos, col = Renderer.lt(pr.from.q); this.arrow3w(s, e, col, 2, { gap: 10 }); this.label(Renderer.sym('r', pr.sub, { vec: true, px: 14 }), mid(sel.pos, t.pos), { r: 6, key: 'rs3' + sel.id, color: col });
+    const d = V.sub(e, s), L = V.len(d); if (L > 0.015) { const u = V.mul(d, 1 / L), side = V.unit(V.cross(u, Math.abs(u.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 })), s0 = V.add(V.add(s, V.mul(u, 0.006)), V.mul(side, 0.006)), s1 = V.add(s0, V.mul(u, 0.01));
+      const B = this.arrow3w(s0, s1, '#ffffff', 2.2); this.label(Renderer.sym('r', pr.sub, { hat: true, px: 14 }), B, { r: 7, key: 'rh3' + sel.id, color: '#ffffff' }); } }
 
   // ---- true 3D field lines from the point charges (sparse), traced once per bench and projected each frame ----
   lines3d(b) { const key = b.rev + '|' + b.scene.opts.density; if (this._l3k !== key) { this._l3k = key; this._l3 = Lines3D.run(b.field, b.scene); }

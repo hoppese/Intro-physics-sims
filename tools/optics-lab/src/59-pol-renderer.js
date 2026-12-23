@@ -16,7 +16,7 @@
 //        by its amplitude; R_s and R_p against the angle, Brewster's angle.
 // =====================================================================
 class PolRenderer extends ModeRenderer {
-  draw(g, lab, w, h) { const p = lab.setup.pol, m = lab.pol; this.lab = lab; this.p = p; this.m = m; this.begin(g, w, h, p.scene === 'reflect' ? [] : [{ x0: w - (p.view === '3d' ? 204 : 82), y0: 0, x1: w, y1: 42 }]); this.background();
+  draw(g, lab, w, h) { const p = lab.setup.pol, m = lab.pol; this.lab = lab; this.p = p; this.m = m; this.begin(g, w, h, p.scene === 'reflect' ? [] : this.tools ? [this.tools] : w < 440 ? [] : [{ x0: w - (p.view === '3d' ? 204 : 82), y0: 0, x1: w, y1: 42 }]); this.background();
     this.wt = lab.clock.t * 2 * Math.PI / 2.4;               // the field turns once every 2.4 s on the screen (light really does it 10¹⁵ times a second)
     if (p.scene === 'reflect') this.reflect(); else if (p.view === '3d') this.chain3d(); else this.chain2d();
     return this.notice(lab) || lab.clock.playing; }
@@ -88,7 +88,8 @@ class PolRenderer extends ModeRenderer {
       // which way it turns: an arrowhead on the path a little ahead of the tip
       const f2 = Pol.field(st, this.wt + 0.5), t2 = { x: x - f2.h * k * Math.SQRT2 * 0.71, y: y - f2.v * k * Math.SQRT2 * 0.71 }, f3 = Pol.field(st, this.wt + 0.62), t3 = { x: x - f3.h * k * Math.SQRT2 * 0.71, y: y - f3.v * k * Math.SQRT2 * 0.71 };
       this.arrow(t2.x - (t3.x - t2.x) * 3, t2.y - (t3.y - t2.y) * 3, t3.x, t3.y, col, 1.2); } }
-  meter(x, y, I, i) { const g = this.g, C = ModeRenderer.C, w = 40, hgt = 7; g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x - w / 2, y - hgt / 2, w, hgt); g.fillStyle = this.colour(0.9); g.fillRect(x - w / 2, y - hgt / 2, w * Math.min(1, I), hgt);
+  meter(x, y, I, i) { if (this.lab.cover.has('meters')) { this.label('? %', [{ x, y: y - 6 }, { x, y: y + 14 }], { font: ModeRenderer.LABEL, color: ModeRenderer.C.dim }); return; }       // (covered: no bar either)
+    const g = this.g, C = ModeRenderer.C, w = 40, hgt = 7; g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x - w / 2, y - hgt / 2, w, hgt); g.fillStyle = this.colour(0.9); g.fillRect(x - w / 2, y - hgt / 2, w * Math.min(1, I), hgt);
     if (!this.lab.shows('meters')) return; const str = Fmt.num(I * 100, I < 0.1 ? 2 : 1) + '%'; this.label(str, [{ x, y: y - 13 }, { x, y: y + 14 }], { font: ModeRenderer.LABEL, color: C.text }); }
 
   // ---- 3D ----

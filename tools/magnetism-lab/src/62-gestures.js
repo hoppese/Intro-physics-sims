@@ -9,16 +9,18 @@
 // targets), two fingers pinch-zoom and pan.
 // =====================================================================
 const Handles = {
+  // a size handle stands this far (m) outside a coil's wall, so that it never covers the ⊙ or ⊗ of the wire there
+  gap(p, b) { return b && !b.is3d && (p.kind === 'sol' || p.kind === 'loop') && Math.abs(p.axis.z) <= 0.98 ? 22 / b.view.scale : 0; },
   // the gold handles of a selected part in the 2D view, in metres: { key, at }
   of(p, b) { if (!p) return []; const c = b ? b.livePos(p) : p.pos, inPage = (u) => Math.hypot(u.x, u.y) > 0.3;
     switch (p.kind) {
       case 'particle': case 'charge': { if (b && b.motion) return []; const u = p.axis; return inPage(u) ? [{ key: 'dir', at: V.add(c, V.mul(V.unit({ x: u.x, y: u.y, z: 0 }), 0.03)) }] : []; }
       case 'seg': return [{ key: 'A', at: p.A }, { key: 'B', at: p.B }];
       case 'wire': return inPage(p.axis) ? [{ key: 'turn', at: V.add(c, V.mul(V.unit({ x: p.axis.x, y: p.axis.y, z: 0 }), 0.03)) }] : [];
-      case 'loop': { const u = p.axis, hs = []; if (Math.abs(u.z) > 0.98) hs.push({ key: 'size', at: V.add(c, { x: p.R, y: 0, z: 0 }) }); else { const e = V.unit({ x: -u.y, y: u.x, z: 0 }); hs.push({ key: 'size', at: V.add(c, V.mul(e, p.R)) }); if (inPage(u)) hs.push({ key: 'turn', at: V.add(c, V.mul(V.unit({ x: u.x, y: u.y, z: 0 }), p.R + 0.015)) }); } return hs; }
+      case 'loop': { const u = p.axis, hs = []; if (Math.abs(u.z) > 0.98) hs.push({ key: 'size', at: V.add(c, { x: p.R, y: 0, z: 0 }) }); else { const e = V.unit({ x: -u.y, y: u.x, z: 0 }); hs.push({ key: 'size', at: V.add(c, V.mul(e, p.R + Handles.gap(p, b))) }); if (inPage(u)) hs.push({ key: 'turn', at: V.add(c, V.mul(V.unit({ x: u.x, y: u.y, z: 0 }), p.R + 0.015)) }); } return hs; }
       case 'sol': case 'magnet': { const u = p.axis; if (p.kind === 'magnet' && p.shape === 'dipole') return inPage(u) ? [{ key: 'turn', at: V.add(c, V.mul(V.unit({ x: u.x, y: u.y, z: 0 }), 0.022)) }] : [];
         if (!inPage(u)) return [{ key: 'size', at: V.add(c, { x: p.R, y: 0, z: 0 }) }]; const a = V.unit({ x: u.x, y: u.y, z: 0 }), e = { x: -a.y, y: a.x, z: 0 }, hl = p.L / 2 * Math.hypot(u.x, u.y);
-        return [{ key: 'len', at: V.add(c, V.mul(a, hl)) }, { key: 'size', at: V.add(V.add(c, V.mul(a, -hl * 0.5)), V.mul(e, p.R)) }, { key: 'turn', at: V.add(c, V.mul(a, hl + 0.018)) }]; }
+        return [{ key: 'len', at: V.add(c, V.mul(a, hl)) }, { key: 'size', at: V.add(V.add(c, V.mul(a, -hl * 0.5)), V.mul(e, p.R + Handles.gap(p, b))) }, { key: 'turn', at: V.add(c, V.mul(a, hl + 0.018)) }]; }
       case 'amp': { const F = Ampere.frame(p); if (Math.abs(F.n.z) < 0.98) return []; return p.shape === 'rect' ? [{ key: 'size', at: F.corners[1] }] : [{ key: 'size', at: V.add(c, V.mul(F.e1, p.R)) }]; }
       case 'uniform': case 'efield': return p.region ? [{ key: 'size', at: { x: p.x + p.w / 2, y: p.y + p.h / 2, z: 0 } }] : [];
       default: return []; } },
@@ -34,6 +36,7 @@ class PointerTool {
   static polyDist(P, pts, s) { let best = Infinity; for (let i = 0; i + 1 < pts.length; i++) { const a = P(pts[i]), c = P(pts[i + 1]); best = Math.min(best, V.toSeg2(s, a, c)); } return best; }
   // what is at screen point (sx, sy): { part, key }
   hit(sx, sy, coarse) { const b = this.b, sc = b.scene, is3 = b.is3d, cam = is3 ? b.cam : null, P = is3 ? (q) => cam.project(q) : (q) => b.view.toCanvas(q), tol = coarse ? 18 : 11, s = { x: sx, y: sy }, d = (q) => { const c = P(q); return Math.hypot(c.x - sx, c.y - sy); }, sel = b.selected;
+    for (const k of b.badgeBoxes) if (sx >= k.x0 && sx <= k.x1 && sy >= k.y0 && sy <= k.y1 && sc.get(k.id)) return { part: sc.get(k.id), key: 'badge' };   // (a field's label in the corner)
     if (sel) for (const h of is3 ? Handles.of3(sel, b) : Handles.of(sel, b)) if (d(h.at) < tol) return { part: sel, key: h.key };
     // point things first (the nearest to the eye wins a tie in 3D)
     let best = null, bd = Infinity; for (const p of sc.parts) { if (!['probe', 'particle', 'charge'].includes(p.kind)) continue; const q = b.livePos(p), e = d(q); if (e < tol + 3) { const score = e - (is3 ? cam.project(q).d * 50 : 0); if (score < bd) { bd = score; best = p; } } } if (best) return { part: best };
@@ -48,7 +51,7 @@ class PointerTool {
     const A = sc.amp; if (A) { const F = Ampere.frame(A), pts = []; for (let i = 0; i <= 64; i++) pts.push(F.at(i / 64).p); if (PointerTool.polyDist(P, pts, s) < tol * 0.8) return { part: A }; }
     for (const p of [...sc.ofKind('uniform'), ...sc.ofKind('efield')]) { if (!p.region) continue; const z = b.scene.opts.sliceZ || 0, k = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([i, j]) => ({ x: p.x + i * p.w / 2, y: p.y + j * p.h / 2, z })); if (PointerTool.polyDist(P, k, s) < tol * 0.7) return { part: p }; }
     return null; }
-  down(e) { const b = this.b, h = this.hit(e.sx, e.sy, e.coarse); this.moved = false; this.start = e;
+  down(e) { const b = this.b, h = this.hit(e.sx, e.sy, e.coarse); this.moved = false; this.start = e; if (h && h.key === 'badge') { b.select(h.part.id); this.drag = { kind: 'none' }; b.dirty = true; return; }
     if (b.is3d) { const cam = (this.cam = b.cam);
       if (h) { b.select(h.part.id); const at = h.key === 'A' ? h.part.A : h.key === 'B' ? h.part.B : b.livePos(h.part), z0 = at.z || 0, w = cam.onPlane(e.sx, e.sy, z0);
         const zMode = h.key === 'z' || (e.shift && Handles.of3(h.part, b).length); if (h.part.kind === 'particle' && b.motion) { this.drag = { kind: 'none' }; return; }

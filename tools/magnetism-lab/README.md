@@ -95,7 +95,7 @@ the page, +90 = +z), currents in A, B in T, E in N/C, charges in C, speeds in m/
       "sliceZ": m, "density": 0.5|1|2, "rate": 0.25|0.5|1|2|4, "view": { "mode": "2d"|"3d", "az", "el", "zoom" },
       "parts": [ { "k": "wire", "id": "w1", "x", "y", "z", "ang", "tilt", "I" },
                  { "k": "seg", "id": "s1", "ax", "ay", "az", "bx", "by", "bz", "I" },            (current from A to B)
-                 { "k": "loop", "id": "L1", "x", "y", "z", "ang", "tilt", "R", "shape": "circle"|"square", "N", "I" },   (R: radius or half-side)
+                 { "k": "loop", "id": "L1", "x", "y", "z", "ang", "tilt", "R", "shape": "circle"|"square", "N", "I", "v", "vang" },   (R: radius or half-side; v, vang: a moving loop, only written when v is not 0)
                  { "k": "sol", "id": "sol1", "x", "y", "z", "ang", "tilt", "R", "L", "N", "I" },
                  { "k": "magnet", "id": "mag1", "x", "y", "z", "ang", "tilt", "R", "L", "m", "shape": "bar"|"dipole" },  (axis: S → N)
                  { "k": "charge", "id": "q1", "x", "y", "z", "q", "v", "ang", "tilt" },         (a moving charge: a source)
@@ -105,8 +105,9 @@ the page, +90 = +z), currents in A, B in T, E in N/C, charges in C, speeds in m/
                  { "k": "probe", "x", "y", "z" },
                  { "k": "amp", "x", "y", "z", "ang", "tilt", "shape": "circle"|"rect", "R", "w", "h" } ] }     (ang/tilt: its normal n̂)
 
-Values are clamped to the controls' ranges; unknown kinds and keys are dropped. Other parameters: `?preset=<key>`,
-`&values=0` (numbers hidden), `&view=2d|3d`, `&sel=<id>` (open with a part's card), `&t=<s>` (run the particles to
+Values are clamped to the controls' ranges; unknown kinds and keys are dropped. Other parameters: `?preset=<key>`
+(`&note=0`: without its note), `&stage=1…5` (docs/STAGED-CONTROLS.md), `&box=x0,y0,x1,y1` (cm: the part of the page the picture opens on,
+and goes back to with Fit and Reset) or `&zoom=1.5` (the same as one number), `&values=0` (numbers hidden), `&view=2d|3d`, `&sel=<id>` (open with a part's card), `&t=<s>` (run the particles to
 that moment and stop, e.g. `t=4.4e-7`), `&info=1|example` (open the Info panel or its worked example).
 
 ## Task protocol v1 (docs/BENCH-TASKS.md)
@@ -120,7 +121,8 @@ that moment and stop, e.g. `t=4.4e-7`), `&info=1|example` (open the Info panel o
   delete, and a catch-all compares the bench before and after any edit and takes back what breaks a lock ("That is
   fixed for this task.").
 - `show=` / `hide=` layers (`field tip grid lines marks forces rhr path axes lines3d`); `hide=` also takes `values`
-  (every number) or one kind: `B F tau m circ r T`; and `view=2d|3d`.
+  (every number) or one kind: `B F tau m circ r T emf` (`emf`: the EMF of a moving loop and the way its current runs; `show=emf` lets a loop
+  have a speed in a task); and `view=2d|3d`.
 - Messages as in the doc: to the parent `ready`, `size {width,height}` (the `[data-bench-card]` card, on every resize),
   `state {state, setup}` (at most 5 a second, only when changed, at once when a run starts, pauses or ends), `event`
   (`run-start`, `pause`, `run-end {t, why}`, `left-the-bench {id, t}`); from `window.parent` only: `get`, `reset`,
@@ -139,7 +141,7 @@ that moment and stop, e.g. `t=4.4e-7`), `&info=1|example` (open the Info panel o
                                           probe {r} · amp {centre, normal, shape, R | w, h}          (vectors: {x, y, z, mag})
       derived: { P: { B, parts: [ { id, B } ] },
                  particles: { p1: { r, v, speed, F, Fmagnetic, Felectric, B, radius, period, pitch, gone } },
-                 forces: { segs: { s1: { F } }, wires: { w1: { perL, B } }, loops: { L1: { F, tau, m, B, flux } }, magnets: { mag1: { F, tau, m, B, U } } },
+                 forces: { segs: { s1: { F } }, wires: { w1: { perL, B } }, loops: { L1: { F, tau, m, B, flux, emf } }, magnets: { mag1: { F, tau, m, B, U } } },
                  sources: { sol1: { n, mu0nI }, L1: { centreB, m } },
                  ampere: { circulation, mu0Ienc, Ienc, notes } },
       run: { running, t, ended, why }, changed: { ids, count, keys: ['w2.I', 'w3.added', …] }, view: { mode, sliceZ }, values }
@@ -190,10 +192,25 @@ canvas in every state, Values off hides every number, no label over another at f
 `t-3d` (camera, 2D ↔ 3D round trip, links, 3D drags and the ↕ handle, the right-hand aid is the cross product, every
 preset in 3D with every layer, no label over another in 3D).
 
+`t-marks` (no direction is drawn at 0 A, for wires, loops, solenoids and segments, in 2D and 3D; ⊙ and ⊗ stay clear of handles),
+`t-angles` (any angle is taken as typed, more than a turn is wrapped and said, the physics follows), `t-stage` (stages, `note=`,
+`box=`, `zoom=`, and a particle's circle fits the picture), `t-induction` (a loop leaving a field: ε against the change of its
+flux, the current's direction against Lenz's law, links and tasks).
+
+## Angles, and a current of zero
+
+An angle stays as it is typed up to a full turn either way (190° is 190°, the same direction as −170°). More than a turn is wrapped
+into −180° to 180°, and the bench says so. A current of 0 A has no direction: no arrows, no ⊙ or ⊗, no right hand; the label says 0 A.
+
+## A moving loop
+
+A loop can have a speed `v` (m/s in a link, cm/s in its box, up to 5 m/s) in the direction `vang` in the page. Then the bench gives
+|ε| = N ΔΦ/Δt from the motion, ε = N ∮ (v × B)·dl, and the way the induced current runs (green arrows). `preset=leaving` is an example.
+
 ## Not done yet
 
-- Induction beyond the flux read-out: EMF from the rate of change of flux as a magnet or loop moves, and Lenz's-law
-  direction of the induced current (the `faraday-induction` sim covers it for now).
+- Induction by a field that changes in time, or by a moving magnet (`faraday-induction` and `faraday-flux-explorer` have those).
+- A moving loop is shown at one instant: v, ε and the current's direction are right for that place, but the loop does not travel.
 - Drawing a free-hand Amperian loop (circle and rectangle only, with handles).
 - A moving coil or magnet under its torque (the motor turns only in the numbers: τ is shown, not run).
 

@@ -15,6 +15,7 @@ bundle-editing notes in `docs/CONVENTIONS.md`.
 
 | File | Classes | Job |
 | --- | --- | --- |
+| `06-frame-fit.js` | `FrameFit` | The canvas height in a page's frame of fixed height (same file as in `forces-lab`). |
 | `10-elements.js` | `P`, `Element` and one subclass per part (`Wire`, `Resistor`, `Capacitor`, `Inductor`, `Battery`, `AcSource`, `Switch`, `ThrowSwitch`, `Ground`, `Meter` → `Voltmeter`, `Ammeter`), `ELEMENTS`, `Trace` | A part owns its geometry, its move / rotate / flip, the branch it contributes to the solver, its live state and its share-link token. `Trace` is the run of samples a graph draws. |
 | `20-circuit.js` | `Circuit` | The parts plus the wire network, and every edit: add, move, reshape, delete, wire routing, clean-up, encode / decode. |
 | `30-solver.js` | `Solver`, `Solution` | Nodal analysis over a `Circuit`, and the answer it hands back (node voltages, branch currents). |
@@ -24,7 +25,8 @@ bundle-editing notes in `docs/CONVENTIONS.md`.
 | `55-renderer.js` | `Renderer`, `GraphPainter` | Lays out labels, paints the bench and the graph (docked under the circuit, or enlarged over it). |
 | `60-workbench.js` | `Scope`, `Simulation`, `Workbench` | `Scope` records ΔV and I for every part, for the Probe variant (off in the main sim). The clock (backward-differentiation steps up to fourth order, restarted at first order after any jump: see *The clock* below) and what the user is doing to the circuit: selection, probe, notices, history, automatic view. |
 | `62-gestures.js` | `Gesture` → `PanGesture`, `PinchGesture`, `WireGesture`, `MoveGesture`; `PointerTool` | Mouse and touch input. |
-| `64-examples.js` | `WorkedExample`, `ShareLink` | Worked-example text built from the live circuit; share URLs. |
+| `64-examples.js` | `WorkedExample`, `ShareLink` | Worked-example text built from the live circuit; share URLs, and `cover=readings` and `names=3:wires,5:person`. |
+| `65-stage.js` | `Stage` | `?stage=1` to `3`: which control appears when (docs/STAGED-CONTROLS.md, with the link of every page). |
 | `66-task.js` | `TaskParams`, `TaskSetup`, `TaskRules`, `TaskPhysics`, `BenchSummary` | Task mode (`?task=1`): the address, the setup code, what the student may change, the state summary. See *Task mode* below. |
 | `70-panel.js` | `Panel` | Everything the side panel and menus show. |
 | `80-component.js` | `Component` | The page controller: wires DOM events to the classes above. |
@@ -150,8 +152,8 @@ No other file should need a `type ===` check.
 
 ## Tests
 
-`test/load.js` loads files 10–79 into one scope and exports the classes.
-`t-task` covers task mode (see *Task mode*). `t-circuit`, `t-solver`, `t-presets`, `t-bench` cover the model, the physics
+`test/load.js` loads files 06–79 into one scope and exports the classes.
+`t-task` covers task mode (see *Task mode*), `t-stage` the staged controls. `t-circuit`, `t-solver`, `t-presets`, `t-bench` cover the model, the physics
 (against closed-form RC / RL / RLC / AC answers), the presets and the
 pointer tool. `t-fixes` holds one block per bug found by hand, so a fixed
 bug stays fixed: add to it whenever a new one turns up.

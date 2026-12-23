@@ -28,6 +28,7 @@ ok(PRESETS.some((p) => p.mode === '3d') && PRESETS.some((p) => p.mode === '2d'),
 { const { b } = S('selector'); const E = 2e4, B = 0.05; rel(E / B, 4e5, 1e-12, 'selector: E/B = 4.00×10⁵ m/s'); b.play(); for (let i = 0; i < 600 && b.running; i++) b.tick(1 / 30);
   const p1 = b.motion.get('p1'), p2 = b.motion.get('p2'); near(p1.r.y, 0, 1e-6, 'the 4.00×10⁵ m/s proton goes straight'); ok(Math.max(...p2.trail.map((q) => q.y)) > -0.03 + 0.01, 'the 6.00×10⁵ m/s one is bent up'); }
 { const { s } = S('wireforce'); rel(s.derived.forces.segs.s1.F.mag, 0.012, 1e-9, 'wireforce: F = 0.0120 N'); ok(s.derived.forces.segs.s1.F.y > 0, 'up the page'); }
+{ const { s } = S('leaving'), f = s.derived.forces.loops.L1; rel(Math.abs(f.emf), 0.0336, 1e-9, 'leaving: 33.6 mV'); ok(f.emf < 0, 'clockwise'); }
 { const { s } = S('motor'), f = s.derived.forces.loops.L1; rel(f.m.mag, 0.075, 1e-12, 'motor: m = 0.0750 A·m²'); rel(f.tau.mag, 7.794e-3, 5e-4, 'τ = 7.79×10⁻³ N·m'); ok(f.tau.z < 0, 'turning m toward B'); }
 { const { s } = S('ampwire'); rel(s.derived.ampere.circulation, 9.425e-6, 5e-4, 'ampwire: Σ B∥Δl = 9.42×10⁻⁶ T·m'); rel(s.derived.ampere.Ienc, 7.5, 1e-12, 'I_enc = 7.5 A'); }
 { const { s } = S('ampsol'); rel(s.derived.ampere.circulation, 1.086e-4, 5e-4, 'ampsol: 1.09×10⁻⁴ T·m'); rel(s.derived.ampere.Ienc, 86.4, 1e-9, '86.4 A of winding'); }

@@ -81,17 +81,19 @@ class Ripple {
   get d() { const p = this.pair; return p ? V.dist(p[0], p[1]) : 0; }
   // two sources on top of each other (closer than 1 mm): Δr is 0 everywhere, no fringes, the screen evenly lit
   get coincide() { return !!this.pair && this.d < 1e-3; }
+  // which dark line it is, counted out from the middle on either side: 1st, 2nd, ... (0: the middle line itself, dark when the sources are half a cycle apart)
+  static darkOrder(q, dphi) { return Math.ceil(Math.abs(q - dphi) - 1e-6) || 0; }
   // the path difference at a point and what it means
   paths(x, y) { const p = this.pair; if (!p) return null; const r1 = Math.hypot(x - p[0].x, y - p[0].y), r2 = Math.hypot(x - p[1].x, y - p[1].y), dphi = (p[1].ph - p[0].ph) / TAU, q = (r2 - r1) / this.lambda + dphi;
     const fr = Math.abs(q - Math.round(q)), type = fr < 0.08 ? 'constructive' : Math.abs(fr - 0.5) < 0.08 ? 'destructive' : 'between';
-    return { r1, r2, dr: r2 - r1, q, dphi, type, m: Math.round(q), nodal: type === 'destructive' ? Math.round(Math.abs(q) + 0.5) : null }; }
+    return { r1, r2, dr: r2 - r1, q, dphi, type, m: Math.round(q), nodal: type === 'destructive' ? Ripple.darkOrder(Math.round(q - 0.5) + 0.5, dphi) : null }; }
   // nodal (destructive) or antinodal (constructive) lines of the two-path pattern: hyperbolae r₂ − r₁ = c, as polylines in metres
   lines(kind) { const p = this.pair; if (!p || (this.src.length < 2 && !this.bar)) return []; const d = this.d, lam = this.lambda, dphi = (p[1].ph - p[0].ph) / TAU, out = [];
     if (d < 1e-6) return out; const M = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }, e1 = V.unit(V.sub(p[1], p[0])), e2 = V.left(e1);
     for (let m = -40; m <= 40; m++) { const q = kind === 'nodal' ? m + 0.5 : m, c = (q - dphi) * lam; if (Math.abs(c) >= d - 1e-9) continue; const a = Math.abs(c) / 2, b = Math.sqrt(d * d / 4 - a * a), pts = [];
       for (let u = -3.2; u <= 3.2001; u += 0.04) { const P = V.add(V.add(M, V.mul(e1, -Math.sign(c || 1) * a * Math.cosh(u) * (c === 0 ? 0 : 1))), V.mul(e2, c === 0 ? u * 0.25 : b * Math.sinh(u)));
         if (this.bar && P.x < this.bar.x) { pts.push(null); continue; } pts.push(this.inside(P.x, P.y) ? P : null); }
-      out.push({ q, c, order: kind === 'nodal' ? Math.round(Math.abs(q) + 0.5) : Math.abs(m), pts }); }
+      out.push({ q, c, order: kind === 'nodal' ? Ripple.darkOrder(q, dphi) : Math.abs(m), pts }); }
     return out; }
   // the time-averaged intensity along the screen line x = xs (relative to its largest), n points from bottom to top
   screen(xs, n) { n = n || 200; const ys = [], I = []; let big = 0; for (let i = 0; i < n; i++) { const y = -this.H / 2 + this.H * i / (n - 1), a = this.amplitude(xs, y), v = a * a; ys.push(y); I.push(v); if (v > big) big = v; }

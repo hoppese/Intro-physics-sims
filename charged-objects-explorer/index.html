@@ -122,7 +122,7 @@
         <div class="palette" id="palette"></div>
 
         <div class="section-label" style="margin-top:2px;">Ground</div>
-        <div class="ground-token" id="groundToken">⏚ &nbsp;drag onto an object</div>
+        <div class="ground-token" id="groundToken"></div>
 
         <div class="toggle-row">
           <label for="distSwitch">Show charge distribution</label>
@@ -262,6 +262,7 @@ let _labelBoxes = [];        // per-frame registry so nearby objects' labels don
 let showDist = false;
 let sparks = [];             // {x,y,t0}
 let dragging = null;         // {id, dx, dy} or {kind:'ground'}
+let movedId = null;          // the object being dragged, once it has really moved
 let touchMemo = new Set();   // pair keys currently touching, to detect new contact
 let redrawTimer = null;
 
@@ -385,7 +386,7 @@ function hitTest(x,y) {
 cv.addEventListener('pointerdown', e => {
   const {x,y} = cvPos(e);
   const o = hitTest(x,y);
-  if (o) { selectedId = o.id; dragging = { id:o.id, dx:o.x-x, dy:o.y-y }; renderInspector(); draw(); }
+  if (o) { selectedId = o.id; dragging = { id:o.id, dx:o.x-x, dy:o.y-y, x0:x, y0:y }; renderInspector(); draw(); }
   else { selectedId = null; renderInspector(); }
   cv.setPointerCapture(e.pointerId);
 });
@@ -394,16 +395,21 @@ cv.addEventListener('pointermove', e => {
   const {x,y} = cvPos(e);
   const o = objects.find(q=>q.id===dragging.id);
   if (!o) return;
+  if (!movedId && Math.hypot(x-dragging.x0, y-dragging.y0) < 4) return;
+  movedId = o.id;
   o.x = clamp(x+dragging.dx, 20, cv.width-20);
   o.y = clamp(y+dragging.dy, 20, cv.height-20);
   if (o.kind === 'pith') { o.ax = o.x; o.ay = o.y - 70; }
-  resolvePhysics(); draw();
+  resolvePhysics(); refreshCharge(); draw();
 });
 window.addEventListener('pointerup', () => { dragging = null; });
 
 /* ground token drag: a simple DOM-level drag using pointer coords mapped onto the canvas */
 const gt = $('groundToken');
 let groundDrag = false;
+// the ground symbol is drawn (many fonts have no such letter and show an empty box)
+const GROUND_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none"><path d="M8 1 V7 M2 7 H14 M4.5 10.5 H11.5 M6.7 14 H9.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
+function groundWords() { const o = objects.find(q=>q.id===groundedId); gt.innerHTML = GROUND_SVG + '<span>' + (o ? 'connected to ' + o.label : 'drag onto an object') + '</span>'; }
 gt.addEventListener('pointerdown', e => { groundDrag = true; gt.setPointerCapture(e.pointerId); e.preventDefault(); });
 gt.addEventListener('pointermove', e => {
   if (!groundDrag) return;
@@ -429,8 +435,7 @@ window.addEventListener('pointerup', e => {
   }
   hoverGroundTarget = null;
   gt.classList.toggle('placed', !!groundedId);
-  gt.textContent = groundedId ? ('⏚ connected to ' + (objects.find(o=>o.id===groundedId)||{label:'—'}).label) : '⏚ drag onto an object';
-  resolvePhysics(); draw();
+  groundWords(); resolvePhysics(); renderInspector(); draw();
 });
 
 /* rubbing: drop a cloth onto a rod (or vice versa) */
@@ -439,20 +444,25 @@ function tryRub(a, b) {
   const cloth = a.kind === 'cloth' ? a : (b.kind === 'cloth' ? b : null);
   if (!rod || !cloth) return false;
   const res = triboRub(rod.material, cloth.material);
-  rod.netQ = clamp(rod.netQ*0.3 + res.a, -6, 6);
-  cloth.netQ = clamp(cloth.netQ*0.3 + res.b, -6, 6);
+  if (!res.a) return false;
+  // electrons only move from one to the other: the sum of the two charges is the same before and after
+  const total = rod.netQ + cloth.netQ;
+  rod.netQ = total/2 + clamp((rod.netQ - cloth.netQ)/2*0.3 + res.a, -6, 6);
+  cloth.netQ = total - rod.netQ;
   sparks.push({ x:(rod.x+cloth.x)/2, y:(rod.y+cloth.y)/2, t0:performance.now() });
   scheduleFade();
   return true;
 }
-// check for rub opportunities on drag release
+// check for rub opportunities when something that was really dragged is let go (a click does not rub)
 window.addEventListener('pointerup', () => {
-  for (let i=0;i<objects.length;i++) for (let j=i+1;j<objects.length;j++) {
+  const moved = movedId; movedId = null;
+  if (moved) for (let i=0;i<objects.length;i++) for (let j=i+1;j<objects.length;j++) {
     const a=objects[i], b=objects[j];
+    if (a.id !== moved && b.id !== moved) continue;
     const d=Math.hypot(a.x-b.x,a.y-b.y);
     if (d < (objRadius(a)+objRadius(b))*0.7) tryRub(a,b);
   }
-  draw();
+  refreshCharge(); draw();
 });
 
 /* ===================== palette / add / remove ===================== */
@@ -462,14 +472,24 @@ const PALETTE = [
   {kind:'cloth', ic:'▭', label:'Cloth'},
   {kind:'pith', ic:'●', label:'Pith ball'},
 ];
+// a place for something new that is clear of everything already there, so that nothing starts out touching
+function freeSpot(kind) {
+  const r = objRadius(mkObject(kind, 0, 0)); let best = null;
+  for (const y of [120, 330, 220]) for (const x of [330, 560, 130, 230, 450]) {
+    if (kind === 'pith' && y === 120) continue;
+    const gap = Math.min(999, ...objects.map(o => Math.hypot(o.x-x, o.y-y) - objRadius(o) - r));
+    if (gap > 34) return {x,y};
+    if (!best || gap > best.gap) best = {x,y,gap};
+  }
+  return best;
+}
 function buildPalette() {
   const p = $('palette'); p.innerHTML = '';
   PALETTE.forEach(item => {
     const b = document.createElement('button');
     b.innerHTML = '<span class="ic">'+item.ic+'</span>'+item.label;
     b.addEventListener('click', () => {
-      const x = 120 + Math.random()*460, y = 100 + Math.random()*260;
-      const o = mkObject(item.kind, x, y);
+      const {x,y} = freeSpot(item.kind), o = mkObject(item.kind, x, y);
       objects.push(o); selectedId = o.id;
       resolvePhysics(); renderInspector(); draw();
     });
@@ -478,10 +498,10 @@ function buildPalette() {
 }
 function removeSelected() {
   if (!selectedId) return;
-  if (selectedId === groundedId) groundedId = null;
+  if (selectedId === groundedId) { groundedId = null; gt.classList.remove('placed'); }
   objects = objects.filter(o => o.id !== selectedId);
   selectedId = null;
-  resolvePhysics(); renderInspector(); draw();
+  groundWords(); resolvePhysics(); renderInspector(); draw();
 }
 
 /* ===================== inspector ===================== */
@@ -498,7 +518,8 @@ function renderInspector() {
     const mg = document.createElement('div'); mg.className = 'matgrid';
     MATERIALS.forEach(m => {
       const b = document.createElement('button'); b.textContent = m.label; b.className = m.id===o.material?'on':'';
-      b.addEventListener('click', () => { o.material = m.id; renderInspector(); });
+      b.title = 'A new, neutral ' + o.label.toLowerCase() + ' made of ' + m.label.toLowerCase();
+      b.addEventListener('click', () => { if (o.material === m.id) return; o.material = m.id; o.netQ = 0; resolvePhysics(); renderInspector(); draw(); });
       mg.appendChild(b);
     });
     box.appendChild(mg);
@@ -510,7 +531,7 @@ function renderInspector() {
       if (o.grounded) { o.grounded=false; groundedId=null; }
       else { objects.forEach(q=>q.grounded=false); o.grounded=true; groundedId=o.id; }
       $('groundToken').classList.toggle('placed', !!groundedId);
-      $('groundToken').textContent = groundedId ? ('⏚ connected to '+o.label) : '⏚ drag onto an object';
+      groundWords();
       resolvePhysics(); renderInspector(); draw();
     });
     btnrow.appendChild(gb);
@@ -524,7 +545,9 @@ function renderInspector() {
   box.appendChild(btnrow);
   host.appendChild(box);
 }
-function fmtQ(q){ if (Math.abs(q)<0.05) return 'neutral'; return (q>0?'+':'−')+Math.abs(q).toFixed(1); }
+// the Selected-object panel keeps up with the picture: only its number changes, so a button being pressed is never replaced
+function refreshCharge() { const o = objects.find(x=>x.id===selectedId), el = document.querySelector('#inspector .q'); if (!o || !el) return; el.textContent = fmtQ(o.netQ); el.style.color = qColor(o.netQ); }
+function fmtQ(q){ if (Math.abs(q)<0.05) return 'neutral'; return (q>0?'+':'−')+Math.abs(q).toFixed(1)+' nC'; }
 function qColor(q){ if (Math.abs(q)<0.05) return '#8a939b'; return q>0 ? '#c0392b' : '#2a6bd6'; }
 
 /* ===================== drawing ===================== */
@@ -584,7 +607,7 @@ function draw() {
   });
 
   ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = '11px "JetBrains Mono",monospace';
-  ctx.fillText('drag objects · drag the ground token onto one', 10, H-10);
+  if (labelPx() < 15) ctx.fillText('drag objects · drag the ground token onto one', 10, H-10);
 }
 function drawShapePath(ctx, o) {
   if (o.kind==='rod' || o.kind==='cloth') {
@@ -594,6 +617,29 @@ function drawShapePath(ctx, o) {
   } else {
     ctx.beginPath(); ctx.arc(o.x,o.y,objRadius(o),0,TAU);
   }
+}
+// a piece of cloth: a wide patch with a wavy hem and a weave, so it does not look like a rod
+function clothPath(ctx, w, h) {
+  const n = 5, s = w/n; ctx.beginPath(); ctx.moveTo(-w/2, -h/2);
+  for (let i=0;i<n;i++) ctx.quadraticCurveTo(-w/2+(i+0.5)*s, -h/2+(i%2?-5:5), -w/2+(i+1)*s, -h/2);
+  ctx.lineTo(w/2, h/2);
+  for (let i=n;i>0;i--) ctx.quadraticCurveTo(-w/2+(i-0.5)*s, h/2+(i%2?5:-5), -w/2+(i-1)*s, h/2);
+  ctx.closePath();
+}
+// + or − drawn at (x,y); m is half its width
+function mark(ctx, x, y, positive, m, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
+  for (const [w,c] of [[m*0.7+2.2,'rgba(10,14,20,0.8)'],[m*0.7, positive ? '#ff8d8d' : '#8fbcff']]) {
+    ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x-m,y); ctx.lineTo(x+m,y);
+    if (positive) { ctx.moveTo(x,y-m); ctx.lineTo(x,y+m); } ctx.stroke();
+  }
+  ctx.restore();
+}
+// the charge of a rod or cloth stays where it was rubbed on: marks spread over it, more of them for more charge
+function drawInsulatorCharge(ctx, o) {
+  if (Math.abs(o.netQ) < 0.05) return;
+  const n = clamp(Math.round(Math.abs(o.netQ)*2), 1, 12), c = Math.cos(o.angle), s = Math.sin(o.angle), span = o.w - 18, rows = o.kind === 'cloth' ? 2 : 1;
+  for (let i=0;i<n;i++) { const u = -span/2 + (i+0.5)/n*span, v = rows === 2 ? (i%2 ? 8 : -8) : 0; mark(ctx, o.x + u*c - v*s, o.y + u*s + v*c, o.netQ > 0, 3.4, 1); }
 }
 function drawGroundSymbol(ctx,x,y) {
   ctx.strokeStyle='#8fb3ff'; ctx.lineWidth=2;
@@ -613,9 +659,7 @@ function drawDistribution(ctx, o) {
   for (let i=0;i<N;i++){ const th=i/N*TAU;
     const patchQ = o.netQ/N + (raw[i]-mean)*skewMag*1.2;
     const px = o.x+Math.cos(th)*R, py = o.y+Math.sin(th)*R;
-    ctx.beginPath(); ctx.arc(px,py,4.2,0,TAU);
-    ctx.fillStyle = patchQ>0.04 ? 'rgba(224,80,80,'+clamp(Math.abs(patchQ)*0.9,0.25,1)+')' : patchQ<-0.04 ? 'rgba(80,140,230,'+clamp(Math.abs(patchQ)*0.9,0.25,1)+')' : 'rgba(255,255,255,0.18)';
-    ctx.fill();
+    if (Math.abs(patchQ) > 0.04) mark(ctx, px, py, patchQ > 0, 3.6, clamp(Math.abs(patchQ)*1.4,0.45,1));
   }
 }
 function drawObject(ctx, o, selected) {
@@ -639,20 +683,22 @@ function drawObject(ctx, o, selected) {
     const m = matById(o.material);
     ctx.save(); ctx.translate(o.x,o.y); ctx.rotate(o.angle);
     ctx.beginPath();
-    const w=o.w, h=o.r;
-    if (ctx.roundRect) ctx.roundRect(-w/2,-h/2,w,h,h/2); else ctx.rect(-w/2,-h/2,w,h);
+    const w=o.w, h=o.kind === 'cloth' ? 36 : o.r;
+    if (o.kind === 'cloth') clothPath(ctx, w, h); else if (ctx.roundRect) ctx.roundRect(-w/2,-h/2,w,h,h/2); else ctx.rect(-w/2,-h/2,w,h);
     // cross-section gradient (across the short axis) instead of a flat fill, so the rod/cloth
     // reads as a cylinder rather than a flat bar — local y here is already the short axis
     const grad = ctx.createLinearGradient(0,-h/2,0,h/2);
     grad.addColorStop(0, shade(m.col,-0.3)); grad.addColorStop(0.4, shade(m.col,0.3));
     grad.addColorStop(0.55, m.col); grad.addColorStop(1, shade(m.col,-0.4));
-    ctx.fillStyle = grad; ctx.fill();
+    ctx.fillStyle = o.kind === 'cloth' ? m.col : grad; ctx.fill();
+    if (o.kind === 'cloth') { ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1; ctx.beginPath(); for (let u=-w/2;u<=w/2;u+=6) { ctx.moveTo(u,-h); ctx.lineTo(u,h); } for (let v=-h/2-4;v<=h/2+4;v+=6) { ctx.moveTo(-w,v); ctx.lineTo(w,v); } ctx.stroke(); ctx.restore(); clothPath(ctx, w, h); }
     ctx.strokeStyle = selected ? '#fff' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = selected?2.2:1.2; ctx.stroke();
     ctx.restore();
     // clear the rod/cloth's actual rotated extent (its lowest point moves a lot with angle),
     // not just its unrotated half-thickness, or the label lands inside the shape at steep angles
     const maxYoff = Math.abs(w/2*Math.sin(o.angle)) + Math.abs(h/2*Math.cos(o.angle));
-    label(ctx, m.label+' · '+fmtQ(o.netQ), o.x, o.y+maxYoff+16);
+    drawInsulatorCharge(ctx, o);
+    label(ctx, m.label+(o.kind === 'cloth' ? ' cloth' : ' rod')+' · '+fmtQ(o.netQ), o.x, o.y+maxYoff+16);
   } else if (o.kind === 'electroscope') {
     ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(o.x, o.y+o.r); ctx.lineTo(o.x, o.y+o.r+46); ctx.stroke();
@@ -670,25 +716,27 @@ function drawObject(ctx, o, selected) {
     label(ctx, fmtQ(o.netQ), o.x, o.y+o.r+96);
   }
   if (showDist && (isConductor(o))) drawDistribution(ctx, o);
-  if (showDist && isInsulator(o)) {
-    label(ctx, 'q ≈ '+fmtQ(o.netQ), o.x, o.y - objRadius(o) - 8);
-  }
 }
+// the canvas is drawn 700 wide and shown at any width: letters are at least 12 px tall on the screen, on a phone too
+function labelPx() { const w = cv.getBoundingClientRect().width || cv.width; return clamp(12*cv.width/w, 12, 30); }
 function label(ctx, text, x, y) {
-  ctx.font = '11px "JetBrains Mono",monospace';
+  const px = labelPx(), lh = px*1.25;
+  ctx.font = '600 '+px.toFixed(1)+'px "JetBrains Mono",monospace'; y += (px-12)*0.7;
   // nudge down clear of any other label already placed this frame, so two nearby
   // objects' labels (common since new objects spawn near screen center) don't merge
   const w = ctx.measureText(text).width, halfW = w/2+4;
-  for (let tries=0; tries<6; tries++) {
-    const hit = _labelBoxes.some(b => x-halfW < b.x1 && x+halfW > b.x0 && Math.abs(y-b.y) < 14);
+  x = clamp(x, halfW, cv.width-halfW);
+  for (let tries=0; tries<12; tries++) {
+    const hit = _labelBoxes.some(b => x-halfW < b.x1 && x+halfW > b.x0 && Math.abs(y-b.y) < lh);
     if (!hit) break;
-    y += 14;
+    y += lh/2;
   }
+  if (y > cv.height-6) { y = cv.height-6; while (_labelBoxes.some(b => x-halfW < b.x1 && x+halfW > b.x0 && Math.abs(y-b.y) < lh)) y -= lh/2; }
   _labelBoxes.push({x0:x-halfW, x1:x+halfW, y});
   ctx.textAlign='center';
   // dark halo so the label stays readable when another dragged object's shape crosses it
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,20,0.85)'; ctx.strokeText(text, x, y);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(text, x, y); ctx.textAlign='left';
+  ctx.lineWidth = px/3; ctx.strokeStyle = 'rgba(10,14,20,0.9)'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fillText(text, x, y); ctx.textAlign='left';
 }
 function qColor2(q){ if (Math.abs(q)<0.05) return '#8a99a8'; return q>0 ? '#c0392b' : '#2a6bd6'; }
 function lighten(hex){ return hex; }
@@ -810,6 +858,7 @@ $('bugSend').addEventListener('click', async () => {
 
 /* ===================== boot ===================== */
 buildPalette();
+groundWords();
 resolvePhysics();
 renderInspector();
 draw();

@@ -22,9 +22,11 @@ class Component extends DCLogic {
     if (!document.title || /bundled|circuit lab/i.test(document.title)) document.title = 'Magnetism Bench';
     if (task.on || task.setup || task.allow || task.lock.size || task.fields.size || task.show.size || task.hide.size) { if (!task.setup && link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else if (!task.setup) b.loadPreset('wire'); b.applyTask(task); }
     else if (link.setup) { const s = Scene.decode(link.setup); if (s) { b.replace(s); b.base = s.text(); } else b.loadPreset('wire'); }
-    else if (link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else b.loadPreset('wire');
+    else if (link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else b.loadPreset(Stage.read() === 1 ? 'magnet' : 'wire');
+    b.quiet = !link.note; b.setBox(link);
     if (link.view && !task.lock.has('view')) b.scene.opts.mode = link.view;
     if (!link.values) b.showValues(false); if (link.t) b.runTo(link.t); if (link.sel && b.scene.get(link.sel)) b.select(link.sel);
+    b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     b.history.clear(); b.onChange = () => this.bridge && this.bridge.state(false);
     if (link.info) this.setState({ showInfo: true, showExample: link.info === 'example' });
     this.bridge = new Bridge(this, 'magnetism-lab'); if (task.on) this.bridge.start(); this.refresh(); }
@@ -32,7 +34,7 @@ class Component extends DCLogic {
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
   run(fn) { return () => { fn(); this.refresh(); }; }
   refresh() { this.shown = this.stamp; this.bench.dirty = true; this.forceUpdate(); }
-  get stamp() { const b = this.bench, h = b.history; return b.rev + '|' + b.selId + '|' + b.view.percent + '|' + b.values + '|' + b.snap + '|' + h.past.length + '|' + h.future.length + '|' + b.scene.opts.mode + '|' + b.running + '|' + (b.motion ? Math.floor(b.motion.t / (b.motion.rate * 0.25 || 1)) + (b.motion.ended ? 'e' : '') : '-'); }
+  get stamp() { const b = this.bench, h = b.history; return b.rev + '|' + b.selId + '|' + b.view.percent + '|' + b.values + '|' + b.allControls + '|' + b.snap + '|' + h.past.length + '|' + h.future.length + '|' + b.scene.opts.mode + '|' + b.running + '|' + (b.motion ? Math.floor(b.motion.t / (b.motion.rate * 0.25 || 1)) + (b.motion.ended ? 'e' : '') : '-'); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
     el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('pointerleave', this.onLeave);
@@ -50,7 +52,7 @@ class Component extends DCLogic {
   draw() { const g = this.ctx, b = this.bench; if (!g) return; b.overlay = this.overlayBox(); if (b.view.resize(this._cw, this._ch) && b.view.auto) b.fit(this.presetBox()); b.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     try { this.live = this.renderer.draw(g, b, this.tool); } catch (e) { console.warn('magnetism-lab draw', e); }
     const cur = this.tool.cursor; if (this.canvas.style.cursor !== cur) this.canvas.style.cursor = cur; }
-  presetBox() { const p = this.bench.presetKey && PRESET(this.bench.presetKey); return p && p.box ? p.box : null; }
+  presetBox() { if (this.bench.box) return null; const p = this.bench.presetKey && PRESET(this.bench.presetKey); return p && p.box ? p.box : null; }
 
   at(e) { const r = this.canvas.getBoundingClientRect(), sx = (e.clientX - r.left) * (this._cw / (r.width || this._cw)), sy = (e.clientY - r.top) * (this._ch / (r.height || this._ch)); return { sx, sy, coarse: e.pointerType === 'touch', shift: !!e.shiftKey }; }
   onDown = (e) => { if (e.button !== 0) return; e.preventDefault(); const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}

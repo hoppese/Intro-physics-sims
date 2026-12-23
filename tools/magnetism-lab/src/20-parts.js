@@ -26,17 +26,19 @@ class Part {
   get axis() { return V.dir(this.ang || 0, this.tilt || 0); }
   move(dx, dy, dz) { this.x += dx; this.y += dy; if (dz) this.z = (this.z || 0) + dz; this.tidy(); }
   // keep every number inside the range its control allows (a bad link cannot open a state the controls could not reach)
-  tidy() { for (const f of this.fieldSpecs(true)) if (typeof this[f.key] === 'number') { const s = f.scale || 1; this[f.key] = clamp(+this[f.key] || 0, f.min / s, f.max / s); }
+  tidy() { for (const f of this.fieldSpecs(true)) if (typeof this[f.key] === 'number' && !f.turn) { const s = f.scale || 1; this[f.key] = clamp(+this[f.key] || 0, f.min / s, f.max / s); }
     for (const k of ['x', 'y', 'z']) if (k in this && typeof this[k] === 'number') this[k] = clamp(+this[k] || 0, -1, 1);
-    if ('ang' in this) { let a = +this.ang || 0; a = ((a + 180) % 360 + 360) % 360 - 180; this.ang = a === -180 ? 180 : a; } if ('tilt' in this) this.tilt = clamp(+this.tilt || 0, -90, 90); }
-  toJSON() { const o = { k: this.kind, id: this.id }; for (const k of this.constructor.keys) o[k] = R6(this[k]); return o; }
-  static from(o) { const C = o && Part.KINDS[o.k]; if (!C) return null; const d = C.defaults(), clean = {}; for (const k of C.keys) if (o[k] != null) clean[k] = typeof d[k] === 'number' ? Number(o[k]) : String(o[k]);
+    for (const k of ['ang', 'tilt', 'vang']) if (typeof this[k] === 'number') this[k] = Part.turn(this[k]); }
+  // any angle is a direction. One turn or less stays as it was given (190° is 190°, not 180°); more turns than that come back to −180° … 180°
+  static turn(a) { a = +a || 0; if (!isFinite(a)) return 0; if (Math.abs(a) <= 360) return a; a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; }
+  toJSON() { const o = { k: this.kind, id: this.id }; for (const k of this.constructor.keys) if (this[k] != null) o[k] = R6(this[k]); return o; }
+  static from(o) { const C = o && Part.KINDS[o.k]; if (!C) return null; const d = C.defaults(), clean = {}; for (const k of C.keys) if (o[k] != null) clean[k] = typeof d[k] === 'number' || C.numbers && C.numbers.includes(k) ? Number(o[k]) : String(o[k]);
     for (const k of Object.keys(clean)) if (typeof clean[k] === 'number' && !isFinite(clean[k])) delete clean[k];
     const p = new C(clean); if (typeof o.id === 'string' && /^[A-Za-z][\w-]{0,15}$/.test(o.id)) p.id = o.id; return p; }
   fieldSpecs() { return []; }
   choices() { return []; }
   static xyz(withZ, lab) { const b = (k) => ({ key: k, label: (lab || '') + k, unit: 'cm', scale: 100, min: -100, max: 100, step: 0.5 }); return withZ ? [b('x'), b('y'), b('z')] : [b('x'), b('y')]; }
-  static dirSpecs(name) { return [{ key: 'ang', label: (name ? name + ' ' : '') + 'angle in page', unit: '°', scale: 1, min: -180, max: 180, step: 15 }, { key: 'tilt', label: 'tilt out of page', unit: '°', scale: 1, min: -90, max: 90, step: 15 }]; }
+  static dirSpecs(name) { return [{ key: 'ang', label: (name ? name + ' ' : '') + 'angle in page', unit: '°', scale: 1, min: -360, max: 360, step: 15, turn: true }, { key: 'tilt', label: 'tilt out of page', unit: '°', scale: 1, min: -360, max: 360, step: 15, turn: true }]; }
   // the six directions along the axes, as chips
   static DIRS = [['+x', 0, 0], ['−x', 180, 0], ['+y', 90, 0], ['−y', -90, 0], ['out (+z)', 0, 90], ['in (−z)', 0, -90]];
   dirChoice(label) { const d = this.axis; return { label: label || 'Direction', items: Part.DIRS.map(([l, a, t]) => { const u = V.dir(a, t); return { label: l, on: V.dot(u, d) > 0.9999, set: { ang: a, tilt: t } }; }) }; }
@@ -95,9 +97,13 @@ class Segment extends Part {
 Part.reg(Segment);
 
 class Loop extends Part {
-  static kind = 'loop'; static keys = ['x', 'y', 'z', 'ang', 'tilt', 'R', 'shape', 'N', 'I'];
+  // (v, vang: a loop that is moving at this instant, for its induced EMF; there only when someone gives it a speed)
+  static kind = 'loop'; static keys = ['x', 'y', 'z', 'ang', 'tilt', 'R', 'shape', 'N', 'I', 'v', 'vang']; static numbers = ['v', 'vang'];
+  static VMAX = 5;
+  get vel() { return V.mul(V.dir(this.vang || 0, 0), this.v || 0); }
+  static moveSpecs() { return [{ key: 'v', label: 'speed v', unit: 'cm/s', scale: 100, min: 0, max: 100 * Loop.VMAX, step: 5 }, { key: 'vang', label: 'v angle in page', unit: '°', scale: 1, min: -360, max: 360, step: 15, turn: true }]; }
   static defaults() { return { x: 0, y: 0, z: 0, ang: 0, tilt: 0, R: 0.04, shape: 'circle', N: 1, I: 3 }; }
-  tidy() { super.tidy(); if (this.shape !== 'square') this.shape = 'circle'; this.N = Math.max(1, Math.round(this.N)); }
+  tidy() { super.tidy(); if (this.shape !== 'square') this.shape = 'circle'; this.N = Math.max(1, Math.round(this.N)); if (this.v != null) this.v = clamp(+this.v || 0, 0, Loop.VMAX); }
   get isCurrent() { return true; } get isSource() { return true; }
   get area() { return this.shape === 'square' ? 4 * this.R * this.R : Math.PI * this.R * this.R; }
   // the magnetic moment m = N I A along the axis (right-hand rule: fingers with the current, thumb along m)

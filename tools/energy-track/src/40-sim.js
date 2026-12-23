@@ -27,7 +27,10 @@ class Sim {
   // (a track that comes with friction, the Ramp, turns it on at its own μk)
   choose(k) { const P = PRESETS[k]; if (!P) return false; this.key = k; this.custom = false; this.vals.v0 = 0; this.rider = P.rider === 'ball' && !this.has('riders') && !this.trusted ? 'ice' : P.rider; this.loopMode = k === 'loop' ? 'circle' : null;
     if (P.mu) { this.friction = true; this.vals.mu = P.mu; }
-    this.track = this.loopMode === 'circle' ? new CircleLoop(this.vals.r) : P.ramp ? new Ramp(this.vals.th) : new Track(P.pts); const s = this.track.atHeight(this.loopMode === 'circle' ? CircleLoop.START : P.start, 0); this.s0 = s == null ? 0 : s; this.rebuild(); return true; }
+    this.track = this.loopMode === 'circle' ? new CircleLoop(this.vals.r) : P.ramp ? new Ramp(this.vals.th) : new Track(P.pts); const s = this.track.atHeight(this.loopMode === 'circle' ? CircleLoop.START : P.start, 0); this.s0 = s == null ? 0 : s; this.rebuild(); this.asOpened = this.setText; return true; }
+  // has the set-up changed since the track was chosen? (its note may no longer be true; the zero of U_g changes no motion)
+  get setText() { const v = this.vals; return [this.key, this.custom, this.rider, this.friction, this.friction && v.mu, v.m, v.v0, this.loopMode && v.r, this.loopMode, this.key === 'ramp' && v.th, this.s0.toFixed(6)].join('|'); }
+  get changed() { return this.setText !== this.asOpened; }
   get preset() { return PRESETS[this.key]; }
   // the straight ramp, if that is the track (null for every other track, and for a ramp reshaped into a spline)
   get ramp() { return this.track instanceof Ramp ? this.track : null; }

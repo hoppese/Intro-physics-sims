@@ -60,19 +60,19 @@ class ModeRenderer {
 //                 single-slit envelope, the first dark ring, Δy = λL/d
 // =====================================================================
 class WaveRenderer extends ModeRenderer {
-  layout(w, h) { const top = Math.round(h * 0.33), ph = Math.round(h * 0.23), gx0 = 14, gx1 = w - 14;
+  layout(w, h) { const top = Math.round(h * (w < 440 ? 0.4 : 0.33)), ph = Math.round(h * 0.23), gx0 = 14, gx1 = w - 14;
     return { bench: { y0: 0, y1: top }, photo: { y0: top + 4, y1: top + 4 + ph }, graph: { y0: top + 4 + ph + 22, y1: h - 26 }, gx0, gx1 }; }
   // screen height y (m) <-> canvas x
   X(y) { const v = this.lab ? this.lab.setup.waves.view : this.view; return this.lay.gx0 + (y - (v.center - v.range)) / (2 * v.range) * (this.lay.gx1 - this.lay.gx0); }
   Y(x) { const v = this.lab ? this.lab.setup.waves.view : this.view; return v.center - v.range + (x - this.lay.gx0) / (this.lay.gx1 - this.lay.gx0) * 2 * v.range; }
   draw(g, lab, w, h) { const C = ModeRenderer.C, ws = lab.setup.waves, m = lab.waves; this.lab = lab; this.ws = ws; this.m = m; this.view = ws.view; this.lay = this.layout(w, h);
-    this.begin(g, w, h, [{ x0: w - 334, y0: 0, x1: w, y1: 42 }]); this.background(); const D = m.derived(); this.D = D;
+    this.begin(g, w, h, this.tools ? [this.tools] : w < 440 ? [] : [{ x0: w - 384, y0: 0, x1: w, y1: 42 }]); this.seal = lab.secret('wavelength'); this.background(); const D = m.derived(); this.D = D;
     if (ws.show.waves) this.topView(); else this.bench();
     this.photo(); this.graph(); this.marks(); this.cursors(); this.captions();
     const live = this.notice(lab); return live; }
 
   // ---- the bench, seen from above (not to scale) ----
-  bench() { const g = this.g, C = ModeRenderer.C, w = this.w, b = this.lay.bench, top = 47, H = Math.max(14, Math.min(40, (b.y1 - top - 26) / 2)), cy = top + H + 2, ws = this.ws, col = this.beamCss(0.95);
+  bench() { const g = this.g, C = ModeRenderer.C, w = this.w, b = this.lay.bench, top = w < 440 ? 38 : 47, H = Math.max(14, Math.min(40, (b.y1 - top - 26) / 2)), cy = top + H + 2, ws = this.ws, col = this.beamCss(0.95);
     const xs = 30, xa = Math.round(w * 0.3), xsc = w - 30; this.benchX = { xs, xa, xsc, cy, H };
     // the rail
     g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(8, cy + H + 4, w - 16, 2);
@@ -91,8 +91,8 @@ class WaveRenderer extends ModeRenderer {
     this.label('L = ' + Fmt.num(ws.L, ws.L < 0.1 ? 3 : 2) + ' m', [{ x: (xa + xsc) / 2, y: yb }], { font: ModeRenderer.LABEL, color: C.text, plate: true });
     this.hit('screen', { rect: [xsc - 12, cy - H - 6, xsc + 12, cy + H + 6] }); this.hit('source', { rect: [xs - 18, cy - 14, xs + 18, cy + 14] });
     // names
-    const srcName = ws.src.kind === 'white' ? 'white light' : ws.src.kind === 'pair' ? 'two sources' : ws.src.kind === 'two' ? Fmt.num(ws.src.nm, 1) + ' + ' + Fmt.num(ws.src.nm2, 1) + ' nm' : Fmt.num(ws.src.nm, 1) + ' nm';
-    this.label(srcName, [{ x: 12, y: 18, align: 'left' }, { x: xs - 16, y: cy + H - 4, align: 'left' }], { font: ModeRenderer.LABEL, color: this.beamCss(1) });
+    const srcName = this.seal && ws.src.kind !== 'white' && ws.src.kind !== 'pair' ? (ws.src.kind === 'two' ? 'λ₁, λ₂ = ?' : 'λ = ?') : ws.src.kind === 'white' ? 'white light' : ws.src.kind === 'pair' ? 'two sources' : ws.src.kind === 'two' ? Fmt.num(ws.src.nm, 1) + ' + ' + Fmt.num(ws.src.nm2, 1) + ' nm' : Fmt.num(ws.src.nm, 1) + ' nm';
+    this.label(srcName, [{ x: 12, y: w < 440 ? 12 : 18, align: 'left' }, { x: xs - 16, y: cy + H - 4, align: 'left' }], { font: ModeRenderer.LABEL, color: this.beamCss(1) });
     this.label('screen', [{ x: xsc - 8, y: cy + H - 6, align: 'right' }, { x: xsc - 8, y: cy - H + 6, align: 'right' }], { font: ModeRenderer.CAP, color: C.dim, optional: true });
     this.hit('aperture', { rect: [xa - 14, cy - H - 6, xa + 14, cy + H + 6] });
     this.closeUp(xa, cy, H); }
@@ -112,14 +112,14 @@ class WaveRenderer extends ModeRenderer {
     // the brackets and their letters (values are settings, shown beside the letter)
     const vals = { d: ModeRenderer.len(ap.d), a: ModeRenderer.len(ap.a), D: ModeRenderer.len(ap.D), w: ModeRenderer.len(ap.w) };
     brackets.forEach(([L, y0, y1], i) => { const x = cx + 10 + i * 9; this.line(x, y0, x, y1, C.gold, 1.2); this.line(x - 3, y0, x + 3, y0, C.gold, 1.2); this.line(x - 3, y1, x + 3, y1, C.gold, 1.2);
-      const str = L + ' = ' + vals[L]; if (this.w < 470) this.label(str, [{ x: 12, y: 36 + i * 16, align: 'left' }, { x: 12, y: 52 + i * 16, align: 'left' }, { x: cx + R + 8, y: y - 10 + i * 18, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: '#ffe08a', plate: true });
+      const str = L + ' = ' + vals[L]; if (this.w < 440) this.label(str, [{ x: this.w - 12, y: 12 + i * 17, align: 'right' }, { x: 12, y: 29 + i * 17, align: 'left' }, { x: cx + R + 8, y: y - 10 + i * 18, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: '#ffe08a', plate: true });
       else this.label(str, [{ x: cx + R + 8, y: y - 10 + i * 18, align: 'left' }, { x: cx - R - 8, y: y - 10 + i * 18, align: 'right' }], { font: ModeRenderer.LABEL, color: '#ffe08a' }); });
     // a grating is given by its lines per millimetre, 1/d; d itself (the spacing) is the bracket above
-    if (ap.grating) { const str = '1/d = ' + Fmt.num(ap.lpmm, 0) + ' /mm', i = brackets.length; if (this.w < 470) this.label(str, [{ x: 12, y: 36 + i * 16, align: 'left' }, { x: 12, y: 52 + i * 16, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: '#ffe08a', plate: true, optional: true });
+    if (ap.grating) { const str = '1/d = ' + Fmt.num(ap.lpmm, 0) + ' /mm', i = brackets.length; if (this.w < 440) this.label(str, [{ x: this.w - 12, y: 12 + i * 17, align: 'right' }, { x: 12, y: 29, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: '#ffe08a', plate: true, optional: true });
       else this.label(str, [{ x: cx + R + 8, y: y - 10 + i * 18, align: 'left' }, { x: cx - R - 8, y: y - 10 + i * 18, align: 'right' }], { font: ModeRenderer.LABEL, color: '#ffe08a', optional: true }); }
     if (this.ws.show.angles && this.lab.cursors.on) this.pathPicture(cx, y, R);
     const kind = (AP_KINDS.find((k) => k[0] === this.ws.ap.kind) || [0, ''])[1] + (ap.grating ? ', ' + Fmt.num(ap.N, 0) + ' lines lit' : ap.kind === 'multi' ? ', N = ' + ap.N : '');
-    this.label(kind, [{ x: 12, y: 36, align: 'left' }, { x: cx + R + 8, y: y + R - 6, align: 'left' }], { font: ModeRenderer.CAP, color: C.dim, optional: true }); }
+    this.label(kind, [{ x: 12, y: this.w < 440 ? 28 : 36, align: 'left' }, { x: cx + R + 8, y: y + R - 6, align: 'left' }], { font: ModeRenderer.CAP, color: C.dim, optional: true }); }
   // the path difference toward cursor A, in the close-up: two rays leaving neighbouring slits at θ, the extra path marked
   // Two rays leave neighbouring slits (or the two edges of one slit) toward cursor A. The angle is drawn larger than it
   // is (it is a fraction of a degree), so the extra path Δr, the side of the little right triangle, can be seen.
@@ -130,7 +130,7 @@ class WaveRenderer extends ModeRenderer {
     // the foot of the perpendicular from the upper start onto the lower ray: the extra path is from the lower slit to there
     const t = (y1 - y2) * uy, fx = cx + 2 + ux * t, fy = y2 + uy * t; this.line(cx + 2, y1, fx, fy, 'rgba(255,255,255,0.5)', 1, [2, 2]); this.line(cx + 2, y2, fx, fy, C.gold, 3);
     g.restore(); const hid = lab.hidden('angle') && !lab.peeks.has('angle'), w = ap.kind === 'single' ? 'a' : ap.kind === 'wire' ? 'w' : ap.kind === 'hole' ? 'D' : 'd';
-    const s1 = 'toward A: θ' + (hid ? '' : ' = ' + Fmt.num(pa.theta, Math.abs(pa.theta) < 1 ? 3 : 2) + '°'), s2 = 'Δr = ' + w + ' sin θ' + (hid ? '' : ' = ' + Fmt.num(pa.inLambda, 2) + ' λ');
+    const s1 = 'toward A: θ' + (hid ? '' : ' = ' + Fmt.num(pa.theta, Math.abs(pa.theta) < 1 ? 3 : 2) + '°'), s2 = 'Δr = ' + w + ' sin θ' + (hid || this.seal ? '' : ' = ' + Fmt.num(pa.inLambda, 2) + ' λ');
     this.label(s1, [{ x: 12, y: 36, align: 'left' }, { x: 12, y: 52, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: '#ffe08a', plate: true });
     this.label(s2, [{ x: 12, y: 54, align: 'left' }, { x: 12, y: 70, align: 'left' }, { x: 12, y: this.lay.bench.y1 - 9, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: '#ffe08a', plate: true });
     this.label('angle drawn larger', [{ x: cx, y: y + R + 9 }, { x: cx + R + 8, y: y + R - 4, align: 'left' }], { font: ModeRenderer.CAP, color: C.dim, optional: true }); }
@@ -188,7 +188,7 @@ class WaveRenderer extends ModeRenderer {
   tickStep(span) { const raw = span / 6, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
   ticks(y) { const v = this.view, span = 2 * v.range, unit = v.range < 2e-4 ? ['µm', 1e6] : v.range < 1.5 ? ['mm', 1e3] : ['m', 1], st = this.tickStep(span * unit[1]) / unit[1];
     const first = Math.ceil((v.center - v.range) / st), last = Math.floor((v.center + v.range) / st);
-    for (let k = first; k <= last; k++) { const yy = k * st, X = this.X(yy); this.line(X, y, X, y + 4, 'rgba(255,255,255,0.35)', 1); const dd = Math.max(0, -Math.floor(Math.log10(st * unit[1]) + 1e-9));
+    for (let k = last; k >= first; k--) { const yy = k * st, X = this.X(yy); this.line(X, y, X, y + 4, 'rgba(255,255,255,0.35)', 1); const dd = Math.max(0, -Math.floor(Math.log10(st * unit[1]) + 1e-9));
       this.label(Fmt.num(yy * unit[1], dd) + (k === last ? ' ' + unit[0] : ''), [{ x: X, y: y + 12, align: k === last && X > this.lay.gx1 - 30 ? 'right' : 'center' }], { font: ModeRenderer.TICK, color: ModeRenderer.C.tick, optional: true, halo: 0 }); } }
 
   // ---- what the layers add ----
@@ -205,22 +205,28 @@ class WaveRenderer extends ModeRenderer {
         this.label(str, [{ x: o.X, y: q.y0 + 9 + o.li * 15 }, { x: o.X, y: q.y0 + 24 + o.li * 15 }, { x: o.X, y: q.y0 + 39 }], { font: o.gone ? '700 12.5px ' + ModeRenderer.MONO : '600 12px ' + ModeRenderer.MONO, color: col, optional: !o.gone, plate: o.gone }); }
       // Δy = λL/d between m = 0 and m = 1 (small angles)
       const y0 = 0, y1 = D.y1; if (y1 != null && !this.m.ap.grating && inView(y0) && inView(y1) && !this.ws.show.angles) { const a = this.X(y0), b = this.X(y1), yb = p.y1 + 9; if (b - a > 26) { this.line(a, yb, b, yb, C.gold, 1.2); this.line(a, yb - 4, a, yb + 4, C.gold, 1.2); this.line(b, yb - 4, b, yb + 4, C.gold, 1.2);
-        this.label('Δy' + (lab.hidden('spacing') && !lab.peeks.has('spacing') ? '' : ' = ' + ModeRenderer.len(y1 - y0)), [{ x: (a + b) / 2, y: yb }], { font: ModeRenderer.LABEL, color: '#ffe08a', plate: true, optional: true }); } } }
+        this.label('Δy' + (this.seal || lab.hidden('spacing') && !lab.peeks.has('spacing') ? '' : ' = ' + ModeRenderer.len(y1 - y0)), [{ x: (a + b) / 2, y: yb }], { font: ModeRenderer.LABEL, color: '#ffe08a', plate: true, optional: true }); } } }
     if (show.minima) { const list = ['single', 'wire'].includes(this.m.ap.kind) ? (D.minima || []) : this.m.ap.kind === 'hole' ? [] : Fraun.minima(this.m.ap.a, this.m.lam, 4).map((o) => ({ m: o.p, y: Fraun.y(this.m.L, o.th) }));
       for (const o of list) { if (!inView(o.y)) continue; const X = this.X(o.y); this.line(X, q.y0 - 2, X, q.y1, 'rgba(127,224,255,0.45)', 1, [2, 3]);
-        this.label((Math.abs(o.m) === 1 ? '' : Math.abs(o.m)) + 'λ = ' + (this.m.ap.kind === 'wire' ? 'w' : 'a') + ' sin θ', [{ x: X, y: q.y0 + 8 }, { x: X, y: q.y0 + 24 }, { x: X, y: q.y0 + 40 }], { font: '600 12px ' + ModeRenderer.MONO, color: C.cyan, optional: true }); } }
+        // (counted in words, "dark 2": the m of the dark places is not the m of two slits' bright ones)
+        const n = Math.abs(o.m), rule = (n === 1 ? '' : n) + 'λ = ' + (this.m.ap.kind === 'wire' ? 'w' : 'a') + ' sin θ', at = [8, 24, 40].map((dy) => ({ x: X, y: q.y0 + dy })), f = { font: '600 12px ' + ModeRenderer.MONO, color: C.cyan, optional: true };
+        if (!this.label('dark ' + n + ': ' + rule, at, f)) this.label('dark ' + n, at, f); }
+      // one slit squeezed so far that its first dark places have left the picture
+      if (['single', 'wire'].includes(this.m.ap.kind)) this.lost(); }
+    else if (['single', 'wire'].includes(this.m.ap.kind)) this.lost();
     if (this.m.ap.kind === 'hole' && (show.minima || show.orders)) { const r = D.airyRadius; for (const c0 of (D.centres || [0])) for (const s of [-1, 1]) { const y = c0 + s * r; if (!inView(y)) continue; const X = this.X(y); this.line(X, q.y0 - 2, X, q.y1, 'rgba(127,224,255,0.45)', 1, [2, 3]); }
       if (inView(r)) this.label('sin θ = 1.22 λ/D', [{ x: this.X(r), y: q.y0 + 8, align: 'left' }, { x: this.X(r), y: q.y0 + 24, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: C.cyan, optional: true }); } }
+  lost() { const y = this.D.firstDark, v = this.view, p = this.lay.photo; if (y == null || (y < v.center + v.range && -y > v.center - v.range) || (Math.abs(v.center) > 0.3 * v.range)) return; this.label('The first dark places are outside this view: press − or ⤡', [{ x: this.w / 2, y: p.y1 + 10 }, { x: this.w / 2, y: p.y0 + 11 }], { font: '600 12px ' + ModeRenderer.SANS, color: '#ffd28a', plate: true, optional: true }); }
   // the two cursors: hairlines across the screen and the graph, their readings (raw: no snapping)
   cursors() { const lab = this.lab, c = lab.cursors; if (!c.on || !lab.shows('tools')) return; const C = ModeRenderer.C, p = this.lay.photo, q = this.lay.graph;
     for (const [k, col] of [['A', C.cyan], ['B', C.pink]]) { const X = this.X(c[k]); if (X < this.lay.gx0 - 1 || X > this.lay.gx1 + 1) continue; this.line(X, p.y0 - 2, X, q.y1, col, 1.3);
       this.g.fillStyle = col; this.g.beginPath(); this.g.moveTo(X - 6, p.y0); this.g.lineTo(X + 6, p.y0); this.g.lineTo(X, p.y0 + 7); this.g.closePath(); this.g.fill();
       const s = k === 'A' ? -1 : 1; this.label(k, [{ x: X + 9 * s, y: p.y0 + 12 }, { x: X - 9 * s, y: p.y0 + 12 }, { x: X + 9 * s, y: p.y0 + 30 }, { x: X - 9 * s, y: p.y0 + 30 }, { x: X + 9 * s, y: p.y1 - 12 }], { font: '700 12px ' + ModeRenderer.MONO, color: col, plate: true }); this.hit('cursor' + k, { x: X, y: (p.y0 + q.y1) / 2, r: 0, rect: [X - 7, p.y0 - 18, X + 7, q.y1] }); }
-    const v = this.lab.setup.waves.view, um = v.range < 2e-4, k = um ? 1e6 : v.range < 1.5 ? 1e3 : 1, unit = um ? ' µm' : k === 1e3 ? ' mm' : ' m', dec = Math.max(0, Math.min(4, 2 - Math.floor(Math.log10(v.range * k) - 0.5))), u = (y) => Fmt.fix(y * k, dec) + unit, str = 'A ' + u(c.A) + '   B ' + u(c.B) + '   B − A = ' + u(c.B - c.A);
+    const v = this.lab.setup.waves.view, um = v.range < 2e-4, k = um ? 1e6 : v.range < 1.5 ? 1e3 : 1, unit = um ? ' µm' : k === 1e3 ? ' mm' : ' m', dec = Math.max(0, Math.min(4, 2 - Math.floor(Math.log10(v.range * k) - 0.5))), u = (y) => Fmt.fix(y * k, dec) + unit, n1 = (y) => Fmt.fix(y * k, dec), str = this.w < 440 ? 'A ' + n1(c.A) + '  B ' + n1(c.B) + '  B − A = ' + u(c.B - c.A) : 'A ' + u(c.A) + '   B ' + u(c.B) + '   B − A = ' + u(c.B - c.A);
     this.label(str, [{ x: this.lay.gx1 - 4, y: p.y1 - 11, align: 'right' }, { x: this.lay.gx0 + 4, y: p.y1 - 11, align: 'left' }, { x: this.lay.gx1 - 4, y: p.y0 + 26, align: 'right' }, { x: this.lay.gx0 + 2, y: p.y1 + 9, align: 'left' }], { font: '600 12px ' + ModeRenderer.MONO, color: C.text, plate: true }); }
   captions() { const C = ModeRenderer.C, D = this.D, lab = this.lab, p = this.lay.photo;
-    if (!D.farField) this.label('Screen too close for the far-field formulas (Fresnel number ' + Fmt.num(D.fresnelNumber, 2) + ')', [{ x: this.w / 2, y: p.y0 + 11 }], { font: '600 12px ' + ModeRenderer.SANS, color: '#ffd28a', plate: true });
-    if (D.resolved && !(lab.hidden('resolved') && !lab.peeks.has('resolved'))) this.label(D.resolved[0].toUpperCase() + D.resolved.slice(1), [{ x: this.lay.gx1 - 4, y: p.y0 + 11, align: 'right' }, { x: this.lay.gx0 + 4, y: p.y0 + 11, align: 'left' }, { x: this.w / 2, y: p.y0 + 28 }, { x: this.lay.gx1 - 4, y: this.lay.graph.y0 + 10, align: 'right' }], { font: '700 12.5px ' + ModeRenderer.SANS, color: D.resolved === 'not resolved' ? '#ffb3c2' : '#9ff0c0', plate: true }); }
+    if (!D.farField) this.label('Screen too close for the far-field formulas ' + (this.seal ? '' : '(Fresnel number ' + Fmt.num(D.fresnelNumber, 2) + ')'), [{ x: this.w / 2, y: p.y0 + 11 }], { font: '600 12px ' + ModeRenderer.SANS, color: '#ffd28a', plate: true });
+    if (D.resolved && !this.seal && !(lab.hidden('resolved') && !lab.peeks.has('resolved'))) this.label(D.resolved[0].toUpperCase() + D.resolved.slice(1), [{ x: this.lay.gx1 - 4, y: p.y0 + 11, align: 'right' }, { x: this.lay.gx0 + 4, y: p.y0 + 11, align: 'left' }, { x: this.w / 2, y: p.y0 + 28 }, { x: this.lay.gx1 - 4, y: this.lay.graph.y0 + 10, align: 'right' }], { font: '700 12.5px ' + ModeRenderer.SANS, color: D.resolved === 'not resolved' ? '#ffb3c2' : '#9ff0c0', plate: true }); }
 
   // ---- the waves seen from above (the ripple tank's picture, for light; λ drawn far larger than real) ----
   topView() { const g = this.g, b = this.lay.bench, w = this.w, ap = this.m.ap, H = b.y1 - b.y0 - 8, y0 = b.y0 + 4, xa = Math.round(w * 0.22), lamPx = 9;

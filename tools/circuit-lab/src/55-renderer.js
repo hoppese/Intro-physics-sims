@@ -1,6 +1,6 @@
 // =====================================================================
 // Renderer -- draws one frame of the scene the controller describes:
-//   { circuit, view, sol, dpr, names, selId, hide, revealed(id), flowing,
+//   { circuit, view, sol, read, dpr, names, selId, hide, revealed(id), flowing,
 //     probe, probeV, hover, wire:{pts, ok}, ghost, flash:{segs, alpha}, message:{text, bad, alpha},
 //     turn:{id, pivot, angle, settled} }   (a part part-way through a quarter turn: see `spun`)
 // It owns the purely visual state (how far the current dots have drifted,
@@ -36,7 +36,9 @@ class Renderer {
     // (the line of each wire itself, without the air its box keeps round it)
     const inks = sc.circuit.elements.filter((e) => e.isWire).map((e) => { const a = View.xy(e.a), b = View.xy(e.b); return { x0: Math.min(a.x, b.x) - 1, x1: Math.max(a.x, b.x) + 1, y0: Math.min(a.y, b.y) - 1, y1: Math.max(a.y, b.y) + 1 }; });
     const todo = [];
-    for (const el of sc.circuit.parts) { const pt = PAINTERS[el.type], nm = sc.names.get(el.id), spec = pt.label(el, nm ? nm.text : '', { sol: sc.sol, hide: sc.hide && !sc.revealed(el.id) }); if (!spec) continue;
+    for (const el of sc.circuit.parts) { const pt = PAINTERS[el.type], nm = sc.names.get(el.id), spec = pt.label(el, nm ? nm.text : '', { sol: sc.read || sc.sol, hide: sc.hide && !sc.revealed(el.id) }); if (!spec) continue;
+      // (what the page calls the part, names=5:person: a line of its own under the value)
+      if (el.tag && !spec.boxed) spec.lines.push({ t: el.tag, px: 9, color: 'rgba(95,208,224,0.95)' });
       let w = 0; for (const ln of spec.lines) w = Math.max(w, Renderer.textWidth(g, ln.t, ln.px * ls, ln.bold));
       // `room`: the label keeps space for this many characters on its last line, so it holds still while a reading changes
       if (spec.room) { const ln = spec.lines[spec.lines.length - 1]; w = Math.max(w, Renderer.textWidth(g, '0'.repeat(spec.room), ln.px * ls, ln.bold)); }
@@ -277,7 +279,7 @@ class GraphPainter {
     for (const A of axes) { g.save(); g.beginPath(); g.rect(x0, y0 - 2, x1 - x0, y1 - y0 + 4); g.clip(); g.strokeStyle = A.K.ink; g.lineWidth = lw; g.lineJoin = 'round';
       A.shown.forEach((m, i) => { const dash = dashes[i % 3]; list.push({ m, A, dash }); g.setLineDash(dash); g.beginPath(); GraphPainter.path(g, m.samples, a0, X, A.Y); g.stroke(); });
       g.restore(); }
-    if (o.traces.every((m) => !m.shown)) { note(o.traces.some((m) => !m.part) ? 'Hidden — “check” a meter to see its trace.' : 'Hidden while the solution is hidden.'); return; }
+    if (o.traces.every((m) => !m.shown)) { note(o.traces.some((m) => !m.part) ? 'Hidden. Press “check” beside a meter to see its trace.' : 'Hidden while the readings are hidden.'); return; }
     // a meter joined to nothing records nothing (see Simulation.sample): an empty grid would not say why
     const blank = list.filter(({ m }) => !m.samples.length && !m.part); if (blank.length === list.length) { note((blank.length === 1 ? blank[0].m.name + ' is' : 'These meters are') + ' not connected — nothing to plot yet.'); return; }
     const hx = o.hover, reading = hx != null && hx >= x0 && hx <= x1 && a0 + (hx - x0) / (x1 - x0) * SPAN <= o.t + 1e-9, th = reading ? a0 + (hx - x0) / (x1 - x0) * SPAN : 0;

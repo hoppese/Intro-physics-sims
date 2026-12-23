@@ -9,7 +9,7 @@
           <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#9fd6da;">{{ variantNote }}</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><button sc-camel-on-click="{{ onToggleValues }}" title="{{ valuesTitle }}" style="{{ valuesStyle }}">{{ valuesLabel }}</button><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showStageBtn }}" hint-placeholder-val="{{ false }}"><button data-stage-btn="1" aria-pressed="{{ stagePressed }}" sc-camel-on-click="{{ onToggleStage }}" title="{{ stageTitle }}" style="{{ stageBtnStyle }}">All controls</button></sc-if><button sc-camel-on-click="{{ onToggleValues }}" title="{{ valuesTitle }}" style="{{ valuesStyle }}">{{ valuesLabel }}</button><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
         <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
           <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="5">
@@ -77,7 +77,7 @@
 
     <div style="flex:0 1 300px;border-left:1px solid #e8ebee;padding:11px 13px;display:flex;flex-direction:column;min-width:280px;">
       <sc-if value="{{ hasNotice }}" hint-placeholder-val="{{ false }}">
-        <div style="background:#eef6f6;border:1px solid #cfe5e6;border-radius:10px;padding:8px 10px;margin-bottom:9px;font-size:12px;line-height:1.45;color:#2b4d50;"><b style="font-weight:700;">Notice:</b> {{ noticeText }}</div>
+        <div style="background:#eef6f6;border:1px solid #cfe5e6;border-radius:10px;padding:8px 10px;margin-bottom:9px;font-size:12px;line-height:1.45;color:#2b4d50;"><b style="font-weight:700;">{{ noticeHead }}</b> {{ noticeText }}</div>
       </sc-if>
       <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
         <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:8px 10px;margin-bottom:9px;">
@@ -104,13 +104,14 @@
               </sc-for>
             </div>
           </sc-if>
+          <sc-if value="{{ hasVecNote }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;line-height:1.4;color:#525a63;margin-top:5px;">{{ vecNote }}</div></sc-if>
           <sc-if value="{{ hasRead }}" hint-placeholder-val="{{ false }}">
             <div style="border-top:1px solid #e4e8ec;margin-top:6px;padding-top:4px;display:flex;flex-direction:column;gap:1px;">
               <sc-for list="{{ readRows }}" as="rr" hint-placeholder-count="4">
                 <div title="{{ rr.title }}" style="display:flex;align-items:baseline;gap:5px;white-space:nowrap;line-height:1.35;min-width:0;">
                   <x-formula data-tex="{{ rr.tex }}" style="{{ rr.col }}"></x-formula>
                   <span style="color:#aab2b9;">=</span>
-                  <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#2a3038;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;">{{ rr.val }}</span>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#2a3038;flex:1;min-width:0;white-space:normal;overflow-wrap:break-word;">{{ rr.val }}</span>
                 </div>
               </sc-for>
             </div>
@@ -130,12 +131,14 @@
       <sc-if value="{{ noParts }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#8a929b;">Nothing yet.</div></sc-if>
 
       <div style="flex:1;min-height:6px;"></div>
+      <sc-if value="{{ showEnergy }}" hint-placeholder-val="{{ true }}"><div>
       <div style="height:1px;background:#eceef0;margin:8px 0 6px;"></div>
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
         <div style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;">Energy</div>
         <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:#9aa2ab;">{{ statusText }}</div>
       </div>
       <div style="font-size:12px;line-height:1.45;color:#525a63;margin-top:3px;">{{ summaryText }}</div>
+      </div></sc-if>
     </div>
   </div>
 
@@ -183,7 +186,7 @@
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
               <li style="margin-bottom:5px;"><b>+ Add</b> puts charges, the field point <b>P</b>, a <b>voltmeter</b>, spread-out charge, metal, an insulator or a <b>Gaussian surface</b> on the bench. <b>Presets</b> loads a classic set-up with one thing to notice.</li>
               <li style="margin-bottom:5px;"><b>Drag</b> anything; drag empty bench to pan; the wheel or a pinch zooms. Click something to see its values on the right and change them. Gold handles resize and turn things.</li>
-              <li style="margin-bottom:5px;"><b>Show</b> switches layers: forces (select a charge to see each part; <b>Tip to tail</b> shows their sum), position and separation <b>vectors</b>, the field at P, arrows, field lines, potential colors and equipotentials.</li>
+              <li style="margin-bottom:5px;"><b>Show</b> switches layers: forces (select a charge to see each part; <b>Tip to tail</b> shows their sum), position and separation <b>vectors</b> (from the source to the charge that feels the force; click that charge), the field at P, arrows, field lines, potential colors and equipotentials.</li>
               <li><b>3D</b> shows the same bench in perspective, the page as a floor. Drag empty space to turn it (Shift + drag empty space to slide it across); charges, P and the voltmeter’s leads can leave the page: drag one to move it in its own level, and its gold ↕ handle (or Shift + drag) to lift it; or type z. Vectors are true 3D arrows with their x, y, z parts dashed.</li>
               <li><b>Values</b> hides every number, to predict first. Keys: arrows nudge 0.5 cm (Shift: 0.1 cm), Delete removes, Ctrl/⌘ + Z undoes, Esc lets go.</li>
             </ul>

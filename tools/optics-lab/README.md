@@ -49,6 +49,7 @@ Lab's (same fonts, React, KaTeX and runtime) and swapping in this page.
 | `58-mode-renderer.js` | `ModeRenderer`, `WaveRenderer` | The shared label placer; the Waves canvas. |
 | `59-pol-renderer.js` | `PolRenderer` | The Polarization canvas, 2D and 3D (the shared G3 kit, `tools/g3-kit.js`, inlined by `sim-script.py apply`), and the reflection scene. |
 | `66-task.js` | `TaskLink`, `RayRules`, `TaskBench`, `Bridge` | URL parameters, the ray bench's lock rules (a `Workbench` whose every change is checked), the postMessage protocol. |
+| `67-stage.js` | `Stage`, `Cover` | `?stage=` (at which stage each control first appears) and the words of `?cover=`. |
 | `68-lab.js` | `Lab` | The page's state over the four modes: the ray `Workbench`, the setup of the other three, undo, Values, cursors, clock, 3D camera, a task's rules, **the state summary**. |
 | `72-mode-panel.js` | `ModePanel`, `ModePointer` | The tabs; the ray panel in a task; the Waves and Polarization panels; their canvas gestures. |
 | `16-film-math.js` | `Film` | Thin-film physics: Fresnel amplitudes (s, p, complex past a critical angle), the Airy reflectance, the flips, the path and phase difference and the verdict, the bright and dark thicknesses, the white-light colour (CIE 1931), the materials. |
@@ -200,6 +201,23 @@ oilwater, coating, airwedge, bubble, slick, which (opens with the values hidden)
 `?setup=<code>`, `&hide=1` (Rays: rays hidden, as before; other modes: values hidden), `&values=0`, `&view=3d`,
 `&info=1`. Share links: Rays writes `?lab=` exactly as before; the other modes write `?setup=`.
 
+What a page can cover, take away or open with (`66-task.js`, `67-stage.js`; tested in `t-cover.js`, `t-stage.js`):
+
+| Option | Does |
+| --- | --- |
+| `cover=wavelength` | Waves: λ (canvas, field, named lasers) and every number worked out from it, under a "Show the wavelength" button |
+| `cover=meters` | Polarization: `? %` at every meter, and the rows from them, under "Show the percentages" |
+| `cover=images` | Rays: the image list (real or virtual, d_o, d_i, m), under "Show the image numbers"; the image is still drawn |
+| `hide=wavelength`, `hide=images` | The same, for good: no button. Works in a task. `hide=` with only these words does not hide the rays |
+| `hide=note`, `note=0` | No preset note |
+| `cursors=0`, `cursors=1` | The Waves cursors put away, or out (out without the option). Its button says "Cursors: on" or "off" |
+| `show=eye` | The last screen is a retina and the lens before it the eye's: an outline, and how many times too large it is drawn (a real eye: 2 cm) |
+| `show=power` | Each lens's power in diopters beside its f |
+| `stage=1` to `6` | Only what a class has reached (`docs/STAGED-CONTROLS.md`) |
+
+"Show values" lifts every cover in Waves and Polarization, "Hide values" puts it back. With a `setup=` in the link, Start over (Reset, in
+Rays) goes back to that set-up, covered as it opened. A set-up without `view.range` gets a piece of screen that shows its pattern.
+
 ## Task protocol, version 1
 
 **URL.** `task=1` hides the tabs, presets, Share, Clear and All sims; New (Rays) and ↺ Start over (and the parent's
@@ -311,6 +329,8 @@ n2: 1.33, n3: 1, t: 2.5e-7, nm: 550, light: 'laser', look: 'one' } }`, URL
 
 | `t-film.js` | Thin films: Fresnel at a bare surface; soap (103.4 nm bright, R = (2r/(1 + r²))², black as t → 0, bright / dark agree with R's extremes); the coating (99.6 nm, 1.26%, zero at √(n₁n₃)); oil on water and on glass, the conditions swap; the air wedge (dark at 0, fringes λ/2 apart); iridescence (2n₂t cos θ₂, peaks move toward blue, the colour changes with angle); past the critical angle and tunnelling; R between 0 and 1; setup clamps, names and share codes; every preset (nothing exactly 1, notes); edits, swap, undo; every lock path, hide words, no peeking in a task, load refused, Start over, the worked goal test; the summary; the panel; canvas labels clear at three sizes in every look, values hidden leaking nothing. |
 | `t-view.js` | Polarization 3D: Shift+drag pans (the beam's level under the pointer moves exactly with it, from several angles and zooms); a plain drag turns; letting go of Shift mid-drag does not jump; ⤡ and a new preset take the pan away; a limit; `lock=view` stops it; the summary, share link and set-up are untouched. |
+| `t-cover.js` | The options above on the Physics 2 pages' own benches; Start over with a set-up link; the fine turn to 41.8°; the notes on a virtual object and two lenses; mirror letters; water; the eye; an axis typed as −52°; the phone's button row. |
+| `t-stage.js` | Every page bench at every stage: each stage keeps all of the one before, All controls and back, tasks; no stage changes nothing. (`kit-pages.js` holds the benches both suites use.) |
 
 Also (2026-12-07): `t-tracer` checks a turned, small or off-axis lens or mirror (rays aimed at it, image where the
 equations put it) and light leaving parallel; `t-bench` the pointer's choice when an object and a handle overlap (mouse

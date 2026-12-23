@@ -20,6 +20,8 @@ class Renderer3D extends Renderer {
     const cam = (this.cam = bench.cam); this.s = cam.s0; this.capBox = null; this.labels = []; this.lines = []; this.seen = new Set(); this.objs = [];
     const ov = bench.overlay; this.boxes = [{ x0: 0, y0: 0, x1: Math.max(300, ov ? ov.x1 : 0), y1: Math.max(66, ov ? ov.y1 : 0) }, { x0: this.w - 132, y0: 0, x1: this.w, y1: 36 }]; this.reserved = 2;
     this.bg(); const vis = bench.view.visible, F = bench.forces(), sel = bench.selected; this.R = Math.max(vis.x1 - vis.x0, vis.y1 - vis.y0) / 2; this.centre = { x: (vis.x0 + vis.x1) / 2, y: (vis.y0 + vis.y1) / 2, z: this.z0 };
+    // what is on the far side of the page is painted first, and the page over it: you see it dimly, through the page
+    const eye = this.cam.e.z >= 0 ? 1 : -1; this.eye = eye; const cur = sc.parts.filter((p) => ['wire', 'seg', 'loop', 'sol'].includes(p.kind)); this.side = -eye; for (const p of cur) this.tubesOf(p, sel === p); this.side = eye;
     this.floor(vis, opts, this.heavy(bench));
     if (opts.axes) this.axes3();
     if (opts.grid) this.arrowGrid3(vis);
@@ -36,7 +38,7 @@ class Renderer3D extends Renderer {
     const P = sc.probe; if (opts.field && P) this.field3(bench, P);
     if (opts.rhr) this.rhr3(bench, F);
     if (sel) this.handles3(sel);
-    this.badges(); this.readout(bench); this.reserved = this.boxes.length; this.placeLabels();
+    this.triad(); this.badges(); this.readout(bench); this.reserved = this.boxes.length; this.placeLabels();
     const live = this.noticeBar(bench); if (sc.isEmpty) this.emptyHint();
     for (const k of this.memory.keys()) if (!this.seen.has(k)) this.memory.delete(k);
     g.restore(); return live; }
@@ -44,6 +46,7 @@ class Renderer3D extends Renderer {
   // ---- the slice: a translucent floor with the 2D picture's field lines on it ----
   floor(vis, opts, H) { const g = this.g, z = this.z0, corners = [[vis.x0, vis.y0], [vis.x1, vis.y0], [vis.x1, vis.y1], [vis.x0, vis.y1]].map(([x, y]) => this.P({ x, y, z }));
     G3.surface(g, corners, Renderer3D.FLOOR, { alpha: 0.07, rim: 1, rimCol: 'rgba(127,166,208,0.35)' });
+    if (this.sc.parts.some((p) => p.isCurrent)) { g.save(); g.fillStyle = 'rgba(16,26,38,0.5)'; g.beginPath(); corners.forEach((c, i) => (i ? g.lineTo(c.x, c.y) : g.moveTo(c.x, c.y))); g.closePath(); g.fill(); g.restore(); }
     if (opts.axes) { const st = this.gridStep3(); g.save(); g.lineWidth = 1; for (let k = Math.ceil(vis.x0 * 100 / st); k * st <= vis.x1 * 100; k++) { const a = this.P({ x: k * st / 100, y: vis.y0, z }), b = this.P({ x: k * st / 100, y: vis.y1, z }); g.strokeStyle = k ? 'rgba(143,180,216,0.10)' : 'rgba(143,180,216,0.22)'; this.line(a, b); }
       for (let k = Math.ceil(vis.y0 * 100 / st); k * st <= vis.y1 * 100; k++) { const a = this.P({ x: vis.x0, y: k * st / 100, z }), b = this.P({ x: vis.x1, y: k * st / 100, z }); g.strokeStyle = k ? 'rgba(143,180,216,0.10)' : 'rgba(143,180,216,0.22)'; this.line(a, b); } g.restore(); }
     if (opts.lines && H.lines) { g.save(); g.globalAlpha = opts.lines3d ? 0.4 : 0.85; this.fieldLines(H.lines.map((l) => l), true); g.restore(); } }
@@ -51,8 +54,18 @@ class Renderer3D extends Renderer {
   gridStep3() { const s = this.s / 100; for (const st of [0.5, 1, 2, 5, 10, 20]) if (st * s >= 16) return st; return 50; }
   axes3() { const g = this.g, R = this.R * 0.62, major = this.gridStep3() * (this.gridStep3() < 2 ? 4 : 2) / 100;
     for (const u of [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]) { const T = this.P(V.mul(u, R * 1.12)); this.objs.push({ x0: T.x - 22, y0: T.y - 12, x1: T.x + 22, y1: T.y + 12 }); }
-    G3.axes(g, (p) => this.P(p), { ext: R, major, box: { w: this.w, h: this.h, m: 18 }, fmt: (t) => Fmt.num(t * 100, 1), avoid: this.boxes.map((b) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, w: b.x1 - b.x0, h: b.y1 - b.y0 })),
-      list: [{ u: { x: 0, y: 0, z: 1 }, col: '#9bc2e6', label: 'z (cm)' }, { u: { x: 0, y: 1, z: 0 }, col: '#9be3b0', label: 'y' }, { u: { x: 1, y: 0, z: 0 }, col: '#f0b59c', label: 'x' }] }); }
+    const list = [{ u: { x: 0, y: 0, z: 1 }, col: '#9bc2e6', label: '' }, { u: { x: 0, y: 1, z: 0 }, col: '#9be3b0', label: '' }, { u: { x: 1, y: 0, z: 0 }, col: '#f0b59c', label: '' }];
+    G3.axes(g, (p) => this.P(p), { ext: R, major, box: { w: this.w, h: this.h, m: 18 }, fmt: (t) => Fmt.num(t * 100, 1), avoid: this.boxes.map((b) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, w: b.x1 - b.x0, h: b.y1 - b.y0 })), list });
+    // (the letters go through the bench's own placement: never under the buttons)
+    list.forEach((ax, i) => { const T = this.P(V.mul(ax.u, (ax._eP || R) * 1.04)); this.label([{ t: ['z', 'y', 'x'][i], f: 'italic 600 14px ' + Renderer.SERIF }, { t: i ? '' : this.w < 420 ? '' : ' (cm), out of the page', f: '600 11px ' + Renderer.SANS }], T, { r: 6, key: 'ax' + i, color: ax.col, minor: true }); }); }
+  // the three directions, small, in the lower left corner: which way is out of the page from here
+  triad() { const g = this.g, o = this.centre, O = this.P(o), y1 = (this.capBox ? this.capBox.y0 : this.h) - 8, W = 132, H = 74, x0 = 8, y0 = y1 - H; if (this.w < 380 || this.h < 260) return; g.save(); g.lineWidth = 1; g.fillStyle = 'rgba(15,23,34,0.8)'; g.strokeStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.rect(x0, y0, W, H); g.fill(); g.stroke(); g.restore();
+    const at = { x: x0 + 36, y: y0 + 44 }, d = 0.02, L = 26, k = L / (d * O.s);
+    const rows = [['z', { x: 0, y: 0, z: 1 }, '#9bc2e6'], ['y', { x: 0, y: 1, z: 0 }, '#9be3b0'], ['x', { x: 1, y: 0, z: 0 }, '#f0b59c']].map(([n, u, col]) => { const q = this.P(V.at(o, u, d)); return { n, col, dx: (q.x - O.x) * k, dy: (q.y - O.y) * k, d: V.dot(u, this.cam.e) }; }).sort((a, b) => a.d - b.d);
+    for (const r of rows) { const l = Math.hypot(r.dx, r.dy), b = { x: at.x + r.dx, y: at.y + r.dy }; if (l < 7) G3.pageMark(g, at.x, at.y, 6, r.col, { out: r.d > 0, back: 'rgba(15,23,34,1)' }); else { this.arrow(at, b, r.col, 2); this.lines.pop(); }
+      this.text(r.n, l < 7 ? at.x - 12 : b.x + r.dx / l * 8, l < 7 ? at.y + 10 : b.y + r.dy / l * 8, { font: 'italic 600 13px ' + Renderer.SERIF, color: r.col }); }
+    this.text('z: out of', x0 + W - 6, y0 + H - 23, { font: '600 11px ' + Renderer.SANS, color: '#9bc2e6', align: 'right', halo: 3 }); this.text('the page', x0 + W - 6, y0 + H - 10, { font: '600 11px ' + Renderer.SANS, color: '#9bc2e6', align: 'right', halo: 3 });
+    this.boxes.push({ x0, y0, x1: x0 + W, y1 }); }
   // B on a coarse lattice of the slice, as small 3D arrows (length on a log scale)
   arrowGrid3(vis) { const f = this.f; if (f.empty) return; const n = 9, m = 7, pts = []; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = { x: vis.x0 + (i + 0.5) / n * (vis.x1 - vis.x0), y: vis.y0 + (j + 0.5) / m * (vis.y1 - vis.y0), z: this.z0 }, B = f.B(p), b = V.len(B); if (b > 0 && isFinite(b) && !f.inside(p)) pts.push({ p, B, b }); }
     if (!pts.length) return; const bs = pts.map((q) => q.b).sort((a, b) => a - b), top = bs[Math.floor(bs.length * 0.9)], lo = top / 60, L = this.R * 0.09;
@@ -66,27 +79,38 @@ class Renderer3D extends Renderer {
   arrow3w(a, b, col, lw, o) { o = o || {}; const A = this.P(a), B = this.P(b); if (Math.hypot(B.x - A.x, B.y - A.y) < 2) return B; G3.arrow3(this.g, (p) => this.P(p), a, b, col, { lw, glow: o.glow ? 8 : 0, dash: o.dash, alpha: o.alpha, head: o.head, startGap: o.gap || 0 }); this.lines.push([A.x, A.y, B.x, B.y]); return B; }
   // small white cones along a current, pointing the way it flows
   curArrows(pts, n) { const g = this.g; for (let i = 0; i < n; i++) { const k = Math.floor((i + 0.5) / n * (pts.length - 1)), a = pts[k], b = pts[Math.min(pts.length - 1, k + 1)], d = V.unit(V.sub(b, a)), L = this.R * 0.045; G3.arrow3(g, (p) => this.P(p), V.at(a, d, -L / 2), V.at(a, d, L / 2), '#fff3e0', { lw: 1.4, head: 8, outline: false }); } }
-  tubeW(pts, w, col, o) { G3.tubeD(this.g, pts.map((p) => this.P(p)), w, col, { R: this.R, ...(o || {}) }); for (let i = 0; i + 1 < pts.length; i += Math.max(1, Math.floor(pts.length / 24))) { const A = this.P(pts[i]), B = this.P(pts[Math.min(pts.length - 1, i + Math.max(1, Math.floor(pts.length / 24)))]); this.lines.push([A.x, A.y, B.x, B.y]); } }
+  // (only the pieces on this.side of the page: + above it, − below; a tube is cut where it goes through)
+  tubeW(pts, w, col, o) { const z = this.z0, s = this.side || this.eye || 1, near = s === (this.eye || 1); let run = []; const flush = () => { if (run.length > 1) G3.tubeD(this.g, run.map((p) => this.P(p)), w, col, { R: this.R, ...(o || {}) }); run = []; };
+    const on = (p) => { const h = ((p.z || 0) - z) * (this.eye || 1); return near ? h >= -1e-9 : h < -1e-9; };
+    for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[i - 1]; if (q && on(p) !== on(q)) { const c = V.at(q, V.sub(p, q), clamp((z - (q.z || 0)) / (((p.z || 0) - (q.z || 0)) || 1), 0, 1)); run.push(c); if (on(q)) { flush(); } else { run = [c]; } } if (on(p)) run.push(p); } flush();
+    if (!near) return; for (let i = 0; i + 1 < pts.length; i += Math.max(1, Math.floor(pts.length / 24))) { const A = this.P(pts[i]), B = this.P(pts[Math.min(pts.length - 1, i + Math.max(1, Math.floor(pts.length / 24)))]); this.lines.push([A.x, A.y, B.x, B.y]); } }
 
   // ---- sources ----
-  wire3(p, sel) { const d = p.axis, L = this.R * 1.25, c = p.pos, t0 = V.dot(V.sub(this.centre, c), d), pts = []; for (let i = 0; i <= 40; i++) pts.push(V.at(c, d, t0 - L + i / 40 * 2 * L));
-    this.tubeW(pts, 5, sel ? '#f0c860' : Renderer.C.copper); const sgn = Math.sign(p.I) || 1; this.curArrows(sgn > 0 ? pts : pts.slice().reverse(), 3);
-    const anc = this.P(V.at(c, d, t0 + L * 0.55)); this.curLabel(p, p.I, anc); }
-  seg3(p, sel) { const pts = []; for (let i = 0; i <= 20; i++) pts.push(V.at(p.A, V.sub(p.B, p.A), i / 20)); this.tubeW(pts, 5, sel ? '#f0c860' : Renderer.C.copper); this.curArrows((p.I >= 0 ? pts : pts.slice().reverse()), 2);
+  // the copper of a current, on this.side of the page (its arrows and its label come with the near side)
+  tubesOf(p, sel) { if (p.kind === 'wire') this.wire3(p, sel, true); else if (p.kind === 'seg') this.seg3(p, sel, true); else if (p.kind === 'loop') this.loop3(p, sel, true); else this.sol3(p, sel, true); }
+  wire3(p, sel, only) { const d = p.axis, L = this.R * 1.25, c = p.pos, t0 = V.dot(V.sub(this.centre, c), d), pts = []; for (let i = 0; i <= 40; i++) pts.push(V.at(c, d, t0 - L + i / 40 * 2 * L));
+    this.tubeW(pts, 5, sel ? '#f0c860' : Renderer.C.copper); if (only) return; if (p.I) this.curArrows(p.I > 0 ? pts : pts.slice().reverse(), 3);
+    const anc = this.P(V.at(c, d, t0 + L * 0.3 * (d.z * this.eye < 0 ? -1 : 1))); this.curLabel(p, p.I, anc, { dir: p.I && this.w >= 420 && Math.abs(d.z) > 0.98 ? Renderer.way(V.mul(d, p.I)) : '' }); }
+  seg3(p, sel, only) { const pts = []; for (let i = 0; i <= 20; i++) pts.push(V.at(p.A, V.sub(p.B, p.A), i / 20)); this.tubeW(pts, 5, sel ? '#f0c860' : Renderer.C.copper); if (only) return; if (p.I) this.curArrows((p.I >= 0 ? pts : pts.slice().reverse()), 2);
     for (const [q, nm] of [[p.A, 'A'], [p.B, 'B']]) { const c = this.P(q); G3.sphere(this.g, c.x, c.y, 4, '#b8692c', { shadow: false }); this.keep(c, 6); this.label([{ t: nm, f: 'italic 600 13px ' + Renderer.SERIF }], c, { r: 7, key: 'sg3' + nm + p.id, color: Renderer.C.copperLt }); }
     this.curLabel(p, p.I, this.P(p.pos)); }
-  loop3(p, sel) { const pts = p.ring(96); pts.push(pts[0]); this.tubeW(pts, 3.6, sel ? '#f0c860' : Renderer.C.copper, { closed: false });
-    const ord = p.I >= 0 ? pts : pts.slice().reverse(); this.curArrows(ord, 4); const top = pts.reduce((a, q) => (this.P(q).y < this.P(a).y ? q : a), pts[0]); this.curLabel(p, p.I, this.P(top), { r: 10 }); }
-  sol3(p, sel) { const u = p.axis, [e1, e2] = V.basis(u), turns = Math.min(p.N, 48), n = turns * 24, pts = [], sg = Math.sign(p.I) || 1;
+  loop3(p, sel, only) { const pts = p.ring(96); pts.push(pts[0]); this.tubeW(pts, 3.6, sel ? '#f0c860' : Renderer.C.copper, { closed: false });
+    if (only) return; const ord = p.I >= 0 ? pts : pts.slice().reverse(); if (p.I) this.curArrows(ord, 4); this.moveLoop3(p); const top = pts.reduce((a, q) => (this.P(q).y < this.P(a).y ? q : a), pts[0]); this.curLabel(p, p.I, this.P(top), { r: 10 }); }
+  // a loop that is moving: v, and which way round the current is driven (green arrows just inside it)
+  moveLoop3(p) { if (!(p.v > 0)) return; const x = this.b.forces().loops.find((q) => q.id === p.id), C = Renderer.C; if (!x) return; const B = this.arrow3w(p.pos, V.at(p.pos, p.vel, this.R * 0.26 / p.v), C.v, 2.2); this.label(Renderer.sym('v', '', { vec: true, px: 14 }), B, { r: 8, key: 'vl3' + p.id, color: C.v });
+    if (!this.b.shows('emf')) return; const e = x.emf, bot = p.ring(48).reduce((a, q) => (this.P(q).y > this.P(a).y ? q : a)); this.label([{ t: 'induced ', f: '600 12px ' + Renderer.SANS }, { t: 'I', f: 'italic 600 14px ' + Renderer.SERIF }, { t: e ? ': ' + this.emfWay(p, e) : ' = 0', f: '600 12px ' + Renderer.SANS }], this.P(bot), { r: 12, key: 'ind3' + p.id, color: C.good });
+    if (!e) return; const [e1, e2] = p.basis, r = p.R * 0.8, s = Math.sign(e), pts = []; for (let i = 0; i <= 64; i++) { const a = s * i / 64 * 2 * Math.PI; pts.push(V.add(p.pos, V.add(V.mul(e1, r * Math.cos(a)), V.mul(e2, r * Math.sin(a))))); } G3.tubeD(this.g, pts.map((q) => this.P(q)), 1.6, C.good, { R: this.R, plain: true, dash: [6, 4] });
+    for (const i of [8, 24, 40, 56]) { const d = V.unit(V.sub(pts[i + 1], pts[i])), L = this.R * 0.05; G3.arrow3(this.g, (q) => this.P(q), V.at(pts[i], d, -L / 2), V.at(pts[i], d, L / 2), C.good, { lw: 1.6, head: 9, outline: false }); } }
+  sol3(p, sel, only) { const u = p.axis, [e1, e2] = V.basis(u), turns = Math.min(p.N, 48), n = turns * 24, pts = [], sg = Math.sign(p.I) || 1;
     for (let i = 0; i <= n; i++) { const t = i / n, a = t * turns * 2 * Math.PI; pts.push(V.add(V.at(p.pos, u, -p.L / 2 + t * p.L), V.add(V.mul(e1, p.R * Math.cos(a)), V.mul(e2, p.R * Math.sin(a))))); }
     // a faint cylinder behind the turns, then the turns (the helix goes round the way the current does: + about the axis for I > 0)
-    const cyl = []; for (const s of [-1, 1]) { const r = this.ringPts(V.at(p.pos, u, s * p.L / 2), u, p.R, 40); G3.tubeD(this.g, r.map((q) => this.P(q)), 1, '#e0a060', { R: this.R, plain: true, alpha: 0.5 }); cyl.push(r); }
-    this.tubeW(pts, 1.8, sel ? '#f0c860' : Renderer.C.copper); this.curArrows(sg > 0 ? pts : pts.slice().reverse(), 3);
+    const cyl = []; if (!only) for (const s of [-1, 1]) { const r = this.ringPts(V.at(p.pos, u, s * p.L / 2), u, p.R, 40); G3.tubeD(this.g, r.map((q) => this.P(q)), 1, '#e0a060', { R: this.R, plain: true, alpha: 0.5 }); cyl.push(r); }
+    this.tubeW(pts, 1.8, sel ? '#f0c860' : Renderer.C.copper); if (only) return; if (p.I) this.curArrows(sg > 0 ? pts : pts.slice().reverse(), 3);
     const C = this.P(p.pos), Lpx = 0.5 * Math.hypot(...['x', 'y'].map((k) => this.P(V.at(p.pos, u, p.L / 2))[k] - this.P(V.at(p.pos, u, -p.L / 2))[k])); this.objs.push({ x0: C.x - Lpx, y0: C.y - p.R * this.s * 0.8, x1: C.x + Lpx, y1: C.y + p.R * this.s * 0.8 });
     const top = this.P(V.add(p.pos, V.mul(e2, p.R * 1.2))); this.label([Renderer.word(this.sc.label(p)), ...(this.b.values ? [Renderer.val('  N = ' + p.N + ', I = ' + Fmt.num(p.I, 2) + ' A')] : [])], top, { r: 10, key: 'sol3' + p.id, color: Renderer.C.copperLt }); }
   magnet3(p, sel) { const g = this.g, u = p.axis, c = p.pos;
     if (p.shape === 'dipole') { const k = this.P(c), r = Math.max(5, Magnet.CORE * k.s); G3.sphere(g, k.x, k.y, r, '#9a8fb0'); this.arrow3w(V.at(c, u, -this.R * 0.08), V.at(c, u, this.R * 0.08), Renderer.C.m, 2.4, { head: 9 }); this.keep(k, r + 2);
-      this.label([...Renderer.sym('μ', '', { vec: true, px: 14 }), ...this.valRun('m', Fmt.q(p.m, 'A·m²'))], k, { r: r + 3, key: 'mag3' + p.id, color: Renderer.C.m }); return; }
+      this.label(this.tellsM() ? [...Renderer.sym('μ', '', { vec: true, px: 14 }), ...this.valRun('m', Fmt.q(p.m, 'A·m²'))] : [Renderer.word(this.sc.label(p))], k, { r: r + 3, key: 'mag3' + p.id, color: Renderer.C.m }); return; }
     // the cylinder: 20 facets per half, shaded by how much each faces the light, far to near
     const [e1, e2] = V.basis(u), M = 20, quads = [], Lt = V.unit({ x: -0.4, y: -0.3, z: 0.86 });
     for (const [a0, a1, col] of [[-1, 0, [74, 128, 220]], [0, 1, [224, 82, 90]]]) for (let i = 0; i < M; i++) { const t0 = i / M * 2 * Math.PI, t1 = (i + 1) / M * 2 * Math.PI, rim = (t, a) => V.add(V.at(c, u, a * p.L / 2), V.add(V.mul(e1, p.R * Math.cos(t)), V.mul(e2, p.R * Math.sin(t))));
@@ -96,7 +120,7 @@ class Renderer3D extends Renderer {
     if (sel) { g.save(); g.strokeStyle = '#f0c860'; g.lineWidth = 2; for (const a of [-1, 1]) { const s = this.ringPts(V.at(c, u, a * p.L / 2), u, p.R * 1.15, 32).map((q) => this.P(q)); g.beginPath(); s.forEach((t, i) => (i ? g.lineTo(t.x, t.y) : g.moveTo(t.x, t.y))); g.stroke(); } g.restore(); }
     const all = quads.flatMap((q) => q.s); this.objs.push({ x0: Math.min(...all.map((q) => q.x)), y0: Math.min(...all.map((q) => q.y)), x1: Math.max(...all.map((q) => q.x)), y1: Math.max(...all.map((q) => q.y)) });
     for (const [a, nm, col] of [[0.5, 'N', '#ffb0b0'], [-0.5, 'S', '#b0c8ff']]) this.label([{ t: nm, f: '700 13px ' + Renderer.SANS }], this.P(V.at(c, u, a * p.L * 1.15)), { r: 6, key: 'ns' + nm + p.id, color: col });
-    this.label([Renderer.word(this.sc.label(p)), ...this.valRun('m', Fmt.q(p.m, 'A·m²')).map((r) => ({ ...r, t: '  μ' + r.t }))], this.P(V.add(c, V.mul(e2, p.R * 2))), { r: 8, key: 'mag3' + p.id, color: '#f0d0d0' }); }
+    this.label([Renderer.word(this.sc.label(p)), ...(this.tellsM() ? this.valRun('m', Fmt.q(p.m, 'A·m²')) : []).map((r) => ({ ...r, t: '  μ' + r.t }))], this.P(V.add(c, V.mul(e2, p.R * 2))), { r: 8, key: 'mag3' + p.id, color: '#f0d0d0' }); }
   moving3(p, sel) { const c = this.P(p.pos); this.drop(p.pos); G3.sphere(this.g, c.x, c.y, 7, p.q >= 0 ? '#e0525a' : '#4a80dc'); const g = this.g; g.save(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(c.x - 3, c.y); g.lineTo(c.x + 3, c.y); if (p.q > 0) { g.moveTo(c.x, c.y - 3); g.lineTo(c.x, c.y + 3); } g.stroke(); g.restore();
     if (sel) { g.save(); g.strokeStyle = '#f0c860'; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, 11, 0, 2 * Math.PI); g.stroke(); g.restore(); } this.keep(c, 9);
     if (p.v > 0) { const B = this.arrow3w(p.pos, V.at(p.pos, p.axis, this.R * 0.22), Renderer.C.v, 2.2, { gap: 8 }); this.label(Renderer.sym('v', '', { vec: true, px: 14 }), B, { r: 8, key: 'vq3' + p.id, color: Renderer.C.v }); }
@@ -122,11 +146,11 @@ class Renderer3D extends Renderer {
     if (parts.length > 1) for (const part of parts) { if (V.len(part.B) * k < 1e-4) continue; const src = this.sc.get(part.id), col = this.srcCol(src), from = tip ? at : P.pos, to = V.add(from, V.mul(part.B, k)), Bp = this.arrow3w(from, to, col, 1.7, { alpha: 0.95 });
       this.label(Renderer.sym('B', this.sc.sub(src), { vec: true, px: 14 }), Bp, { r: 8, key: 'B3' + part.id, color: col }); if (tip) at = to; }
     const to = V.add(P.pos, V.mul(B, k)), Bt = m * k > 1e-4 ? this.arrow3w(P.pos, to, Renderer.C.field, 3, { glow: true }) : this.P(P); if (m * k > 1e-4) this.legs(V.mul(B, k), 'rgba(127,224,196,0.75)', 1.1, P.pos);
-    this.label([...Renderer.sym('B', '', { vec: true, px: 15 }), ...(b.shows('B') ? [Renderer.val(' = ' + Fmt.B(m, fa.zero ? Infinity : 1e-12))] : [])], Bt, { r: 9, key: 'Bnet3', color: Renderer.C.field }); }
+    this.label([...Renderer.sym('B', '', { vec: true, px: 15 }), ...(b.shows('B') ? [Renderer.val(' = ' + Fmt.B(m, fa.zero ? Infinity : 1e-12))] : []), ...(fa.zero ? [] : this.wayRun(B))], Bt, { r: 9, key: 'Bnet3', color: Renderer.C.field }); }
   forces3(F) { const C = Renderer.C, kp = this.scaleFor('Fp3', Math.max(1e-30, ...F.particles.map((x) => V.len(x.F))), this.R * 0.28);
-    for (const x of F.particles) { const p = this.sc.get(x.id), st = this.b.live(p); if (st.gone || V.len(x.F) * kp < 1e-5) continue; const B = this.arrow3w(st.r, V.add(st.r, V.mul(x.F, kp)), C.force, 2.6, { gap: 7 }); this.label([...Renderer.sym('F', '', { vec: true, px: 14 }), ...this.valRun('F', Fmt.q(V.len(x.F), 'N', 1e-40))], B, { r: 8, key: 'Fp3' + x.id, color: C.force }); }
+    for (const x of F.particles) { const p = this.sc.get(x.id), st = this.b.live(p); if (st.gone || V.len(x.F) * kp < 1e-5) continue; const B = this.arrow3w(st.r, V.add(st.r, V.mul(x.F, kp)), C.force, 2.6, { gap: 7 }); this.label([...Renderer.sym('F', '', { vec: true, px: 14 }), ...this.valRun('F', Fmt.q(V.len(x.F), 'N', 1e-40)), ...this.wayRun(x.F)], B, { r: 8, key: 'Fp3' + x.id, color: C.force }); }
     const ks = this.scaleFor('Fs3', Math.max(1e-30, ...F.segs.map((x) => V.len(x.F)), ...F.loops.flatMap((l) => l.sides.map((s) => V.len(s.F)))), this.R * 0.28);
-    for (const x of F.segs) { const p = this.sc.get(x.id); if (V.len(x.F) * ks < 1e-5) continue; const B = this.arrow3w(p.pos, V.add(p.pos, V.mul(x.F, ks)), C.force, 2.8, { glow: true }); this.label([...Renderer.sym('F', '', { vec: true, px: 14 }), ...this.valRun('F', Fmt.q(V.len(x.F), 'N', 1e-30))], B, { r: 8, key: 'Fs3' + x.id, color: C.force }); }
+    for (const x of F.segs) { const p = this.sc.get(x.id); if (V.len(x.F) * ks < 1e-5) continue; const B = this.arrow3w(p.pos, V.add(p.pos, V.mul(x.F, ks)), C.force, 2.8, { glow: true }); this.label([...Renderer.sym('F', '', { vec: true, px: 14 }), ...this.valRun('F', Fmt.q(V.len(x.F), 'N', 1e-30)), ...this.wayRun(x.F)], B, { r: 8, key: 'Fs3' + x.id, color: C.force }); }
     const kw = this.scaleFor('Fw3', Math.max(1e-30, ...F.wires.map((x) => V.len(x.perL))), this.R * 0.22);
     for (const x of F.wires) { const p = this.sc.get(x.id); if (V.len(x.perL) * kw < 1e-5) continue; const B = this.arrow3w(p.pos, V.add(p.pos, V.mul(x.perL, kw)), C.force, 2.4); this.label([...Renderer.sym('F', '', { vec: true, px: 14 }), { t: '/L', f: 'italic 600 13px ' + Renderer.SERIF }, ...this.valRun('F', Fmt.q(V.len(x.perL), 'N/m', 1e-30))], B, { r: 8, key: 'Fw3' + x.id, color: C.force }); }
     for (const x of F.loops) { const p = this.sc.get(x.id); for (const s of x.sides) if (V.len(s.F) * ks > 1e-4) this.arrow3w(s.mid, V.add(s.mid, V.mul(s.F, ks)), C.force, 2.2);
@@ -134,8 +158,8 @@ class Renderer3D extends Renderer {
     for (const x of F.dipoles) this.mTau(this.sc.get(x.id), x); }
   // a coil's or magnet's moment m (orange) and the torque on it τ (pink), from its centre
   mTau(p, x) { const C = Renderer.C, mm = V.len(x.m), tm = V.len(x.tau), L = this.R * 0.26;
-    if (mm > 0 && p.kind === 'loop') { const B = this.arrow3w(p.pos, V.at(p.pos, x.m, L / mm), C.m, 2.4); this.label([...Renderer.sym('μ', '', { vec: true, px: 14 }), ...this.valRun('m', Fmt.q(mm, 'A·m²'))], B, { r: 8, key: 'm3' + p.id, color: C.m }); }
-    if (tm > 1e-12) { const B = this.arrow3w(p.pos, V.at(p.pos, x.tau, L * 0.9 / tm), C.torque, 2.6, { glow: true }); this.label([...Renderer.sym('τ', '', { vec: true, px: 15 }), ...this.valRun('tau', Fmt.q(tm, 'N·m', 1e-30))], B, { r: 8, key: 'tau3' + p.id, color: C.torque }); } }
+    if (mm > 0 && p.kind === 'loop' && this.tellsM()) { const B = this.arrow3w(p.pos, V.at(p.pos, x.m, L / mm), C.m, 2.4); this.label([...Renderer.sym('μ', '', { vec: true, px: 14 }), ...this.valRun('m', Fmt.q(mm, 'A·m²'))], B, { r: 8, key: 'm3' + p.id, color: C.m }); }
+    if (tm > 1e-12) { const B = this.arrow3w(p.pos, V.at(p.pos, x.tau, L * 0.9 / tm), C.torque, 2.6, { glow: true }); this.label([...Renderer.sym('τ', '', { vec: true, px: 15 }), ...this.valRun('tau', Fmt.q(tm, 'N·m', 1e-30)), ...this.wayRun(x.tau)], B, { r: 8, key: 'tau3' + p.id, color: C.torque }); } }
   // ---- the right-hand rule, drawn in 3D ----
   rhr3(b, F) { const it = RHR.of(b, F); if (!it) return; const C = Renderer.C, g = this.g, P = (x) => this.P(x), R = this.R * 0.09;
     const curl = (c, d, col, sign) => { const u = V.unit(d), [e1, e2] = V.basis(u), pts = []; for (let i = 0; i <= 40; i++) { const a = sign * i / 40 * 1.7 * Math.PI; pts.push(V.add(c, V.add(V.mul(e1, R * Math.cos(a)), V.mul(e2, R * Math.sin(a))))); }

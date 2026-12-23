@@ -15,6 +15,7 @@ class Lab {
     this.task = null; this.locks = new Set(); this.allow = null; this.rev = 0; this.dirty = true; this.notice = null; this.outbox = [];
     this.cursors = { on: true, A: null, B: null }; this.clock = { t: 0, playing: false }; this.cam = { yaw: -50, pitch: 26, zoom: 1 }; this.pan3 = { x: 0, y: 0, z: 0 }; this.sel = null;
     this._w = null; this._wk = ''; this._p = null; this._pk = '';
+    this.cover = new Set(); this.home = null; this.start = { cover: new Set(), cursors: true }; this.note = true; this.stage = 0; this.allControls = false; this.asked = new Set();
     this.loadMode('waves', 'twoslit', true); this.loadMode('pol', 'three', true); this.loadMode('film', 'soap', true); }
 
   // ---- the models, made when the setup changes ----
@@ -27,7 +28,27 @@ class Lab {
   // ---- task words ----
   locked(word) { return !!word && (this.locks.has(word) || this.locks.has('all')); }
   hidden(word) { return !this.values || this.hideKeys.has(word); }
-  shows(word) { return !this.hideKeys.has(word); }
+  shows(word) { return !this.hideKeys.has(word) && !this.cover.has(word); }
+  // covered by the link until its "Show the …" button (or Show values) is pressed, or hidden for good
+  secret(word) { return !this.shows(word); }
+  uncover(word) { if (this.cover.delete(word)) this.bump(); }
+
+  // ---- staged controls (67-stage.js, docs/STAGED-CONTROLS.md) ----
+  get staged() { return this.stage > 0 && !this.allControls; }
+  has(name) { if (!this.staged) return true; const f = Stage.FROM[name]; return (!!f && f <= this.stage) || this.asked.has(name); }
+  // (last of all when the page opens: what the link or the task put there, or names, is there at any stage)
+  setStage(n, k) { this.stage = n > 0 && n < Stage.LAST ? n : 0; this.allControls = false; const A = this.asked = new Set(); if (!this.stage) return; const o = this.bench.scene.opts, w = this.setup.waves, p = this.setup.pol;
+    A.add('tab.' + this.mode); for (const x of ['extend', 'angles', 'partial']) if (o[x]) A.add('view.' + x); if (o.real || o.chroma) A.add('switches');
+    if (this.mode === 'waves') { A.add('src.' + w.src.kind).add('ap.' + w.ap.kind); for (const x of Object.keys(w.show)) if (w.show[x]) A.add('layer.' + x); }
+    if (this.mode === 'pol') { A.add('psrc.' + p.src.kind); for (const e of p.els) A.add('pel.' + e.kind); if (p.scene === 'reflect') A.add('reflect'); if (p.view === '3d') A.add('view3d'); }
+    for (const x of (k && k.show) || []) A.add('view.' + x).add('layer.' + x).add('row.' + x).add(x); for (const x of (k && k.task && k.allow) || []) A.add('add.' + x).add('pel.' + x);
+    this.bump(); }
+  // All controls, and back: what the stage has no button for is switched off again; what is on the bench stays
+  setAll(on) { on = !!on; if (!this.stage || on === this.allControls) return; this.allControls = on; if (!on) { const o = this.bench.scene.opts, w = this.setup.waves, p = this.setup.pol;
+      if (!this.task && !this.has('tab.' + this.mode)) this.setMode([...this.asked].find((x) => /^tab\./.test(x)).slice(4));
+      let ch = false; for (const x of ['extend', 'angles', 'partial']) if (o[x] && !this.has('view.' + x)) { o[x] = false; ch = true; } if (!this.has('switches')) for (const x of ['real', 'chroma']) if (o[x]) { o[x] = false; ch = true; } if (ch) this.bench.touch();
+      for (const x of Object.keys(w.show)) if (w.show[x] && !this.has('layer.' + x)) w.show[x] = false; if (p.view === '3d' && !this.has('view3d')) p.view = '2d'; }
+    this.bump(); }
   peek(word) { if (this.task) return; this.peeks.add(word); this.bump(); }
 
   // ---- modes ----
@@ -40,9 +61,11 @@ class Lab {
     // (a practice preset opens with its numbers hidden; the next preset shows them again)
     if (mode === 'film' && !quiet && !this.task) { if (p.values === false) { this.values = false; this.peeks.clear(); this.quiz = true; } else if (this.quiz) { this.values = true; this.quiz = false; } }
     this.cursorsHome(); this.bump(); return true; }
+  // has the set-up of this mode changed since its preset was opened? (how it is looked at -- brightness, magnification -- does not count)
+  get presetChanged() { const m = this.mode, p = m === 'rays' ? null : MODE_PRESET(this.presetKey[m]); if (!p) return false; const text = (s) => JSON.stringify(s, (k, v) => (k === 'view' ? undefined : v)); return text(Setup.normalize({ mode: m, [m]: Setup.clone(p[m]) })[m]) !== text(this.setup[m]); }
   // any preset by key: a ray preset as before, or a Waves / Polarization one (its mode follows)
-  load(key) { if (PRESET(key)) { if (this.mode !== 'rays' && !this.setMode('rays')) return false; const ok = this.bench.loadPreset(key); this.presetKey.rays = key; this.bump(); return ok; }
-    const p = MODE_PRESET(key); if (!p) return false; if (p.mode !== this.mode && !this.setMode(p.mode)) return false; return this.loadMode(p.mode, key); }
+  load(key) { if (PRESET(key)) { if (this.mode !== 'rays' && !this.setMode('rays')) return false; const ok = this.bench.loadPreset(key); this.presetKey.rays = key; this.home = null; this.bump(); return ok; }
+    const p = MODE_PRESET(key); if (!p) return false; if (p.mode !== this.mode && !this.setMode(p.mode)) return false; this.home = null; return this.loadMode(p.mode, key); }
   presetsOf(mode) { return mode === 'rays' ? PRESETS : MODE_PRESETS.filter((p) => p.mode === mode); }
 
   // ---- edits in the Waves and Polarization modes: one undo step each, refused if they break a lock ----
@@ -102,11 +125,13 @@ class Lab {
       else if (what === 'probe') { if (value.t != null) f.t = Num.clamp(value.t, 0, 3000) * 1e-9; if (value.theta != null) f.theta = Num.clamp(value.theta, 0, 75); } }, what === 'probe' ? 'probe' : undefined);
     return this.edit((s) => { const w = s.waves, p = s.pol;
       if (what === 'src') w.src.kind = value; else if (what === 'named') { const n = Light.NAMED.find((x) => x.key === value); if (n) { w.src.nm = n.nm; if (n.nm2) { w.src.kind = 'two'; w.src.nm2 = n.nm2; } else if (w.src.kind === 'white' || w.src.kind === 'two') w.src.kind = 'laser'; } }
-      else if (what === 'ap') w.ap.kind = value; else if (what === 'lens') w.lens = !!value;
+      else if (what === 'ap') { if (value !== w.ap.kind) { w.ap.kind = value; this.showPattern(w); } } else if (what === 'lens') w.lens = !!value;
       else if (what === 'layer') { const o = m === 'waves' ? w.show : p.show; o[value] = !o[value]; }
       else if (what === 'psrc') p.src.kind = value; else if (what === 'turn') p.src.turn = value; else if (what === 'scene') p.scene = value;
       else if (what === 'material') { const mt = MATERIALS2.find((x) => x[0] === value); if (mt) p.reflect.n2 = mt[2]; } else if (what === 'light') p.reflect.src = value; else if (what === 'glasses') p.reflect.glasses = !p.reflect.glasses;
       else if (what === 'view') p.view = value; }); }
+  // the piece of screen shown, when it would miss this aperture's pattern (or show it as a speck): one that fits. Not in a task that fixes the view.
+  showPattern(w) { if (this.locked('view')) return; const v = w.view, r = Setup.autoRange(w), k = r / v.range; if (k > 1.25 || k < 0.3) { v.range = r; v.center = 0; } }
   // polarization elements
   addPol(kind) { if (this.setup.pol.els.length >= Setup.MAX_POL) { this.say('The beam holds ' + Setup.MAX_POL + ' elements.'); return null; } if (this.task && (this.locked('add') || (this.allow && !this.allow.includes(kind)))) { this.say('Nothing can be added in this task.'); return null; }
     let id = null; const ok = this.edit((s) => { const letter = kind === 'polarizer' ? 'p' : 'w', have = new Set(s.pol.els.map((e) => e.id)); for (let i = 1; !id; i++) if (!have.has(letter + i)) id = letter + i;
@@ -121,7 +146,7 @@ class Lab {
   get canRedo() { return this.mode === 'rays' ? this.bench.history.canRedo : this.history.canRedo; }
 
   // ---- the Values switch (Waves, Polarization) and Hide rays (Rays) ----
-  hide(on) { if (this.mode === 'rays') { this.bench.hide(on); this.bump(); return; } this.values = !on; this.peeks.clear(); this.bump(); }
+  hide(on) { if (this.mode === 'rays') { this.bench.hide(on); this.bump(); return; } this.values = !on; this.peeks.clear(); const im = this.cover.has('images'); this.cover = new Set(on ? this.start.cover : []); this.cover.delete('images'); if (im) this.cover.add('images'); this.bump(); }
   get isHidden() { return this.mode === 'rays' ? this.bench.hidden : !this.values; }
 
   // ---- the screen's brightness and the cursors (Waves) ----
@@ -164,10 +189,20 @@ class Lab {
     else if (k.lock.length) { this.locks = new Set(k.lock); b.locks = new Set(k.lock); b.settle(); }
     for (const w of k.hide) { this.hideKeys.add(w); if (w === 'values') this.values = false; for (const m of ['waves', 'pol']) if (w in this.setup[m].show) this.setup[m].show[w] = false; }
     for (const w of k.show) { this.hideKeys.delete(w); for (const m of ['waves', 'pol']) if (w in this.setup[m].show) this.setup[m].show[w] = true; }
-    b.history.clear(); this.history.clear(); this.cursorsHome(); this.bump(); return this; }
+    b.eye = k.show.includes('eye'); b.power = k.show.includes('power'); this.note = k.note; this.cover = new Set([...k.cover].filter((w) => !this.hideKeys.has(w))); if (k.cursors != null) this.cursors.on = k.cursors;
+    this.start = { cover: new Set(this.cover), cursors: this.cursors.on };
+    b.history.clear(); this.history.clear(); this.cursorsHome(); this.setStage(k.stage, k);
+    // a set-up in the link (or a page's stage) is what Start over goes back to, rather than a preset
+    if (!k.task && (k.setup || this.stage)) { this.home = { setup: Setup.clone(this.setupNow()), mode: this.mode, key: this.presetKey[this.mode], hidden: this.isHidden }; if (k.setup && !(Setup.normalize(k.setup).preset)) this.home.key = this.presetKey[this.mode] = null; }
+    this.bump(); return this; }
 
   // ---- tasks: the setup the task started from, Start over, a saved setup ----
-  restart() { if (this.task) this.applySetup(this.task.setup, true); else if (this.mode === 'rays') { if (this.presetKey.rays) this.bench.loadPreset(this.presetKey.rays); else this.bench.clear(); }
+  get atHome() { return !this.task && this.home && this.home.mode === this.mode ? this.home : null; }
+  get homeChanged() { const h = this.atHome; return !!h && Setup.diff(Setup.normalize(h.setup), Setup.normalize(this.setupNow())).count > 0; }
+  // (a set-up from the link: as it opened, its covers and hidden numbers too; one undo step)
+  goHome() { const h = this.home, s = Setup.normalize(h.setup), b = this.bench; if (h.mode === 'rays') { b.replace(Scene.from(s.rays)); b.hide(h.hidden); } else { this.history.record(JSON.stringify(this.snapState())); this.setup = { ...this.setup, [h.mode]: s[h.mode] }; this.values = !h.hidden; }
+    this.presetKey[h.mode] = h.key; this.sel = null; this.peeks.clear(); this.clock.t = 0; this.cover = new Set(this.start.cover); this.cursors.on = this.start.cursors; this.cursorsHome(); }
+  restart() { if (this.task) { this.applySetup(this.task.setup, true); this.cover = new Set(this.start.cover); this.cursors.on = this.start.cursors; } else if (this.atHome) this.goHome(); else if (this.mode === 'rays') { if (this.presetKey.rays) this.bench.loadPreset(this.presetKey.rays); else this.bench.clear(); }
     else { const k = this.presetKey[this.mode]; if (k) this.loadMode(this.mode, k); } this.bump(); }
   applySetup(o, quiet) { const s = Setup.normalize(o); this.mode = s.mode; this.setup = { ...this.setup, waves: s.waves, pol: s.pol, film: s.film };
     if (s.mode === 'rays' && s.rays) { const sc = Scene.from(s.rays); if (this.bench.ruled) this.bench.force(sc); else { this.bench.replace(sc); this.bench.history.clear(); } }

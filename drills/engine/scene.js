@@ -82,7 +82,7 @@ export function makeScene(svg, view, opts = {}) {
       const p = pt.matrixTransform(m.inverse());
       return [p.x / S, -p.y / S];
     },
-    draw(shapes, layer = 'base') { const g = layers[layer]; for (const s of shapes) draw(g, s); fixVectors(g); },
+    draw(shapes, layer = 'base') { const g = layers[layer]; for (const s of shapes) draw(g, s); if (!limit) keepIn(g, svg); fixVectors(g); },
     clear(layer) { layers[layer].replaceChildren(); },
   };
 }
@@ -134,6 +134,22 @@ export function labelEl(at, text, cls = '', anchor = 'middle') {
   // a label naming a vector is italic and not bold (arrow, never bold: Seth's rule); the arrow or hat is drawn above it
   if (vecs.length || hats.length) t.style.fontWeight = '400';
   return t;
+}
+
+/** How far a label from a to b must slide to lie inside lo to hi (0 when it does already, or cannot). Pure. */
+export function slideIn(a, b, lo, hi) { return b - a > hi - lo ? 0 : a < lo ? lo - a : b > hi ? hi - b : 0; }
+/** Labels that would be cut off at the edge of the picture slide back inside it (a long value beside an arrow near the edge). */
+function keepIn(g, svg) {
+  const m = svg.getScreenCTM && svg.getScreenCTM(), r = svg.getBoundingClientRect(); if (!m || !m.a || !r.width) return;
+  const lo = (r.left - m.e) / m.a, hi = (r.right - m.e) / m.a, top = (r.top - m.f) / m.d, bot = (r.bottom - m.f) / m.d; // what the frame really shows: often wider than the view
+  for (const t of g.querySelectorAll('text.lbl')) {
+    if (!t.isConnected || !t.getBBox || t.dataset.in) continue;
+    let b; try { b = t.getBBox(); } catch { continue; }
+    if (!b.width) continue;
+    t.dataset.in = '1';
+    const dx = slideIn(b.x, b.x + b.width, lo + 3, hi - 3), dy = slideIn(b.y, b.y + b.height, top + 1, bot - 1);
+    if (dx) t.setAttribute('x', f(+t.getAttribute('x') + dx)); if (dy) t.setAttribute('y', f(+t.getAttribute('y') + dy));
+  }
 }
 
 // Arrows over vector letters need the letters' real positions, so they are added once the text is on the page.

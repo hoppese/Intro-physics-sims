@@ -5,8 +5,8 @@
 // =====================================================================
 const cm = (x) => x / 100, nC = (q) => q * 1e-9;
 const PRESETS = [
-  { key: 'coulomb', label: 'Coulomb’s law: two charges', note: 'The forces on q₁ and q₂ are equal in magnitude and opposite in direction, even though the charges are not equal.',
-    layers: { forces: 1, vectors: 1, lines: 0, field: 0 }, parts: [{ k: 'charge', id: 'q1', x: cm(-3), y: cm(-2), q: nC(3) }, { k: 'charge', id: 'q2', x: cm(5), y: cm(2), q: nC(-5) }], sel: 'q1' },
+  { key: 'coulomb', label: 'Coulomb’s law: two charges', note: 'The forces on q₁ and q₂ are equal in magnitude and opposite in direction, even though the charges are not equal.', ask: 'Compare the forces on q₁ and q₂. Then click a charge to see the force on it as a vector.',
+    layers: { forces: 1, vectors: 1, lines: 0, field: 0 }, parts: [{ k: 'charge', id: 'q1', x: cm(-3), y: cm(-2), q: nC(3) }, { k: 'charge', id: 'q2', x: cm(5), y: cm(2), q: nC(-5) }], sel: 'q2' },
   { key: 'superpose', label: 'Field at P from two charges', note: 'The field at P is the vector sum of each charge’s field: switch on Tip to tail to see the sum (the Info panel’s worked example).',
     layers: { field: 1, tip: 1, vectors: 1, lines: 0 }, parts: [{ k: 'charge', id: 'q1', x: 0, y: 0, q: nC(3) }, { k: 'charge', id: 'q2', x: cm(8), y: 0, q: nC(-5) }, { k: 'probe', id: 'P', x: 0, y: cm(6), q0: nC(1) }], sel: 'q2' },
   { key: 'dipole', label: 'Dipole', note: 'Lines leave + and end on −. Far from the pair the field falls off as 1/r³, faster than one charge’s 1/r².',
@@ -23,7 +23,7 @@ const PRESETS = [
     layers: { lines: 1, field: 1 }, parts: [{ k: 'ring', id: 'ring1', x: 0, y: 0, ang: 0, R: cm(4), Q: nC(8) }, { k: 'probe', id: 'P', x: cm(3), y: 0, q0: nC(1) }] },
   { key: 'plates', label: 'Parallel plates (capacitor)', note: 'Between the plates the field is nearly uniform, a little under σ/ε₀ (these plates are not infinitely wide), and outside it is weak; the potential falls steadily from + to −, so ΔV = Ed.',
     layers: { lines: 1, equip: 1, field: 1 }, parts: [{ k: 'plates', id: 'plates1', x: 0, y: 0, ang: -90, L: cm(20), d: cm(4), sigma: 3e-8, n: 2 }, { k: 'probe', id: 'P', x: cm(2.5), y: cm(0.5), q0: nC(1) }, { k: 'volt', id: 'V', ax: cm(-4), ay: cm(1.5), bx: cm(-4), by: cm(-1.5) }], sel: 'V' },
-  { key: 'sphere', label: 'Charge near a conducting sphere', note: 'Lines meet the metal at right angles; its near side becomes −, its far side +, and inside the field is zero.',
+  { key: 'sphere', label: 'Charge near a conducting sphere', note: 'Lines meet the metal at right angles; its near side becomes −, its far side +, and inside the field is zero.', ask: 'The sphere is neutral. Which side of it turned negative, and which way is q₁ pushed or pulled?',
     layers: { lines: 1, equip: 1, field: 1, forces: 1 }, parts: [{ k: 'conductor', id: 'cond1', x: 0, y: 0, R: cm(4), shape: 'circle', Q: 0 }, { k: 'charge', id: 'q1', x: cm(9), y: 0, q: nC(5) }, { k: 'probe', id: 'P', x: cm(-1.5), y: cm(1), q0: nC(1) }] },
   { key: 'potato', label: 'Metal in a uniform field', note: 'The metal’s charges move until the field inside is zero; outside, the field is strongest at the sharpest bumps.',
     layers: { lines: 1, equip: 1, field: 1 }, parts: [{ k: 'uniform', id: 'E0', E: 3000, ang: 0 }, { k: 'conductor', id: 'cond1', x: 0, y: 0, R: cm(4.5), shape: 'potato', seed: 3, Q: 0 }, { k: 'probe', id: 'P', x: cm(0.5), y: cm(0.5), q0: nC(1) }] },

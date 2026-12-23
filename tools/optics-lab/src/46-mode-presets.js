@@ -10,7 +10,7 @@ const MODE_PRESETS = [
   // ---- Waves ----
   { key: 'twoslit', mode: 'waves', label: 'Double slit', note: 'Equally spaced bright fringes: Δy = λL/d. Measure Δy with the cursors and work out d.',
     waves: { src: { kind: 'laser', nm: 632.8 }, ap: { kind: 'double', d: 2.5e-4, a: 4e-5 }, L: 1.2, view: { range: 0.022, center: 0 } } },
-  { key: 'oneslit', mode: 'waves', label: 'Single slit', note: 'A wide central maximum, twice as wide as the others; dark where mλ = a sin θ. Narrow the slit: wider and dimmer.',
+  { key: 'oneslit', mode: 'waves', label: 'Single slit', note: 'A wide central maximum, twice as wide as the others; dark where mλ = a sin θ, with m = 1, 2, … counting the dark places. Narrow the slit: wider and dimmer.',
     waves: { src: { kind: 'laser', nm: 532 }, ap: { kind: 'single', a: 8e-5 }, L: 1.5, view: { range: 0.04, center: 0 }, show: { minima: true } } },
   { key: 'missing', mode: 'waves', label: 'Missing orders', note: 'd = 4a: the 4th bright fringe falls on the single slit’s first dark fringe and disappears.',
     waves: { src: { kind: 'laser', nm: 532 }, ap: { kind: 'double', d: 2e-4, a: 5e-5 }, L: 1.0, view: { range: 0.025, center: 0 }, show: { envelope: true, orders: true } } },

@@ -23,21 +23,23 @@ class Component extends DCLogic {
     else if (link.setup) { const s = Scene.decode(link.setup); if (s) { b.replace(s); b.base = s.text(); } else b.loadPreset('coulomb'); }
     else if (link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else b.loadPreset('coulomb');
     if (!link.values) b.showValues(false);
+    b.cover = new Set(link.cover); if (link.snap === 0) b.snap = false; else if (link.snap) b.step = Math.max(0.0001, link.snap / 100);
+    b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     b.history.clear(); b.onChange = () => this.bridge && this.bridge.state(false); b.onEvent = (name, data) => this.bridge && this.bridge.event(name, data);
     this.bridge = new Bridge(this, 'electrostatics-lab'); this.bridge.start(); this.refresh(); }
   componentWillUnmount() { clearInterval(this.timer); this.started = false; if (this.bridge) this.bridge.stop(); for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
   run(fn) { return () => { fn(); this.refresh(); }; }
   refresh() { this.shown = this.stamp; this.bench.dirty = true; this.forceUpdate(); }
-  get stamp() { const b = this.bench, h = b.history; return b.rev + '|' + b.selId + '|' + b.target + '|' + b.view.percent + '|' + b.values + '|' + b.snap + '|' + h.past.length + '|' + h.future.length + '|' + (this.renderer._heavy && this.renderer._heavy.step) + '|' + b.scene.opts.mode; }
+  get stamp() { const b = this.bench, h = b.history; return b.rev + '|' + b.selId + '|' + b.target + '|' + b.from + '|' + [...b.cover] + '|' + b.view.percent + '|' + b.values + '|' + b.snap + '|' + h.past.length + '|' + h.future.length + '|' + (this.renderer._heavy && this.renderer._heavy.step) + '|' + b.scene.opts.mode + '|' + b.allControls; }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
-    el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('pointerleave', this.onLeave);
+    el.addEventListener('pointerdown', this.onDown); el.addEventListener('touchstart', this.onTouchStart, { passive: false }); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('pointerleave', this.onLeave);
     if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); }
     this.bench.dirty = true; this.frame(); };
   obResize() { const c = this.canvas; if (!c) return false; const dpr = window.devicePixelRatio || 1; const w = Math.round(c.clientWidth) || 560, h = Math.round(c.clientHeight) || 400; let changed = w !== this._cw || h !== this._ch || dpr !== this.dpr; this._cw = w; this._ch = h; this.dpr = dpr;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); changed = true; } return changed; }
-  frame() { const b = this.bench; if (!this.ctx) return; if (this.obResize()) b.dirty = true; if (b.dirty || this.live) this.draw();
+  frame() { const b = this.bench; if (!this.ctx) return; if (this.obResize()) b.dirty = true; const ta = this.framed && !b.is3d ? 'pan-y' : 'none'; if (this.canvas.style.touchAction !== ta) this.canvas.style.touchAction = ta; if (b.dirty || this.live) this.draw();
     if (this.stamp !== this.shown && (!this.tool.busy || (this.ticks = (this.ticks || 0) + 1) % 4 === 0)) this.refresh(); }
   draw() { const g = this.ctx, b = this.bench; if (!g) return; if (b.view.resize(this._cw, this._ch) && b.view.auto) b.fit(); b.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     try { this.live = this.renderer.draw(g, b, this.tool); } catch (e) { console.warn('electrostatics-lab draw', e); }
@@ -49,6 +51,9 @@ class Component extends DCLogic {
   onMove = (e) => { if (!this.canvas) return; if (e.pointerType === 'touch') { this.tool.touchMove(e.pointerId, this.at(e)); return; } if (this.tool.busy || e.target === this.canvas) this.tool.move(this.at(e)); };
   onUp = (e) => { if (!this.canvas) return; if (e.pointerType === 'touch') { this.tool.touchUp(e.pointerId, this.at(e), e.type === 'pointercancel'); this.refresh(); return; } if (!this.tool.busy) return;
     if (e.type === 'pointercancel') this.tool.cancel(); else this.tool.up(this.at(e)); this.refresh(); };
+  // In a page, on a phone: one finger up or down on empty bench scrolls the page, as anywhere else on it (the bench may fill
+  // the whole screen). On a part, with a second finger, or in 3D the touch is the bench's.
+  onTouchStart = (e) => { if (!this.framed || this.bench.is3d || e.touches.length > 1) { e.preventDefault(); return; } const t = e.touches[0]; if (t && this.tool.hit(...Object.values(this.at({ clientX: t.clientX, clientY: t.clientY })).slice(0, 2), true)) e.preventDefault(); };
   onLeave = (e) => { if (e.pointerType !== 'touch' && !this.tool.busy) this.tool.leave(); };
   get framed() { try { return window.self !== window.top; } catch (err) { return true; } }
   onWheel = (e) => { if (this.bench.task.lock.has('view')) return; if (this.framed && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const p = this.at(e);

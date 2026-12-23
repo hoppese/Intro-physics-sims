@@ -71,6 +71,9 @@ const Fmt = {
     if (a >= 0.01 && a < 9999.5) { const d = Math.max(0, n - 1 - Math.floor(Math.log10(a))); return Fmt.fix(x, Math.min(d, 4)); }
     let e = Math.floor(Math.log10(a)), m = x / Math.pow(10, e); if (Math.abs(Number(Math.abs(m).toFixed(n - 1))) >= 10) { e++; m = x / Math.pow(10, e); }
     return Fmt.fix(m, n - 1) + '×10' + Fmt.sup(e); },
+  // a uniform field that is set in mT is read in mT too (100 mT, not 0.100 T), up to a tesla
+  B0(x) { const a = Math.abs(x); return a >= 1e-4 && a < 1 ? Fmt.sci(x * 1e3) + ' mT' : Fmt.B(x); },
+  emf(x) { const a = Math.abs(x); return a >= 1e-4 && a < 1 ? Fmt.sci(x * 1e3) + ' mV' : a >= 1e-7 && a < 1e-4 ? Fmt.sci(x * 1e6) + ' µV' : Fmt.q(x, 'V', 1e-30); },
   q(x, unit, zero) { if (!isFinite(x)) return Fmt.none; if (Math.abs(x) < (zero || 0)) return '0 ' + unit; const s = Fmt.sci(x); return (s === '0' || s === Fmt.MINUS + '0' ? '0' : s) + ' ' + unit; },
   // the unit a field of size b is best read in
   bUnit(b) { b = Math.abs(b); return b >= 0.1 ? ['T', 1] : b >= 1e-4 ? ['mT', 1e3] : b >= 1e-7 || b === 0 ? ['µT', 1e6] : ['nT', 1e9]; },

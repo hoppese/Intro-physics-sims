@@ -9,6 +9,11 @@
 //                ?setup=<code>        a setup (Setup.encode, the ray share code, or plain JSON)
 //                &hide=1              rays hidden (Rays) or values hidden (Waves, Polarization)
 //                &values=0 &view=3d &info=1
+//                &cover=wavelength,meters,images   under a "Show the …" button, to be worked out first (67-stage.js, Cover)
+//                &hide=wavelength,images,meters,note   gone for good (&note=0 is the same as hide=note)
+//                &cursors=0|1         the Waves cursors put away, or out (as without the option)
+//                &show=eye,power      the last lens and the screen drawn as an eye; each lens's power in diopters
+//                &stage=1 … 6         only the controls a class has reached (67-stage.js)
 //              and for a task: task=1 setup= allow= lock= show= hide=
 //   RayRules   what a task allows on the ray bench, and the check behind every lock
 //   TaskBench  the ray Workbench with that check on every change (the catch-all)
@@ -18,16 +23,18 @@
 const TaskLink = {
   list(q, k) { const v = q.get(k); return v == null ? null : v.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 60); },
   read(search) { let q; try { q = new URLSearchParams(search == null ? (typeof location !== 'undefined' ? location.search : '') : search); } catch (e) { q = new URLSearchParams(''); }
+    const NAMED = ['wavelength', 'images', 'note'], onoff = (k) => { const v = q.get(k); return v == null || v === '' ? null : v !== '0' && v !== 'false'; };      // (hide= with only these words hides just them)
     const flag = (k) => { const v = q.get(k); return v != null && v !== '0' && v !== 'false'; }, hide = TaskLink.list(q, 'hide') || [], allow = TaskLink.list(q, 'allow');
     return { task: flag('task'), lab: q.get('lab'), setup: q.get('setup') ? Setup.decode(q.get('setup')) : null, preset: q.get('preset'), mode: MODES[q.get('mode')] ? q.get('mode') : null,
       allow: allow && (allow.includes('none') || !allow.length) ? [] : allow && allow.map((a) => ({ lens: 'lens+', converging: 'lens+', diverging: 'lens-' })[a] || a), lock: TaskLink.list(q, 'lock') || [], show: TaskLink.list(q, 'show') || [],
       hide: hide.filter((x) => x !== '1' && x !== 'true'), hidden: hide.includes('1') || hide.includes('true'), values: q.get('values') !== '0' && q.get('values') !== 'false',
-      view: q.get('view'), info: flag('info'), rayHide: (() => { const h = q.get('hide'); return !!h && h !== '0' && h !== 'false'; })() }; },
+      view: q.get('view'), info: flag('info'), rayHide: (() => { const h = q.get('hide'); return !!h && h !== '0' && h !== 'false' && !hide.every((w) => NAMED.includes(w)); })(),
+      cover: Cover.read(TaskLink.list(q, 'cover')), note: onoff('note') !== false && !hide.includes('note'), cursors: onoff('cursors'), stage: Stage.read(search) }; },
   // what the old ray links (?lab=, ?preset=<ray preset>) ask for: exactly ShareLink's reading, so they open as before
   rayScene(k) { return ShareLink.scene({ lab: k.lab, preset: k.preset, hide: k.hidden }); },
   // the address of the bench as it is now: the old ray link in Rays, a setup in the other modes
   url(lab, hidden) { const loc = typeof location !== 'undefined' ? location : { origin: '', pathname: '' }; if (lab.mode === 'rays') return ShareLink.url(lab.bench.scene, hidden);
-    const p = new URLSearchParams(); p.set('setup', lab.code()); if (hidden) p.set('hide', '1'); return (loc.origin || '') + loc.pathname + '?' + p.toString(); },
+    const p = new URLSearchParams(); p.set('setup', lab.code()); if (hidden) p.set('hide', '1'); if (lab.cover.size) p.set('cover', [...lab.cover].join(',')); return (loc.origin || '') + loc.pathname + '?' + p.toString(); },
 };
 
 // ---- the ray bench in a task ----

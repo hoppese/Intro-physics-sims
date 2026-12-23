@@ -6,7 +6,7 @@ const files = fs.readdirSync(dir).filter((f) => /^[0-7]\d-.*\.js$/.test(f)).sort
 const kit = fs.readFileSync(path.join(__dirname, '..', '..', 'g3-kit.js'), 'utf8');      // (the bundle gets the kit from tools/sim-script.py)
 const src = kit + '\n' + files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 const names = ['PHYS', 'V', 'Fmt', 'ellipKE', 'cel', 'GL8', 'Part', 'Moving', 'Particle', 'Wire', 'Segment', 'Loop', 'Solenoid', 'Magnet', 'Uniform', 'EField', 'Probe', 'Amperian', 'ADD_MENU', 'Scene', 'Src', 'Field',
-  'FieldLines', 'Lines3D', 'Ampere', 'Motion', 'PRESETS', 'PRESET', 'presetScene', 'History', 'View', 'BOARD', 'Cam', 'Renderer', 'Renderer3D', 'G3', 'Workbench', 'PointerTool', 'Handles', 'RHR', 'Panel', 'ShareLink', 'Task', 'Summary', 'Bridge', 'UI'];
+  'FieldLines', 'Lines3D', 'Ampere', 'Motion', 'PRESETS', 'PRESET', 'presetScene', 'History', 'View', 'BOARD', 'Cam', 'Renderer', 'Renderer3D', 'G3', 'Workbench', 'PointerTool', 'Handles', 'Stage', 'RHR', 'Panel', 'ShareLink', 'Task', 'Summary', 'Bridge', 'UI'];
 const body = src + '\nconst __o = {};' + names.map((n) => `try { __o.${n} = ${n}; } catch (e) {}`).join('') + 'return __o;';
 module.exports = new Function(body)();
 

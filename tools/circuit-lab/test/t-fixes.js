@@ -970,7 +970,7 @@ for (const R of [3, 12, 20, 30, 100, 1000]) { const b = bench('rlc'), c = b.circ
 { const { Panel } = L, sum = (b) => new Panel({ bench: b, state: { hide: false, peek: {} } }).summary();
   const b = new Workbench(); b.view.resize(560, 400); b.add('cap');
   ok(!b.sim.timed, 'F112 a loose capacitor: no clock'); const t0 = b.sim.t; b.sim.advance(0.05); ok(b.sim.t === t0, 'F112 ...and time stands still');
-  ok(sum(b).statusText === 'DC solved' && /nothing is wired up yet/.test(sum(b).summaryText), 'F112 ...and the summary agrees: ' + sum(b).statusText);
+  ok(sum(b).statusText === 'steady' && /nothing is wired up yet/.test(sum(b).summaryText), 'F112 ...and the summary agrees: ' + sum(b).statusText);
   b.add('ind'); b.add('ac'); ok(!b.sim.timed, 'F112 loose inductor and AC source: still no clock');
   // a DC loop with a capacitor lying beside it is a DC circuit
   const dc = load('b10.10-10.14@6 r10.10-14.10@1000 w14.10-14.14 w10.14-14.14 c18.10-18.14@10');
@@ -1335,6 +1335,37 @@ for (const R of [3, 12, 20, 30, 100, 1000]) { const b = bench('rlc'), c = b.circ
   ok(/closed up/.test((b.notice || {}).text || ''), 'F132 the ammeter was lifted from the R1 branch into the top rail: ' + ((b.notice || {}).text || ''));
   ok(b.circuit.nextId > Math.max(...b.circuit.elements.map((e) => e.id)), 'F132 the next id is past every id in use');
   const el = b.add('ind'); clean(b, 'F132 a part added after it'); ok(b.circuit.elements.filter((e) => e.id === el.id).length === 1, 'F132 and it has an id of its own'); }
+
+// ---- F133 (2026-12-23) a student's read of the circuits pages: no power anywhere, a capacitor of 470 µF shown as 0.47 mF, no
+// source stronger than 24 V, and readings on view before the page had asked for a prediction ----
+{ const mk = (b, st) => { const app = { bench: b, state: { hide: false, peek: {}, ...(st || {}) }, big: false, example: new WorkedExample('series'), graphs: { span: 8, shorter() {} }, stacked: false,
+    get dock() { return { on: b.sim.graphing, big: false, h: b.sim.graphing ? 150 : 0, full: 400 }; }, run: (f) => () => f(), refresh() {}, setCanvas() {}, setGraphCanvas() {}, copyShare() {}, submitBug() {},
+    setState(q) { Object.assign(app.state, typeof q === 'function' ? q(app.state) : q); }, typeField(f, t) { b.type(f, parseFloat(t)); }, endField(c) { b.endTyping(!!c); } }; return app; };
+  const b = load('b10.11-10.15@9 r15.10-19.10@1200 r20.11-20.15@2200 w10.10-10.11 w10.10-15.10 w19.10-20.10 w20.10-20.11 w20.15-20.16 w10.15-10.16 w10.16-20.16'), app = mk(b), panel = new L.Panel(app);
+  const I = 9 / 3400, R = b.circuit.ofType(Resistor)[0]; b.select(R); let v = panel.all();
+  ok(v.selHasPower && v.selPower === Fmt.W(I * I * 1200) && v.selPower === '8.41 mW', 'F133 power of a resistor: ' + v.selPower);
+  b.select(b.circuit.ofType(Battery)[0]); v = panel.all(); ok(v.selPower === Fmt.W(9 * I) && v.selPower === '23.8 mW', 'F133 power of the battery is what the resistors use: ' + v.selPower);
+  app.state.hide = true; v = panel.all(); ok(v.selPower === '?' && v.selVdrop === '?' && v.selCurrent === '?', 'F133 the hide switch covers the power too'); app.state.hide = false;
+  ok(Fmt.W(0) === '0 mW' && Fmt.W(0.36) === '360 mW' && Fmt.W(0.99996) === '1.00 W' && Fmt.W(10285.7) === '10.3 kW' && Fmt.W(4e-5) === '40.0 µW', 'F133 watts are written in a fitting unit');
+  // µF and mF: chosen when the part is clicked, never while typing
+  ok(Capacitor.say(0.47) === '470 µF' && Capacitor.say(1.5) === '1.5 mF' && Capacitor.say(0.0225) === '22.5 µF', 'F133 a capacitor is written in µF below 1 mF');
+  const c = bench('rc'), capp = mk(c), cp = new L.Panel(capp), cap = c.circuit.ofType(Capacitor)[0]; cap.value = 0.47; c.select(cap); v = cp.all();
+  ok(v.selUnits.length === 2 && v.selVal === '470' && v.selUnit === '', 'F133 the box holds 470, with a unit to choose: ' + v.selVal);
+  cap.value = 2; v = cp.all(); ok(cp.capUnit(cap).name === 'µF' && v.selVal === '2000', 'F133 the unit does not change while its value does'); v.selUnits[1].onClick(); ok(cp.all().selVal === '2' && cap.value === 2, 'F133 the other unit: the same capacitor');
+  cap.value = 0.0225; c.select(null); cp.all(); c.select(cap); capp.unit = null; ok(cp.all().selVal === '22.5', 'F133 no rounding noise in the box: ' + cp.all().selVal);
+  // the wall outlet
+  const bt = b.circuit.ofType(Battery)[0]; bt.value = 24; ok(!bt.outlet, 'F133 24 V is a battery'); b.type('value', 120); b.endTyping(); ok(bt.value === 120 && bt.outlet, 'F133 120 V is allowed'); ok(/wall outlet/.test(panel.all().selSourceNote || ''), 'F133 and says what it stands for: ' + panel.all().selSourceNote);
+  b.type('value', 500); b.endTyping(); ok(bt.value === 120, 'F133 and no more than that');
+  // the page's look: covered readings, names
+  const S = L.ShareLink; ok(S.look('?net=x&cover=readings').cover && S.look('?cover=1').cover && !S.look('?cover=0').cover && !S.look('?net=x').cover && !S.look('?cover=%zz').cover, 'F133 cover= is read, and nonsense is no cover');
+  ok(JSON.stringify(S.look('?names=2:person,7:ground%20wire,x,3:').names) === '[{"n":2,"text":"person"},{"n":7,"text":"ground wire"}]', 'F133 names= is read; what is not number:name is left out');
+  S.tag(b.circuit, [{ n: 2, text: 'person' }, { n: 99, text: 'nobody' }]); ok(R.tag === 'person' && R.clone().tag === 'person', 'F133 the name stays with its part, also through undo'); b.select(R); ok(/person/.test(panel.all().selKind), 'F133 and the card says it');
+  capp.state.cover = capp.state.hide = true; v = cp.all(); ok(v.hideLabel === 'Show readings' && /covered/.test(v.summaryText), 'F133 covered: the button says Show readings'); capp.state.hide = false; ok(cp.all().hideLabel === 'Hide readings' && !/covered/.test(cp.all().summaryText), 'F133 and Hide readings after it');
+  capp.state.cover = false; capp.state.hide = true; ok(cp.all().hideLabel === 'Show solution', 'F133 hide=1 is as it was'); capp.state.hide = false;
+  // panel under the canvas: a card on the canvas for the clicked part, but not for a switch (it would hide what the lever does)
+  c.select(cap); ok(!cp.all().quickOn, 'F133 no card on the canvas while the panel is beside it'); capp.stacked = true; ok(cp.all().quickOn, 'F133 and one when the panel is below'); c.select(c.circuit.ofType(ThrowSwitch)[0] || c.circuit.ofType(Switch)[0]); ok(!cp.all().quickOn, 'F133 none for a switch');
+  // the key
+  capp.state.showKey = true; v = cp.all(); ok(v.keyItems.length === Object.keys(L.UI.KEY).length && v.keyItems.every((k) => k.name && k.text && /background|width/.test(k.iconStyle) && !/undefined/.test(k.iconStyle)), 'F133 the key lists every symbol, each with its picture'); }
 
 console.log(bad ? bad + ' of ' + n + ' FAILED' : 'fixes: all ' + n + ' checks passed');
 process.exit(bad ? 1 : 0);
