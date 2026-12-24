@@ -44,30 +44,47 @@
   #hint { color: var(--soft); font-size: 13px; }
   #status { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--soft); background: rgba(255,255,255,.85); padding: 2px 8px; border-radius: 10px; pointer-events: none; }
   .lbl { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; }
-  @media (max-width: 760px) { main { flex-direction: column; } aside { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 42%; } header h1 { width: 100%; } }
+  .more { display: contents; }
+  .only-phone { display: none; }
+  details > summary { cursor: pointer; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 14px 0 6px; }
+  @media (max-width: 760px) {
+    main { flex-direction: column; }
+    header { padding: 6px 8px; gap: 6px; }
+    header h1, .sep { display: none; }
+    header #preset { flex: 1 1 60%; min-width: 60%; }
+    .only-phone { display: inline-block; }
+    .more { display: none; }
+    header.open .more { display: flex; flex-wrap: wrap; gap: 6px 8px; width: 100%; align-items: center; }
+    select, input[type=text] { font-size: 16px; }                 /* smaller text makes an iPhone zoom the page on focus */
+    button { padding: 7px 11px; }
+    aside { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 36%; padding: 8px 12px; }
+    #status { bottom: 6px; }
+  }
 </style>
 </head>
 <body>
-<header>
+<header id="bar">
   <h1>House planner</h1>
-  <select id="preset" aria-label="Furniture to add"></select>
+  <select id="preset" aria-label="What to add"></select>
   <button class="primary" id="addF">Add</button>
-  <button id="addR">Add room</button>
-  <span class="sep"></span>
   <button id="undo" title="Ctrl+Z">Undo</button>
   <button id="fit">Fit</button>
-  <button id="zin" aria-label="Zoom in">+</button>
-  <button id="zout" aria-label="Zoom out">−</button>
   <button id="turn" title="Turn the whole plan a quarter turn on the screen">Turn plan</button>
-  <span class="sep"></span>
-  <label class="chk"><input type="checkbox" id="editRooms"> Edit rooms</label>
-  <label class="chk">Snap <select id="snap"><option value="0">off</option><option value="1">1 in</option><option value="3" selected>3 in</option><option value="6">6 in</option><option value="12">1 ft</option></select></label>
-  <label class="chk"><input type="checkbox" id="sketch"> Show pencil sketch</label>
-  <span class="sep"></span>
-  <button id="share" class="primary">Copy share link</button>
-  <button id="exp">Save a copy</button>
-  <button id="imp">Open a copy</button>
-  <button id="reset" class="danger">Start over</button>
+  <button id="moreBtn" class="only-phone" aria-expanded="false">More</button>
+  <span class="more">
+    <button id="addR">Add room</button>
+    <button id="zin" aria-label="Zoom in">+</button>
+    <button id="zout" aria-label="Zoom out">−</button>
+    <span class="sep"></span>
+    <label class="chk"><input type="checkbox" id="editRooms"> Edit rooms</label>
+    <label class="chk">Snap <select id="snap"><option value="0">off</option><option value="1">1 in</option><option value="3" selected>3 in</option><option value="6">6 in</option><option value="12">1 ft</option></select></label>
+    <label class="chk"><input type="checkbox" id="sketch"> Show pencil sketch</label>
+    <span class="sep"></span>
+    <button id="share" class="primary">Copy share link</button>
+    <button id="exp">Save a copy</button>
+    <button id="imp">Open a copy</button>
+    <button id="reset" class="danger">Start over</button>
+  </span>
   <input type="file" id="file" accept="application/json,.json" hidden>
 </header>
 <main>
@@ -75,17 +92,17 @@
     <svg id="cv" xmlns="http://www.w3.org/2000/svg">
       <g id="world">
         <image id="sk" href="sketch.jpg" opacity="0.4" preserveAspectRatio="none" style="display:none"/>
-        <g id="gRooms"></g><g id="gFurn"></g><g id="gSel"></g>
+        <g id="gRooms"></g><g id="gFurn"></g><g id="gNames" pointer-events="none"></g><g id="gSel"></g>
       </g>
     </svg>
     <div id="status"></div>
   </div>
   <aside>
     <div id="props"></div>
-    <h2>Furniture and people</h2><ul class="list" id="listF"></ul>
-    <h2>Rooms</h2><ul class="list" id="listR"></ul>
-    <h2>How to</h2>
-    <p id="hint">Drag a piece to move it. Drag a corner or side dot to resize, and the round handle to turn it (hold Shift to turn freely). Drag empty floor to slide the plan; scroll or pinch to zoom. Arrow keys nudge by an inch (Shift: a foot). Delete removes the selected piece. The man and the woman stand on the floor, sit when you put them on a sofa, chair or bench, and lie down on a bed (it goes by the piece’s name); turn them with the round handle. Tick “Edit rooms” to move or reshape rooms. Sizes accept 5'6", 66" or 5.5 (feet). Everything saves by itself in this browser. “Copy share link” makes a link that opens your current layout for someone else.</p>
+    <details id="dF" open><summary>Furniture and people</summary><ul class="list" id="listF"></ul></details>
+    <details id="dR" open><summary>Rooms</summary><ul class="list" id="listR"></ul></details>
+    <details id="dH" open><summary>How to</summary>
+    <p id="hint">Drag a piece to move it. Drag a corner or side dot to resize, and the round handle to turn it (hold Shift to turn freely). Drag empty floor to slide the plan; scroll or pinch to zoom. Arrow keys nudge by an inch (Shift: a foot). Delete removes the selected piece. The man and the woman stand on the floor, sit when you put them on a sofa, chair or bench, and lie down on a bed (it goes by the piece’s name); turn them with the round handle. Tick “Edit rooms” to move or reshape rooms. Sizes accept 5'6", 66" or 5.5 (feet). Everything saves by itself in this browser. “Copy share link” makes a link that opens your current layout for someone else.</p></details>
   </aside>
 </main>
 <script>
@@ -222,6 +239,7 @@ let sel = null;                       // id of the selected item
 let view = { z: 12, tx: 40, ty: 40, r: 0 };
 const undoStack = [];
 const KEY = 'house-planner-v1';
+const COARSE = matchMedia('(pointer: coarse)').matches, PHONE = () => innerWidth <= 760;
 const STATIC = location.hostname.endsWith('github.io') || location.protocol === 'file:';   // no server behind the page: this browser keeps the layout
 const item = (id) => S.items.find((i) => i.id === id);
 const snapshot = () => JSON.stringify(S.items);
@@ -283,7 +301,7 @@ function shapeEl(i, attrs) {
 function render() {
   world.setAttribute('transform', `translate(${view.tx} ${view.ty}) scale(${view.z}) rotate(${view.r})`);
   const px = 1 / view.z, gR = $('gRooms'), gF = $('gFurn'), gS = $('gSel'), editR = $('editRooms').checked;
-  gR.replaceChildren(); gF.replaceChildren(); gS.replaceChildren();
+  gR.replaceChildren(); gF.replaceChildren(); gS.replaceChildren(); const names = [];
   for (const i of S.items) if (i.kind === 'person') settle(i);
   for (const i of [...S.items.filter((i) => i.kind !== 'person'), ...S.items.filter((i) => i.kind === 'person')]) {
     const room = i.kind === 'room', g = el('g', { transform: `translate(${i.x} ${i.y}) rotate(${i.rot})`, 'data-id': i.id });
@@ -295,30 +313,42 @@ function render() {
       : { fill: i.color, stroke: 'rgba(0,0,0,.55)', 'stroke-width': Math.max(0.04, 1.2 * px) }));
     const up = -i.rot - view.r;                                             // labels stay upright on the screen
     if (room) {
-      // the room's name sits in the corner that is top left on the screen, out of the way of the furniture
-      const fs = Math.min(15 * px, Math.max(10 * px, Math.min(0.62, Math.min(i.w, i.h) * 0.14))), q = Math.abs(((i.rot + view.r) % 180 + 180) % 180 - 90) < 45;
-      const hw = (q ? i.h : i.w) / 2, hh = (q ? i.w : i.h) / 2, lx = -hw + 0.35, ly = -hh + 0.3 + fs;
-      const t = el('text', { class: 'lbl', transform: `rotate(${up})`, 'text-anchor': 'start', 'font-size': fs, fill: '#2c3640', 'font-weight': 650 });
-      t.append(el('tspan', { x: lx, y: ly }, [i.name]), el('tspan', { x: lx, dy: fs * 1.15, 'font-weight': 400, 'font-size': fs * 0.85 }, [`${fmt(i.w)} × ${fmt(i.h)}`]));
-      if (hw * 2 * view.z >= 46) g.append(t);
+      // The room's name sits in the corner that is top left on the screen, drawn above the furniture with a light edge,
+      // and is never wider than the room: it shrinks, then is cut short, then left out.
+      const q = Math.abs(((i.rot + view.r) % 180 + 180) % 180 - 90) < 45, hw = (q ? i.h : i.w) / 2, hh = (q ? i.w : i.h) / 2, room2 = 2 * hw - 0.6;
+      let name = i.name, fs = Math.min(14 * px, Math.max(10 * px, Math.min(0.62, Math.min(i.w, i.h) * 0.14)), room2 / (Math.max(1, name.length) * 0.56));
+      if (fs < 8.5 * px) { fs = 8.5 * px; const n = Math.floor(room2 / (fs * 0.56)); name = n >= 3 ? name.slice(0, n - 1) + '…' : ''; }
+      const dims = `${fmt(i.w)} × ${fmt(i.h)}`, lx = -hw + 0.3, ly = -hh + 0.28 + fs;
+      if (name) {
+        const t = el('text', { class: 'lbl', transform: `translate(${i.x} ${i.y}) rotate(${-view.r})`, 'text-anchor': 'start', 'font-size': fs, fill: '#1f2a33', 'font-weight': 650, stroke: '#fff', 'stroke-width': 3 * px, 'stroke-opacity': 0.85, 'paint-order': 'stroke', 'stroke-linejoin': 'round' });
+        const [ox, oy] = [0, 0];
+        t.append(el('tspan', { x: lx + ox, y: ly + oy }, [name]));
+        if (fs >= 9.5 * px && dims.length * fs * 0.85 * 0.5 <= room2 && 2 * hh >= fs * 2.8) t.append(el('tspan', { x: lx, dy: fs * 1.12, 'font-weight': 400, 'font-size': fs * 0.85 }, [dims]));
+        names.push(t);
+      }
       if (!editR) g.style.pointerEvents = 'none';
       gR.append(g);
     } else {
-      const fs = Math.min(13 * px, Math.max(8.5 * px, Math.min(0.55, Math.min(i.w, i.h) * 0.34)));
-      if (Math.min(i.w, i.h) * view.z >= 13 && i.name.length * fs * 0.52 <= Math.max(i.w, i.h) * 1.25 + 14 * px) g.append(el('text', { class: 'lbl', transform: `rotate(${up})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs, fill: ink(i.color) }, [i.name]));
+      const ang = rad(i.rot + view.r), square = Math.abs(Math.sin(2 * ang)) < 0.35, wide = Math.abs(Math.cos(ang)) > 0.7;
+      const availW = square ? (wide ? i.w : i.h) * 0.92 : Math.max(i.w, i.h) * 0.7, availH = square ? (wide ? i.h : i.w) : Math.min(i.w, i.h);
+      const fs = Math.min(13 * px, availH * 0.7, availW / (Math.max(1, i.name.length) * 0.55));
+      if (fs * view.z >= 7) g.append(el('text', { class: 'lbl', transform: `rotate(${up})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs, fill: ink(i.color) }, [i.name]));
       g.style.cursor = 'move'; gF.append(g);
     }
   }
+  $('gNames').replaceChildren(...names);
   const s = item(sel);
   if (s && (s.kind !== 'room' || editR)) {
     const g = el('g', { transform: `translate(${s.x} ${s.y}) rotate(${s.rot})` });
     g.append(el('rect', { x: -s.w / 2, y: -s.h / 2, width: s.w, height: s.h, fill: 'none', stroke: '#1f6feb', 'stroke-width': 2 * px, 'stroke-dasharray': `${6 * px} ${4 * px}`, 'pointer-events': 'none' }));
-    const top = -s.h / 2 - 26 * px;
+    const small = Math.min(s.w, s.h) * view.z, hr = Math.max(5, Math.min(COARSE ? 11 : 7, small / 4));       // dots that do not bury a small piece
+    const top = -s.h / 2 - (COARSE ? 30 : 24) * px;
     g.append(el('line', { x1: 0, y1: -s.h / 2, x2: 0, y2: top, stroke: '#1f6feb', 'stroke-width': 1.5 * px, 'pointer-events': 'none' }));
-    g.append(el('circle', { cx: 0, cy: top, r: 8 * px, fill: '#fff', stroke: '#1f6feb', 'stroke-width': 2 * px, 'data-h': 'rot', style: 'cursor:crosshair' }));
+    g.append(el('circle', { cx: 0, cy: top, r: (hr + 2) * px, fill: '#fff', stroke: '#1f6feb', 'stroke-width': 2 * px, 'data-h': 'rot', style: 'cursor:crosshair' }));
     for (const hx of [-1, 0, 1]) for (const hy of [-1, 0, 1]) {
-      if ((!hx && !hy) || s.kind === 'person') continue;                    // a person's size follows from what they are doing
-      g.append(el('circle', { cx: hx * s.w / 2, cy: hy * s.h / 2, r: 7 * px, fill: '#1f6feb', stroke: '#fff', 'stroke-width': 2 * px, 'data-h': `${hx},${hy}`, style: 'cursor:pointer' }));
+      if ((!hx && !hy) || s.kind === 'person') continue;
+      if ((!hx || !hy) && (hx ? s.h : s.w) * view.z < 4.5 * hr) continue;                                       // no side dot on a side too short for it                    // a person's size follows from what they are doing
+      g.append(el('circle', { cx: hx * s.w / 2, cy: hy * s.h / 2, r: hr * px, fill: '#1f6feb', stroke: '#fff', 'stroke-width': 2 * px, 'data-h': `${hx},${hy}`, style: 'cursor:pointer' }));
     }
     gS.append(g);
   }
@@ -474,7 +504,8 @@ $('share').onclick = async () => {
 };
 $('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const before = snapshot(), d = JSON.parse(await f.text()); if (adopt(d)) { undoStack.push(before); sel = null; changed(); fit(); } else say('That file is not a layout'); } catch (x) { say('That file is not a layout'); } e.target.value = ''; };
 $('reset').onclick = () => { if (!confirm('Put everything back the way the pencil sketch had it? (Undo brings your layout back.)')) return; remember(); S.items = defaultItems(); sel = null; changed(); fit(); };
-window.addEventListener('resize', render);
+let lastW = innerWidth; window.addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; fit(); } else render(); });
+$('moreBtn').onclick = () => { const open = $('bar').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', open); $('moreBtn').textContent = open ? 'Less' : 'More'; requestAnimationFrame(fit); };
 
 // ---------- start ----------
 (async function start() {
@@ -491,8 +522,9 @@ window.addEventListener('resize', render);
   try { localStorage.setItem(KEY + '-people', '1'); } catch (e) {}
   lastSaved = JSON.stringify({ v: 1, items: S.items });
   const b = svg.getBoundingClientRect(); let r0 = null; try { r0 = localStorage.getItem(KEY + '-turn'); } catch (e) {}
-  view.r = r0 != null ? +r0 : (b.width > b.height * 1.2 ? 270 : 0);      // a long house on a wide screen: start turned on its side
-  fit();
+  view.r = r0 != null ? +r0 : (innerWidth > innerHeight * 1.1 ? 270 : 0);
+  if (PHONE()) for (const id of ['dF', 'dR', 'dH']) $(id).open = false;         // on a phone the lists start folded, so the plan gets the room      // a long house on a wide screen: start turned on its side
+  render(); requestAnimationFrame(() => requestAnimationFrame(fit));              // fit once the page has its final layout
 })();
 </script>
 </body>
