@@ -20,7 +20,7 @@
   button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   select, input[type=text] { border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: #fff; }
   label.chk { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
-  .sep { width: 1px; height: 24px; background: var(--line); margin: 0 2px; }
+  .grp { display: inline-flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-right: 10px; }
   main { flex: 1; display: flex; min-height: 0; }
   #stage { flex: 1; position: relative; min-width: 0; background: #fbfbfa; }
   svg#cv { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -41,23 +41,31 @@
   ul.list li.on { background: #dde9fb; }
   ul.list i { width: 14px; height: 14px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.25); }
   ul.list small { margin-left: auto; color: var(--soft); white-space: nowrap; }
-  #hint { color: var(--soft); font-size: 13px; }
+  ul.tips { margin: 0 0 4px; padding-left: 18px; font-size: 14px; }
+  ul.tips li { margin: 4px 0; }
+  #gFurn g[data-id]:hover > :first-child { stroke: #1f6feb; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  #toast { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); background: #1f2a33; color: #fff; padding: 9px 14px; border-radius: 8px; font-size: 14px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  #toast.on { opacity: 1; }
+  .bar { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; background: #fff7d6; border: 1px solid #e3cf7a; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+  .bar[hidden] { display: none; }
   #status { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--soft); background: rgba(255,255,255,.85); padding: 2px 8px; border-radius: 10px; pointer-events: none; }
+  #status:empty { display: none; }
   .lbl { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; }
   .more { display: contents; }
   .only-phone { display: none; }
   details > summary { cursor: pointer; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 14px 0 6px; }
   @media (max-width: 760px) {
     main { flex-direction: column; }
-    header { padding: 6px 8px; gap: 6px; }
-    header h1, .sep { display: none; }
+    header { padding: 6px 8px; gap: 6px; position: relative; z-index: 5; }
+    header h1 { display: none; }
+    .grp { margin-right: 0; gap: 6px; }
     header #preset { flex: 1 1 60%; min-width: 60%; }
     .only-phone { display: inline-block; }
     .more { display: none; }
-    header.open .more { display: flex; flex-wrap: wrap; gap: 6px 8px; width: 100%; align-items: center; }
+    header.open .more { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: absolute; left: 0; right: 0; top: 100%; background: var(--panel); padding: 10px 8px; border-bottom: 1px solid var(--line); box-shadow: 0 8px 16px rgba(0,0,0,.15); }
     select, input[type=text] { font-size: 16px; }                 /* smaller text makes an iPhone zoom the page on focus */
     button { padding: 7px 11px; }
-    aside { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 36%; padding: 8px 12px; }
+    aside { width: auto; border-left: 0; border-top: 1px solid var(--line); height: 36%; padding: 8px 12px; }
     #status { bottom: 6px; }
   }
 </style>
@@ -67,23 +75,21 @@
   <h1>House planner</h1>
   <select id="preset" aria-label="What to add"></select>
   <button class="primary" id="addF">Add</button>
-  <button id="undo" title="Ctrl+Z">Undo</button>
-  <button id="fit">Fit</button>
+  <button id="undo" title="Take back the last change (Ctrl+Z)">Undo</button>
+  <button id="fit" title="Show the whole house">Whole house</button>
   <button id="turn" title="Turn the whole plan a quarter turn on the screen">Turn plan</button>
   <button id="moreBtn" class="only-phone" aria-expanded="false">More</button>
   <span class="more">
-    <button id="addR">Add room</button>
-    <button id="zin" aria-label="Zoom in">+</button>
-    <button id="zout" aria-label="Zoom out">−</button>
-    <span class="sep"></span>
-    <label class="chk"><input type="checkbox" id="editRooms"> Edit rooms</label>
-    <label class="chk">Snap <select id="snap"><option value="0">off</option><option value="1">1 in</option><option value="3" selected>3 in</option><option value="6">6 in</option><option value="12">1 ft</option></select></label>
-    <label class="chk"><input type="checkbox" id="sketch"> Show pencil sketch</label>
-    <span class="sep"></span>
-    <button id="share" class="primary">Copy share link</button>
-    <button id="exp">Save a copy</button>
-    <button id="imp">Open a copy</button>
-    <button id="reset" class="danger">Start over</button>
+    <span class="grp"><button id="zin" aria-label="Zoom in" title="Zoom in">+</button>
+    <button id="zout" aria-label="Zoom out" title="Zoom out">−</button></span>
+    <span class="grp"><label class="chk"><input type="checkbox" id="editRooms"> Edit rooms</label>
+    <button id="addR">Add room</button></span>
+    <span class="grp"><label class="chk" title="How far a piece jumps as you drag it">Move in steps of <select id="snap"><option value="0">any size</option><option value="1">1 inch</option><option value="3" selected>3 inches</option><option value="6">6 inches</option><option value="12">1 foot</option></select></label>
+    <label class="chk"><input type="checkbox" id="sketch"> Show pencil sketch</label></span>
+    <span class="grp"><button id="share" class="primary" title="Copies a link that opens this layout for someone else">Copy share link</button>
+    <button id="exp" title="Saves this layout as a file on your computer">Save a copy</button>
+    <button id="imp" title="Opens a layout file you saved earlier">Open a copy</button>
+    <button id="reset" class="danger">Start over</button></span>
   </span>
   <input type="file" id="file" accept="application/json,.json" hidden>
 </header>
@@ -91,18 +97,30 @@
   <div id="stage">
     <svg id="cv" xmlns="http://www.w3.org/2000/svg">
       <g id="world">
-        <image id="sk" href="sketch.jpg" opacity="0.4" preserveAspectRatio="none" style="display:none"/>
+        <image id="sk" href="sketch.jpg" opacity="0.9" preserveAspectRatio="none" style="display:none"/>
         <g id="gRooms"></g><g id="gFurn"></g><g id="gNames" pointer-events="none"></g><g id="gSel"></g>
       </g>
     </svg>
     <div id="status"></div>
+    <div id="roomBar" class="bar" style="flex-wrap:nowrap" hidden><span>Changing rooms: drag a room, or its blue dots.</span><button id="roomDone">Done</button></div>
+    <div id="mineBar" class="bar" hidden><span>This is the layout someone shared with you.</span><button id="keepShared">Keep it</button><button id="getMine">Go back to my own</button></div>
+    <div id="toast" role="status"></div>
   </div>
   <aside>
     <div id="props"></div>
+    <details id="dH"><summary>How to</summary>
+    <ul class="tips">
+      <li><b>Move:</b> drag a piece. Arrow keys move it an inch (with Shift, a foot).</li>
+      <li><b>Resize:</b> drag a blue dot, or type a size such as 6' 6", 78" or 6.5 (feet).</li>
+      <li><b>Turn:</b> drag the white circle, or use “Turn 90°”. Hold Shift to turn by any amount.</li>
+      <li><b>Delete:</b> the Delete button or the Delete key. Undo brings it back.</li>
+      <li><b>Look around:</b> drag an empty spot to slide the plan. Scroll or pinch to zoom.</li>
+      <li><b>People</b> stand on the floor, sit on a sofa, chair, bench or stool, and lie down on a bed. They go by the name of the piece, and they move along with it.</li>
+      <li><b>Rooms:</b> tick “Edit rooms” first. Then drag a room to move it with its furniture, or drag its blue dots to resize it.</li>
+      <li><b>Saving:</b> your layout is kept in this browser by itself. “Copy share link” makes a link that shows it to someone else; they get their own copy, so nothing they do changes yours.</li>
+    </ul></details>
     <details id="dF" open><summary>Furniture and people</summary><ul class="list" id="listF"></ul></details>
     <details id="dR" open><summary>Rooms</summary><ul class="list" id="listR"></ul></details>
-    <details id="dH" open><summary>How to</summary>
-    <p id="hint">Drag a piece to move it. Drag a corner or side dot to resize, and the round handle to turn it (hold Shift to turn freely). Drag empty floor to slide the plan; scroll or pinch to zoom. Arrow keys nudge by an inch (Shift: a foot). Delete removes the selected piece. The man and the woman stand on the floor, sit when you put them on a sofa, chair or bench, and lie down on a bed (it goes by the piece’s name); turn them with the round handle. Tick “Edit rooms” to move or reshape rooms. Sizes accept 5'6", 66" or 5.5 (feet). Everything saves by itself in this browser. “Copy share link” makes a link that opens your current layout for someone else.</p></details>
   </aside>
 </main>
 <script>
@@ -195,40 +213,79 @@ const PEOPLE = { man: { name: 'Man', tall: 5.9, color: '#2f7f86', skin: '#8d5a3b
 const person = (who, x, y) => ({ id: nextId++, kind: 'person', who, name: PEOPLE[who].name, x, y, w: 1.7, h: 1.1, rot: 0, shape: 'rect', color: PEOPLE[who].color, skin: PEOPLE[who].skin, pose: 'stand', on: null });
 const IS_BED = /\bbeds?\b|daybed|mattress|futon|\bcot\b|crib/i, IS_SEAT = /sofa|couch|chair|seat|bench|ottoman|stool|recliner|rocker|settee|chaise|toilet/i;
 const POSE = { stand: 'Standing', sit: 'Sitting', lie: 'Lying down' };
+const spin = (d) => (d % 360 + 360) % 360;
+const inside = (i, x, y) => { const [lx, ly] = rot(x - i.x, y - i.y, -i.rot); return Math.abs(lx) <= i.w / 2 && Math.abs(ly) <= i.h / 2; };
+const roomAt = (x, y) => S.items.find((i) => i.kind === 'room' && inside(i, x, y));      // the older room, where a new one lies over it
+const reach = (host, dx, dy) => Math.min(host.w / 2 / Math.max(1e-6, Math.abs(dx)), host.h / 2 / Math.max(1e-6, Math.abs(dy)));   // center to edge, in the piece's own directions
+// Which way someone sits: out over a long side, toward a table or the TV close by, else toward the middle of the room, and not into a wall or a bed.
+function seatFacing(host) {
+  const ways = host.w > host.h * 1.2 ? [0, 180] : host.h > host.w * 1.2 ? [90, 270] : [0, 90, 180, 270], room = roomAt(host.x, host.y); let best = 0, top = -Infinity;
+  for (const a of ways) {
+    const deg = spin(a + host.rot), [dx, dy] = rot(0, 1, deg), [lx, ly] = rot(0, 1, a), e = reach(host, lx, ly) + 0.7, fx = host.x + dx * e, fy = host.y + dy * e; let score = 0;
+    const toward = (x, y, k) => { const n = Math.hypot(x - host.x, y - host.y); if (n > 0.1) score += k * ((x - host.x) * dx + (y - host.y) * dy) / n; };
+    if (room) { toward(room.x, room.y, 1); if (!inside(room, fx, fy)) score -= 3; }
+    for (const f of S.items) {
+      if (f.kind !== 'furn' || f === host) continue; const far = Math.hypot(f.x - host.x, f.y - host.y);
+      if (/table|desk|island/i.test(f.name) && !/side|night/i.test(f.name) ? far < 5.5 : /\btv\b|television/i.test(f.name) && far < 12) toward(f.x, f.y, /coffee/i.test(f.name) ? 4 : 1.5);
+      else if (inside(f, fx, fy) && !/rug|table|desk/i.test(f.name)) score -= 2;
+    }
+    if (score > top) { top = score; best = deg; }
+  }
+  return best;
+}
+function sitDown(p, host) {                               // knees at the front edge, shoulders over the seat
+  const a = p.rot - host.rot, [dx, dy] = rot(0, 1, a), [lx, ly] = rot(p.x - host.x, p.y - host.y, -host.rot), e = reach(host, dx, dy);
+  const lim = Math.max(0, reach(host, -dy, dx) - 0.85), side = Math.max(-lim, Math.min(lim, -lx * dy + ly * dx)), depth = Math.max(e - 0.55, 1.17 - e);
+  const [ox, oy] = rot(-dy * side + dx * depth, dx * side + dy * depth, host.rot); p.x = host.x + ox; p.y = host.y + oy;
+}
 function settle(p) {
   let host = null;
-  for (const f of S.items) {
-    if (f.kind !== 'furn' || !(IS_BED.test(f.name) || IS_SEAT.test(f.name))) continue;
-    const [lx, ly] = rot(p.x - f.x, p.y - f.y, -f.rot); if (Math.abs(lx) <= f.w / 2 && Math.abs(ly) <= f.h / 2) host = f;
-  }
+  for (const f of S.items) if (f.kind === 'furn' && (IS_BED.test(f.name) || IS_SEAT.test(f.name)) && inside(f, p.x, p.y)) host = f;
   const pose = !host ? 'stand' : IS_BED.test(host.name) ? 'lie' : 'sit', on = host ? host.id : null, tall = (PEOPLE[p.who] || PEOPLE.man).tall;
   const moved = p.px !== p.x || p.py !== p.y, newHost = on !== p.on || pose !== p.pose;
-  if (pose === 'lie' && (newHost || moved)) {            // along the bed, head toward the end the person was put nearer to
-    const [lx, ly] = rot(p.x - host.x, p.y - host.y, -host.rot), up = host.h >= host.w, lim = Math.max(0, (Math.max(host.w, host.h) - tall) / 2), keep = (t) => Math.max(-lim, Math.min(lim, t));
-    p.rot = (((up ? (ly <= 0 ? 0 : 180) : (lx <= 0 ? -90 : 90)) + host.rot) % 360 + 360) % 360;
-    const [dx, dy] = rot(up ? lx : keep(lx), up ? keep(ly) : ly, host.rot); p.x = host.x + dx; p.y = host.y + dy;     // the whole body on the bed, if the bed is long enough
-  } else if (pose === 'sit' && newHost) p.rot = host.rot;   // square to the seat; turn them with the round handle
+  if (pose === 'lie' && (newHost || moved)) {            // along the bed; put down near one end the head goes there, else to the end by the wall
+    const [lx, ly] = rot(p.x - host.x, p.y - host.y, -host.rot), up = host.h >= host.w, L = up ? host.h : host.w, along = up ? ly : lx, across = up ? lx : ly;
+    let end = along < -L / 4 ? -1 : along > L / 4 ? 1 : 0;
+    if (!end && newHost) {
+      const room = roomAt(host.x, host.y), gap = (k) => { const [ex, ey] = rot(up ? 0 : k * L / 2, up ? k * L / 2 : 0, host.rot), x = host.x + ex, y = host.y + ey, [qx, qy] = rot(x - room.x, y - room.y, -room.rot); return Math.min(room.w / 2 - Math.abs(qx), room.h / 2 - Math.abs(qy)); };
+      end = room && gap(1) < gap(-1) - 0.05 ? 1 : -1;
+    }
+    if (end) p.rot = spin((up ? (end < 0 ? 0 : 180) : (end < 0 ? -90 : 90)) + host.rot);
+    const lim = Math.max(0, (L - tall) / 2), wide = Math.max(0, (up ? host.w : host.h) / 2 - 0.9), a = Math.max(-lim, Math.min(lim, along)), c = Math.max(-wide, Math.min(wide, across));
+    const [dx, dy] = rot(up ? c : a, up ? a : c, host.rot); p.x = host.x + dx; p.y = host.y + dy;     // the whole body on the bed, if the bed is long enough
+  } else if (pose === 'sit' && (newHost || moved)) { if (newHost) p.rot = seatFacing(host); sitDown(p, host); }
   p.pose = pose; p.on = on; p.px = p.x; p.py = p.y;
   [p.w, p.h] = pose === 'lie' ? [1.8, tall] : pose === 'sit' ? [1.7, 2.6] : [1.7, 1.1];
 }
+// What goes along when something is moved or turned: the people on a piece; the furniture and people in a room.
+function riders(s) {
+  const on = (id) => S.items.filter((i) => i.kind === 'person' && i.on === id); let list = [];
+  if (s.kind === 'furn') list = on(s.id);
+  if (s.kind === 'room') { const set = new Set(S.items.filter((i) => i.kind !== 'room' && roomAt(i.x, i.y) === s)); for (const i of [...set]) if (i.kind === 'furn') on(i.id).forEach((p) => set.add(p)); list = [...set]; }
+  return list.map((i) => { const [x, y] = rot(i.x - s.x, i.y - s.y, -s.rot); return { i, x, y, rot: i.rot - s.rot }; });
+}
+function carry(s, list) { for (const k of list) { const [x, y] = rot(k.x, k.y, s.rot); k.i.x = s.x + x; k.i.y = s.y + y; k.i.rot = spin(k.rot + s.rot); if (k.i.kind === 'person') { k.i.px = k.i.x; k.i.py = k.i.y; } } }
 function personEl(i, px) {
   const P = PEOPLE[i.who] || PEOPLE.man, skin = i.skin || P.skin, cloth = i.color, hair = P.hair, long = i.who === 'woman', out = [], pants = '#3d4a5c', shoe = '#2a2f36';
-  const st = { stroke: 'rgba(0,0,0,.6)', 'stroke-width': Math.max(0.03, px) };
+  const st = { stroke: 'rgba(0,0,0,.55)', 'stroke-width': Math.max(0.03, 0.8 * px), 'stroke-linejoin': 'round' };
   const E = (cx, cy, rx, ry, fill) => out.push(el('ellipse', { cx, cy, rx, ry, fill, ...st }));
-  const B = (x, y, w, h, fill) => out.push(el('rect', { x, y, width: w, height: h, rx: Math.min(w, h) / 2, fill, ...st }));
-  if (i.pose === 'lie') {
-    const top = -i.h / 2;
-    B(-0.52, top + 2.75, 0.46, i.h - 3.05, pants); B(0.06, top + 2.75, 0.46, i.h - 3.05, pants);       // legs
-    E(-0.29, i.h / 2 - 0.2, 0.2, 0.2, skin); E(0.29, i.h / 2 - 0.2, 0.2, 0.2, skin);                     // feet
-    B(-0.88, top + 0.95, 0.3, 1.9, skin); B(0.58, top + 0.95, 0.3, 1.9, skin);                           // arms
-    B(-0.62, top + 0.8, 1.24, 2.15, cloth);                                                              // body
-    E(0, top + 0.42, long ? 0.56 : 0.4, long ? 0.5 : 0.4, hair); E(0, top + 0.44, 0.31, 0.33, skin);    // hair on the pillow, and the face
+  const D = (d, fill) => out.push(el('path', { d, fill, ...st }));
+  const limb = (x1, y1, x2, y2, w, fill) => { for (const [c, k] of [['rgba(0,0,0,.55)', w + 2 * st['stroke-width'] * 0.6], [fill, w]]) out.push(el('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': k, 'stroke-linecap': 'round' })); };
+  if (i.pose === 'lie') {                                                                                // on the back, seen from above
+    const t = -i.h / 2, b = i.h / 2, hip = t + 2.85;
+    E(-0.24, b - 0.16, 0.13, 0.2, skin); E(0.24, b - 0.16, 0.13, 0.2, skin);                             // feet
+    limb(-0.66, t + 1.2, -0.76, t + 2.75, 0.22, skin); limb(0.66, t + 1.2, 0.76, t + 2.75, 0.22, skin);  // arms at the sides
+    D(`M-.5 ${hip - 0.2}L.5 ${hip - 0.2}L.4 ${b - 0.3}L.1 ${b - 0.3}L0 ${hip + 0.55}L-.1 ${b - 0.3}L-.4 ${b - 0.3}Z`, pants);
+    D(`M-.2 ${t + 0.78}L.2 ${t + 0.78}Q.78 ${t + 0.84} .82 ${t + 1.12}L.8 ${t + 1.6}L.58 ${t + 1.62}L.5 ${hip}L-.5 ${hip}L-.58 ${t + 1.62}L-.8 ${t + 1.6}L-.82 ${t + 1.12}Q-.78 ${t + 0.84} -.2 ${t + 0.78}Z`, cloth);
+    E(0, t + (long ? 0.46 : 0.38), long ? 0.42 : 0.34, long ? 0.45 : 0.36, hair); E(0, t + 0.48, 0.27, 0.34, skin);
   } else {
-    const sit = i.pose === 'sit', cy = sit ? -0.75 : 0;
-    if (sit) { B(-0.56, cy, 0.46, 1.5, pants); B(0.1, cy, 0.46, 1.5, pants); E(-0.33, cy + 1.68, 0.2, 0.26, shoe); E(0.33, cy + 1.68, 0.2, 0.26, shoe); }
-    else { E(-0.3, 0.3, 0.17, 0.24, shoe); E(0.3, 0.3, 0.17, 0.24, shoe); }
-    E(0, cy, 0.82, 0.42, cloth);                                                                         // shoulders
-    E(0, cy - (long ? 0.16 : 0.06), long ? 0.4 : 0.35, long ? 0.46 : 0.35, hair); E(0, cy + 0.07, 0.29, 0.29, skin);   // hair behind, face in front
+    const sit = i.pose === 'sit', y = sit ? -0.75 : 0;
+    if (sit) { for (const k of [-1, 1]) { E(k * 0.3, 1.02, 0.17, 0.27, shoe); limb(k * 0.27, y + 0.1, k * 0.3, 0.66, 0.38, pants); } }
+    else for (const k of [-1, 1]) E(k * 0.27, 0.32, 0.15, 0.26, shoe);
+    if (sit) for (const k of [-1, 1]) { limb(k * 0.66, y + 0.1, k * 0.4, y + 0.78, 0.2, skin); }          // hands in the lap
+    E(0, y, 0.82, 0.4, cloth);                                                                           // shoulders
+    E(0, y + 0.13, 0.27, 0.33, skin);                                                                    // the face shows just ahead of the hair: that is the way they look
+    E(0, y - (long ? 0.1 : 0.03), long ? 0.37 : 0.32, long ? 0.42 : 0.33, hair);
   }
   return out;
 }
@@ -244,13 +301,17 @@ const STATIC = location.hostname.endsWith('github.io') || location.protocol === 
 const item = (id) => S.items.find((i) => i.id === id);
 const snapshot = () => JSON.stringify(S.items);
 const remember = () => { undoStack.push(snapshot()); if (undoStack.length > 150) undoStack.shift(); };
-function undo() { const s = undoStack.pop(); if (!s) return; S.items = JSON.parse(s); if (!item(sel)) sel = null; changed(false); }
+function undo() { typing = null; const s = undoStack.pop(); if (!s) { tell('Nothing to undo'); return; } S.items = JSON.parse(s); if (!item(sel)) sel = null; changed(false); }
 
 let saveTimer = null, lastSaved = '';
-function changed(save = true) { render(); if (save !== false || true) queueSave(); }
+function changed() { render(); queueSave(); }
+const keep = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private window */ } };
+const kept = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+addEventListener('pagehide', () => { if (saveTimer) keep(KEY, JSON.stringify({ v: 1, items: S.items })); });     // closed right after a change: still kept
 function queueSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
+    saveTimer = null;
     const body = JSON.stringify({ v: 1, items: S.items }); if (body === lastSaved) return;
     try { localStorage.setItem(KEY, body); } catch (e) { /* private mode: the server copy is enough */ }
     if (STATIC) { lastSaved = body; say('Saved in this browser'); return; }
@@ -258,21 +319,27 @@ function queueSave() {
     catch (e) { say('Saved in this browser only'); }
   }, 500);
 }
-function say(t) { $('status').textContent = t; }
+let sayTimer = null;
+function say(t) { $('status').textContent = t; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('status').textContent = ''; }, 3000); }
+let toastTimer = null;
+function tell(t) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').className = ''; }, 5000); }
 function adopt(data) {
   if (!data || !Array.isArray(data.items)) return false;
   S.items = data.items.filter((i) => i && isFinite(i.x) && isFinite(i.y) && i.w > 0 && i.h > 0).map((i) => ({ rot: 0, shape: 'rect', color: '#cccccc', name: '', kind: 'furn', ...i }));
-  nextId = S.items.reduce((m, i) => Math.max(m, i.id || 0), 0) + 1; S.items.forEach((i) => { if (!i.id) i.id = nextId++; });
+  nextId = S.items.reduce((m, i) => Math.max(m, i.id || 0), 0) + 1; S.items.forEach((i) => { if (!i.id) i.id = nextId++; if (i.kind === 'person' && i.pose && i.px == null) { i.px = i.x; i.py = i.y; } });
   return true;
 }
 
 // ---------- lengths ----------
 function fmt(ft) { let inches = Math.round(ft * 12); const f = Math.floor(inches / 12); inches -= f * 12; return f ? (inches ? `${f}' ${inches}"` : `${f}'`) : `${inches}"`; }
-function parseLen(t) {
-  t = String(t).trim().toLowerCase().replace(/feet|foot|ft/g, "'").replace(/inches|inch|in/g, '"').replace(/[’′]/g, "'").replace(/[”″]/g, '"');
-  let m = t.match(/^(\d+(?:\.\d+)?)\s*'\s*(?:(\d+(?:\.\d+)?)\s*"?)?$/); if (m) return +m[1] + (m[2] ? +m[2] / 12 : 0);
-  m = t.match(/^(\d+(?:\.\d+)?)\s*"$/); if (m) return +m[1] / 12;
-  m = t.match(/^(\d+(?:\.\d+)?)$/); if (m) return +m[1];
+function parseLen(t, room) {          // 6' 6"   6 ft 6 in   6-6   78"   6.5   6 1/2   200 cm; a bare number is feet, unless only inches make sense
+  t = String(t).trim().toLowerCase().replace(/,/g, '.').replace(/[’′`]/g, "'").replace(/[”″“]|''/g, '"').replace(/feet|foot|ft\.?/g, "'").replace(/inches|inch|in\.?/g, '"');
+  const N = '(\\d+ +\\d+/\\d+|\\d+/\\d+|\\d*\\.?\\d+|\\d+\\.)', val = (x) => x.split(/ +/).reduce((a, p) => { const [n, d] = p.split('/'); return a + (d ? n / d : +n); }, 0), is = (re) => t.match(new RegExp('^' + re + '$'));
+  let m = is(`${N} *'(?: *-? *${N} *"?)?`); if (m) return val(m[1]) + (m[2] ? val(m[2]) / 12 : 0);
+  m = is(`${N} *"`); if (m) return val(m[1]) / 12;
+  m = is(`${N} *(cm|m)`); if (m) return val(m[1]) * (m[2] === 'm' ? 100 : 1) / 30.48;
+  m = is(N); if (m) { const v = val(m[1]); return v > (room ? 60 : 25) ? v / 12 : v; }
+  m = is('(\\d+)[ -]+(\\d+(?:\\.\\d+)?)'); if (m) return +m[1] + m[2] / 12;
   return NaN;
 }
 
@@ -298,42 +365,77 @@ function shapeEl(i, attrs) {
   const r = i.shape === 'round' ? Math.min(i.w, i.h) * 0.25 : 0;
   return el('rect', { x: -i.w / 2, y: -i.h / 2, width: i.w, height: i.h, rx: r, ...attrs });
 }
+// The name of a piece: along the piece, on up to three lines, as large as fits; "Dining table 60×35" may drop its numbers.
+function nameEl(i, px) {
+  const words = [...new Set([i.name, i.name.replace(/\s+\d[\d"'×x ]*$/i, '')])].map((n) => n.trim().split(/\s+/)), k = i.shape === 'oval' ? 0.74 : 0.92; let best = null;
+  for (const w of words) for (let n = 1; n <= Math.min(3, w.length); n++) {
+    let lines = null, long = Infinity;                      // the split into n lines whose longest line is shortest
+    const split = (from, left, got) => { if (left === 1) { const all = [...got, w.slice(from).join(' ')], m = Math.max(...all.map((x) => x.length)); if (m < long) { long = m; lines = all; } return; } for (let j = from + 1; j <= w.length - left + 1; j++) split(j, left - 1, [...got, w.slice(from, j).join(' ')]); };
+    split(0, n, []); if (!long) continue;
+    for (const turn of [0, 90]) {
+      const W = (turn ? i.h : i.w) * k, H = (turn ? i.w : i.h) * k, fs = Math.min(13 * px, W / (long * 0.58), H / (n * 1.12)); let a = spin(i.rot + turn + view.r); if (a > 90.5 && a < 270.5) a -= 180;
+      const flat = Math.abs(Math.cos(rad(a))), score = fs / px * (0.75 + 0.25 * flat) * (w === words[0] ? 1 : 0.85);
+      if (fs >= 7.5 * px && (!best || score > best.score + 0.01)) best = { score, fs, lines, a: a - view.r - i.rot };
+    }
+  }
+  if (!best) return null;
+  return el('text', { class: 'lbl', transform: `rotate(${best.a})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': best.fs, fill: ink(i.color) }, best.lines.map((l, n) => el('tspan', { x: 0, y: (n - (best.lines.length - 1) / 2) * best.fs * 1.1 }, [l])));
+}
+// The name of a room: in the top left corner, or where the least furniture is, on one or two lines, never wider than the room.
+const spots = {};
+function roomName(i, px, bare = false) {
+  const q = Math.abs(((i.rot + view.r) % 180 + 180) % 180 - 90) < 45, hw = (q ? i.h : i.w) / 2 - 0.3, hh = (q ? i.w : i.h) / 2 - 0.25, words = i.name.trim().split(/\s+/); let fs = (PHONE() ? 11 : 13) * px, lines = [i.name.trim()];
+  const wide = (l) => Math.max(...l.map((x) => x.length)) * 0.62; if (!lines[0]) return null;
+  if (wide(lines) * fs > 2 * hw && words.length > 1) for (let j = 1, m = Infinity; j < words.length; j++) { const l = [words.slice(0, j).join(' '), words.slice(j).join(' ')]; if (wide(l) < m && (m = wide(l))) lines = l; }
+  fs = Math.min(fs, 2 * hw / wide(lines), 2 * hh / (lines.length * 1.15));
+  if (fs < 8.5 * px) { fs = 8.5 * px; const n = Math.floor(2 * hw / (fs * 0.62)); if (n < 3) return null; lines = [i.name.length > n ? i.name.slice(0, n - 1) + '…' : i.name]; }
+  const dims = `${fmt(i.w)} × ${fmt(i.h)}`, d = fs >= 9.5 * px && dims.length * fs * 0.45 <= 2 * hw && 2 * hh >= fs * 1.15 * (lines.length + 1.2) && !bare;
+  const W = Math.max(wide(lines) * fs, d ? dims.length * fs * 0.45 : 0), H = (lines.length + (d ? 0.95 : 0)) * fs * 1.12;
+  if (drag && drag.type !== 'pan' && spots[i.id] && spots[i.id][2] && d) return roomName(i, px, true);
+  if (!drag || drag.type === 'pan' || !spots[i.id]) {                    // names stay put while something is dragged
+    const boxes = S.items.filter((f) => f.kind !== 'room').map((f) => { const [cx, cy] = rot(f.x - i.x, f.y - i.y, view.r), t = rad(f.rot + view.r), c = Math.abs(Math.cos(t)), k = Math.abs(Math.sin(t)); return [cx, cy, (f.w * c + f.h * k) / 2, (f.w * k + f.h * c) / 2]; });
+    let low = Infinity; const N = 10;
+    for (let a = 0; a <= N; a++) for (let b = 0; b <= N; b++) {         // top left if that is free, else the nearest clear place
+      const x = -hw + (2 * hw - W) * a / N, y = -hh + (2 * hh - H) * b / N; let cost = (a + b) / N * 0.03 * W * H;
+      for (const [cx, cy, ex, ey] of boxes) cost += Math.max(0, Math.min(x + W, cx + ex) - Math.max(x, cx - ex)) * Math.max(0, Math.min(y + H, cy + ey) - Math.max(y, cy - ey));
+      if (cost < low) { low = cost; spots[i.id] = [a / N, b / N, bare]; }
+    }
+    if (d && low > 0.06 * W * H) return roomName(i, px, true);            // no clear place: leave the size out (the list has it)
+  }
+  const [ax, ay] = spots[i.id], x = -hw + (2 * hw - W) * ax, y = -hh + (2 * hh - H) * ay, t = el('text', { class: 'lbl', transform: `translate(${i.x} ${i.y}) rotate(${-view.r})`, 'font-size': fs, fill: '#1f2a33', 'font-weight': 650, stroke: '#fff', 'stroke-width': 3 * px, 'stroke-opacity': 0.85, 'paint-order': 'stroke', 'stroke-linejoin': 'round' });
+  lines.forEach((l, n) => t.append(el('tspan', { x, y: y + fs * (0.9 + n * 1.1) }, [l])));
+  if (d) t.append(el('tspan', { x, y: y + fs * (0.9 + lines.length * 1.1), 'font-weight': 400, 'font-size': fs * 0.85 }, [dims]));
+  return t;
+}
 function render() {
+  // The view may slide, but a piece of the plan always stays in sight.
+  { const b = svg.getBoundingClientRect(), m = 70; let best = null;
+    if (b.width) for (const i of S.items) {
+      if (i.kind !== 'room') continue; const p = corners(i).map(([x, y]) => toScreen(x, y)), X = p.map((c) => c[0]), Y = p.map((c) => c[1]);
+      const dx = Math.max(0, m - Math.max(...X)) - Math.max(0, Math.min(...X) - (b.width - m)), dy = Math.max(0, m - Math.max(...Y)) - Math.max(0, Math.min(...Y) - (b.height - m)); if (!best || Math.hypot(dx, dy) < Math.hypot(...best)) best = [dx, dy];
+    }
+    if (best) { view.tx += best[0]; view.ty += best[1]; } }
   world.setAttribute('transform', `translate(${view.tx} ${view.ty}) scale(${view.z}) rotate(${view.r})`);
-  const px = 1 / view.z, gR = $('gRooms'), gF = $('gFurn'), gS = $('gSel'), editR = $('editRooms').checked;
+  const px = 1 / view.z, gR = $('gRooms'), gF = $('gFurn'), gS = $('gSel'), editR = $('editRooms').checked, pale = $('sketch').checked;
+  $('roomBar').hidden = !editR; gF.setAttribute('opacity', pale ? 0.45 : 1);
   gR.replaceChildren(); gF.replaceChildren(); gS.replaceChildren(); const names = [];
-  for (const i of S.items) if (i.kind === 'person') settle(i);
+  const busy = drag && drag.moved && drag.riders;             // people take their places again when the piece is let go
+  if (!busy) for (const i of S.items) if (i.kind === 'person') settle(i);
   for (const i of [...S.items.filter((i) => i.kind !== 'person'), ...S.items.filter((i) => i.kind === 'person')]) {
     const room = i.kind === 'room', g = el('g', { transform: `translate(${i.x} ${i.y}) rotate(${i.rot})`, 'data-id': i.id });
     if (i.kind === 'person') {
-      g.append(el('rect', { x: -i.w / 2, y: -i.h / 2, width: i.w, height: i.h, fill: 'transparent' }), ...personEl(i, px));
+      g.append(el('rect', { x: -i.w / 2, y: -i.h / 2, width: i.w, height: i.h, fill: 'transparent' }), ...personEl(i, px), el('title', {}, [i.name]));
       g.style.cursor = 'move'; gF.append(g); continue;
     }
-    g.append(shapeEl(i, room ? { fill: i.color, 'fill-opacity': 0.75, stroke: '#3b4650', 'stroke-width': 0.3, 'stroke-linejoin': 'miter' }
+    g.append(shapeEl(i, room ? { fill: i.color, 'fill-opacity': pale ? 0.12 : 0.75, stroke: '#3b4650', 'stroke-width': 0.3, 'stroke-linejoin': 'miter' }
       : { fill: i.color, stroke: 'rgba(0,0,0,.55)', 'stroke-width': Math.max(0.04, 1.2 * px) }));
-    const up = -i.rot - view.r;                                             // labels stay upright on the screen
     if (room) {
-      // The room's name sits in the corner that is top left on the screen, drawn above the furniture with a light edge,
-      // and is never wider than the room: it shrinks, then is cut short, then left out.
-      const q = Math.abs(((i.rot + view.r) % 180 + 180) % 180 - 90) < 45, hw = (q ? i.h : i.w) / 2, hh = (q ? i.w : i.h) / 2, room2 = 2 * hw - 0.6;
-      let name = i.name, fs = Math.min(14 * px, Math.max(10 * px, Math.min(0.62, Math.min(i.w, i.h) * 0.14)), room2 / (Math.max(1, name.length) * 0.56));
-      if (fs < 8.5 * px) { fs = 8.5 * px; const n = Math.floor(room2 / (fs * 0.56)); name = n >= 3 ? name.slice(0, n - 1) + '…' : ''; }
-      const dims = `${fmt(i.w)} × ${fmt(i.h)}`, lx = -hw + 0.3, ly = -hh + 0.28 + fs;
-      if (name) {
-        const t = el('text', { class: 'lbl', transform: `translate(${i.x} ${i.y}) rotate(${-view.r})`, 'text-anchor': 'start', 'font-size': fs, fill: '#1f2a33', 'font-weight': 650, stroke: '#fff', 'stroke-width': 3 * px, 'stroke-opacity': 0.85, 'paint-order': 'stroke', 'stroke-linejoin': 'round' });
-        const [ox, oy] = [0, 0];
-        t.append(el('tspan', { x: lx + ox, y: ly + oy }, [name]));
-        if (fs >= 9.5 * px && dims.length * fs * 0.85 * 0.5 <= room2 && 2 * hh >= fs * 2.8) t.append(el('tspan', { x: lx, dy: fs * 1.12, 'font-weight': 400, 'font-size': fs * 0.85 }, [dims]));
-        names.push(t);
-      }
-      if (!editR) g.style.pointerEvents = 'none';
+      const t = roomName(i, px); if (t) names.push(t);
+      if (!editR) g.style.pointerEvents = 'none'; else g.style.cursor = 'move';
       gR.append(g);
     } else {
-      const ang = rad(i.rot + view.r), square = Math.abs(Math.sin(2 * ang)) < 0.35, wide = Math.abs(Math.cos(ang)) > 0.7;
-      const availW = square ? (wide ? i.w : i.h) * 0.92 : Math.max(i.w, i.h) * 0.7, availH = square ? (wide ? i.h : i.w) : Math.min(i.w, i.h);
-      const fs = Math.min(13 * px, availH * 0.7, availW / (Math.max(1, i.name.length) * 0.55));
-      if (fs * view.z >= 7) g.append(el('text', { class: 'lbl', transform: `rotate(${up})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs, fill: ink(i.color) }, [i.name]));
-      g.style.cursor = 'move'; gF.append(g);
+      const t = nameEl(i, px); if (t) g.append(t);
+      g.append(el('title', {}, [`${i.name} (${fmt(i.w)} × ${fmt(i.h)})`])); g.style.cursor = 'move'; gF.append(g);
     }
   }
   $('gNames').replaceChildren(...names);
@@ -342,14 +444,18 @@ function render() {
     const g = el('g', { transform: `translate(${s.x} ${s.y}) rotate(${s.rot})` });
     g.append(el('rect', { x: -s.w / 2, y: -s.h / 2, width: s.w, height: s.h, fill: 'none', stroke: '#1f6feb', 'stroke-width': 2 * px, 'stroke-dasharray': `${6 * px} ${4 * px}`, 'pointer-events': 'none' }));
     const small = Math.min(s.w, s.h) * view.z, hr = Math.max(5, Math.min(COARSE ? 11 : 7, small / 4));       // dots that do not bury a small piece
-    const top = -s.h / 2 - (COARSE ? 30 : 24) * px;
-    g.append(el('line', { x1: 0, y1: -s.h / 2, x2: 0, y2: top, stroke: '#1f6feb', 'stroke-width': 1.5 * px, 'pointer-events': 'none' }));
-    g.append(el('circle', { cx: 0, cy: top, r: (hr + 2) * px, fill: '#fff', stroke: '#1f6feb', 'stroke-width': 2 * px, 'data-h': 'rot', style: 'cursor:crosshair' }));
-    for (const hx of [-1, 0, 1]) for (const hy of [-1, 0, 1]) {
-      if ((!hx && !hy) || s.kind === 'person') continue;
-      if ((!hx || !hy) && (hx ? s.h : s.w) * view.z < 4.5 * hr) continue;                                       // no side dot on a side too short for it                    // a person's size follows from what they are doing
-      g.append(el('circle', { cx: hx * s.w / 2, cy: hy * s.h / 2, r: hr * px, fill: '#1f6feb', stroke: '#fff', 'stroke-width': 2 * px, 'data-h': `${hx},${hy}`, style: 'cursor:pointer' }));
+    const out = small < 45 ? hr * 0.9 * px : 0;                                                                // on a small piece the dots sit just outside it
+    // The turning handle: ahead of a person who stands or sits, above anything else; on the other side if it would fall off the screen.
+    const arm = s.h / 2 + out + (COARSE ? 34 : 24) * px, stage = svg.getBoundingClientRect(), seen = (k) => { const [ox, oy] = rot(0, k * arm, s.rot), [a, b] = toScreen(s.x + ox, s.y + oy); return a > 12 && b > 12 && a < stage.width - 12 && b < stage.height - 12; };
+    let side = s.kind === 'person' && s.pose !== 'lie' ? 1 : -1; if (drag && drag.type === 'rot') side = drag.side; else if (!seen(side) && seen(-side)) side = -side;
+    const dot = (cx, cy, r, h, attrs) => { g.append(el('circle', { cx, cy, r: Math.max(r, Math.min(COARSE ? 20 : 10, small / 3)) * px, fill: 'transparent', 'data-h': h, style: `cursor:${h === 'rot' ? 'grab' : 'pointer'}` }), el('circle', { cx, cy, r: r * px, 'stroke-width': 2 * px, 'pointer-events': 'none', ...attrs })); };
+    g.append(el('line', { x1: 0, y1: side * s.h / 2, x2: 0, y2: side * arm, stroke: '#1f6feb', 'stroke-width': 1.5 * px, 'pointer-events': 'none' }));
+    for (const hx of [0, -1, 1]) for (const hy of [0, -1, 1]) {
+      if ((!hx && !hy) || s.kind === 'person') continue;                                                        // a person's size follows from what they are doing
+      if ((!hx || !hy) && (hx ? s.h : s.w) * view.z < 4.5 * hr) continue;                                       // no side dot on a side too short for it
+      dot(hx * (s.w / 2 + out), hy * (s.h / 2 + out), hr, `${hx},${hy}`, { fill: '#1f6feb', stroke: '#fff' });
     }
+    dot(0, side * arm, COARSE ? 11 : 8, 'rot', { fill: '#fff', stroke: '#1f6feb' });
     gS.append(g);
   }
   const sk = $('sk'); sk.style.display = $('sketch').checked ? '' : 'none';
@@ -358,101 +464,144 @@ function render() {
 
 // ---------- side panel ----------
 function drawPanel() {
-  const P = $('props'), s = item(sel), focus = document.activeElement && P.contains(document.activeElement) ? document.activeElement.id : null;
-  if (!s) { P.innerHTML = '<h2>Nothing selected</h2><p id="hint2" style="color:var(--soft);font-size:13px;margin:0">Click a piece of furniture or a person, or add one with the list and the Add button at the top.</p>'; }
-  else if (P.dataset.for !== String(s.id) || !focus) {
-    P.dataset.for = s.id;
-    P.innerHTML = `<h2>${s.kind === 'room' ? 'Room' : s.kind === 'person' ? 'Person' : 'Furniture'}</h2>
-      <div class="row"><span>Name</span><input type="text" id="pName"></div>
-      <div class="row"><span>Width</span><input type="text" id="pW" inputmode="text"></div>
-      <div class="row"><span>Length</span><input type="text" id="pH" inputmode="text"></div>
-      <div class="row"><span>Turned</span><input type="text" id="pRot" inputmode="numeric"><button id="pTurn">90°</button></div>
-      <div class="row"><span>Shape</span><select id="pShape"><option value="rect">Rectangle</option><option value="round">Rounded</option><option value="oval">Oval / circle</option></select></div>
-      <div class="row"><span>Color</span><div class="swatches" id="pSw"></div></div>
-      <div class="row"><span></span><input type="color" id="pColor" aria-label="Any color"></div>
-      <div class="btns"><button id="pDup">Duplicate</button><button id="pFront">To front</button><button id="pBack">To back</button><button id="pDel" class="danger">Delete</button></div>`;
-    $('pName').value = s.name; $('pW').value = fmt(s.w); $('pH').value = fmt(s.h); $('pRot').value = Math.round(s.rot) + '°'; $('pShape').value = s.shape; $('pColor').value = s.color;
-    for (const c of SWATCHES) { const b = document.createElement('button'); b.style.background = c; b.title = c; if (c === s.color) b.className = 'on'; b.onclick = () => edit((i) => { i.color = c; }); $('pSw').append(b); }
-    if (s.kind === 'person') {
-      for (const id of ['pW', 'pH', 'pShape']) $(id).closest('.row').style.display = 'none';
-      const host = item(s.on), r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<span>Now</span><b style="font-weight:500"></b>';
-      r.children[1].textContent = POSE[s.pose] + (host ? ` on the ${host.name.toLowerCase()}` : ''); $('pName').closest('.row').after(r);
-      const k = document.createElement('div'); k.className = 'row'; k.innerHTML = '<span>Skin</span><div class="swatches"></div>';
-      for (const c of SKIN) { const b = document.createElement('button'); b.style.background = c; b.title = 'Skin tone'; if (c === s.skin) b.className = 'on'; b.onclick = () => edit((i) => { i.skin = c; }); k.children[1].append(b); }
-      $('pSw').closest('.row').before(k); $('pSw').closest('.row').firstElementChild.textContent = 'Clothes';
-    }
-    $('pName').oninput = (e) => edit((i) => { i.name = e.target.value; }, true);
-    const len = (id, key) => { $(id).onchange = (e) => { const v = parseLen(e.target.value); if (isFinite(v) && v >= 0.25 && v <= 200) edit((i) => { i[key] = v; }); else e.target.value = fmt(item(sel)[key]); }; };
-    len('pW', 'w'); len('pH', 'h');
-    $('pRot').onchange = (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) edit((i) => { i.rot = ((v % 360) + 360) % 360; }); };
-    $('pTurn').onclick = () => edit((i) => { i.rot = (i.rot + 90) % 360; });
-    $('pShape').onchange = (e) => edit((i) => { i.shape = e.target.value; });
-    $('pColor').oninput = (e) => edit((i) => { i.color = e.target.value; }, true);
-    $('pDup').onclick = duplicate; $('pDel').onclick = removeSel;
-    $('pFront').onclick = () => reorder(true); $('pBack').onclick = () => reorder(false);
+  const P = $('props'), s = item(sel);
+  if (!s) {
+    if (P.dataset.for !== 'none') { P.dataset.for = 'none'; P.innerHTML = `<h2>Start here</h2><ul class="tips"><li><b>Drag</b> any piece of furniture to move it.</li><li><b>${COARSE ? 'Tap' : 'Click'}</b> a piece to turn it, resize it, or change its color or name.</li><li>To <b>add</b> one, pick it from the list at the top, then press Add.</li><li>Try the <b>man</b> and the <b>woman</b> on a chair or a bed.</li></ul>`; }
+  } else {
+    if (P.dataset.for !== String(s.id)) buildPanel(P, s);
+    const put = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };          // never write into the field being typed in
+    put('pName', s.name); put('pW', fmt(s.w)); put('pH', fmt(s.h)); put('pRot', Math.round(s.rot) + '°'); put('pShape', s.shape); put('pColor', s.color);
+    for (const b of P.querySelectorAll('.swatches button')) b.className = b.dataset.c === (b.dataset.skin ? s.skin : s.color) ? 'on' : '';
+    if (s.kind === 'person') { const host = item(s.on); $('pNow').textContent = POSE[s.pose] + (host ? ` on the ${host.name.toLowerCase()}` : ''); $('pTurn').textContent = s.pose === 'lie' ? 'Swap ends' : 'Turn 90°'; }
   }
-  if (!s) P.dataset.for = '';
-  const li = (i) => { const e = document.createElement('li'); if (i.id === sel) e.className = 'on'; e.innerHTML = '<i></i><b style="font-weight:500"></b><small></small>'; e.children[0].style.background = i.color; e.children[1].textContent = i.name || '(no name)'; e.children[2].textContent = i.kind === 'person' ? POSE[i.pose].toLowerCase() : `${fmt(i.w)} × ${fmt(i.h)}`; e.onclick = () => { if (i.kind === 'room' && !$('editRooms').checked) $('editRooms').checked = true; sel = i.id; render(); }; return e; };
+  const li = (i) => { const e = document.createElement('li'); if (i.id === sel) e.className = 'on'; e.innerHTML = '<i></i><b style="font-weight:500"></b><small></small>'; e.children[0].style.background = i.color; e.children[1].textContent = i.name || '(no name)'; e.children[2].textContent = i.kind === 'person' ? POSE[i.pose].toLowerCase() : `${fmt(i.w)} × ${fmt(i.h)}`; e.onclick = () => { if (i.kind === 'room') $('editRooms').checked = true; sel = i.id; bringIntoView(i); render(); }; return e; };
   $('listF').replaceChildren(...S.items.filter((i) => i.kind !== 'room').map(li));
   $('listR').replaceChildren(...S.items.filter((i) => i.kind === 'room').map(li));
 }
+function buildPanel(P, s) {
+  P.dataset.for = s.id;
+  P.innerHTML = `<h2>${s.kind === 'room' ? 'Room' : s.kind === 'person' ? 'Person' : 'Furniture'}</h2>
+    <div class="row"><span>Name</span><input type="text" id="pName" aria-label="Name"></div>
+    <div class="row"><span>Width</span><input type="text" id="pW" aria-label="Width"></div>
+    <div class="row"><span>Length</span><input type="text" id="pH" aria-label="Length"></div>
+    <div class="row"><span>Turned</span><input type="text" id="pRot" inputmode="numeric" aria-label="Turned, in degrees"><button id="pTurn">Turn 90°</button></div>
+    <div class="row"><span>Shape</span><select id="pShape" aria-label="Shape"><option value="rect">Rectangle</option><option value="round">Rounded</option><option value="oval">Oval / circle</option></select></div>
+    <div class="row"><span>Color</span><div class="swatches" id="pSw"></div></div>
+    <div class="row"><span>Any color</span><input type="color" id="pColor" aria-label="Any color"></div>
+    <div class="btns"><button id="pDup">Duplicate</button><button id="pDel" class="danger">Delete</button><button id="pFront" title="Draw it over the pieces it overlaps">Put on top</button><button id="pBack" title="Draw it under the pieces it overlaps">Put underneath</button></div>`;
+  const swatch = (c, box, skin) => { const b = document.createElement('button'); b.style.background = c; b.dataset.c = c; if (skin) b.dataset.skin = 1; b.setAttribute('aria-label', (skin ? 'Skin tone ' : 'Color ') + c); b.onclick = () => edit((i) => { i[skin ? 'skin' : 'color'] = c; }); box.append(b); };
+  for (const c of SWATCHES) swatch(c, $('pSw'));
+  if (s.kind === 'person') {
+    for (const id of ['pW', 'pH', 'pShape']) $(id).closest('.row').style.display = 'none';
+    $('pFront').remove(); $('pBack').remove();
+    const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<span>Now</span><b style="font-weight:500" id="pNow"></b>'; $('pName').closest('.row').after(r);
+    const k = document.createElement('div'); k.className = 'row'; k.innerHTML = '<span>Skin</span><div class="swatches"></div>'; for (const c of SKIN) swatch(c, k.children[1], true);
+    $('pSw').closest('.row').before(k); $('pSw').closest('.row').firstElementChild.textContent = 'Clothes';
+  }
+  $('pName').oninput = (e) => edit((i) => { i.name = e.target.value; }, true);
+  const len = (id, key) => { $(id).onchange = (e) => {
+    const cur = item(sel); if (!cur) return; const room = cur.kind === 'room', v = parseLen(e.target.value, room), lo = room ? 1 : 0.25, hi = room ? 100 : 40;
+    if (!isFinite(v)) tell(`That size was not understood. Try 6' 6", 78" or 6.5 (feet).`); else if (v < lo || v > hi) tell(`Sizes here go from ${fmt(lo)} to ${fmt(hi)}.`); else edit((i) => { i[key] = v; });
+    e.target.value = fmt(item(sel)[key]);
+  }; };
+  len('pW', 'w'); len('pH', 'h');
+  $('pRot').onchange = (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) edit((i) => { i.rot = spin(v); }); else tell('Type a number of degrees, such as 45.'); e.target.value = Math.round(item(sel).rot) + '°'; };
+  $('pTurn').onclick = turnSel;
+  $('pShape').onchange = (e) => edit((i) => { i.shape = e.target.value; });
+  $('pColor').oninput = (e) => edit((i) => { i.color = e.target.value; }, true);
+  $('pDup').onclick = duplicate; $('pDel').onclick = removeSel;
+  if ($('pFront')) { $('pFront').onclick = () => reorder(true); $('pBack').onclick = () => reorder(false); }
+}
 let typing = null;
-function edit(fn, quiet) {                       // quiet: typing in a field (one undo step for the whole burst, the field is not redrawn)
+document.addEventListener('focusout', () => { typing = null; });
+function edit(fn, quiet) {                       // quiet: typing in a field (one undo step for the whole burst)
   const s = item(sel); if (!s) return;
   if (!quiet || typing !== sel) remember(); typing = quiet ? sel : null;
-  fn(s); if (!quiet) $('props').dataset.for = ''; changed();
+  const list = riders(s), r0 = s.rot; fn(s); carry(s, list);
+  if (s.kind === 'person' && s.pose === 'sit' && s.rot !== r0) s.px = null;          // turned on the seat: sit square to the new direction
+  changed();
 }
-function duplicate() { const s = item(sel); if (!s) return; remember(); const c = { ...s, id: nextId++, x: s.x + 1, y: s.y + 1 }; S.items.push(c); sel = c.id; $('props').dataset.for = ''; changed(); }
-function removeSel() { const s = item(sel); if (!s) return; remember(); S.items = S.items.filter((i) => i !== s); sel = null; changed(); }
+function turnSel() { edit((i) => { i.rot = spin(i.rot + (i.kind === 'person' && i.pose === 'lie' ? 180 : 90)); }); }
+function bringIntoView(i) { const b = svg.getBoundingClientRect(), [x, y] = toScreen(i.x, i.y); if (x < 20 || y < 20 || x > b.width - 20 || y > b.height - 20) { view.tx += b.width / 2 - x; view.ty += b.height / 2 - y; } }
+function duplicate() { const s = item(sel); if (!s) return; remember(); const [dx, dy] = rot(1, 1, -view.r), c = { ...s, id: nextId++, x: s.x + dx, y: s.y + dy }; S.items.push(c); sel = c.id; changed(); }
+function removeSel() { const s = item(sel); if (!s) return; remember(); S.items = S.items.filter((i) => i !== s); sel = null; changed(); tell(`${s.name || 'Piece'} deleted. Undo brings it back.`); }
 function reorder(front) { const s = item(sel); if (!s) return; remember(); S.items = S.items.filter((i) => i !== s); if (front) S.items.push(s); else S.items.unshift(s); changed(); }
+// A clear spot for something new: as near the middle of the screen as possible, inside a room, not on top of other things.
+function clearSpot(w, h) {
+  const b = svg.getBoundingClientRect(), W = view.r % 180 ? h : w, H = view.r % 180 ? w : h, hit = (x, y) => S.items.some((f) => { if (f.kind === 'room' || /rug/i.test(f.name)) return false; const c = corners(f), X = c.map((p) => p[0]), Y = c.map((p) => p[1]); return x + W / 2 > Math.min(...X) && x - W / 2 < Math.max(...X) && y + H / 2 > Math.min(...Y) && y - H / 2 < Math.max(...Y); });
+  for (const indoors of [true, false]) for (let d = 0; d < Math.hypot(b.width, b.height) / 2 / view.z; d += 0.75) for (let a = 0; a < 360; a += 20) {
+    const [ox, oy] = rot(d * view.z, 0, a), sx = b.width / 2 + ox, sy = b.height / 2 + oy; if (sx < 40 || sy < 40 || sx > b.width - 40 || sy > b.height - 40) continue;
+    const [x, y] = toWorld(sx, sy).map(snapV), room = roomAt(x, y); if (hit(x, y)) continue;
+    if (!indoors || (room && [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([p, q]) => inside(room, x + p * W / 2, y + q * H / 2)))) return [x, y];
+  }
+  return toWorld(b.width / 2, b.height / 2).map(snapV);
+}
 function addItem(kind, name, w, h, color, shape) {
-  remember(); const b = svg.getBoundingClientRect(), [x, y] = toWorld(b.width / 2, b.height / 2);
-  const it = { id: nextId++, kind, name, x: snapV(x), y: snapV(y), w, h, rot: 0, shape: shape || 'rect', color };
-  if (kind === 'room') { S.items.unshift(it); $('editRooms').checked = true; } else S.items.push(it);
-  sel = it.id; $('props').dataset.for = ''; changed();
+  remember(); const b = svg.getBoundingClientRect(), rug = /rug/i.test(name), [x, y] = kind === 'room' || rug ? toWorld(b.width / 2, b.height / 2).map(snapV) : clearSpot(w, h);
+  const it = { id: nextId++, kind, name, x, y, w, h, rot: kind === 'room' ? 0 : spin(-view.r), shape: shape || 'rect', color };
+  if (rug) S.items.unshift(it); else S.items.push(it);                 // a rug goes under the furniture
+  if (kind === 'room') $('editRooms').checked = true;
+  sel = it.id; changed(); tell(`${name} added. Drag it where you want it.`);
 }
 const snapV = (v) => { const s = +$('snap').value / 12; return s ? Math.round(v / s) * s : v; };
 
 // ---------- pointer work ----------
 const pointers = new Map(); let drag = null, pinch = null;
+const letGo = () => {                              // finish the drag: one step for Undo, people take their places
+  const d = drag; drag = null; svg.classList.remove('panning'); if (!d || !d.moved || d.type === 'pan') return;
+  const s = item(d.type === 'move' ? d.id : sel);
+  if (s && s.kind === 'person' && d.type === 'rot' && s.pose === 'sit') s.px = null;
+  if (s && d.type === 'size') for (const k of d.riders) k.i.px = null;
+  render(); if (d.before !== snapshot()) { undoStack.push(d.before); queueSave(); }
+};
 svg.addEventListener('pointerdown', (e) => {
+  if (e.button) return;                            // the right button is not for dragging
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();      // a size being typed counts, and the keys go to the plan
   svg.setPointerCapture(e.pointerId); pointers.set(e.pointerId, local(e));
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; if (drag && drag.moved === false) drag = null; return; }
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; letGo(); return; }
   const [sx, sy] = local(e), [wx, wy] = toWorld(sx, sy), h = e.target.getAttribute && e.target.getAttribute('data-h'), g = e.target.closest && e.target.closest('g[data-id]');
-  if (h && item(sel)) { const s = item(sel); drag = { type: h === 'rot' ? 'rot' : 'size', h, start: { ...s }, before: snapshot(), moved: false }; return; }
+  if (h && item(sel)) {
+    const s = item(sel), [hx, hy] = h === 'rot' ? [0, 0] : h.split(',').map(Number), [ex, ey] = rot(hx * s.w / 2, hy * s.h / 2, s.rot), ahead = rot(wx - s.x, wy - s.y, -s.rot)[1] > 0;
+    drag = { type: h === 'rot' ? 'rot' : 'size', h, side: ahead ? 1 : -1, sx, sy, gx: s.x + ex - wx, gy: s.y + ey - wy, start: { ...s }, riders: s.kind === 'person' ? null : s.kind === 'room' ? [] : riders(s), before: snapshot(), moved: false }; return;
+  }
   if (g) {
-    const id = +g.getAttribute('data-id'), s = item(id); if (sel !== id) { sel = id; $('props').dataset.for = ''; render(); }
-    drag = { type: 'move', id, ox: wx - s.x, oy: wy - s.y, before: snapshot(), moved: false }; return;
+    const id = +g.getAttribute('data-id'), s = item(id); if (sel !== id) { sel = id; render(); }
+    drag = { type: 'move', id, sx, sy, ox: wx - s.x, oy: wy - s.y, riders: s.kind === 'person' ? null : riders(s), before: snapshot(), moved: false }; return;
   }
   drag = { type: 'pan', sx, sy, tx: view.tx, ty: view.ty, moved: false }; svg.classList.add('panning');
 });
 svg.addEventListener('pointermove', (e) => {
   if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, local(e));
-  if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch.d > 0) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch.d); pinch.d = d; return; }
-  if (!drag) return; const [sx, sy] = local(e), [wx, wy] = toWorld(sx, sy);
-  if (drag.type === 'pan') { if (Math.hypot(sx - drag.sx, sy - drag.sy) > 3) drag.moved = true; view.tx = drag.tx + sx - drag.sx; view.ty = drag.ty + sy - drag.sy; render(); return; }
-  const s = item(drag.type === 'move' ? drag.id : sel); if (!s) return; drag.moved = true;
+  if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; view.tx += x - pinch.x; view.ty += y - pinch.y; if (pinch.d > 0) zoomAt(x, y, d / pinch.d); pinch = { d, x, y }; return; }
+  if (!drag) return; let [sx, sy] = local(e);
+  if (!drag.moved) { if (Math.hypot(sx - drag.sx, sy - drag.sy) < (e.pointerType === 'mouse' ? 3 : 7)) return; drag.moved = true; }      // a click that wobbles is not a move
+  if (drag.type === 'pan') { view.tx = drag.tx + sx - drag.sx; view.ty = drag.ty + sy - drag.sy; render(); return; }
+  const stage = svg.getBoundingClientRect(); sx = Math.max(8, Math.min(stage.width - 8, sx)); sy = Math.max(8, Math.min(stage.height - 8, sy));       // a piece cannot be dropped out of sight
+  const [wx, wy] = toWorld(sx, sy), s = item(drag.type === 'move' ? drag.id : sel); if (!s) return;
   if (drag.type === 'move') {
     let x = wx - drag.ox, y = wy - drag.oy;
-    if (Math.abs(s.rot % 90) < 0.01) { const q = Math.abs(s.rot % 180) < 0.01, hw = (q ? s.w : s.h) / 2, hh = (q ? s.h : s.w) / 2; x = snapV(x - hw) + hw; y = snapV(y - hh) + hh; } else { x = snapV(x); y = snapV(y); }   // square pieces snap by their edges
+    if (s.kind === 'person') { /* people go anywhere */ }
+    else if (Math.abs(s.rot % 90) < 0.01) { const q = Math.abs(s.rot % 180) < 0.01, hw = (q ? s.w : s.h) / 2, hh = (q ? s.h : s.w) / 2; x = snapV(x - hw) + hw; y = snapV(y - hh) + hh; } else { x = snapV(x); y = snapV(y); }   // square pieces snap by their edges
     s.x = x; s.y = y;
   } else if (drag.type === 'rot') {
-    let a = Math.atan2(wy - s.y, wx - s.x) * 180 / Math.PI + 90; if (!e.shiftKey) a = Math.round(a / 15) * 15; s.rot = ((a % 360) + 360) % 360;
+    let a = Math.atan2(wy - s.y, wx - s.x) * 180 / Math.PI - 90 * drag.side; if (!e.shiftKey) a = Math.round(a / 15) * 15; s.rot = spin(a);
   } else {
-    const [hx, hy] = drag.h.split(',').map(Number), b = drag.start, [ax, ay] = rot(-hx * b.w / 2, -hy * b.h / 2, b.rot), AX = b.x + ax, AY = b.y + ay, [dx, dy] = rot(wx - AX, wy - AY, -b.rot);
-    const w = hx ? Math.max(0.25, snapV(hx * dx)) : b.w, hgt = hy ? Math.max(0.25, snapV(hy * dy)) : b.h, [cx, cy] = rot(hx * w / 2, hy * hgt / 2, b.rot);
+    const [hx, hy] = drag.h.split(',').map(Number), b = drag.start, most = s.kind === 'room' ? 100 : 40, [ax, ay] = rot(-hx * b.w / 2, -hy * b.h / 2, b.rot), AX = b.x + ax, AY = b.y + ay, [dx, dy] = rot(wx + drag.gx - AX, wy + drag.gy - AY, -b.rot), size = (v) => Math.min(most, Math.max(s.kind === 'room' ? 1 : 0.25, snapV(v)));
+    const w = hx ? size(hx * dx) : b.w, hgt = hy ? size(hy * dy) : b.h, [cx, cy] = rot(hx * w / 2, hy * hgt / 2, b.rot);
     s.w = w; s.h = hgt; s.x = AX + cx; s.y = AY + cy;
   }
-  $('props').dataset.for = ''; render();
+  if (drag.riders && drag.type !== 'size') carry(s, drag.riders); render();
 });
 const endPointer = (e) => {
-  pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; if (!drag || pointers.size) return;
-  svg.classList.remove('panning');
-  if (drag.type === 'pan') { if (!drag.moved && sel != null) { sel = null; render(); } }
-  else if (drag.moved && drag.before !== snapshot()) { undoStack.push(drag.before); queueSave(); }
-  drag = null;
+  if (!pointers.delete(e.pointerId)) return; if (pointers.size < 2) pinch = null; if (!drag || pointers.size) return;
+  const click = drag.type === 'pan' && !drag.moved; letGo(); if (click && sel != null) { sel = null; render(); }
 };
 svg.addEventListener('pointerup', endPointer); svg.addEventListener('pointercancel', endPointer);
+svg.addEventListener('dblclick', (e) => {
+  const [wx, wy] = toWorld(...local(e)), s = item(sel);
+  if (s && inside(s, wx, wy)) { $('pName').focus(); $('pName').select(); }                          // double-click a piece: rename it
+  else if (!$('editRooms').checked && roomAt(wx, wy)) tell('To change a room, tick “Edit rooms” first.');
+});
 svg.addEventListener('wheel', (e) => { e.preventDefault(); const [sx, sy] = local(e); zoomAt(sx, sy, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
 
 document.addEventListener('keydown', (e) => {
@@ -462,7 +611,7 @@ document.addEventListener('keydown', (e) => {
   const s = item(sel); if (!s) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSel(); return; }
   if (e.key === 'Escape') { sel = null; render(); return; }
-  if (e.key.toLowerCase() === 'r') { edit((i) => { i.rot = (i.rot + 90) % 360; }); return; }
+  if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) { turnSel(); return; }
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
   e.preventDefault(); const step = e.shiftKey ? 1 : 1 / 12, [dx, dy] = rot(d[0] * step, d[1] * step, -view.r);   // arrows follow the screen, also when the plan is turned
   edit((i) => { i.x += dx; i.y += dy; });
@@ -473,7 +622,7 @@ PRESETS.forEach((p, k) => { const o = document.createElement('option'); o.value 
 for (const who of ['man', 'woman']) { const o = document.createElement('option'); o.value = who; o.textContent = `${PEOPLE[who].name} (a person)`; $('preset').append(o); }
 $('addF').onclick = () => {
   const v = $('preset').value;
-  if (PEOPLE[v]) { remember(); const b = svg.getBoundingClientRect(), [x, y] = toWorld(b.width / 2, b.height / 2), p = person(v, x, y); S.items.push(p); sel = p.id; $('props').dataset.for = ''; changed(); return; }
+  if (PEOPLE[v]) { remember(); const [x, y] = clearSpot(1.7, 1.7), p = person(v, x, y); p.rot = spin(-view.r); S.items.push(p); sel = p.id; changed(); tell(`${p.name} added. Drag onto a chair to sit, or onto a bed to lie down.`); return; }
   const p = PRESETS[+v]; addItem('furn', p[0], p[1], p[2], p[3], p[4]);
 };
 $('addR').onclick = () => addItem('room', 'New room', 10, 10, '#f6dcdc');
@@ -482,8 +631,8 @@ $('zin').onclick = () => { const b = svg.getBoundingClientRect(); zoomAt(b.width
 $('zout').onclick = () => { const b = svg.getBoundingClientRect(); zoomAt(b.width / 2, b.height / 2, 0.8); };
 $('turn').onclick = () => { view.r = (view.r + 270) % 360; try { localStorage.setItem(KEY + '-turn', view.r); } catch (e) {} fit(); };
 $('editRooms').onchange = () => { if (!$('editRooms').checked && item(sel) && item(sel).kind === 'room') sel = null; render(); };
-$('sketch').onchange = render; $('snap').onchange = () => {};
-$('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: S.items }, null, 1)], { type: 'application/json' })); a.download = 'house-layout.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+$('sketch').onchange = render; $('roomDone').onclick = () => { $('editRooms').checked = false; $('editRooms').onchange(); };
+$('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: S.items }, null, 1)], { type: 'application/json' })); a.download = 'house-layout.json'; a.click(); tell('Saved as house-layout.json with your downloads.'); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 $('imp').onclick = () => $('file').click();
 // A share link carries the whole layout in the address itself (squeezed), so nothing is stored anywhere else.
 const SHORT = ['id', 'kind', 'name', 'x', 'y', 'w', 'h', 'rot', 'shape', 'color', 'who', 'skin', 'pose', 'on'];
@@ -499,13 +648,19 @@ async function unpack(t) {
   return { items: rows.map((r) => Object.fromEntries(SHORT.map((k, n) => [k, r[n]]).filter(([, v]) => v != null))) };
 }
 $('share').onclick = async () => {
-  try { const url = location.origin + location.pathname + '#l=' + await pack(); await navigator.clipboard.writeText(url); say('Link copied: whoever opens it sees this layout'); }
-  catch (e) { try { prompt('Copy this link:', location.origin + location.pathname + '#l=' + await pack()); } catch (x) { say('This browser cannot make a share link'); } }
+  try { const url = location.origin + location.pathname + '#l=' + await pack(); await navigator.clipboard.writeText(url); tell('Link copied. Paste it into a message; whoever opens it sees this layout.'); }
+  catch (e) { try { prompt('Copy this link:', location.origin + location.pathname + '#l=' + await pack()); } catch (x) { tell('This browser cannot make a share link. Use “Save a copy” instead.'); } }
 };
-$('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const before = snapshot(), d = JSON.parse(await f.text()); if (adopt(d)) { undoStack.push(before); sel = null; changed(); fit(); } else say('That file is not a layout'); } catch (x) { say('That file is not a layout'); } e.target.value = ''; };
-$('reset').onclick = () => { if (!confirm('Put everything back the way the pencil sketch had it? (Undo brings your layout back.)')) return; remember(); S.items = defaultItems(); sel = null; changed(); fit(); };
+$('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const before = snapshot(), d = JSON.parse(await f.text()); if (adopt(d)) { undoStack.push(before); sel = null; changed(); fit(); } else tell('That file is not a saved layout.'); } catch (x) { tell('That file is not a saved layout.'); } e.target.value = ''; };
+$('reset').onclick = () => { if (!confirm('Put all rooms and furniture back the way they were at the start?')) return; remember(); S.items = defaultItems(); sel = null; changed(); fit(); tell('Everything is back to the start. Undo brings your layout back.'); };
 let lastW = innerWidth; window.addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; fit(); } else render(); });
-$('moreBtn').onclick = () => { const open = $('bar').classList.toggle('open'); $('moreBtn').setAttribute('aria-expanded', open); $('moreBtn').textContent = open ? 'Less' : 'More'; requestAnimationFrame(fit); };
+const openMore = (open) => { $('bar').classList.toggle('open', open); $('moreBtn').setAttribute('aria-expanded', open); $('moreBtn').textContent = open ? 'Close' : 'More'; };
+$('moreBtn').onclick = () => openMore(!$('bar').classList.contains('open'));
+for (const id of ['addR', 'share', 'exp', 'imp', 'reset', 'editRooms', 'sketch']) $(id).addEventListener('click', () => openMore(false));      // on a phone the menu gets out of the way
+svg.addEventListener('pointerdown', () => { openMore(false); $('toast').className = ''; });
+$('keepShared').onclick = () => { keep(KEY + '-mine', null); $('mineBar').hidden = true; };
+$('getMine').onclick = () => { remember(); try { adopt(JSON.parse(kept(KEY + '-mine'))); } catch (e) { undoStack.pop(); } keep(KEY + '-mine', null); $('mineBar').hidden = true; sel = null; changed(); fit(); };
+addEventListener('hashchange', () => { if (/l=/.test(location.hash)) location.reload(); });       // a share link pasted over the open page
 
 // ---------- start ----------
 (async function start() {
@@ -513,13 +668,16 @@ $('moreBtn').onclick = () => { const open = $('bar').classList.toggle('open'); $
   const sk = $('sk'); sk.setAttribute('x', (150 - 190) / 29.5); sk.setAttribute('y', (112 - 120) / 29); sk.setAttribute('width', (1125 - 150) / 29.5); sk.setAttribute('height', (2000 - 112) / 29);
   let got = false;
   const shared = (location.hash.match(/l=([A-Za-z0-9_-]+)/) || [])[1];
-  if (shared) { try { got = adopt(await unpack(shared)); if (got) { say('Opened a shared layout'); history.replaceState(null, '', location.pathname); } } catch (e) { say('That share link could not be read'); } }
+  if (shared) { try { got = adopt(await unpack(shared)); if (got) {
+    const mine = kept(KEY), now = JSON.stringify({ v: 1, items: S.items }); if (mine && mine !== now && !kept(KEY + '-mine')) keep(KEY + '-mine', mine);      // the visitor's own layout is set aside, not lost
+    keep(KEY, now); tell('You are looking at a shared layout. Your changes stay on your side.'); history.replaceState(null, '', location.pathname); } } catch (e) { got = false; tell('That share link is not complete. Ask for it again, or copy all of it.'); } }
   if (!got && !STATIC) { try { const r = await fetch('api/layout'); if (r.ok) got = adopt(await r.json()); } catch (e) { /* no server: this browser's copy */ } }
   if (!got) { try { got = adopt(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {} }
   if (!got) S.items = defaultItems();
   let met = null; try { met = localStorage.getItem(KEY + '-people'); } catch (e) {}
   if (!S.items.some((i) => i.kind === 'person') && !met && !shared) S.items.push(person('man', 14.2, 29.6), person('woman', 21.5, 40.2));   // a layout saved before there were people gets them once
   try { localStorage.setItem(KEY + '-people', '1'); } catch (e) {}
+  $('mineBar').hidden = !kept(KEY + '-mine');
   lastSaved = JSON.stringify({ v: 1, items: S.items });
   const b = svg.getBoundingClientRect(); let r0 = null; try { r0 = localStorage.getItem(KEY + '-turn'); } catch (e) {}
   view.r = r0 != null ? +r0 : (innerWidth > innerHeight * 1.1 ? 270 : 0);
