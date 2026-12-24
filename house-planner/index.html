@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House planner</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#1f2a33; --soft:#5d6b76; --line:#d5dbe0; --bg:#f4f5f3; --panel:#ffffff; --accent:#1f6feb; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; }
+  button, select, input { font: inherit; color: inherit; }
+  button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { background: #eef3f8; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: #b42318; border-color: #f0c4bf; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  select, input[type=text] { border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: #fff; }
+  label.chk { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+  .sep { width: 1px; height: 24px; background: var(--line); margin: 0 2px; }
+  main { flex: 1; display: flex; min-height: 0; }
+  #stage { flex: 1; position: relative; min-width: 0; background: #fbfbfa; }
+  svg#cv { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  svg#cv.panning { cursor: grabbing; }
+  aside { width: 300px; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 12px; }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 14px 0 6px; }
+  aside h2:first-child { margin-top: 0; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .row > span { width: 72px; color: var(--soft); flex: none; }
+  .row input[type=text], .row select { flex: 1; min-width: 0; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+  .swatches button { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+  .swatches button.on { box-shadow: 0 0 0 2px var(--ink); }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  ul.list li:hover { background: #f0f3f6; }
+  ul.list li.on { background: #dde9fb; }
+  ul.list i { width: 14px; height: 14px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.25); }
+  ul.list small { margin-left: auto; color: var(--soft); white-space: nowrap; }
+  #hint { color: var(--soft); font-size: 13px; }
+  #status { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--soft); background: rgba(255,255,255,.85); padding: 2px 8px; border-radius: 10px; pointer-events: none; }
+  .lbl { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; }
+  @media (max-width: 760px) { main { flex-direction: column; } aside { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 42%; } header h1 { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>House planner</h1>
+  <select id="preset" aria-label="Furniture to add"></select>
+  <button class="primary" id="addF">Add furniture</button>
+  <button id="addR">Add room</button>
+  <span class="sep"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="fit">Fit</button>
+  <button id="zin" aria-label="Zoom in">+</button>
+  <button id="zout" aria-label="Zoom out">−</button>
+  <button id="turn" title="Turn the whole plan a quarter turn on the screen">Turn plan</button>
+  <span class="sep"></span>
+  <label class="chk"><input type="checkbox" id="editRooms"> Edit rooms</label>
+  <label class="chk">Snap <select id="snap"><option value="0">off</option><option value="1">1 in</option><option value="3" selected>3 in</option><option value="6">6 in</option><option value="12">1 ft</option></select></label>
+  <label class="chk"><input type="checkbox" id="sketch"> Show pencil sketch</label>
+  <span class="sep"></span>
+  <button id="share" class="primary">Copy share link</button>
+  <button id="exp">Save a copy</button>
+  <button id="imp">Open a copy</button>
+  <button id="reset" class="danger">Start over</button>
+  <input type="file" id="file" accept="application/json,.json" hidden>
+</header>
+<main>
+  <div id="stage">
+    <svg id="cv" xmlns="http://www.w3.org/2000/svg">
+      <g id="world">
+        <image id="sk" href="sketch.jpg" opacity="0.4" preserveAspectRatio="none" style="display:none"/>
+        <g id="gRooms"></g><g id="gFurn"></g><g id="gSel"></g>
+      </g>
+    </svg>
+    <div id="status"></div>
+  </div>
+  <aside>
+    <div id="props"></div>
+    <h2>Furniture</h2><ul class="list" id="listF"></ul>
+    <h2>Rooms</h2><ul class="list" id="listR"></ul>
+    <h2>How to</h2>
+    <p id="hint">Drag a piece to move it. Drag a corner or side dot to resize, and the round handle to turn it (hold Shift to turn freely). Drag empty floor to slide the plan; scroll or pinch to zoom. Arrow keys nudge by an inch (Shift: a foot). Delete removes the selected piece. Tick “Edit rooms” to move or reshape rooms. Sizes accept 5'6", 66" or 5.5 (feet). Everything saves by itself in this browser. “Copy share link” makes a link that opens your current layout for someone else.</p>
+  </aside>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, kids = []) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); for (const c of kids) e.append(c); return e; };
+const rad = (d) => d * Math.PI / 180;
+const rot = (x, y, deg) => { const c = Math.cos(rad(deg)), s = Math.sin(rad(deg)); return [x * c - y * s, x * s + y * c]; };
+
+// ---------- the house as read from the pencil sketch (feet; x to the right, y down, as in the photo) ----------
+const COL = { bed: '#8e7cc3', seat: '#5b9bd5', table: '#e0914a', store: '#6aa56a', fix: '#9aa3ab', tech: '#44546a', counter: '#c9a27a' };
+const SWATCHES = ['#8e7cc3', '#5b9bd5', '#3aa6a0', '#6aa56a', '#c7b23a', '#e0914a', '#d9655b', '#d67fb0', '#c9a27a', '#9aa3ab', '#44546a',
+  '#dfe9f7', '#d6efef', '#e3f1dc', '#fdf3d0', '#fbe9cf', '#f6dcdc', '#e7e3ef', '#ececec'];
+let nextId = 1;
+const tl = (kind, name, x, y, w, h, color, more = {}) => ({ id: nextId++, kind, name, x: x + w / 2, y: y + h / 2, w, h, rot: 0, shape: 'rect', color, ...more });
+const ctr = (kind, name, cx, cy, w, h, color, more = {}) => ({ id: nextId++, kind, name, x: cx, y: cy, w, h, rot: 0, shape: 'rect', color, ...more });
+function defaultItems() {
+  nextId = 1;
+  const R = 'room', F = 'furn';
+  return [
+    tl(R, 'Front strip (?)', 0, 0, 11.33, 3.9, '#ececec'),
+    tl(R, 'Bedroom', 0, 3.9, 11.33, 14, '#dfe9f7'),
+    tl(R, 'Closet', 0, 17.9, 7.67, 8, '#efe6d6'),
+    tl(R, 'Hall', 7.67, 17.9, 3.66, 23, '#f3f0e8'),
+    tl(R, 'Bath', 0, 25.9, 7.5, 5, '#d6efef'),
+    tl(R, 'Half bath', 0, 30.9, 6.2, 5, '#d6efe4'),
+    tl(R, 'Utility', 0, 35.9, 7.5, 5, '#e7e3ef'),
+    tl(R, 'Office / bedroom 2', 0, 40.9, 11.33, 9.92, '#e3f1dc'),
+    tl(R, 'Big room / garage (?)', 11.33, 0, 11.58, 23.83, '#ececec'),
+    tl(R, 'Kitchen', 11.33, 23.83, 11.58, 10.92, '#fbe9cf'),
+    tl(R, 'Entry', 22.91, 31.4, 6, 3.35, '#f1ead9'),
+    tl(R, 'Living / dining', 11.33, 34.75, 17.58, 16.07, '#fdf3d0'),
+    tl(R, 'Porch / sunroom', 11.33, 50.82, 17.58, 9.67, '#dff0e6'),
+    // bedroom
+    tl(F, 'Bed', 4.6, 8.2, 6.67, 5, COL.bed),
+    tl(F, 'Bench', 3.0, 8.8, 1.5, 3.8, COL.seat),
+    tl(F, 'Nightstand', 9.8, 6.5, 1.5, 1.5, COL.store),
+    tl(F, 'Nightstand', 9.8, 13.4, 1.5, 1.5, COL.store),
+    tl(F, 'Chair', 2.0, 4.6, 1.8, 1.6, COL.seat, { rot: -10 }),
+    tl(F, 'Dresser 26"', 0.1, 6.6, 1.6, 2.17, COL.store),
+    tl(F, 'Small stand', 0.1, 9.8, 1.0, 1.2, COL.store),
+    tl(F, 'Dresser 26"', 0.1, 12.1, 1.6, 2.17, COL.store),
+    tl(F, 'File cabinet', 1.1, 15.6, 1.5, 2, COL.store),
+    tl(F, 'Ash desk', 3.6, 15.5, 4.5, 2.2, COL.table),
+    // fixtures
+    tl(F, 'Tub', 0.1, 26.0, 1.7, 4.8, COL.fix, { shape: 'round' }),
+    tl(F, 'Sink', 6.0, 39.4, 1.3, 1.3, COL.fix),
+    tl(F, 'Water heater', 21.2, 22.2, 1.4, 1.4, COL.fix, { shape: 'oval' }),
+    // kitchen
+    tl(F, 'Counter', 17.5, 23.95, 5.3, 2, COL.counter),
+    tl(F, 'Counter', 20.9, 25.95, 2, 5.6, COL.counter),
+    tl(F, 'Counter', 15.0, 32.4, 7.9, 2.2, COL.counter),
+    tl(F, 'Island 42×18', 16.1, 27.7, 3.5, 1.5, COL.counter),
+    // living and dining
+    tl(F, 'Dining table 60×35', 17.0, 36.3, 5, 2.92, COL.table),
+    tl(F, 'Sideboard 50×19', 27.2, 35.6, 1.58, 4.17, COL.store),
+    tl(F, 'Fireplace / built-in', 11.5, 39.5, 3.2, 6, COL.fix),
+    ctr(F, 'Sofa', 19.6, 44.6, 7, 3, COL.seat, { rot: 60 }),
+    ctr(F, 'Coffee table', 16.4, 42.4, 2.7, 1.8, COL.table, { rot: 60, shape: 'oval' }),
+    tl(F, 'Cherry cabinet 27×12', 11.5, 46.3, 1, 2.25, COL.store),
+    ctr(F, 'Ottoman', 23.7, 47.1, 2.2, 2.2, COL.seat, { rot: 20 }),
+    ctr(F, 'Side table', 25.4, 44.3, 0.9, 0.9, COL.table, { shape: 'oval' }),
+    ctr(F, 'Rocking chair 27×27', 27.0, 47.0, 2.25, 2.25, COL.seat, { rot: 45 }),
+    tl(F, 'TV', 24.6, 49.2, 2.8, 1.5, COL.tech),
+    // porch
+    tl(F, 'Desk', 24.7, 50.95, 2.4, 1.6, COL.table),
+    tl(F, 'Ash side table 18×45', 13.9, 50.95, 3.75, 1.5, COL.table),
+    ctr(F, 'Round table', 20.8, 55.5, 2.8, 2.8, COL.table, { shape: 'oval' }),
+    // office / bedroom 2
+    tl(F, 'Bed', 3.5, 44.6, 4.8, 5.6, COL.bed),
+    tl(F, 'Art cabinet', 9.0, 43.9, 1.9, 3.4, COL.store),
+    tl(F, 'Printer', 3.0, 41.0, 2.2, 1.3, COL.tech),
+    tl(F, 'Chair', 0.1, 41.2, 2, 2, COL.seat),
+    tl(F, 'Chair', 0.9, 48.5, 2, 2, COL.seat),
+  ];
+}
+const PRESETS = [
+  ['Sofa', 7, 3, COL.seat], ['Loveseat', 5, 3, COL.seat], ['Armchair', 2.75, 2.75, COL.seat], ['Chair', 1.6, 1.6, COL.seat], ['Ottoman', 2, 2, COL.seat],
+  ['Queen bed', 5, 6.67, COL.bed], ['King bed', 6.33, 6.67, COL.bed], ['Full bed', 4.5, 6.25, COL.bed], ['Twin bed', 3.17, 6.25, COL.bed],
+  ['Dining table', 5, 3, COL.table], ['Round table', 3.5, 3.5, COL.table, 'oval'], ['Coffee table', 4, 2, COL.table], ['Side table', 1.5, 1.5, COL.table], ['Desk', 4.5, 2.25, COL.table],
+  ['Dresser', 5, 1.6, COL.store], ['Bookcase', 3, 1, COL.store], ['Cabinet', 3, 1.5, COL.store], ['Nightstand', 1.5, 1.5, COL.store],
+  ['TV', 4, 0.5, COL.tech], ['Rug', 8, 5, '#d67fb0', 'round'], ['Plant', 1.5, 1.5, '#3aa6a0', 'oval'], ['Custom piece', 3, 2, '#c7b23a'],
+];
+
+// ---------- state ----------
+let S = { items: defaultItems() };
+let sel = null;                       // id of the selected item
+let view = { z: 12, tx: 40, ty: 40, r: 0 };
+const undoStack = [];
+const KEY = 'house-planner-v1';
+const STATIC = location.hostname.endsWith('github.io') || location.protocol === 'file:';   // no server behind the page: this browser keeps the layout
+const item = (id) => S.items.find((i) => i.id === id);
+const snapshot = () => JSON.stringify(S.items);
+const remember = () => { undoStack.push(snapshot()); if (undoStack.length > 150) undoStack.shift(); };
+function undo() { const s = undoStack.pop(); if (!s) return; S.items = JSON.parse(s); if (!item(sel)) sel = null; changed(false); }
+
+let saveTimer = null, lastSaved = '';
+function changed(save = true) { render(); if (save !== false || true) queueSave(); }
+function queueSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const body = JSON.stringify({ v: 1, items: S.items }); if (body === lastSaved) return;
+    try { localStorage.setItem(KEY, body); } catch (e) { /* private mode: the server copy is enough */ }
+    if (STATIC) { lastSaved = body; say('Saved in this browser'); return; }
+    try { const r = await fetch('api/layout', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }); say(r.ok ? 'Saved' : 'Saved in this browser only'); if (r.ok) lastSaved = body; }
+    catch (e) { say('Saved in this browser only'); }
+  }, 500);
+}
+function say(t) { $('status').textContent = t; }
+function adopt(data) {
+  if (!data || !Array.isArray(data.items)) return false;
+  S.items = data.items.filter((i) => i && isFinite(i.x) && isFinite(i.y) && i.w > 0 && i.h > 0).map((i) => ({ rot: 0, shape: 'rect', color: '#cccccc', name: '', kind: 'furn', ...i }));
+  nextId = S.items.reduce((m, i) => Math.max(m, i.id || 0), 0) + 1; S.items.forEach((i) => { if (!i.id) i.id = nextId++; });
+  return true;
+}
+
+// ---------- lengths ----------
+function fmt(ft) { let inches = Math.round(ft * 12); const f = Math.floor(inches / 12); inches -= f * 12; return f ? (inches ? `${f}' ${inches}"` : `${f}'`) : `${inches}"`; }
+function parseLen(t) {
+  t = String(t).trim().toLowerCase().replace(/feet|foot|ft/g, "'").replace(/inches|inch|in/g, '"').replace(/[’′]/g, "'").replace(/[”″]/g, '"');
+  let m = t.match(/^(\d+(?:\.\d+)?)\s*'\s*(?:(\d+(?:\.\d+)?)\s*"?)?$/); if (m) return +m[1] + (m[2] ? +m[2] / 12 : 0);
+  m = t.match(/^(\d+(?:\.\d+)?)\s*"$/); if (m) return +m[1] / 12;
+  m = t.match(/^(\d+(?:\.\d+)?)$/); if (m) return +m[1];
+  return NaN;
+}
+
+// ---------- view ----------
+const svg = $('cv'), world = $('world');
+const toScreen = (x, y) => { const [a, b] = rot(x, y, view.r); return [view.tx + view.z * a, view.ty + view.z * b]; };
+const toWorld = (sx, sy) => rot((sx - view.tx) / view.z, (sy - view.ty) / view.z, -view.r);
+const local = (e) => { const b = svg.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+function corners(i) { return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const [dx, dy] = rot(a * i.w / 2, b * i.h / 2, i.rot); return [i.x + dx, i.y + dy]; }); }
+function fit() {
+  const b = svg.getBoundingClientRect(); if (!b.width || !S.items.length) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const i of S.items) for (const [x, y] of corners(i)) { const [a, c] = rot(x, y, view.r); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, c); y1 = Math.max(y1, c); }
+  const pad = 24; view.z = Math.max(2, Math.min((b.width - 2 * pad) / (x1 - x0), (b.height - 2 * pad) / (y1 - y0)));
+  view.tx = (b.width - view.z * (x1 - x0)) / 2 - view.z * x0; view.ty = (b.height - view.z * (y1 - y0)) / 2 - view.z * y0; render();
+}
+function zoomAt(sx, sy, k) { const [wx, wy] = toWorld(sx, sy); view.z = Math.max(2, Math.min(160, view.z * k)); const [a, b] = rot(wx, wy, view.r); view.tx = sx - view.z * a; view.ty = sy - view.z * b; render(); }
+
+// ---------- drawing ----------
+function ink(hex) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#1f2a33' : '#ffffff'; }
+function shapeEl(i, attrs) {
+  if (i.shape === 'oval') return el('ellipse', { cx: 0, cy: 0, rx: i.w / 2, ry: i.h / 2, ...attrs });
+  const r = i.shape === 'round' ? Math.min(i.w, i.h) * 0.25 : 0;
+  return el('rect', { x: -i.w / 2, y: -i.h / 2, width: i.w, height: i.h, rx: r, ...attrs });
+}
+function render() {
+  world.setAttribute('transform', `translate(${view.tx} ${view.ty}) scale(${view.z}) rotate(${view.r})`);
+  const px = 1 / view.z, gR = $('gRooms'), gF = $('gFurn'), gS = $('gSel'), editR = $('editRooms').checked;
+  gR.replaceChildren(); gF.replaceChildren(); gS.replaceChildren();
+  for (const i of S.items) {
+    const room = i.kind === 'room', g = el('g', { transform: `translate(${i.x} ${i.y}) rotate(${i.rot})`, 'data-id': i.id });
+    g.append(shapeEl(i, room ? { fill: i.color, 'fill-opacity': 0.75, stroke: '#3b4650', 'stroke-width': 0.3, 'stroke-linejoin': 'miter' }
+      : { fill: i.color, stroke: 'rgba(0,0,0,.55)', 'stroke-width': Math.max(0.04, 1.2 * px) }));
+    const up = -i.rot - view.r;                                             // labels stay upright on the screen
+    if (room) {
+      // the room's name sits in the corner that is top left on the screen, out of the way of the furniture
+      const fs = Math.max(10 * px, Math.min(0.62, Math.min(i.w, i.h) * 0.14)), q = Math.abs(((i.rot + view.r) % 180 + 180) % 180 - 90) < 45;
+      const hw = (q ? i.h : i.w) / 2, hh = (q ? i.w : i.h) / 2, lx = -hw + 0.35, ly = -hh + 0.3 + fs;
+      const t = el('text', { class: 'lbl', transform: `rotate(${up})`, 'text-anchor': 'start', 'font-size': fs, fill: '#2c3640', 'font-weight': 650 });
+      t.append(el('tspan', { x: lx, y: ly }, [i.name]), el('tspan', { x: lx, dy: fs * 1.15, 'font-weight': 400, 'font-size': fs * 0.85 }, [`${fmt(i.w)} × ${fmt(i.h)}`]));
+      if (hw * 2 * view.z >= 46) g.append(t);
+      if (!editR) g.style.pointerEvents = 'none';
+      gR.append(g);
+    } else {
+      const fs = Math.max(8.5 * px, Math.min(0.55, Math.min(i.w, i.h) * 0.34));
+      if (Math.min(i.w, i.h) * view.z >= 13 && i.name.length * fs * 0.52 <= Math.max(i.w, i.h) * 1.25 + 14 * px) g.append(el('text', { class: 'lbl', transform: `rotate(${up})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs, fill: ink(i.color) }, [i.name]));
+      g.style.cursor = 'move'; gF.append(g);
+    }
+  }
+  const s = item(sel);
+  if (s && (s.kind !== 'room' || editR)) {
+    const g = el('g', { transform: `translate(${s.x} ${s.y}) rotate(${s.rot})` });
+    g.append(el('rect', { x: -s.w / 2, y: -s.h / 2, width: s.w, height: s.h, fill: 'none', stroke: '#1f6feb', 'stroke-width': 2 * px, 'stroke-dasharray': `${6 * px} ${4 * px}`, 'pointer-events': 'none' }));
+    const top = -s.h / 2 - 26 * px;
+    g.append(el('line', { x1: 0, y1: -s.h / 2, x2: 0, y2: top, stroke: '#1f6feb', 'stroke-width': 1.5 * px, 'pointer-events': 'none' }));
+    g.append(el('circle', { cx: 0, cy: top, r: 8 * px, fill: '#fff', stroke: '#1f6feb', 'stroke-width': 2 * px, 'data-h': 'rot', style: 'cursor:crosshair' }));
+    for (const hx of [-1, 0, 1]) for (const hy of [-1, 0, 1]) {
+      if (!hx && !hy) continue;
+      g.append(el('circle', { cx: hx * s.w / 2, cy: hy * s.h / 2, r: 7 * px, fill: '#1f6feb', stroke: '#fff', 'stroke-width': 2 * px, 'data-h': `${hx},${hy}`, style: 'cursor:pointer' }));
+    }
+    gS.append(g);
+  }
+  const sk = $('sk'); sk.style.display = $('sketch').checked ? '' : 'none';
+  drawPanel();
+}
+
+// ---------- side panel ----------
+function drawPanel() {
+  const P = $('props'), s = item(sel), focus = document.activeElement && P.contains(document.activeElement) ? document.activeElement.id : null;
+  if (!s) { P.innerHTML = '<h2>Nothing selected</h2><p id="hint2" style="color:var(--soft);font-size:13px;margin:0">Click a piece of furniture, or add one with the buttons at the top.</p>'; }
+  else if (P.dataset.for !== String(s.id) || !focus) {
+    P.dataset.for = s.id;
+    P.innerHTML = `<h2>${s.kind === 'room' ? 'Room' : 'Furniture'}</h2>
+      <div class="row"><span>Name</span><input type="text" id="pName"></div>
+      <div class="row"><span>Width</span><input type="text" id="pW" inputmode="text"></div>
+      <div class="row"><span>Length</span><input type="text" id="pH" inputmode="text"></div>
+      <div class="row"><span>Turned</span><input type="text" id="pRot" inputmode="numeric"><button id="pTurn">90°</button></div>
+      <div class="row"><span>Shape</span><select id="pShape"><option value="rect">Rectangle</option><option value="round">Rounded</option><option value="oval">Oval / circle</option></select></div>
+      <div class="row"><span>Color</span><div class="swatches" id="pSw"></div></div>
+      <div class="row"><span></span><input type="color" id="pColor" aria-label="Any color"></div>
+      <div class="btns"><button id="pDup">Duplicate</button><button id="pFront">To front</button><button id="pBack">To back</button><button id="pDel" class="danger">Delete</button></div>`;
+    $('pName').value = s.name; $('pW').value = fmt(s.w); $('pH').value = fmt(s.h); $('pRot').value = Math.round(s.rot) + '°'; $('pShape').value = s.shape; $('pColor').value = s.color;
+    for (const c of SWATCHES) { const b = document.createElement('button'); b.style.background = c; b.title = c; if (c === s.color) b.className = 'on'; b.onclick = () => edit((i) => { i.color = c; }); $('pSw').append(b); }
+    $('pName').oninput = (e) => edit((i) => { i.name = e.target.value; }, true);
+    const len = (id, key) => { $(id).onchange = (e) => { const v = parseLen(e.target.value); if (isFinite(v) && v >= 0.25 && v <= 200) edit((i) => { i[key] = v; }); else e.target.value = fmt(item(sel)[key]); }; };
+    len('pW', 'w'); len('pH', 'h');
+    $('pRot').onchange = (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) edit((i) => { i.rot = ((v % 360) + 360) % 360; }); };
+    $('pTurn').onclick = () => edit((i) => { i.rot = (i.rot + 90) % 360; });
+    $('pShape').onchange = (e) => edit((i) => { i.shape = e.target.value; });
+    $('pColor').oninput = (e) => edit((i) => { i.color = e.target.value; }, true);
+    $('pDup').onclick = duplicate; $('pDel').onclick = removeSel;
+    $('pFront').onclick = () => reorder(true); $('pBack').onclick = () => reorder(false);
+  }
+  if (!s) P.dataset.for = '';
+  const li = (i) => { const e = document.createElement('li'); if (i.id === sel) e.className = 'on'; e.innerHTML = '<i></i><b style="font-weight:500"></b><small></small>'; e.children[0].style.background = i.color; e.children[1].textContent = i.name || '(no name)'; e.children[2].textContent = `${fmt(i.w)} × ${fmt(i.h)}`; e.onclick = () => { if (i.kind === 'room' && !$('editRooms').checked) $('editRooms').checked = true; sel = i.id; render(); }; return e; };
+  $('listF').replaceChildren(...S.items.filter((i) => i.kind !== 'room').map(li));
+  $('listR').replaceChildren(...S.items.filter((i) => i.kind === 'room').map(li));
+}
+let typing = null;
+function edit(fn, quiet) {                       // quiet: typing in a field (one undo step for the whole burst, the field is not redrawn)
+  const s = item(sel); if (!s) return;
+  if (!quiet || typing !== sel) remember(); typing = quiet ? sel : null;
+  fn(s); if (!quiet) $('props').dataset.for = ''; changed();
+}
+function duplicate() { const s = item(sel); if (!s) return; remember(); const c = { ...s, id: nextId++, x: s.x + 1, y: s.y + 1 }; S.items.push(c); sel = c.id; $('props').dataset.for = ''; changed(); }
+function removeSel() { const s = item(sel); if (!s) return; remember(); S.items = S.items.filter((i) => i !== s); sel = null; changed(); }
+function reorder(front) { const s = item(sel); if (!s) return; remember(); S.items = S.items.filter((i) => i !== s); if (front) S.items.push(s); else S.items.unshift(s); changed(); }
+function addItem(kind, name, w, h, color, shape) {
+  remember(); const b = svg.getBoundingClientRect(), [x, y] = toWorld(b.width / 2, b.height / 2);
+  const it = { id: nextId++, kind, name, x: snapV(x), y: snapV(y), w, h, rot: 0, shape: shape || 'rect', color };
+  if (kind === 'room') { S.items.unshift(it); $('editRooms').checked = true; } else S.items.push(it);
+  sel = it.id; $('props').dataset.for = ''; changed();
+}
+const snapV = (v) => { const s = +$('snap').value / 12; return s ? Math.round(v / s) * s : v; };
+
+// ---------- pointer work ----------
+const pointers = new Map(); let drag = null, pinch = null;
+svg.addEventListener('pointerdown', (e) => {
+  svg.setPointerCapture(e.pointerId); pointers.set(e.pointerId, local(e));
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; if (drag && drag.moved === false) drag = null; return; }
+  const [sx, sy] = local(e), [wx, wy] = toWorld(sx, sy), h = e.target.getAttribute && e.target.getAttribute('data-h'), g = e.target.closest && e.target.closest('g[data-id]');
+  if (h && item(sel)) { const s = item(sel); drag = { type: h === 'rot' ? 'rot' : 'size', h, start: { ...s }, before: snapshot(), moved: false }; return; }
+  if (g) {
+    const id = +g.getAttribute('data-id'), s = item(id); if (sel !== id) { sel = id; $('props').dataset.for = ''; render(); }
+    drag = { type: 'move', id, ox: wx - s.x, oy: wy - s.y, before: snapshot(), moved: false }; return;
+  }
+  drag = { type: 'pan', sx, sy, tx: view.tx, ty: view.ty, moved: false }; svg.classList.add('panning');
+});
+svg.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, local(e));
+  if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch.d > 0) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch.d); pinch.d = d; return; }
+  if (!drag) return; const [sx, sy] = local(e), [wx, wy] = toWorld(sx, sy);
+  if (drag.type === 'pan') { if (Math.hypot(sx - drag.sx, sy - drag.sy) > 3) drag.moved = true; view.tx = drag.tx + sx - drag.sx; view.ty = drag.ty + sy - drag.sy; render(); return; }
+  const s = item(drag.type === 'move' ? drag.id : sel); if (!s) return; drag.moved = true;
+  if (drag.type === 'move') {
+    let x = wx - drag.ox, y = wy - drag.oy;
+    if (Math.abs(s.rot % 90) < 0.01) { const q = Math.abs(s.rot % 180) < 0.01, hw = (q ? s.w : s.h) / 2, hh = (q ? s.h : s.w) / 2; x = snapV(x - hw) + hw; y = snapV(y - hh) + hh; } else { x = snapV(x); y = snapV(y); }   // square pieces snap by their edges
+    s.x = x; s.y = y;
+  } else if (drag.type === 'rot') {
+    let a = Math.atan2(wy - s.y, wx - s.x) * 180 / Math.PI + 90; if (!e.shiftKey) a = Math.round(a / 15) * 15; s.rot = ((a % 360) + 360) % 360;
+  } else {
+    const [hx, hy] = drag.h.split(',').map(Number), b = drag.start, [ax, ay] = rot(-hx * b.w / 2, -hy * b.h / 2, b.rot), AX = b.x + ax, AY = b.y + ay, [dx, dy] = rot(wx - AX, wy - AY, -b.rot);
+    const w = hx ? Math.max(0.25, snapV(hx * dx)) : b.w, hgt = hy ? Math.max(0.25, snapV(hy * dy)) : b.h, [cx, cy] = rot(hx * w / 2, hy * hgt / 2, b.rot);
+    s.w = w; s.h = hgt; s.x = AX + cx; s.y = AY + cy;
+  }
+  $('props').dataset.for = ''; render();
+});
+const endPointer = (e) => {
+  pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; if (!drag || pointers.size) return;
+  svg.classList.remove('panning');
+  if (drag.type === 'pan') { if (!drag.moved && sel != null) { sel = null; render(); } }
+  else if (drag.moved && drag.before !== snapshot()) { undoStack.push(drag.before); queueSave(); }
+  drag = null;
+};
+svg.addEventListener('pointerup', endPointer); svg.addEventListener('pointercancel', endPointer);
+svg.addEventListener('wheel', (e) => { e.preventDefault(); const [sx, sy] = local(e); zoomAt(sx, sy, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
+
+document.addEventListener('keydown', (e) => {
+  const t = e.target.tagName; if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return; }
+  const s = item(sel); if (!s) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSel(); return; }
+  if (e.key === 'Escape') { sel = null; render(); return; }
+  if (e.key.toLowerCase() === 'r') { edit((i) => { i.rot = (i.rot + 90) % 360; }); return; }
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+  e.preventDefault(); const step = e.shiftKey ? 1 : 1 / 12, [dx, dy] = rot(d[0] * step, d[1] * step, -view.r);   // arrows follow the screen, also when the plan is turned
+  edit((i) => { i.x += dx; i.y += dy; });
+});
+
+// ---------- buttons ----------
+PRESETS.forEach((p, k) => { const o = document.createElement('option'); o.value = k; o.textContent = `${p[0]} (${fmt(p[1])} × ${fmt(p[2])})`; $('preset').append(o); });
+$('addF').onclick = () => { const p = PRESETS[+$('preset').value]; addItem('furn', p[0], p[1], p[2], p[3], p[4]); };
+$('addR').onclick = () => addItem('room', 'New room', 10, 10, '#f6dcdc');
+$('undo').onclick = undo; $('fit').onclick = fit;
+$('zin').onclick = () => { const b = svg.getBoundingClientRect(); zoomAt(b.width / 2, b.height / 2, 1.25); };
+$('zout').onclick = () => { const b = svg.getBoundingClientRect(); zoomAt(b.width / 2, b.height / 2, 0.8); };
+$('turn').onclick = () => { view.r = (view.r + 270) % 360; try { localStorage.setItem(KEY + '-turn', view.r); } catch (e) {} fit(); };
+$('editRooms').onchange = () => { if (!$('editRooms').checked && item(sel) && item(sel).kind === 'room') sel = null; render(); };
+$('sketch').onchange = render; $('snap').onchange = () => {};
+$('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: S.items }, null, 1)], { type: 'application/json' })); a.download = 'house-layout.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+$('imp').onclick = () => $('file').click();
+// A share link carries the whole layout in the address itself (squeezed), so nothing is stored anywhere else.
+const SHORT = ['id', 'kind', 'name', 'x', 'y', 'w', 'h', 'rot', 'shape', 'color'];
+async function squeeze(bytes, how) { const s = new Blob([bytes]).stream().pipeThrough(new (how === 'in' ? CompressionStream : DecompressionStream)('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+async function pack() {
+  const rows = S.items.map((i) => SHORT.map((k) => (typeof i[k] === 'number' ? Math.round(i[k] * 1000) / 1000 : i[k])));
+  const z = await squeeze(new TextEncoder().encode(JSON.stringify(rows)), 'in'); let b = ''; for (const c of z) b += String.fromCharCode(c);
+  return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function unpack(t) {
+  const b = atob(t.replace(/-/g, '+').replace(/_/g, '/')), z = Uint8Array.from(b, (c) => c.charCodeAt(0));
+  const rows = JSON.parse(new TextDecoder().decode(await squeeze(z, 'out')));
+  return { items: rows.map((r) => Object.fromEntries(SHORT.map((k, n) => [k, r[n]]))) };
+}
+$('share').onclick = async () => {
+  try { const url = location.origin + location.pathname + '#l=' + await pack(); await navigator.clipboard.writeText(url); say('Link copied: whoever opens it sees this layout'); }
+  catch (e) { try { prompt('Copy this link:', location.origin + location.pathname + '#l=' + await pack()); } catch (x) { say('This browser cannot make a share link'); } }
+};
+$('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const before = snapshot(), d = JSON.parse(await f.text()); if (adopt(d)) { undoStack.push(before); sel = null; changed(); fit(); } else say('That file is not a layout'); } catch (x) { say('That file is not a layout'); } e.target.value = ''; };
+$('reset').onclick = () => { if (!confirm('Put everything back the way the pencil sketch had it? (Undo brings your layout back.)')) return; remember(); S.items = defaultItems(); sel = null; changed(); fit(); };
+window.addEventListener('resize', render);
+
+// ---------- start ----------
+(async function start() {
+  // the photo of the sketch, laid under the plan: about 29.5 pixels to the foot, with the house's corner at pixel (190, 120)
+  const sk = $('sk'); sk.setAttribute('x', (150 - 190) / 29.5); sk.setAttribute('y', (112 - 120) / 29); sk.setAttribute('width', (1125 - 150) / 29.5); sk.setAttribute('height', (2000 - 112) / 29);
+  let got = false;
+  const shared = (location.hash.match(/l=([A-Za-z0-9_-]+)/) || [])[1];
+  if (shared) { try { got = adopt(await unpack(shared)); if (got) { say('Opened a shared layout'); history.replaceState(null, '', location.pathname); } } catch (e) { say('That share link could not be read'); } }
+  if (!got && !STATIC) { try { const r = await fetch('api/layout'); if (r.ok) got = adopt(await r.json()); } catch (e) { /* no server: this browser's copy */ } }
+  if (!got) { try { got = adopt(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {} }
+  if (!got) S.items = defaultItems();
+  lastSaved = JSON.stringify({ v: 1, items: S.items });
+  const b = svg.getBoundingClientRect(); let r0 = null; try { r0 = localStorage.getItem(KEY + '-turn'); } catch (e) {}
+  view.r = r0 != null ? +r0 : (b.width > b.height * 1.2 ? 270 : 0);      // a long house on a wide screen: start turned on its side
+  fit();
+})();
+</script>
+</body>
+</html>
