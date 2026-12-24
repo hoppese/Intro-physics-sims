@@ -51,7 +51,7 @@
 <header>
   <h1>House planner</h1>
   <select id="preset" aria-label="Furniture to add"></select>
-  <button class="primary" id="addF">Add furniture</button>
+  <button class="primary" id="addF">Add</button>
   <button id="addR">Add room</button>
   <span class="sep"></span>
   <button id="undo" title="Ctrl+Z">Undo</button>
@@ -82,10 +82,10 @@
   </div>
   <aside>
     <div id="props"></div>
-    <h2>Furniture</h2><ul class="list" id="listF"></ul>
+    <h2>Furniture and people</h2><ul class="list" id="listF"></ul>
     <h2>Rooms</h2><ul class="list" id="listR"></ul>
     <h2>How to</h2>
-    <p id="hint">Drag a piece to move it. Drag a corner or side dot to resize, and the round handle to turn it (hold Shift to turn freely). Drag empty floor to slide the plan; scroll or pinch to zoom. Arrow keys nudge by an inch (Shift: a foot). Delete removes the selected piece. Tick “Edit rooms” to move or reshape rooms. Sizes accept 5'6", 66" or 5.5 (feet). Everything saves by itself in this browser. “Copy share link” makes a link that opens your current layout for someone else.</p>
+    <p id="hint">Drag a piece to move it. Drag a corner or side dot to resize, and the round handle to turn it (hold Shift to turn freely). Drag empty floor to slide the plan; scroll or pinch to zoom. Arrow keys nudge by an inch (Shift: a foot). Delete removes the selected piece. The man and the woman stand on the floor, sit when you put them on a sofa, chair or bench, and lie down on a bed (it goes by the piece’s name); turn them with the round handle. Tick “Edit rooms” to move or reshape rooms. Sizes accept 5'6", 66" or 5.5 (feet). Everything saves by itself in this browser. “Copy share link” makes a link that opens your current layout for someone else.</p>
   </aside>
 </main>
 <script>
@@ -161,6 +161,7 @@ function defaultItems() {
     tl(F, 'Printer', 3.0, 41.0, 2.2, 1.3, COL.tech),
     tl(F, 'Chair', 0.1, 41.2, 2, 2, COL.seat),
     tl(F, 'Chair', 0.9, 48.5, 2, 2, COL.seat),
+    person('man', 14.2, 29.6), person('woman', 21.5, 40.2),
   ];
 }
 const PRESETS = [
@@ -170,6 +171,50 @@ const PRESETS = [
   ['Dresser', 5, 1.6, COL.store], ['Bookcase', 3, 1, COL.store], ['Cabinet', 3, 1.5, COL.store], ['Nightstand', 1.5, 1.5, COL.store],
   ['TV', 4, 0.5, COL.tech], ['Rug', 8, 5, '#d67fb0', 'round'], ['Plant', 1.5, 1.5, '#3aa6a0', 'oval'], ['Custom piece', 3, 2, '#c7b23a'],
 ];
+
+// ---------- people: seen from above, they stand on the floor, sit on a seat and lie on a bed ----------
+const SKIN = ['#f3d2b3', '#e0b089', '#c08a5c', '#8d5a3b', '#5c3a26'];
+const PEOPLE = { man: { name: 'Man', tall: 5.9, color: '#2f7f86', skin: '#8d5a3b', hair: '#1d1a18' }, woman: { name: 'Woman', tall: 5.4, color: '#d9655b', skin: '#f3d2b3', hair: '#5a3620' } };
+const person = (who, x, y) => ({ id: nextId++, kind: 'person', who, name: PEOPLE[who].name, x, y, w: 1.7, h: 1.1, rot: 0, shape: 'rect', color: PEOPLE[who].color, skin: PEOPLE[who].skin, pose: 'stand', on: null });
+const IS_BED = /\bbeds?\b|daybed|mattress|futon|\bcot\b|crib/i, IS_SEAT = /sofa|couch|chair|seat|bench|ottoman|stool|recliner|rocker|settee|chaise|toilet/i;
+const POSE = { stand: 'Standing', sit: 'Sitting', lie: 'Lying down' };
+function settle(p) {
+  let host = null;
+  for (const f of S.items) {
+    if (f.kind !== 'furn' || !(IS_BED.test(f.name) || IS_SEAT.test(f.name))) continue;
+    const [lx, ly] = rot(p.x - f.x, p.y - f.y, -f.rot); if (Math.abs(lx) <= f.w / 2 && Math.abs(ly) <= f.h / 2) host = f;
+  }
+  const pose = !host ? 'stand' : IS_BED.test(host.name) ? 'lie' : 'sit', on = host ? host.id : null, tall = (PEOPLE[p.who] || PEOPLE.man).tall;
+  const moved = p.px !== p.x || p.py !== p.y, newHost = on !== p.on || pose !== p.pose;
+  if (pose === 'lie' && (newHost || moved)) {            // along the bed, head toward the end the person was put nearer to
+    const [lx, ly] = rot(p.x - host.x, p.y - host.y, -host.rot), up = host.h >= host.w, lim = Math.max(0, (Math.max(host.w, host.h) - tall) / 2), keep = (t) => Math.max(-lim, Math.min(lim, t));
+    p.rot = (((up ? (ly <= 0 ? 0 : 180) : (lx <= 0 ? -90 : 90)) + host.rot) % 360 + 360) % 360;
+    const [dx, dy] = rot(up ? lx : keep(lx), up ? keep(ly) : ly, host.rot); p.x = host.x + dx; p.y = host.y + dy;     // the whole body on the bed, if the bed is long enough
+  } else if (pose === 'sit' && newHost) p.rot = host.rot;   // square to the seat; turn them with the round handle
+  p.pose = pose; p.on = on; p.px = p.x; p.py = p.y;
+  [p.w, p.h] = pose === 'lie' ? [1.8, tall] : pose === 'sit' ? [1.7, 2.6] : [1.7, 1.1];
+}
+function personEl(i, px) {
+  const P = PEOPLE[i.who] || PEOPLE.man, skin = i.skin || P.skin, cloth = i.color, hair = P.hair, long = i.who === 'woman', out = [], pants = '#3d4a5c', shoe = '#2a2f36';
+  const st = { stroke: 'rgba(0,0,0,.6)', 'stroke-width': Math.max(0.03, px) };
+  const E = (cx, cy, rx, ry, fill) => out.push(el('ellipse', { cx, cy, rx, ry, fill, ...st }));
+  const B = (x, y, w, h, fill) => out.push(el('rect', { x, y, width: w, height: h, rx: Math.min(w, h) / 2, fill, ...st }));
+  if (i.pose === 'lie') {
+    const top = -i.h / 2;
+    B(-0.52, top + 2.75, 0.46, i.h - 3.05, pants); B(0.06, top + 2.75, 0.46, i.h - 3.05, pants);       // legs
+    E(-0.29, i.h / 2 - 0.2, 0.2, 0.2, skin); E(0.29, i.h / 2 - 0.2, 0.2, 0.2, skin);                     // feet
+    B(-0.88, top + 0.95, 0.3, 1.9, skin); B(0.58, top + 0.95, 0.3, 1.9, skin);                           // arms
+    B(-0.62, top + 0.8, 1.24, 2.15, cloth);                                                              // body
+    E(0, top + 0.42, long ? 0.56 : 0.4, long ? 0.5 : 0.4, hair); E(0, top + 0.44, 0.31, 0.33, skin);    // hair on the pillow, and the face
+  } else {
+    const sit = i.pose === 'sit', cy = sit ? -0.75 : 0;
+    if (sit) { B(-0.56, cy, 0.46, 1.5, pants); B(0.1, cy, 0.46, 1.5, pants); E(-0.33, cy + 1.68, 0.2, 0.26, shoe); E(0.33, cy + 1.68, 0.2, 0.26, shoe); }
+    else { E(-0.3, 0.3, 0.17, 0.24, shoe); E(0.3, 0.3, 0.17, 0.24, shoe); }
+    E(0, cy, 0.82, 0.42, cloth);                                                                         // shoulders
+    E(0, cy - (long ? 0.16 : 0.06), long ? 0.4 : 0.35, long ? 0.46 : 0.35, hair); E(0, cy + 0.07, 0.29, 0.29, skin);   // hair behind, face in front
+  }
+  return out;
+}
 
 // ---------- state ----------
 let S = { items: defaultItems() };
@@ -239,14 +284,19 @@ function render() {
   world.setAttribute('transform', `translate(${view.tx} ${view.ty}) scale(${view.z}) rotate(${view.r})`);
   const px = 1 / view.z, gR = $('gRooms'), gF = $('gFurn'), gS = $('gSel'), editR = $('editRooms').checked;
   gR.replaceChildren(); gF.replaceChildren(); gS.replaceChildren();
-  for (const i of S.items) {
+  for (const i of S.items) if (i.kind === 'person') settle(i);
+  for (const i of [...S.items.filter((i) => i.kind !== 'person'), ...S.items.filter((i) => i.kind === 'person')]) {
     const room = i.kind === 'room', g = el('g', { transform: `translate(${i.x} ${i.y}) rotate(${i.rot})`, 'data-id': i.id });
+    if (i.kind === 'person') {
+      g.append(el('rect', { x: -i.w / 2, y: -i.h / 2, width: i.w, height: i.h, fill: 'transparent' }), ...personEl(i, px));
+      g.style.cursor = 'move'; gF.append(g); continue;
+    }
     g.append(shapeEl(i, room ? { fill: i.color, 'fill-opacity': 0.75, stroke: '#3b4650', 'stroke-width': 0.3, 'stroke-linejoin': 'miter' }
       : { fill: i.color, stroke: 'rgba(0,0,0,.55)', 'stroke-width': Math.max(0.04, 1.2 * px) }));
     const up = -i.rot - view.r;                                             // labels stay upright on the screen
     if (room) {
       // the room's name sits in the corner that is top left on the screen, out of the way of the furniture
-      const fs = Math.max(10 * px, Math.min(0.62, Math.min(i.w, i.h) * 0.14)), q = Math.abs(((i.rot + view.r) % 180 + 180) % 180 - 90) < 45;
+      const fs = Math.min(15 * px, Math.max(10 * px, Math.min(0.62, Math.min(i.w, i.h) * 0.14))), q = Math.abs(((i.rot + view.r) % 180 + 180) % 180 - 90) < 45;
       const hw = (q ? i.h : i.w) / 2, hh = (q ? i.w : i.h) / 2, lx = -hw + 0.35, ly = -hh + 0.3 + fs;
       const t = el('text', { class: 'lbl', transform: `rotate(${up})`, 'text-anchor': 'start', 'font-size': fs, fill: '#2c3640', 'font-weight': 650 });
       t.append(el('tspan', { x: lx, y: ly }, [i.name]), el('tspan', { x: lx, dy: fs * 1.15, 'font-weight': 400, 'font-size': fs * 0.85 }, [`${fmt(i.w)} × ${fmt(i.h)}`]));
@@ -254,7 +304,7 @@ function render() {
       if (!editR) g.style.pointerEvents = 'none';
       gR.append(g);
     } else {
-      const fs = Math.max(8.5 * px, Math.min(0.55, Math.min(i.w, i.h) * 0.34));
+      const fs = Math.min(13 * px, Math.max(8.5 * px, Math.min(0.55, Math.min(i.w, i.h) * 0.34)));
       if (Math.min(i.w, i.h) * view.z >= 13 && i.name.length * fs * 0.52 <= Math.max(i.w, i.h) * 1.25 + 14 * px) g.append(el('text', { class: 'lbl', transform: `rotate(${up})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs, fill: ink(i.color) }, [i.name]));
       g.style.cursor = 'move'; gF.append(g);
     }
@@ -267,7 +317,7 @@ function render() {
     g.append(el('line', { x1: 0, y1: -s.h / 2, x2: 0, y2: top, stroke: '#1f6feb', 'stroke-width': 1.5 * px, 'pointer-events': 'none' }));
     g.append(el('circle', { cx: 0, cy: top, r: 8 * px, fill: '#fff', stroke: '#1f6feb', 'stroke-width': 2 * px, 'data-h': 'rot', style: 'cursor:crosshair' }));
     for (const hx of [-1, 0, 1]) for (const hy of [-1, 0, 1]) {
-      if (!hx && !hy) continue;
+      if ((!hx && !hy) || s.kind === 'person') continue;                    // a person's size follows from what they are doing
       g.append(el('circle', { cx: hx * s.w / 2, cy: hy * s.h / 2, r: 7 * px, fill: '#1f6feb', stroke: '#fff', 'stroke-width': 2 * px, 'data-h': `${hx},${hy}`, style: 'cursor:pointer' }));
     }
     gS.append(g);
@@ -279,10 +329,10 @@ function render() {
 // ---------- side panel ----------
 function drawPanel() {
   const P = $('props'), s = item(sel), focus = document.activeElement && P.contains(document.activeElement) ? document.activeElement.id : null;
-  if (!s) { P.innerHTML = '<h2>Nothing selected</h2><p id="hint2" style="color:var(--soft);font-size:13px;margin:0">Click a piece of furniture, or add one with the buttons at the top.</p>'; }
+  if (!s) { P.innerHTML = '<h2>Nothing selected</h2><p id="hint2" style="color:var(--soft);font-size:13px;margin:0">Click a piece of furniture or a person, or add one with the list and the Add button at the top.</p>'; }
   else if (P.dataset.for !== String(s.id) || !focus) {
     P.dataset.for = s.id;
-    P.innerHTML = `<h2>${s.kind === 'room' ? 'Room' : 'Furniture'}</h2>
+    P.innerHTML = `<h2>${s.kind === 'room' ? 'Room' : s.kind === 'person' ? 'Person' : 'Furniture'}</h2>
       <div class="row"><span>Name</span><input type="text" id="pName"></div>
       <div class="row"><span>Width</span><input type="text" id="pW" inputmode="text"></div>
       <div class="row"><span>Length</span><input type="text" id="pH" inputmode="text"></div>
@@ -293,6 +343,14 @@ function drawPanel() {
       <div class="btns"><button id="pDup">Duplicate</button><button id="pFront">To front</button><button id="pBack">To back</button><button id="pDel" class="danger">Delete</button></div>`;
     $('pName').value = s.name; $('pW').value = fmt(s.w); $('pH').value = fmt(s.h); $('pRot').value = Math.round(s.rot) + '°'; $('pShape').value = s.shape; $('pColor').value = s.color;
     for (const c of SWATCHES) { const b = document.createElement('button'); b.style.background = c; b.title = c; if (c === s.color) b.className = 'on'; b.onclick = () => edit((i) => { i.color = c; }); $('pSw').append(b); }
+    if (s.kind === 'person') {
+      for (const id of ['pW', 'pH', 'pShape']) $(id).closest('.row').style.display = 'none';
+      const host = item(s.on), r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<span>Now</span><b style="font-weight:500"></b>';
+      r.children[1].textContent = POSE[s.pose] + (host ? ` on the ${host.name.toLowerCase()}` : ''); $('pName').closest('.row').after(r);
+      const k = document.createElement('div'); k.className = 'row'; k.innerHTML = '<span>Skin</span><div class="swatches"></div>';
+      for (const c of SKIN) { const b = document.createElement('button'); b.style.background = c; b.title = 'Skin tone'; if (c === s.skin) b.className = 'on'; b.onclick = () => edit((i) => { i.skin = c; }); k.children[1].append(b); }
+      $('pSw').closest('.row').before(k); $('pSw').closest('.row').firstElementChild.textContent = 'Clothes';
+    }
     $('pName').oninput = (e) => edit((i) => { i.name = e.target.value; }, true);
     const len = (id, key) => { $(id).onchange = (e) => { const v = parseLen(e.target.value); if (isFinite(v) && v >= 0.25 && v <= 200) edit((i) => { i[key] = v; }); else e.target.value = fmt(item(sel)[key]); }; };
     len('pW', 'w'); len('pH', 'h');
@@ -304,7 +362,7 @@ function drawPanel() {
     $('pFront').onclick = () => reorder(true); $('pBack').onclick = () => reorder(false);
   }
   if (!s) P.dataset.for = '';
-  const li = (i) => { const e = document.createElement('li'); if (i.id === sel) e.className = 'on'; e.innerHTML = '<i></i><b style="font-weight:500"></b><small></small>'; e.children[0].style.background = i.color; e.children[1].textContent = i.name || '(no name)'; e.children[2].textContent = `${fmt(i.w)} × ${fmt(i.h)}`; e.onclick = () => { if (i.kind === 'room' && !$('editRooms').checked) $('editRooms').checked = true; sel = i.id; render(); }; return e; };
+  const li = (i) => { const e = document.createElement('li'); if (i.id === sel) e.className = 'on'; e.innerHTML = '<i></i><b style="font-weight:500"></b><small></small>'; e.children[0].style.background = i.color; e.children[1].textContent = i.name || '(no name)'; e.children[2].textContent = i.kind === 'person' ? POSE[i.pose].toLowerCase() : `${fmt(i.w)} × ${fmt(i.h)}`; e.onclick = () => { if (i.kind === 'room' && !$('editRooms').checked) $('editRooms').checked = true; sel = i.id; render(); }; return e; };
   $('listF').replaceChildren(...S.items.filter((i) => i.kind !== 'room').map(li));
   $('listR').replaceChildren(...S.items.filter((i) => i.kind === 'room').map(li));
 }
@@ -382,7 +440,12 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- buttons ----------
 PRESETS.forEach((p, k) => { const o = document.createElement('option'); o.value = k; o.textContent = `${p[0]} (${fmt(p[1])} × ${fmt(p[2])})`; $('preset').append(o); });
-$('addF').onclick = () => { const p = PRESETS[+$('preset').value]; addItem('furn', p[0], p[1], p[2], p[3], p[4]); };
+for (const who of ['man', 'woman']) { const o = document.createElement('option'); o.value = who; o.textContent = `${PEOPLE[who].name} (a person)`; $('preset').append(o); }
+$('addF').onclick = () => {
+  const v = $('preset').value;
+  if (PEOPLE[v]) { remember(); const b = svg.getBoundingClientRect(), [x, y] = toWorld(b.width / 2, b.height / 2), p = person(v, x, y); S.items.push(p); sel = p.id; $('props').dataset.for = ''; changed(); return; }
+  const p = PRESETS[+v]; addItem('furn', p[0], p[1], p[2], p[3], p[4]);
+};
 $('addR').onclick = () => addItem('room', 'New room', 10, 10, '#f6dcdc');
 $('undo').onclick = undo; $('fit').onclick = fit;
 $('zin').onclick = () => { const b = svg.getBoundingClientRect(); zoomAt(b.width / 2, b.height / 2, 1.25); };
@@ -393,7 +456,7 @@ $('sketch').onchange = render; $('snap').onchange = () => {};
 $('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, items: S.items }, null, 1)], { type: 'application/json' })); a.download = 'house-layout.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 $('imp').onclick = () => $('file').click();
 // A share link carries the whole layout in the address itself (squeezed), so nothing is stored anywhere else.
-const SHORT = ['id', 'kind', 'name', 'x', 'y', 'w', 'h', 'rot', 'shape', 'color'];
+const SHORT = ['id', 'kind', 'name', 'x', 'y', 'w', 'h', 'rot', 'shape', 'color', 'who', 'skin', 'pose', 'on'];
 async function squeeze(bytes, how) { const s = new Blob([bytes]).stream().pipeThrough(new (how === 'in' ? CompressionStream : DecompressionStream)('deflate-raw')); return new Uint8Array(await new Response(s).arrayBuffer()); }
 async function pack() {
   const rows = S.items.map((i) => SHORT.map((k) => (typeof i[k] === 'number' ? Math.round(i[k] * 1000) / 1000 : i[k])));
@@ -403,7 +466,7 @@ async function pack() {
 async function unpack(t) {
   const b = atob(t.replace(/-/g, '+').replace(/_/g, '/')), z = Uint8Array.from(b, (c) => c.charCodeAt(0));
   const rows = JSON.parse(new TextDecoder().decode(await squeeze(z, 'out')));
-  return { items: rows.map((r) => Object.fromEntries(SHORT.map((k, n) => [k, r[n]]))) };
+  return { items: rows.map((r) => Object.fromEntries(SHORT.map((k, n) => [k, r[n]]).filter(([, v]) => v != null))) };
 }
 $('share').onclick = async () => {
   try { const url = location.origin + location.pathname + '#l=' + await pack(); await navigator.clipboard.writeText(url); say('Link copied: whoever opens it sees this layout'); }
@@ -423,6 +486,9 @@ window.addEventListener('resize', render);
   if (!got && !STATIC) { try { const r = await fetch('api/layout'); if (r.ok) got = adopt(await r.json()); } catch (e) { /* no server: this browser's copy */ } }
   if (!got) { try { got = adopt(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {} }
   if (!got) S.items = defaultItems();
+  let met = null; try { met = localStorage.getItem(KEY + '-people'); } catch (e) {}
+  if (!S.items.some((i) => i.kind === 'person') && !met && !shared) S.items.push(person('man', 14.2, 29.6), person('woman', 21.5, 40.2));   // a layout saved before there were people gets them once
+  try { localStorage.setItem(KEY + '-people', '1'); } catch (e) {}
   lastSaved = JSON.stringify({ v: 1, items: S.items });
   const b = svg.getBoundingClientRect(); let r0 = null; try { r0 = localStorage.getItem(KEY + '-turn'); } catch (e) {}
   view.r = r0 != null ? +r0 : (b.width > b.height * 1.2 ? 270 : 0);      // a long house on a wide screen: start turned on its side
