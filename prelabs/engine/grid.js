@@ -2,7 +2,7 @@
 //  - Select: click; Shift+click or drag for a block; arrows (Shift extends). Type to replace a cell; Enter, F2 or a
 //    double-click to edit it. Enter / Tab finish (down / right), Esc cancels. Delete clears. ⌘/Ctrl+Z undoes.
 //  - Formulas: after "=", an operator, "(" or ",", the arrow keys and clicks point at cells (Shift or a drag makes a
-//    range); the cells a formula uses are outlined in colour. F4 cycles $ signs. Function names autocomplete (Tab or
+//    range); the cells a formula uses are outlined in color. F4 cycles $ signs. Function names autocomplete (Tab or
 //    Enter takes the suggestion) and the argument hint shows which argument you are typing. Missing ")" are added.
 //  - Fill: drag the small square at the corner of the selection down or right, or ⌘/Ctrl+D (down), ⌘/Ctrl+R (right).
 //  - Copy, cut and paste (⌘/Ctrl+C, X, V) move relative references like Sheets.
@@ -81,7 +81,7 @@ export function mountGrid(host, sheet, { editable = () => true, onChange = () =>
     let o = '';
     const b = block(), s = box(b.r0, b.c0, b.r1, b.c1);
     o += `<div class="ss-selbox" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px"></div>`;
-    if (edit) {                                                // the cells the formula uses, in colour
+    if (edit) {                                                // the cells the formula uses, in color
       const text = edit.input.value; let i = 0;
       if (text.startsWith('=')) for (const m of text.matchAll(/\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?/g)) {
         if (/[A-Za-z(]/.test(text[m.index + m[0].length] || '') || /[A-Za-z]/.test(text[m.index - 1] || '')) continue;

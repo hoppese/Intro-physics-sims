@@ -10,9 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a plan to share with a colleague
-   IDEA a curriculum map: skills down the semester, introduced, practised, assessed
-   PICTURE the lab-by-skill matrix itself, coloured cells reading as ribbons of practice
-   COLOUR white, black ink, signal red for gaps, one green scale for I / P / A
+   IDEA a curriculum map: skills down the semester, introduced, practiced, assessed
+   PICTURE the lab-by-skill matrix itself, colored cells reading as ribbons of practice
+   COLOR white, black ink, signal red for gaps, one green scale for I / P / A
    TYPE Archivo expanded 800 + Archivo
    LAYOUT title and the finding on top; the matrix full width; then lab details and structural problems in two columns */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1110);--ink:light-dark(#111,#ecefec);--mute:light-dark(#5b605d,#a2a9a4);--line:light-dark(#e3e6e4,#272b29);--i:light-dark(#d7efe0,#1d3b29);--p:light-dark(#7cc796,#2f7a4b);--a:light-dark(#17623a,#7fe0a2);--aink:light-dark(#fff,#0f1110);--red:light-dark(#d1202f,#ff5b67);--soft:light-dark(#f5f6f5,#171a18)}
@@ -105,7 +105,7 @@ span.have{background:var(--i)}span.new{background:color-mix(in srgb,var(--red) 1
   <p class="mute">One row for each lab, marked against the nine skills. Shaded rows are new. Click a row to see what students do, what it replaces in the Fall 2024 manual, how lines are fitted, and the pre-lab video.</p>
   <div class="bar2">
     <div class="key">
-      <span><i class="m I">I</i> introduced</span><span><i class="m P">P</i> practised</span><span><i class="m A">A</i> assessed on its own</span>
+      <span><i class="m I">I</i> introduced</span><span><i class="m P">P</i> practiced</span><span><i class="m A">A</i> assessed on its own</span>
     </div>
     <button class="btn2" id="all" type="button" aria-pressed="false">Open every row</button>
   </div>
@@ -142,8 +142,8 @@ span.have{background:var(--i)}span.new{background:color-mix(in srgb,var(--red) 1
       <li class="ok"><h3>Two-dimensional motion and a camera</h3><p>The watermelon toss, the rolling race and the pool table are filmed. That adds 2D motion, calibration as a skill, and an instrument students already own.</p></li>
     </ul>
     <ul class="issues">
-      <li><h3>Open: Lab 2</h3><p>The instrument set-up lab is gone. Either a reaction-time lab takes its place (statistics practice, and the phone as a timer), or nothing does and a rotation lab is added later. Click Lab 2 in the table for both.</p></li>
       <li><h3>Open: where rotation goes</h3><p>The rolling race covers energy with rotation. The spinning spring and the dropped ring (at the bottom of the table) cover circular motion and angular momentum, but there are only eleven weeks. One of them could take the place of Fluids, or of the second week of the student-designed experiment.</p></li>
+      <li><h3>Open: when the survey is repeated</h3><p>The 30-minute paper survey that opens Lab 1 is given again in the last two weeks, after Test 4 (Apr 30). The day is not set.</p></li>
       <li><h3>Open: numbering</h3><p>The manual’s chapters and the schedule disagree now (fluids is chapter 9 and week 11). The new manual should be numbered by week.</p></li>
       <li><h3>Open: goals stated as skills</h3><p>Each lab should name its skill goal first. Fluids currently lists “gain intuition for buoyant forces”, a content goal.</p></li>
     </ul>
@@ -157,7 +157,7 @@ span.have{background:var(--i)}span.new{background:color-mix(in srgb,var(--red) 1
     ['S', 'Statistics', 'repeated measurements: mean, standard deviation, histogram'],
     ['U', 'Propagation', 'carrying uncertainty through a formula (the spreadsheet method)'],
     ['C', 'Comparing', 'do two values agree? overlap of ranges, which way they differ'],
-    ['D', 'Display', 'clear tables and graphs, labelled, with units'],
+    ['D', 'Display', 'clear tables and graphs, labeled, with units'],
     ['L', 'Line fits', 'by hand first, then LINEST: slope and intercept with uncertainties'],
     ['P', 'Power laws', 'linearizing with logs to find an exponent'],
     ['E', 'Explaining', 'why theory and data differ: systematic error, hypotheses'],
@@ -168,18 +168,18 @@ span.have{background:var(--i)}span.new{background:color-mix(in srgb,var(--red) 1
   // n, name, one line, kind (new | kept | alt), marks, {does, was, fit, video, try}
   const L = [
     ['1', 'Measuring π on foot', 'the circular sidewalk', 'new', {M:'I',S:'I',D:'I',C:'I',E:'I',L:'I'}, {
-      does: 'Count steps around the circular sidewalk and across it. π is the ratio, so step length cancels. Class histogram, then everyone’s circumference against diameter: the slope is π. The lesson: averaging beats random error, not systematic error (the edge of the path, shorter steps on a curve).',
+      does: 'The session opens with a 30-minute paper survey; the lab follows. Count steps around the circular sidewalk and across it, half the class with normal steps and half with long strides. π is the ratio, so step length cancels. Class histogram, then everyone’s circumference against diameter: the slope is π. The lesson: averaging beats random error, not systematic error (the edge of the path, shorter steps on a curve).',
       was: 'Lab 1, Measurement and uncertainty: measure the iOLab’s length and a stack of coins; class histogram.',
       fit: 'By hand: move the slope and the intercept and watch the residuals and their sum of squares.',
       video: '<span class="new">to make</span> histograms and spread; fitting by hand',
       go: link(PI, 'Try the data analysis') + ' (example data)' }],
-    ['2', 'Open: how fast are you?', 'reaction time, or a rotation lab later', 'open', {M:'P',S:'P',D:'P',C:'P'}, {
-      does: 'Not decided. Option A: reaction time. Catch a dropped ruler twenty times; the distance it falls gives the time. Histogram, standard deviation, standard error; then time a dropped ball by hand and by the phone’s sound timer, and see the reaction time appear as a systematic error. Option B: no lab here; every lab moves up a week, and the spinning spring (rotation) takes the week that opens up late in the semester.',
+    ['2', 'How fast are you?', 'reaction time', 'new', {M:'P',S:'P',D:'P',C:'P'}, {
+      does: 'Catch a dropped ruler twenty times; the distance it falls gives the time. Histogram, standard deviation, standard error; then time a dropped ball by hand and by the phone’s sound timer, and see the reaction time appear as a systematic error.',
       was: 'Lab 2, Introduction to the iOLab, is dropped: no lab spent on setting up and calibrating instruments. The iOLab set-up becomes a short pre-lab video before the incline lab, the first time it is used.',
       fit: 'None.',
       video: '<span class="have">have</span> iOLab set-up and calibration (Cameron), moved to before Lab 5; <span class="new">to make</span> the phone’s timers (phyphox)' }],
     ['3', 'The big swings', 'the 10, 15 and 20 ft swings', 'new', {S:'P',U:'I',C:'P',E:'P',M:'P',L:'P'}, {
-      does: 'Predict T = 2π√(L/g), then time ten swings on each swing. The same rider with and without a loaded backpack (never compare body weights); small and large angles; a phone in the pocket as a second timer. Explain the few-percent gap: length to the rider’s centre of mass, amplitude, the chain’s mass.',
+      does: 'Predict T = 2π√(L/g), then time ten swings on each swing. The same rider with and without a loaded backpack (never compare body weights); small and large angles; a phone in the pocket as a second timer. Explain the few-percent gap: length to the rider’s center of mass, amplitude, the chain’s mass.',
       was: 'Lab 3, Pendulum: predict the period, time it by stopwatch and by iOLab, compare.',
       fit: 'By hand: slope and intercept of T² against L, residuals shown.',
       video: '<span class="have">have</span> propagation; <span class="new">to make</span> comparing two values' }],
@@ -227,7 +227,7 @@ span.have{background:var(--i)}span.new{background:color-mix(in srgb,var(--red) 1
       was: 'Angular momentum is an empty chapter in the manual.',
       fit: 'LINEST, the spring force against ω²r.', video: '<span class="new">to make</span>' }],
     ['alt', 'The dropped ring', 'angular momentum', 'alt', {M:'P',C:'P',U:'P',E:'P'}, {
-      does: 'Drop a ring onto the spinning table over a centring pin. ω before and after from the phone: angular momentum is kept, kinetic energy is not, and the fraction lost is predictable.',
+      does: 'Drop a ring onto the spinning table over a centering pin. ω before and after from the phone: angular momentum is kept, kinetic energy is not, and the fraction lost is predictable.',
       was: 'Angular momentum is an empty chapter in the manual.',
       fit: 'None: two values compared.', video: '<span class="new">to make</span>' }],
     ['alt', 'Pool-table friction', 'sliding to rolling', 'alt', {P:'P',C:'P',E:'P',D:'P'}, {

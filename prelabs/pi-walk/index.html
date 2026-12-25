@@ -14,9 +14,10 @@
 .panel { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--soft); display: grid; gap: 10px; }
 .panel svg { width: 100%; height: auto; display: block; }
 .ax { stroke: var(--mute); stroke-width: 1.2; } .gr { stroke: var(--line); stroke-width: 1; }
-.cap { fill: var(--mute); font-size: 13px; } .tk { fill: var(--mute); font-size: 11px; }
-.pt { fill: var(--acc); } .fit { stroke: var(--good); stroke-width: 2.2; } .res { stroke: var(--bad); stroke-width: 2; }
+.cap { fill: var(--ink); font-size: 14px; } .tk { fill: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pt { fill: var(--acc); stroke: var(--soft); stroke-width: 1.5; } .fit { stroke: var(--good); stroke-width: 2.2; stroke-linecap: round; } .res { stroke: var(--bad); stroke-width: 1.8; stroke-linecap: round; }
 .zero { stroke: var(--good); stroke-width: 1.6; }
+@media (max-width: 520px) { .tk { font-size: 15px; } .cap { font-size: 17px; } }   /* the graph is drawn half size on a phone */
 .ctl { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
 .ctl label { font-weight: 600; }
 .ctl input[type=range] { width: 100%; accent-color: var(--good); }
@@ -37,6 +38,7 @@
 <header class="top">
   <h1>Lab 1: measuring π on foot</h1>
   <p class="note">Fitting a line by hand. Example data is filled in: replace it with your class’s.</p>
+  <p class="note"><b>Arrive on time for Lab 1:</b> the session starts with a 30-minute survey, on paper.</p>
 </header>
 <main>
   <section>
@@ -49,7 +51,7 @@
     <div class="fitwork">
       <div>
         <div id="sheet"></div>
-        <p class="note" style="margin-top:8px">It works like Google Sheets: type over the white cells, or paste your columns from Sheets. Columns D to F are ordinary formulas (click one to read it). The sliders write the slope and intercept into B1 and B2.</p>
+        <p class="note" style="margin-top:8px">It works like Google Sheets: type over the white cells, or paste your columns. Columns D to F are formulas (click one to read it). The sliders write the slope and intercept into B1 and B2.</p>
       </div>
       <div class="panel">
         <svg id="plot" viewBox="0 0 480 300" role="img" aria-label="Steps around against steps across, with your line"></svg>
@@ -68,9 +70,9 @@
   <section>
     <h2><span class="n">3</span> What to do</h2>
     <ol class="todo">
-      <li>Leave <b>Hold the intercept at 0</b> unticked. Move both sliders, going back and forth between them, until the red sticks (the residuals) are as short as you can make them. Write down the slope, the intercept and the sum of squares.</li>
-      <li>How far can you move the slope before the fit is clearly worse? That range is your uncertainty in the slope.</li>
-      <li>If C = πD exactly, the intercept is 0. Is yours different from 0 by more than you can explain? Tick the box to see how much worse the best line through the origin is.</li>
+      <li>Leave <b>Hold the intercept at 0</b> unticked. Move both sliders, back and forth, until the red sticks (the residuals) are as short as you can make them. Write down the slope, the intercept and the sum of squares.</li>
+      <li>How far can you move the slope before the fit is clearly worse? That is your uncertainty in the slope.</li>
+      <li>If C = πD exactly, the intercept is 0. Is yours different from 0 by more than you can explain? Check the box to see how much worse the best line through the origin is.</li>
       <li>Look at the residual graph. A good line leaves points scattered above and below zero with no pattern.</li>
       <li>Compare your slope with π. Do they agree within your uncertainty?</li>
     </ol>

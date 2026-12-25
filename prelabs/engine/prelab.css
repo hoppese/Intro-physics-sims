@@ -27,13 +27,29 @@ p { max-width: 75ch; margin: 0 0 10px; }
 .fb:empty { display: none; }
 .how { margin: 8px 0 14px; max-width: 75ch; }
 .how summary { cursor: pointer; font-weight: 600; color: var(--acc); }
+/* Dig deeper: a closed fold for what a curious or stuck student might want; the main text stands without it.
+   <details class="dig"><summary>Dig deeper: title</summary> ...any HTML... </details>. No script: the browser opens it,
+   and Enter or Space on the summary works from the keyboard. Printed, only the title shows. */
+details.dig { margin: 8px 0 14px; max-width: 75ch; border: 1px solid var(--line); border-left: 4px solid var(--acc); border-radius: 8px; background: var(--soft); font-size: 15px; }
+.panel details.dig { margin: 0; background: var(--bg); }
+details.dig > summary { cursor: pointer; list-style: none; display: flex; gap: 8px; align-items: baseline; padding: 7px 12px; font-weight: 600; color: var(--acc); border-radius: 7px; }
+details.dig > summary::-webkit-details-marker { display: none; }
+details.dig > summary::before { content: "▸"; display: inline-block; transition: transform .15s; }
+details.dig[open] > summary::before { transform: rotate(90deg); }
+details.dig > summary:hover { background: var(--acc-soft); }
+details.dig > summary:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+details.dig > :not(summary) { margin-left: 14px; margin-right: 14px; }
+details.dig > :last-child:not(summary) { margin-bottom: 10px; }
+details.dig p { margin-top: 6px; margin-bottom: 8px; }
+details.dig ol, details.dig ul { padding-left: 22px; } details.dig li { margin-bottom: 4px; }
+@media print { details.dig > :not(summary) { display: none; } }
 .work { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
 @media (max-width: 1320px) { .work { grid-template-columns: minmax(0, 1fr); } .chartbox { max-width: 460px; } }
 .chartbox { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--soft); }
 .chartbox svg { width: 100%; height: auto; display: block; }
 .chartbox figcaption { font-size: 13.5px; color: var(--mute); margin-top: 4px; }
-#chart .ax { stroke: var(--mute); stroke-width: 1.2; } #chart .cap { fill: var(--mute); font-size: 13px; } #chart .tk { fill: var(--mute); font-size: 11px; }
-#chart .pt { fill: var(--acc); } #chart .fit { stroke: var(--good); stroke-width: 2; }
+#chart .ax { stroke: var(--mute); stroke-width: 1.2; } #chart .gr { stroke: var(--line); stroke-width: 1; } #chart .cap { fill: var(--ink); font-size: 14px; } #chart .tk { fill: var(--mute); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#chart .pt { fill: var(--acc); stroke: var(--soft); stroke-width: 1.5; } #chart .fit { stroke: var(--good); stroke-width: 2.2; stroke-linecap: round; }
 .tasks { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; counter-reset: t; }
 .task { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 10px 14px; counter-increment: t; }
 .task h3::before { content: "Step " counter(t) ": "; color: var(--mute); }
@@ -80,3 +96,14 @@ p { max-width: 75ch; margin: 0 0 10px; }
 .ss-hint code { font: 13px ui-monospace, Menlo, monospace; } .ss-hint b { color: var(--acc); }
 .ss-hint span { color: var(--mute); }
 .ss-tip { margin-top: 6px; font-size: 14px; color: var(--bad); }
+
+/* the bar at the top when saving to Moodle fails (engine/savenotice.js, shared with the after-class pages) */
+.ac-alert { position: sticky; top: 0; z-index: 20; margin: 0; padding: 12px max(3vw, 16px); display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: center; font-size: 15px; line-height: 1.45; border-bottom: 2px solid; }
+.ac-alert[hidden] { display: none; }
+.ac-alert p { margin: 0; max-width: 820px; }
+.ac-alert.bad, .ac-alert.offline { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); }
+.ac-alert.bad b, .ac-alert.offline b { color: var(--bad); }
+.ac-alert.locked { background: #fff4d6; border-color: #a66b00; color: #4a3000; }
+.ac-alert.good { background: var(--good-soft); border-color: var(--good); color: var(--ink); }
+@media (prefers-color-scheme: dark) { .ac-alert.locked { background: #2e2410; border-color: #e0a63a; color: var(--ink); } }
+main[inert] { opacity: .6; }

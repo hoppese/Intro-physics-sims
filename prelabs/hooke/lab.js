@@ -71,21 +71,21 @@ export const QUESTIONS = [
     why: 'The ruler reading is the stretch plus a constant (the reading with nothing hanging). Adding the same amount to every point moves the line up without changing its slope, so k comes out the same either way. That is why the stretch column subtracts the first reading from every row.' },
   { id: 'q3', text: 'Spring P has a larger spring constant k than spring Q. You hang the same mass on each. Which stretches more?',
     options: ['P', 'Q', 'They stretch the same', 'It depends on the mass'], answer: 1,
-    why: 'k is the force needed per metre of stretch. A larger k is a stiffer spring: for the same force it stretches less. Q stretches more.' },
+    why: 'k is the force needed per meter of stretch. A larger k is a stiffer spring: for the same force it stretches less. Q stretches more.' },
 ];
 
 export const TASKS = [
-  { id: 't1', title: 'Stretch in centimetres', pts: 2,
+  { id: 't1', title: 'Stretch in centimeters', pts: 2,
     ask: 'In C4 to C10, work out how far the spring has stretched: each position minus the position with no mass (B4). Type the formula in C4, then fill it down (drag the small square at the corner of C4 down to C10). The first reading must stay fixed as you fill: make it $B$4 (press F4 while the cursor is on it).',
     check: columnTask(2, 'C', 'stretch', 'stretchCm', 'Your formulas give the right numbers for your data but not for other data. Did you type numbers instead of pointing at the cells? Does every row subtract the same first reading, $B$4?') },
-  { id: 't2', title: 'Stretch in metres', pts: 2,
-    ask: 'In D4 to D10, turn each stretch into metres, using the cell next to it in column C.',
-    check: columnTask(3, 'D', 'metres', 'stretchM', 'Use the stretch cell next to it (column C), not a typed number.') },
+  { id: 't2', title: 'Stretch in meters', pts: 2,
+    ask: 'In D4 to D10, turn each stretch into meters, using the cell next to it in column C.',
+    check: columnTask(3, 'D', 'meters', 'stretchM', 'Use the stretch cell next to it (column C), not a typed number.') },
   { id: 't3', title: 'Force', pts: 2,
     ask: 'In E4 to E10, work out the weight hanging on the spring, F = mg, in newtons. Turn grams into kilograms in the formula, and use g from B1 (as $B$1) rather than typing 9.81.',
     check: columnTask(4, 'E', 'force', 'force', 'Your force formulas don’t follow the data. Use the mass in column A and g from $B$1, not typed numbers.') },
   { id: 't4', title: 'Fit a line with LINEST', pts: 2,
-    ask: 'The force is what you choose (the independent variable), so it goes on the horizontal axis, and the stretch on the vertical. In H4 fit stretch in metres (y, column D) against force (x, column E), with the uncertainties: start typing =LINEST, press Tab to take the suggestion, select D4:D10, type a comma, select E4:E10, then , TRUE, TRUE. The answer fills H4:I8: the slope is in H4 and its uncertainty is just below it, in H5.',
+    ask: 'The force is what you choose (the independent variable), so it goes on the horizontal axis, and the stretch on the vertical. In H4 fit stretch in meters (y, column D) against force (x, column E), with the uncertainties: start typing =LINEST, press Tab to take the suggestion, select D4:D10, type a comma, select E4:E10, then , TRUE, TRUE. The answer fills H4:I8: the slope is in H4 and its uncertainty is just below it, in H5.',
     check: (student, d, seedText) => overVariants(student, d, seedText, (s, e, i) => {
       if (!s.isFormula(3, 7)) return 'Put a LINEST formula in H4.';
       const m = v(s, 'H4'), se = v(s, 'H5');
@@ -109,7 +109,7 @@ export const TASKS = [
       const F = 0.5 * e.force[1] / (MASSES[1] / 1000);
       const ok = [F / k * 100, (slope * F + fit[0][1]) * 100];
       if (ok.some((w) => near(v(s, 'H13'), w))) return '';
-      if (ok.some((w) => near(v(s, 'H13'), w / 100))) return 'That is the stretch in metres: H13 asks for centimetres.';
+      if (ok.some((w) => near(v(s, 'H13'), w / 100))) return 'That is the stretch in meters: H13 asks for centimeters.';
       return 'H13: the stretch is the force for 0.500 kg divided by k (or use the slope and intercept of your line). Use $B$1 for g.';
     }) },
 ];
@@ -131,3 +131,17 @@ export function checkReport(ans, student, d) {
   return { ok: true, why: '' };
 }
 export const MAX = QUESTIONS.length + TASKS.reduce((a, t) => a + t.pts, 0) + REPORT.pts;
+
+/** Saved progress must fit SCORM 1.2's 4096 characters. Normally it does (about 1500 for a finished sheet); if a
+ *  student has filled the scratch areas too, the scratch cells are left out of what is saved (their marks are kept,
+ *  and the checked steps only use the cells in CORE), longest first, until it fits. */
+export const CORE = ['C4:E10', 'H4:I8', 'H10:H13'];
+export function fitHooke(state, max = 4095) {
+  const out = JSON.parse(JSON.stringify(state)), len = () => JSON.stringify(out).length;
+  const inCore = (a) => { const p = parseAddrSimple(a); return p && CORE.some((rg) => { const [x, y] = rg.split(':').map(parseAddrSimple); return p.r >= x.r && p.r <= y.r && p.c >= x.c && p.c <= y.c; }); };
+  const scratch = Object.keys(out.cells || {}).filter((a) => !inCore(a)).sort((a, b) => String(out.cells[b]).length - String(out.cells[a]).length);
+  for (const a of scratch) { if (len() <= max) break; delete out.cells[a]; }
+  if (len() > max && out.r) delete out.r.why;
+  return out;
+}
+function parseAddrSimple(a) { const m = /^([A-Z])(\d+)$/.exec(String(a)); return m ? { c: m[1].charCodeAt(0) - 65, r: +m[2] - 1 } : null; }

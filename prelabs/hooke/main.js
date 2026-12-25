@@ -3,9 +3,9 @@
 import { connect } from '../engine/scorm.js';
 import { mountGrid } from '../engine/grid.js';
 import { parseAddr, toCSV, toTSV, Err } from '../engine/sheet.js';
-import { TITLE, QUESTIONS, TASKS, REPORT, MAX, makeData, buildSheet, checkReport, LAYOUT } from './lab.js';
+import { TITLE, QUESTIONS, TASKS, REPORT, MAX, makeData, buildSheet, checkReport, LAYOUT, fitHooke } from './lab.js';
 
-const lms = connect('prelab-hooke');
+const lms = connect('prelab-hooke', { what: 'pre-lab', fit: fitHooke });
 const seed = 'hooke:' + lms.learnerId;
 const data = makeData(seed);
 const saved = lms.load() || {};
@@ -26,10 +26,13 @@ function score() {
   return q + t + (st.r.pts || 0);
 }
 const done = () => QUESTIONS.every((x) => st.q[x.id]?.tries >= 1 && (st.q[x.id].pts > 0 || st.q[x.id].tries >= 2)) && TASKS.every((x) => st.t[x.id]?.ok) && !!st.r.pts;
-function save() {
+// Moodle gets a percentage (two decimals) with maximum 100, like the drills and the after-class pages: set the
+// activity's Maximum grade to 100 (a grade of 15 points is a weight in the grade book). Progress and score go in one
+// commit; a failed save shows the red bar with "Try saving again" (engine/scorm.js).
+const percent = () => Math.round((10000 * score()) / MAX) / 100;
+function save(initial = false) {
   st.cells = sheet.toJSON();
-  lms.save(st);
-  lms.report(score(), MAX, done());
+  if (!(initial && lms.unreadable)) lms.saveAndReport(st, percent(), 100, done());
   $('#score').textContent = `${+score().toFixed(1)} of ${MAX} points`;
   $('#scorebar i').style.width = `${(100 * score()) / MAX}%`;
   $('#lmsnote').textContent = lms.inLMS ? 'Your work is saved in Moodle as you go.' : 'Not opened from Moodle: your work is saved in this browser only, and no grade is recorded.';
@@ -93,11 +96,17 @@ function drawChart() {
   const pts = [];
   for (let r = 3; r <= 9; r++) { const x = sheet.value(r, 4), y = sheet.value(r, 3); if (typeof x === 'number' && typeof y === 'number') pts.push([x, y]); }
   if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="cap">Your graph appears here once columns D and E work.</text>`; return; }
-  const xmax = Math.max(...pts.map((p) => p[0])) * 1.1 || 1, ymax = Math.max(...pts.map((p) => p[1])) * 1.1 || 1;
+  // round ticks (1, 2 or 5 times a power of ten) from zero, with light grid lines, so a point can be read off the graph
+  const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)), r = v / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; };
+  const axis = (v) => { const top = Math.max(...v) * 1.08 || 1, step = nice(top / 5); return { step, max: step * Math.ceil(top / step - 1e-9) }; };
+  const ax = axis(pts.map((p) => p[0])), ay = axis(pts.map((p) => p[1])), xmax = ax.max, ymax = ay.max;
   const X = (x) => L + (x / xmax) * (W - L - R), Y = (y) => H - B - (y / ymax) * (H - B - T);
-  let o = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" class="ax"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" class="ax"/>`;
-  o += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle" class="cap">force (N)</text><text x="14" y="${(T + H - B) / 2}" text-anchor="middle" class="cap" transform="rotate(-90 14 ${(T + H - B) / 2})">stretch (m)</text>`;
-  for (const f of [0.5, 1]) { o += `<text x="${X(xmax * f / 1.1)}" y="${H - B + 16}" text-anchor="middle" class="tk">${(xmax * f / 1.1).toPrecision(2)}</text><text x="${L - 6}" y="${Y(ymax * f / 1.1) + 4}" text-anchor="end" class="tk">${(ymax * f / 1.1).toPrecision(2)}</text>`; }
+  const tick = (v, step) => +(v.toFixed(Math.max(0, -Math.floor(Math.log10(step) + 1e-9))));
+  let o = '';
+  for (let i = 0, x = 0; x <= xmax * 1.0001; i++, x = i * ax.step) o += `<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${H - B}" class="gr"/><line x1="${X(x)}" y1="${H - B}" x2="${X(x)}" y2="${H - B + 4}" class="ax"/><text x="${X(x)}" y="${H - B + 17}" text-anchor="middle" class="tk">${tick(x, ax.step)}</text>`;
+  for (let i = 0, y = 0; y <= ymax * 1.0001; i++, y = i * ay.step) o += `<line x1="${L}" y1="${Y(y)}" x2="${W - R}" y2="${Y(y)}" class="gr"/><line x1="${L - 4}" y1="${Y(y)}" x2="${L}" y2="${Y(y)}" class="ax"/><text x="${L - 7}" y="${Y(y) + 4}" text-anchor="end" class="tk">${tick(y, ay.step)}</text>`;
+  o += `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" class="ax"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" class="ax"/>`;
+  o += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" class="cap">Force (N)</text><text x="14" y="${(T + H - B) / 2}" text-anchor="middle" class="cap" transform="rotate(-90 14 ${(T + H - B) / 2})">Stretch (m)</text>`;
   const m = sheet.value(3, 7), b = sheet.value(3, 8);
   if (typeof m === 'number' && typeof b === 'number') o += `<line x1="${X(0)}" y1="${Y(b)}" x2="${X(xmax)}" y2="${Y(b + m * xmax)}" class="fit"/>`;
   o += pts.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="4.5" class="pt"/>`).join('');
@@ -130,4 +139,4 @@ $('#csv').addEventListener('click', () => {
   const a = h('a', { href: URL.createObjectURL(blob), download: 'hooke-prelab.csv' }); document.body.append(a); a.click(); a.remove();
   $('#copyfb').textContent = 'Saved hooke-prelab.csv. In Google Sheets: File → Import → Upload. In lab, replace the masses and positions with your own readings and everything else recalculates.';
 });
-save();
+save(true);

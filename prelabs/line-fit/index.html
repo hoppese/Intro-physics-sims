@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Fitting a line by hand</title>
+<link rel="stylesheet" href="../engine/prelab.css">
+<style>
+/* prelabs/line-fit: fitting a straight line by hand, for any lab. The student names the two quantities and their units;
+   a spreadsheet sits beside a graph; two sliders move the line and the residuals and their sum of squares follow.
+   No best fit is ever shown. Address presets: see README.md. */
+.names { display: grid; grid-template-columns: auto minmax(0, 18em) minmax(0, 8em); gap: 6px 10px; align-items: center; max-width: 560px; margin: 6px 0 8px; }
+.names .h { font-size: 13px; color: var(--mute); }
+.names b { font-weight: 600; }
+.names input { font: inherit; width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+.names input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+@media (max-width: 520px) { .names { grid-template-columns: minmax(0, 1fr) minmax(0, 6.5em); } .names .h { display: none; } .names .lab { grid-column: 1 / -1; margin-top: 4px; } }
+.fitwork { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .fitwork { grid-template-columns: minmax(0, 1fr); } .panel { max-width: 560px; } }
+.panel { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--soft); display: grid; gap: 6px; }
+.panel svg { width: 100%; height: auto; display: block; }
+.ax { stroke: var(--mute); stroke-width: 1.2; } .gr { stroke: var(--line); stroke-width: 1; }
+.cap { fill: var(--ink); font-size: 14px; } .tk { fill: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; } .msg { fill: var(--mute); font-size: 15px; }
+.pt { fill: var(--acc); stroke: var(--soft); stroke-width: 1.5; } .fit { stroke: var(--good); stroke-width: 2.2; stroke-linecap: round; } .res { stroke: var(--bad); stroke-width: 1.8; stroke-linecap: round; }
+.zero { stroke: var(--good); stroke-width: 1.6; }
+@media (max-width: 520px) { .tk { font-size: 15px; } .cap { font-size: 17px; } .msg { font-size: 19px; } }
+.rrow { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: flex-end; font-size: 13.5px; color: var(--mute); margin-top: -4px; }
+.rrow button { font: inherit; font-size: 13.5px; padding: 2px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.rrow button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.ctl { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.ctl > label { font-weight: 600; }
+.ctl input[type=range] { width: 100%; accent-color: var(--good); }
+.nud { display: flex; gap: 4px; align-items: center; }
+.nud button { font: inherit; font-weight: 700; width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.nud button:hover { border-color: var(--good); } .nud button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .nud button:disabled { opacity: .4; cursor: default; }
+.nud input { font: inherit; width: 84px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.nud input:disabled { opacity: .5; }
+.nud input.badnum { border-color: var(--bad); }
+@media (max-width: 520px) { .ctl { grid-template-columns: minmax(0, 1fr) auto; } .ctl label[for=m] { grid-area: 1 / 1; } .ctl .nud.r2 { grid-area: 1 / 2; } #m { grid-area: 2 / 1 / 3 / 3; margin-bottom: 8px; } .ctl label[for=b] { grid-area: 3 / 1; } .ctl .nud.r3 { grid-area: 3 / 2; } #b { grid-area: 4 / 1 / 5 / 3; margin-bottom: 6px; } }
+.ctl .hold { grid-column: 1 / -1; font-size: 14.5px; font-weight: 400; }
+.why { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: var(--bad); }
+.why:empty { display: none; }
+.ssq { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.ssq b { font-size: 24px; }
+.ssq span.low { color: var(--mute); font-size: 14.5px; }
+.eq { font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.9; overflow-wrap: anywhere; }
+.eq .nw { white-space: nowrap; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .82em; line-height: 1.15; margin: 0 2px; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 2px; }
+.todo { max-width: 75ch; padding-left: 22px; } .todo li { margin-bottom: 6px; }
+.ss-grid td { min-width: 96px; }
+.take { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+#copyfb { margin: 6px 0 0; font-size: 14px; color: var(--mute); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">Fitting a line by hand</h1>
+  <p class="note">Nothing on this page finds the best line for you.</p>
+</header>
+<main>
+  <section>
+    <h2><span class="n">1</span> What did you measure?</h2>
+    <p>Name the quantity on each axis and give its unit. Every label on the page follows. Type s^2 for s².</p>
+    <div class="names">
+      <span class="h"></span><span class="h">Name</span><span class="h">Unit</span>
+      <b class="lab">Horizontal (x)</b><input id="xname" type="text" autocomplete="off" spellcheck="false" placeholder="for example, Length L" aria-label="Horizontal quantity: name"><input id="xunit" type="text" autocomplete="off" spellcheck="false" placeholder="m" aria-label="Horizontal quantity: unit">
+      <b class="lab">Vertical (y)</b><input id="yname" type="text" autocomplete="off" spellcheck="false" placeholder="for example, Period squared T²" aria-label="Vertical quantity: name"><input id="yunit" type="text" autocomplete="off" spellcheck="false" placeholder="s²" aria-label="Vertical quantity: unit">
+    </div>
+  </section>
+  <section>
+    <h2><span class="n">2</span> Put in your data, then move the line until it fits</h2>
+    <div class="fitwork">
+      <div>
+        <div id="sheet"></div>
+        <p class="note" style="margin-top:8px">It works like Google Sheets. Type your numbers in columns A and B from row 6 down, or copy two columns in Google Sheets, click A6 here and paste (⌘/Ctrl+V). Columns C to E are formulas (click one to read it). The sliders write the slope and intercept into B1 and B2.</p>
+        <div class="take"><button type="button" class="btn" id="copy">Copy for Google Sheets</button><button type="button" class="btn" id="csv">Download CSV</button><button type="button" class="btn" id="clear">Clear the table</button></div>
+        <p id="copyfb" aria-live="polite"></p>
+      </div>
+      <div class="panel">
+        <svg id="plot" viewBox="0 0 480 270" role="img" aria-label="Your data with your line"></svg>
+        <svg id="resid" viewBox="0 0 480 115" role="img" aria-label="Residuals: each point minus the line"></svg>
+        <div class="rrow">Residual graph: <button type="button" id="zout">Zoom out</button><button type="button" id="zin">Zoom in</button></div>
+        <div class="ctl">
+          <label for="m">Slope</label><input id="m" type="range"><span class="nud r2"><button type="button" data-n="m" data-d="-1" aria-label="Slope down (hold to keep going)">−</button><input id="mn" type="text" autocomplete="off" spellcheck="false" aria-label="Slope"><button type="button" data-n="m" data-d="1" aria-label="Slope up (hold to keep going)">+</button></span>
+          <label for="b">Intercept</label><input id="b" type="range"><span class="nud r3"><button type="button" data-n="b" data-d="-1" aria-label="Intercept down (hold to keep going)">−</button><input id="bn" type="text" autocomplete="off" spellcheck="false" aria-label="Intercept"><button type="button" data-n="b" data-d="1" aria-label="Intercept up (hold to keep going)">+</button></span>
+          <p class="why" id="why" aria-live="polite"></p>
+          <p class="hold" style="margin:0;color:var(--mute)" id="steps"></p>
+          <label class="hold"><input id="hold" type="checkbox"> Hold the intercept at 0 (optional: the line must go through the origin)</label>
+        </div>
+        <div class="eq" id="eq"></div>
+        <div class="ssq" aria-live="polite"><div>Sum of squared residuals: <b id="ssq"></b> <span id="ssqu"></span></div><span class="low" id="best"></span></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2><span class="n">3</span> What to do</h2>
+    <ol class="todo">
+      <li>Leave <b>Hold the intercept at 0</b> unticked. Move both sliders, back and forth, until the red sticks (the residuals) are as short as you can make them; use − and + or type a number for the last small steps. Write down the slope, the intercept and the sum of squares.</li>
+      <li>How far can you move the slope, adjusting the intercept each time, before the fit is clearly worse? That is your uncertainty in the slope. Do the same for the intercept.</li>
+      <li>Look at the residual graph (zoom in when the sticks get short). A good line leaves the points scattered above and below zero, with no pattern.</li>
+      <li>If your model says the line goes through the origin, check the box and see how much worse the best line through the origin is.</li>
+    </ol>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

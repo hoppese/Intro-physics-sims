@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Lab 6: fitting a curve by hand</title>
 <link rel="stylesheet" href="../engine/prelab.css">
+<script>if (new URLSearchParams(location.search).get('q') === 'x') document.documentElement.dataset.q = 'x';</script>
 <style>
 /* prelabs/toss-fit: fitting y(t) for the watermelon toss by hand. A spreadsheet beside a graph; the student moves the
    curve y = y0 + v0 t - (1/2) g t^2 with three sliders and watches the residuals and their sum of squares. No best fit
@@ -30,60 +31,150 @@
 .ssq b { font-size: 22px; }
 .ssq span { color: var(--mute); font-size: 14.5px; }
 .eq { font-size: 17px; font-variant-numeric: tabular-nums; }
+.target { font-variant-numeric: tabular-nums; } .target b { font-size: 18px; }
+.more { font-size: 14.5px; } .more summary { cursor: pointer; color: var(--acc); } .more ol { padding-left: 20px; margin: 8px 0; } .more li { margin-bottom: 4px; } .more p { margin: 8px 0; }
+.more .eq { font-size: 15.5px; } .big { font-size: 1.5em; vertical-align: middle; font-weight: 300; }
 .todo { max-width: 75ch; padding-left: 22px; } .todo li { margin-bottom: 6px; }
 .ss-grid td { min-width: 82px; }
+/* the page serves two fits: height (default) and sideways position (?q=x); each shows only its own words */
+html[data-q="x"] .for-y, html:not([data-q="x"]) .for-x { display: none; }
+.ctl .opt { grid-column: 1 / -1; font-weight: 400; font-size: 14.5px; display: flex; gap: 8px; align-items: baseline; margin-top: 6px; }
+.fr { display: inline-flex; flex-direction: column; text-align: center; vertical-align: middle; line-height: 1.25; }
+.choose { margin-top: 10px; font-size: 14.5px; } .choose summary { cursor: pointer; color: var(--acc); } .choose p { margin: 6px 0; }
+.ch-range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.ch-range input { font: inherit; width: 4.5em; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.ch-quick { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.ch-quick button { font: inherit; font-size: 13.5px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; } .ch-quick button:hover { border-color: var(--good); }
+.ch-ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6em, 1fr)); gap: 0 6px; max-height: 160px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; background: var(--soft); }
+.ch-ticks label { display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; min-height: 24px; cursor: pointer; }
+.ss-grid tr.off td { opacity: .4; } .pt.off { fill: none; stroke: var(--acc); stroke-width: 1.6; }
+.used { color: var(--ink); font-weight: 600; }
+.fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 5px; } .fr > span:last-child { padding: 0 5px; }
 </style>
 </head>
 <body>
 <header class="top">
   <h1>Lab 6: the watermelon toss</h1>
-  <p class="note">Fitting a curve by hand. Example data is filled in: paste your own t and y columns from the Motion Video Lab.</p>
+  <p class="note for-y">Fitting a curve by hand. Example data is filled in: paste your own t and y columns from the Motion Video Lab.</p>
+  <p class="note for-x">Fitting a line by hand. Example data is filled in: paste your own t and x columns from the Motion Video Lab.</p>
 </header>
 <main>
   <section>
     <h2><span class="n">1</span> The data</h2>
-    <p>The height of the melon, y, in each frame, and the time of the frame, t. If the only force is gravity, the curve is</p>
+    <div class="for-x">
+    <p>The sideways position of the melon, x, at each time t. If nothing pushes it sideways, its sideways velocity vₓ stays the same and the points lie on a line:</p>
+    <p class="eq">x = x₀ + vₓ t</p>
+    <p>A t² term, switched off at the start, tests whether the sideways velocity changed:</p>
+    <p class="eq">x = x₀ + vₓ t + ½ aₓ t²</p>
+    </div>
+    <div class="for-y">
+    <p>The height of the melon, y, at each time t. If gravity is the only force, the points follow</p>
     <p class="eq">y = y₀ + v₀ t − ½ g t²</p>
-    <p>Three numbers set the curve: where it starts (y₀), how fast it is rising at the start (v₀), and how strongly it bends (g).</p>
+    <p>y₀ is the starting height, v₀ the starting upward velocity, and g sets how strongly the curve bends.</p>
+    </div>
   </section>
   <section>
-    <h2><span class="n">2</span> Move the curve until it fits</h2>
+    <h2><span class="n">2</span> <span class="for-y">Move the curve until it fits</span><span class="for-x">Move the line until it fits</span></h2>
     <div class="fitwork">
       <div>
         <div id="sheet"></div>
-        <p class="note" style="margin-top:8px">It works like Google Sheets: type over the white cells, or paste your columns. Columns C to E are ordinary formulas (click one to read it). The sliders write y₀, v₀ and g into B1, B2 and B3.</p>
+        <p class="note" style="margin-top:8px">It works like Google Sheets: type over the white cells, or paste your columns. Columns C to E are formulas (click one to read it). The sliders write <span class="for-y">y₀, v₀ and g</span><span class="for-x">x₀, vₓ and aₓ</span> into B1, B2 and B3.</p>
+        <details class="choose" id="choose">
+          <summary>Choose the points</summary>
+          <p>A point you switch off is grayed in the sheet (its residual cells are emptied), hollow on the graph, and left out of the sum of squares, the residuals and the target.</p>
+          <div class="ch-range">Use t from <input id="ch-from" type="text" inputmode="decimal" aria-label="Use points from this time, in seconds"> s to <input id="ch-to" type="text" inputmode="decimal" aria-label="Use points up to this time, in seconds"> s</div>
+          <div class="ch-quick" id="ch-quick">
+            <button type="button" id="ch-q-all" data-k="all" title="Use every point">All</button>
+            <button type="button" id="ch-q-up" class="for-y" data-k="up" title="Only the points before the top of your curve (or the highest point)">Way up</button>
+            <button type="button" id="ch-q-down" class="for-y" data-k="down" title="Only the points after the top of your curve (or the highest point)">Way down</button>
+            <button type="button" id="ch-q-first" data-k="first" title="Only the first half of the points">First half</button>
+            <button type="button" id="ch-q-second" data-k="second" title="Only the second half of the points">Second half</button>
+            <button type="button" id="ch-q-other" data-k="other" title="Every second point">Every other</button>
+            <button type="button" id="ch-q-flip" data-k="swap" title="Use the points now left out, and leave out the ones now used">Swap</button>
+          </div>
+          <p>Check a time (in seconds) to use that point:</p>
+          <div class="ch-ticks" id="ch-ticks"></div>
+        </details>
       </div>
       <div class="panel">
         <svg id="plot" viewBox="0 0 480 300" role="img" aria-label="Height against time, with your curve"></svg>
         <svg id="resid" viewBox="0 0 480 130" role="img" aria-label="Residuals: each point minus the curve"></svg>
         <div class="ctl" id="ctl"></div>
-        <p class="hold" style="margin:0;color:var(--mute);font-size:14.5px">The − and + buttons move each number by 0.001. Hold one down to keep it moving; it speeds up the longer you hold.</p>
+        <p class="hold" style="margin:0;color:var(--mute);font-size:14.5px">− and + move a number by 0.001. Hold one down to keep going, faster and faster.</p>
         <div class="eq" id="eq"></div>
-        <div class="ssq" aria-live="polite"><div>Sum of squared residuals: <b id="ssq"></b></div><span id="best"></span></div>
+        <div class="ssq" aria-live="polite"><div>Sum of squared residuals: <b id="ssq"></b></div><span id="best"></span><span id="used" class="used"></span></div>
+        <div class="target" id="target"></div>
+        <details class="dig more">
+          <summary>Dig deeper: how to use the target to find an uncertainty</summary>
+          <ol>
+            <li>Get the sum of squares as low as you can. That gives the best value of each number.</li>
+            <li>Move one number a little off its best value. Re-adjust the <i>other</i> sliders until the sum of squares is as low as it will go again.</li>
+            <li>Keep going, re-adjusting the others each time, until the lowest sum of squares you can get reaches the target.</li>
+            <li>How far you moved that number is its uncertainty: one standard error, the same thing LINEST reports.</li>
+          </ol>
+          <p>With N points and p sliders,</p>
+          <p class="eq">target = lowest sum of squares × <span class="big">(</span>1 + <span class="fr"><span>1</span><span>N − p</span></span><span class="big">)</span></p>
+          <p id="target-why"></p>
+        </details>
       </div>
     </div>
   </section>
   <section>
     <h2><span class="n">3</span> What to do</h2>
-    <ol class="todo">
-      <li>Set <b>y₀</b> so that the curve starts on your first point.</li>
-      <li>Set <b>v₀</b> so that the curve leaves that point in the right direction: watch the first few points.</li>
-      <li>Set <b>g</b> so that the curve bends to meet the last points.</li>
-      <li>Go round again, with the − and + buttons, until the sum of squares is as low as you can get it. Changing g undoes some of what v₀ did, so each needs touching up after the other.</li>
-      <li>Look at the residual graph. A good curve leaves points scattered above and below zero with no pattern. A smile or a frown means the bend is wrong.</li>
-      <li>Write down g. How far can you move it, re-adjusting the other two each time, before the fit is clearly worse?</li>
+    <ol class="todo for-x">
+      <li>Set <b>x₀</b> so the line starts on your first point, then <b>vₓ</b> so it runs through the points. Touch up both until the sum of squares is as low as you can get it.</li>
+      <li>Look at the residual graph. No pattern: a straight line is enough. A smile or a frown: the sideways velocity changed.</li>
+      <li>Check the box for the t² term and move <b>aₓ</b>, touching up the other two each time. Does the sum of squares drop by much? Does a pattern in the residuals go away?</li>
+      <li>Find the uncertainty of aₓ, then of vₓ: move it, re-adjusting the other two each time, until the lowest sum of squares you can get reaches the target under the sliders.</li>
+      <li>Write down vₓ and aₓ, each with its uncertainty. If zero is within about two uncertainties of aₓ, you have not measured a change in the sideways velocity.</li>
+    </ol>
+    <ol class="todo for-y">
+      <li>Set <b>y₀</b> so the curve starts on your first point.</li>
+      <li>Set <b>v₀</b> so the curve leaves that point in the right direction, and <b>g</b> so it bends to meet the last points.</li>
+      <li>Go around again with − and + until the sum of squares is as low as you can get it. Changing g undoes some of what v₀ did, so touch up each after the other.</li>
+      <li>Look at the residual graph. Points scattered above and below zero with no pattern: good. A smile or a frown: the bend is wrong.</li>
+      <li>Write down g. Find its uncertainty: move g, re-adjusting the other two each time, until the lowest sum of squares you can get reaches the target under the sliders.</li>
     </ol>
   </section>
-  <section>
+  <section class="for-x">
+    <h2><span class="n">4</span> Then: if the melon slowed down sideways, what did it?</h2>
+    <p>If aₓ has the opposite sign to vₓ, the melon seems to slow down sideways. That may be air drag, or it may come from how the video was filmed.</p>
+    <details class="dig">
+      <summary>Dig deeper: air drag and the drag coefficient</summary>
+      <p><b>Rule out the video first.</b> In real videos, most of an apparent sideways slowing is not drag:</p>
+      <ul>
+        <li>If the melon drifts toward or away from the wall, the picture’s scale changes during the flight (closer to the camera looks bigger), and x seems to speed up or slow down.</li>
+        <li>A phone camera reads its rows one after another, so each point’s time is off by a little that depends on how high the melon is in the picture.</li>
+        <li>A lens stretches the picture near its edges.</li>
+      </ul>
+      <p>A drag coefficient from this fit is only trustworthy if you have ruled these out.</p>
+      <p>Air drag on a ball of radius r moving at speed v through air of density ρ (about 1.2 kg/m³) is a force</p>
+      <p class="eq">F = ½ C ρ π r² v²</p>
+      <p>where C, the drag coefficient, has no units and depends on the shape. A force F slows a mass m at the rate F over m, so if drag slowed your melon,</p>
+      <p class="eq">C = <span class="fr"><span>2 m a</span><span>ρ π r² v²</span></span></p>
+      <ol>
+        <li>Measure the mass and the radius of what you threw.</li>
+        <li>For a, use the size of your aₓ. For v, use a typical speed during the frames you fitted (an estimate: the speed, and so the drag, change during the flight).</li>
+        <li>Work out C. Use the uncertainty of aₓ to give a range for C.</li>
+        <li>Would you expect to see drag more easily with a melon or with a beach ball? Why?</li>
+      </ol>
+    </details>
+    <p>Next, go back to your results and open the height fit.</p>
+  </section>
+  <section class="for-y">
     <h2><span class="n">4</span> Then: the log fit, now that you know what to aim for</h2>
-    <p>Your curve tells you where the top of the arc is, which is the starting point the log fit needs.</p>
+    <p>Your curve gives the top of the arc, where the log fit starts.</p>
     <ol class="todo">
-      <li>In E1 work out the time at the top of the arc: the starting velocity over g, =B2/B3.</li>
+      <li>In E1 work out the time at the top of the arc, the starting velocity over g: =B2/B3.</li>
       <li>In E2 work out the height at the top: =B1+B2^2/(2*B3).</li>
       <li>In your own spreadsheet, for each frame after the top, make two columns: the time since the top (t minus E1) and the distance fallen from the top (E2 minus y).</li>
-      <li>Take the log of both columns and use LINEST, as in Lab 5. From the top, the distance fallen is ½ g times the time squared, so you are aiming for a slope of 2 and an intercept of log(½ g).</li>
+      <li>Take the log of both columns and use LINEST, as in Lab 5. Aim for a slope of 2 and an intercept of log(½ g).</li>
       <li>Do the two values of g agree within their uncertainties? Compare both with 9.81 m/s². If yours are too big, think about where the melon was compared with the wall.</li>
     </ol>
+    <details class="dig">
+      <summary>Dig deeper: why a slope of 2?</summary>
+      <p>From the top, the distance fallen is ½ g times the time squared. Taking the log of both sides, log(distance) = 2 log(time) + log(½ g): a straight line with slope 2 and intercept log(½ g).</p>
+    </details>
   </section>
 </main>
 <script type="module" src="main.js"></script>
