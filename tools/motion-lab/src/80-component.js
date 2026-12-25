@@ -24,12 +24,13 @@ class Component extends DCLogic {
     const sp = SprintParams.read(); if (sp.on && !this.bench) { if (sp.link) SprintParams.stripLink();
       this.sprint = new Sprint(this.sim, new SprintBoard(sp.board), { link: sp.link, onChange: () => this.onSprint() }); SprintParams.listen((t) => { this.sprint.linkLater(t); }); this.sprint.open(); }
     this.sim.rules = this.bench ? this.bench.rules : null; if (!this.sprint) this.sim.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.sim.playing || !!this.mode || !!(this.sprint && this.sprint.live) });
     this.publish(); this.refresh(); }
   // (when a sprint ends the panel shows the score and the board; on a phone it is below the canvas, so bring it into view)
   onSprint() { this.refresh(); const p = this.sprint; if (p && p.state === 'done' && this.sprintSeen !== p.out) { this.sprintSeen = p.out;
       setTimeout(() => { try { const el = document.querySelector('[data-sprint]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 50); } }
   componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn);
+  componentWillUnmount() { if (this.a11y) this.a11y.stop(); clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn);
     if (this.onBenchMsg) window.removeEventListener('message', this.onBenchMsg); if (this.onBenchResize) window.removeEventListener('resize', this.onBenchResize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['keyup', this.onKeyUp], ['blur', this.onBlur]]; }
 
@@ -87,6 +88,8 @@ class Component extends DCLogic {
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); if ((this.bench && this.bench.rules.hides('clock')) || (this.sprint && this.sprint.live)) return; s.toggle(); this.refresh(); }      // (a task that hides the clock keeps Space off it too)
+    // (the Throttle or the Pedal has the keyboard, reached with Tab: the arrows move the slider itself, as on any slider)
+    else if (tag === 'INPUT' && key.startsWith('Arrow') && !document.documentElement.hasAttribute('data-mouse')) return;
     // (steering by the pedal, → and ← step aₓ by 0.05 m/s², repeating while held as the keyboard repeats; ↓ or 0 releases it.
     // By the throttle, holding → or ← changes vₓ steadily and ↓ stops. Dragging: the keys do nothing.)
     else if (s.driving && s.steer === 'a' && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.pedalStep(key === 'ArrowRight' ? 1 : -1); this.refresh(); }

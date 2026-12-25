@@ -237,6 +237,17 @@ picture are compressed by the same factor, so the parts still add tip to tail.
   no numbers); the telling note is only the tooltip in the menu.
 - Each bench has a `test/t-note.js`.
 
+### Keyboard and screen reader (2026-12-24)
+
+- Every slider, box, menu and sign-only button has a name in plain words with its unit ("Mass, in kilograms"):
+  `aria-label="{{ f.aria }}"`, made with `A11y.name(label, unit)`. A sign-only button (↺, ×, −) is named by its `title`.
+- `tools/bench-a11y.js` is the master copy; each bench carries it as `src/07-a11y.js` (keep them identical). It draws the
+  focus ring (keyboard only), keeps the canvas's description up to date (the bench's own `scene()`), handles dialogs and
+  the focus after a menu closes, and speaks one line when a change or a run has settled.
+- What is spoken is read from the elements marked `data-say` in the markup, never from the model, so a number a task hides
+  is never spoken. `scene()` likewise says only what the panel shows.
+- Gray text on white is `#66707a` or darker, gold text `#80661f` or darker (4.5 to 1).
+
 ## Canvas label placement & readability
 
 Set 2026-11-08 after a hands-on pass through ~10 sims (pendulum,

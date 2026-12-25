@@ -7,8 +7,8 @@
 // physics itself.
 // =====================================================================
 const UI = {
-  chip: (on) => "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
-  pick: (on) => "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#3a414a') + ';',
+  chip: (on) => '--lit:' + (on ? 1 : 0) + ';' + "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
+  pick: (on) => '--lit:' + (on ? 1 : 0) + ';' + "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#3a414a') + ';',
   tool: (on) => 'font-size:11px;font-weight:700;height:26px;padding:0 9px;display:flex;align-items:center;gap:3px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#3a414a') + ';',
   sq: 'font-size:12px;font-weight:700;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;',
   act: (kind) => "font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:4px 11px;border-radius:8px;cursor:pointer;border:1px solid " + (kind === 'go' ? '#2f8f56;background:#e9f6ee;color:#226b40;' : kind === 'warn' ? '#d7a8a8;background:#fbefef;color:#93343c;' : '#d7dbe0;background:#fff;color:#3a414a;'),
@@ -108,8 +108,8 @@ class Panel {
 
   // a number field with its slider: spec { label, tex, unit, min, max, step }, the value, what to call on a change; `id` keeps a half-typed draft
   // (fixed: a bench task does not let it change, so it shows as a plain value, with no box or slider)
-  field(spec, v, set, id, fixed) { const app = this.app, d = this.ui.draft, dec = Panel.places(v, spec.step >= 1 ? 0 : spec.step >= 0.1 ? 1 : 2), shown = Fmt.fix(v, dec);
-    return { label: spec.label || '', title: (spec.label || '') + ' (' + spec.min + ' to ' + spec.max + ' ' + spec.unit + ')', tex: spec.tex, unit: spec.unit, min: spec.min, max: spec.max, step: spec.step, value: String(v), text: d && d.id === id ? d.text : shown.replace('−', '-'),     // (a number box wants an ASCII minus)
+  field(spec, v, set, id, fixed, of) { const app = this.app, d = this.ui.draft, dec = Panel.places(v, spec.step >= 1 ? 0 : spec.step >= 0.1 ? 1 : 2), shown = Fmt.fix(v, dec);
+    return { label: spec.label || '', aria: A11y.name(spec.label, spec.unit) + (of || ''), title: (spec.label || '') + ' (' + spec.min + ' to ' + spec.max + ' ' + spec.unit + ')', tex: spec.tex, unit: spec.unit, min: spec.min, max: spec.max, step: spec.step, value: String(v), text: d && d.id === id ? d.text : shown.replace('−', '-'),     // (a number box wants an ASCII minus)
       isInput: !fixed, isFixed: !!fixed, fixedText: shown,
       onSlide: (e) => { set(e.target.value); app.refresh(); }, ...typedBox(app, spec, 'draft', (text) => ({ id, text }), set) }; }
   // decimals to show: the step's, or more (up to 3) for a typed value that has them (7.1 s in a box that steps by 1 s is 7.1, not 7)
@@ -128,7 +128,7 @@ class Panel {
       sketchChips: this.bt || this.live ? [] : [['x', 'Sketch x–t'], ['v', 'Sketch v–t']].map(([k, label]) => ({ label, style: UI.chip(s.sketchOf === k), onClick: app.run(() => s.setSketchOf(k)) })),
       onCheck: app.run(() => s.check()), onClearSketch: app.run(() => s.clearSketch()), checkStyle: UI.act('go'), clearStyle: UI.act(),
       matchScore: this.hides('score') ? '–' : has ? r.pct + ' %' : s.driving && s.liveScore ? s.liveScore.pct + ' %' : '–', matchVerdict: this.hides('score') ? 'Hidden for this task' : has ? verdict(r.pct) : s.driving ? (s.playing ? 'so far' : 'Run to score a try') : (r && r.short ? 'Sketch across the whole 10 s first' : 'Draw, then Check'),
-      scoreStyle: "font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;color:" + (has ? (r.pct >= 75 ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
+      scoreStyle: "font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;color:" + (has ? (r.pct >= 75 ? '#2a7f4c' : '#8f6a0a') : '#66707a') + ';',
       ...this.throttleVals() }; }
   // ---- the Weekly Sprint panel (only with ?sprint=1): the quiet line, Ready (nickname, claim code, bronze goal, Start),
   // the running sprint, and the end (score, best this week, bronze, and the board: Top score, Most improved, how many
@@ -182,12 +182,12 @@ class Panel {
       isSteerX: s.driving && s.steer === 'x', isSteerV: s.driving && s.steer === 'v', isSteerA: s.driving && s.steer === 'a',
       pedValue: String(d.pedal), pedText: Fmt.fix(d.pedal, 2) + ' m/s²', onPedal: (e) => { s.setPedal(e.target.value); app.refresh(); },
       onPedalDown: app.run(() => s.pedalStep(-1)), onPedalUp: app.run(() => s.pedalStep(1)), onRelease: app.run(() => s.releasePedal()),
-      pedHint: touch ? '' : '← → ↓', releaseStyle: 'font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (d.pedal === 0 ? '#d7dbe0;background:#fff;color:#8a929b;' : '#bf8a1e;background:#f6f0db;color:#7a5a12;') }; }
+      pedHint: touch ? '' : '← → ↓', releaseStyle: 'font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (d.pedal === 0 ? '#d7dbe0;background:#fff;color:#66707a;' : '#bf8a1e;background:#f6f0db;color:#7a5a12;') }; }
 
   // ---- two cars ----
   cars() { const app = this.app, s = this.sim; if (s.mode !== 'cars') return { carsMenu: this.menu('cars', [], null), carRows: [], meetLines: [], showMeet: false, carNote: '', workLabel: '', onToggleWork: () => {}, timeField: this.field(Sim.SPECS.time, s.cars.time, () => {}, 'time') };
     const carsMenu = this.menu('cars', Sim.CARS.map((P) => ({ key: P.key, label: P.name, icon: '⇄', title: P.note, pick: () => s.setCars(P.key) })), s.carsKey);
-    const carRows = Sim.SPECS.car.map((p) => ({ label: p.label, tex: p.tex, unit: p.unit, A: this.field(p, s.cars.A[p.key], (v) => s.setCar('A', p.key, v), 'A' + p.key, !this.can('A', p.key)), B: this.field(p, s.cars.B[p.key], (v) => s.setCar('B', p.key, v), 'B' + p.key, !this.can('B', p.key)) }));
+    const carRows = Sim.SPECS.car.map((p) => ({ label: p.label, tex: p.tex, unit: p.unit, A: this.field(p, s.cars.A[p.key], (v) => s.setCar('A', p.key, v), 'A' + p.key, !this.can('A', p.key), ', ' + this.names().carNameA), B: this.field(p, s.cars.B[p.key], (v) => s.setCar('B', p.key, v), 'B' + p.key, !this.can('B', p.key), ', ' + this.names().carNameB) }));
     const m = s.meeting, A = s.cars.A, B = s.cars.B, lines = [], sec = (t) => Fmt.sig(t) + '\\text{ s}', met = (x) => Fmt.sig(x) + '\\text{ m}';
     // each car's position; a braking car's until it stops, t = −v0x/ax, and where it then stays
     for (const [k, c] of [['A', A], ['B', B]]) { const ts = Car.stop(c);
@@ -216,7 +216,7 @@ class Panel {
     const bt = this.bt, noFacts = this.hides('facts');
     const pieceRows = m.knots.map((k, i) => { const end = m.at(k.t + k.d - 1e-9), on = k === cur && s.t > 0, pid = P[i].id;
       const facts = s.byVel ? ['Δx = vₓ Δt = ' + Fmt.m(end.x - k.x)] : ['Δvₓ = ' + Fmt.vel(k.a * k.d), 'Δx = ' + Fmt.m(end.x - k.x), 'vₓ after = ' + Fmt.vel(end.v)];
-      return { n: String(i + 1), q: this.field(pq, P[i][key], (v) => s.setPiece(i, key, v), 'pq' + key + i, !this.can(pid, key)), d: this.field(pd, P[i].d, (v) => s.setPiece(i, 'd', v), 'pd' + key + i, !this.can(pid, 'd')), facts: noFacts ? [] : facts.map((t) => ({ t })),
+      return { n: String(i + 1), q: this.field(pq, P[i][key], (v) => s.setPiece(i, key, v), 'pq' + key + i, !this.can(pid, key), ', piece ' + (i + 1)), d: this.field(pd, P[i].d, (v) => s.setPiece(i, 'd', v), 'pd' + key + i, !this.can(pid, 'd'), ', piece ' + (i + 1)), facts: noFacts ? [] : facts.map((t) => ({ t })),
         onRemove: app.run(() => s.removePiece(i)), canRemove: m.knots.length > 1 && (!bt || bt.rules.canRemove(pid)),
         rowStyle: 'display:flex;flex-direction:column;gap:2px;padding:4px 8px;border-radius:8px;border:1px solid ' + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#fbf6e6' : '#fff') + ';' }; });
     const jumps = m.jumps.length;
@@ -257,9 +257,9 @@ class Panel {
     const run = s.tossRun(), b = run.bodies[0], facts = free && !run.still ? [{ tex: 'y_{\\text{top}}', val: Fmt.m(Toss.peak(b.y0, b.v0, g)) }, { tex: 't_{\\text{air}}', val: Fmt.time(run.T) }] : [];
     return { ...none, tossGameChips: this.bt ? [] : Sim.GAMES.map(([k, label]) => ({ label, style: UI.chip(game === k), onClick: app.run(() => s.setGame(k)) })), tossGChips: planet || !s.has('planets') ? [] : gChips,
       tossTask: task, tossHint: hint, tossIsFree: free, tossIsGame: !free, tossFields: free ? Sim.SPECS.toss.map((q) => this.field(q, T[q.key], (v) => s.setFree(q.key, v), 'toss' + q.key, !this.can('ball', q.key))) : [], tossFacts: facts,
-      tossAsks: !free, tossAsk: planet ? { tex: 'g', unit: 'm/s²' } : { tex: game === 'meet' ? 'v_{0y,B}' : 'v_{0y}', unit: 'm/s' }, tossGuess: T.guess, onGuess: (e) => { s.setGuess(e.target.value); app.refresh(); },
+      tossAsks: !free, tossAsk: planet ? { aria: 'Your answer: g, in meters per second squared', tex: 'g', unit: 'm/s²' } : { aria: 'Your answer: the launch velocity' + (game === 'meet' ? ' of ball B' : '') + ', in meters per second', tex: game === 'meet' ? 'v_{0y,B}' : 'v_{0y}', unit: 'm/s' }, tossGuess: T.guess, onGuess: (e) => { s.setGuess(e.target.value); app.refresh(); },
       onToss: app.run(() => s.tossIt()), tossBtn: planet ? '✓ Check' : '▲ Toss', tossBtnStyle: UI.act('go').replace('padding:4px 11px', 'padding:4px 13px'), tossMsg: T.msg,
-      tossHasResult: !free, tossScore: sc ? sc.pct + ' %' : '–', tossScoreStyle: "font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:" + (sc ? (sc.hit ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
+      tossHasResult: !free, tossScore: sc ? sc.pct + ' %' : '–', tossScoreStyle: "font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:" + (sc ? (sc.hit ? '#2a7f4c' : '#8f6a0a') : '#66707a') + ';',
       tossVerdict: sc ? (sc.hit ? 'Hit!' : 'Miss') + ' (scored try, ' + tol + ')' : T.scored ? 'Watch…' : 'Your first ' + (planet ? 'answer' : 'toss') + ' is scored (the button, or Enter)',
       tossDetail: sc ? say(sc) : '', tossPractice: last ? 'Practice: ' + (last.hit ? 'hit. ' : 'miss. ') + say(last) : sc ? 'Practice freely, or take a new target.' : '',
       tossTally: T.tally.n ? 'Scored so far: ' + T.tally.hits + ' of ' + T.tally.n + ' hit' : '', onNewTarget: app.run(() => s.newTarget()), newStyle: UI.act() }; }
@@ -300,13 +300,14 @@ class Panel {
       lnFields: keys.map((k) => { const q = Sim.SPECS.launch.find((x) => x.key === k), fixed = k === 'vx' || k === 'vy' ? !(this.can('ball', 'speed') && this.can('ball', 'angle')) : !this.can('ball', k); return this.field(q, L[k], (v) => s.lnFree(k, v), 'ln' + k, fixed); }), lnFacts: facts,
       lnGuess: L.guess, onLnGuess: (e) => { s.lnGuess(e.target.value); app.refresh(); }, onLnGo: app.run(() => s.lnGo()), lnBtn: race ? '▶ Go' : '▶ Launch', lnBtnStyle: UI.act('go').replace('padding:4px 11px', race ? 'padding:4px 8px' : 'padding:4px 13px') + 'white-space:nowrap;', lnMsg: L.msg,
       lnPickChips: race ? [['L', 'Left one first'], ['R', 'Right one first'], ['same', 'Together']].map(([k, label]) => ({ label, style: UI.chip(L.pick === k).replace('padding:4px 10px', 'padding:4px 7px') + 'white-space:nowrap;', onClick: app.run(() => s.lnPick(k)) })) : [],
-      lnScore: sc ? sc.pct + ' %' : '–', lnScoreStyle: "font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:" + (sc ? (sc.hit ? '#2f8f56' : '#b8860b') : '#9aa2ab') + ';',
+      lnScore: sc ? sc.pct + ' %' : '–', lnScoreStyle: "font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:" + (sc ? (sc.hit ? '#2a7f4c' : '#8f6a0a') : '#66707a') + ';',
       lnVerdict: sc ? (race ? (sc.hit ? 'Right!' : 'Not this time') + ' (scored answer)' : (sc.hit ? 'Hit!' : 'Miss') + ' (scored try, ±20 cm)') : L.scored ? 'Watch…' : 'Your first ' + (race ? 'answer' : 'launch') + ' is scored',
       lnDetail: sc ? say(sc) : '', lnPractice: last ? 'Practice: ' + (last.hit ? (race ? 'right. ' : 'hit. ') : (race ? 'not this time. ' : 'miss. ')) + say(last) : sc ? 'Practice freely, or take a new target.' : '',
       lnTally: tn ? 'Scored so far: ' + th + ' of ' + tn + (race ? ' right' : ' hit') : '', onLnNew: app.run(() => s.lnNew()), lnNewStyle: UI.act() }; }
 
   // ---- the moment shown ----
-  now() { const s = this.sim, rows = []; if (this.hides('now')) return { nowRows: [], nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: 'Hidden for this task.' };
+  now() { return { nowSay: this.sim.t > 0 ? '' : '-', ...this.moment() }; }      // (spoken only once the clock has run: 07-a11y.js)
+  moment() { const s = this.sim, rows = []; if (this.hides('now')) return { nowRows: [], nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: 'Hidden for this task.' };
     if (s.mode === 'launch') { if (s.waiting) return { nowRows: [], nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: 'Nothing launched yet.' }; const B = s.bodies();
       for (const b of B) { const q = b.at(s.t), c = B.length > 1 ? b.key : '', sub = (l, k) => (c ? l + '_{' + k + ',' + c + '}' : l + '_' + k);
         rows.push({ tex: c ? 'x_' + c : 'x', val: Fmt.m(q.x) }, { tex: sub('v', 'x'), val: Fmt.vel(q.vx) }, { tex: sub('a', 'x'), val: Fmt.acc(q.ax) }, { tex: c ? 'y_' + c : 'y', val: Fmt.m(q.y) }, { tex: sub('v', 'y'), val: Fmt.vel(q.vy) }, { tex: sub('a', 'y'), val: Fmt.acc(q.ay) }); }
@@ -317,6 +318,17 @@ class Panel {
     if (!s.veiled) for (const b of s.bodies()) { const q = b.at(s.t), c = s.mode === 'cars' ? b.key : '';
       rows.push({ tex: c ? 'x_' + c : 'x', val: Fmt.m(q.x) }, { tex: c ? 'v_{x,' + c + '}' : 'v_x', val: Fmt.vel(q.v) }, ...(s.has('acc') ? [{ tex: c ? 'a_{x,' + c + '}' : 'a_x', val: Fmt.acc(q.a) }] : [])); }
     return { nowRows: rows, nowHead: 'At t = ' + Fmt.time(s.t), nowHidden: s.veiled ? 'Hidden until you check your sketch.' : '' }; }
+
+  // the picture in words, for a screen reader (07-a11y.js): what is set up, only as far as the panel itself shows it
+  scene() { const s = this.sim, say = (v, u) => Fmt.num(v, 2) + ' ' + u, body = (c, k) => 'starts at ' + say(c.x0, 'm') + ' with velocity ' + say(c.v0, 'm/s') + (s.has('acc') ? ' and acceleration ' + say(c.a, 'm/s²') : '');
+    const graphs = ' Below it, the graphs of ' + (s.has('acc') ? 'position, velocity and acceleration' : 'position and velocity') + ' against time.', T = s.target; let t;
+    if (s.mode === 'match') t = 'A cart on a straight track. ' + (s.driving ? 'The gold graph to match is ' + (T.kind === 'x' ? 'a position' : 'a velocity') + '–time graph lasting ' + say(T.T, 's') + ': ' + T.name + '. You steer the cart by its ' + { x: 'position', v: 'velocity', a: 'acceleration' }[s.steer] + '.' : 'It makes a motion of its own; you sketch its ' + (s.sketchOf === 'x' ? 'position' : 'velocity') + '–time graph on the picture.') + graphs;
+    else if (s.mode === 'cars') { const n = this.names(); t = 'Two bodies on one straight road. ' + n.carNameA + ' ' + body(s.cars.A) + '. ' + n.carNameB + ' ' + body(s.cars.B) + '.' + graphs; }
+    else if (s.mode === 'program') t = 'A car on a straight track, starting at ' + say(s.prog.x0, 'm') + (s.byVel ? '' : ' with velocity ' + say(s.prog.v0, 'm/s')) + '. Its motion is built from ' + s.pieces.length + (s.pieces.length === 1 ? ' piece: ' : ' pieces: ') + s.pieces.map((p) => (s.byVel ? 'velocity ' + say(p.v, 'm/s') : 'acceleration ' + say(p.a, 'm/s²')) + ' for ' + say(p.d, 's')).join('; ') + '.' + graphs;
+    else if (s.mode === 'diagram') t = 'A car on a straight track with a dot every half second. It ' + body(s.diag) + '.' + graphs;
+    else { const v = s.mode === 'toss' ? this.toss() : this.launch(), F = s.mode === 'toss' ? v.tossFields : v.lnFields, free = s.mode === 'toss' ? v.tossIsFree : v.lnIsFree;
+      t = (s.mode === 'toss' ? 'A ball tossed straight up, beside its height, velocity and acceleration graphs. ' : 'A ball launched through the air, above its graphs. ') + (free ? F.map((f) => f.label + ' ' + f.fixedText + ' ' + f.unit).join(', ') + '.' : s.mode === 'toss' ? v.tossTask : v.lnTask + ' ' + v.lnGiven.map((g) => A11y.tex(g.tex) + ' = ' + g.val).join(', ') + '.'); }
+    return A11y.words(t) + (this.hides('now') || s.veiled ? '' : ' The numbers at each moment are in the panel.'); }
 
   toolbar() { const app = this.app, s = this.sim, sp = s.speed;
     const look = { hints: 'hints', dots: 'dots', arrows: 'arrows', nums: 'values' }, keep = (c) => !this.hides(look[c.k]) && (s.has('looks') || !!(this.bt && this.bt.rules.shows(look[c.k])));
