@@ -30,7 +30,8 @@ export function mountSteps(host, spec, opts = {}) {
 
   const opBtns = OPS.map((o) => {
     const b = el('button', 'btn stepop' + (o.now ? ' now' : ''), o.label); b.type = 'button';
-    b.setAttribute('aria-label', o.say); if (!o.now) b.setAttribute('aria-pressed', 'false');
+    if (!o.now) b.setAttribute('aria-label', `${o.label}, on both sides`);   // (starts with the words on the button)
+    if (!o.now) b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', (ev) => {
       if (locked) return;
       if (ev?.detail) b.blur();   // (a press of the mouse or a finger; the keyboard, detail 0, keeps its place) no focus ring left on the button last used: it could read as a hint for the next move

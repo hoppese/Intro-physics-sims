@@ -17,6 +17,10 @@
 // against the skill event. A linked student who reaches the standard earns the badge (1 point, once); no nickname, no
 // board. Opened outside Moodle with a ?link= from My grade, the panel shows too (the run is then the student's own).
 //
+// TIME. The board says how long each sprint is, and for a student to whom the instructor gave extended time (the board's
+// instructor page) it says a longer one, in join and start: the page only shows it, and shows no other mark of it.
+// "Practice without a clock" (every panel) is the same mix of questions with no time limit; nothing is sent.
+//
 // WEEKLY PACKAGE (weekly.js, `weekly` below: a "Weekly Sprint N" activity in Moodle): the first join may use the player
 // token kept for the next week's activity, each join and finish answer of THIS week goes to weekly.seen (bronze to
 // Moodle, the claim code into the record), and when the board does not have this game as this week's sprint the page
@@ -116,6 +120,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     S.me = {
       token: d.token, nick: d.nick, avatar: d.avatar || null, code: typeof d.code === 'string' ? d.code : '', best: Number.isFinite(d.best) ? d.best : 0, runs: Number.isFinite(d.runs) ? d.runs : 0,
       bronze: d.bronze === true, linked: d.linked === true, earned: d.earned === true,
+      seconds: Number.isFinite(d.seconds) && d.seconds > 0 ? d.seconds : 0,
     };
     return r;
   }
@@ -128,27 +133,33 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     return img;
   }
 
+  /** This player's sprint length: the board's own word for them (extended time), else the event's. */
+  const mySeconds = () => (S.me && S.me.seconds) || S.event.seconds;
+  /** The panel's second button: the same questions with no clock, any time, nothing sent. */
+  const noClock = () => h('button', { type: 'button', class: 'btn', onclick: () => runSprint(null, Infinity) }, 'Practice without a clock');
+
   // ---------------------------------------------------------------- the panel above the levels
   function entryPanel() {
     if (S.skill) return skillPanel();
     const ev = S.event;
-    const closes = h('span', { class: 'sp-closes' });
+    const closes = h('span', { class: 'sp-closes' }), len = h('span', {});
     const bestTxt = h('p', { class: 'sp-best' });
     const nickRow = h('div', { class: 'sp-nick' });
     const goal = h('p', { class: 'sp-bronze' });
     const start = h('button', { type: 'button', class: 'btn primary', onclick: doStart }, S.practice ? 'Practice' : 'Start');
     const msg = h('p', { class: 'sp-msg', 'aria-live': 'polite' });
     const el = h('section', { class: 'sp-entry' + (S.practice ? ' practice' : ''), 'aria-label': 'Weekly Sprint' },
-      h('p', { class: 'sp-title' }, h('b', {}, 'Weekly Sprint'), S.practice ? ' Practice only. ' : ` ${lengthWords(ev.seconds)}, longest run of right answers. `, closes),
+      h('p', { class: 'sp-title' }, h('b', {}, 'Weekly Sprint'), S.practice ? ' Practice only. ' : [' ', len, ', longest run of right answers. '], closes),
       S.practice ? null : nickRow,
       S.practice ? null : bestTxt,
       goal,
-      h('div', { class: 'sp-actions' }, start, h('a', { href: board.base + '/', target: '_blank', rel: 'noopener' }, 'See the board')),
+      h('div', { class: 'sp-actions' }, start, noClock(), h('a', { href: board.base + '/', target: '_blank', rel: 'noopener' }, 'See the board')),
       h('p', { class: 'sp-small' }, S.practice
         ? 'This sprint is closed, so nothing is sent. The Weekly Sprint is open Monday to Friday 5 p.m.'
         : 'Questions come from every level. A sprint never changes your progress or your grade.'),
       msg);
     function paint() {
+      len.textContent = lengthWords(mySeconds());
       closes.textContent = S.practice ? 'Closed Friday 5 p.m.' : closeWords(ev.closes) + '.';
       if (S.practice) {
         goal.textContent = ev.threshold ? `This week's bronze goal was ${goalWords(ev.threshold)}.` : '';
@@ -179,22 +190,24 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
   // the panel for a skill badge: the standard, the student's best, whether the badge is theirs; no nickname, no board
   function skillPanel() {
     const ev = S.event;
-    const std = typeof ev.standard === 'string' && ev.standard ? ev.standard : `${ev.threshold} in a row in ${lengthWords(ev.seconds)}`;
+    const std = () => (mySeconds() === ev.seconds && typeof ev.standard === 'string' && ev.standard ? ev.standard : `${ev.threshold} in a row in ${lengthWords(mySeconds())}`);
+    const len = h('span', {});
     const bestTxt = h('p', { class: 'sp-best' });
     const who = h('p', { class: 'sp-nick' });
     const goal = h('p', { class: 'sp-bronze' });
     const start = h('button', { type: 'button', class: 'btn primary', onclick: doStart }, 'Start');
     const msg = h('p', { class: 'sp-msg', 'aria-live': 'polite' });
     const el = h('section', { class: 'sp-entry', 'aria-label': 'Skill badge' },
-      h('p', { class: 'sp-title' }, h('b', {}, 'Skill badge'), ` ${lengthWords(ev.seconds)}, longest run of right answers. Any day of the term.`),
+      h('p', { class: 'sp-title' }, h('b', {}, 'Skill badge'), ' ', len, ', longest run of right answers. Any day of the term.'),
       goal, bestTxt, who,
-      h('div', { class: 'sp-actions' }, start),
+      h('div', { class: 'sp-actions' }, start, noClock()),
       h('p', { class: 'sp-small' }, 'Questions come from every level. A run never changes your progress or your grade.'),
       msg);
     function paint() {
+      len.textContent = lengthWords(mySeconds());
       const got = !!(S.me && S.me.earned);
       goal.classList.toggle('got', got);
-      goal.textContent = got ? `Badge earned (${std}). More runs only raise your best.` : `Reach ${std} in one run to earn this badge: 1 point of extra credit.`;
+      goal.textContent = got ? `Badge earned (${std()}). More runs only raise your best.` : `Reach ${std()} in one run to earn this badge: 1 point of extra credit.`;
       bestTxt.textContent = S.me && S.me.runs > 0 ? `Your best: ${S.me.best}.` : 'Your best: not played yet.';
       who.textContent = S.me && S.me.linked ? 'Linked to My grade.' : 'Not linked to My grade, so a badge cannot be earned here. Open this game from Moodle or from My grade to earn it.';
     }
@@ -222,23 +235,25 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     const r = await board.start(S.event.id, S.me.token);
     if (!r.ok) return r;
     if (typeof r.data.run !== 'string') return { ok: false, why: 'The board sent an answer that could not be read.' };
-    const seconds = Number.isFinite(r.data.seconds) && r.data.seconds > 0 ? r.data.seconds : S.event.seconds;
+    const seconds = Number.isFinite(r.data.seconds) && r.data.seconds > 0 ? r.data.seconds : mySeconds();
+    S.me.seconds = seconds;
     runSprint(r.data.run, seconds);
     return { ok: true };
   }
 
-  // ---------------------------------------------------------------- the sprint (runId null: practice, nothing sent)
+  // ---------------------------------------------------------------- the sprint (runId null: practice, nothing sent;
+  // seconds Infinity: no clock, it ends with the Finish button)
   function runSprint(runId, seconds) {
-    const practice = runId === null;
+    const practice = runId === null, untimed = seconds === Infinity;
     const sp = makeSprint(drill, { seconds }).start();
     const hidden = [S.panel?.el, ...hide].filter(Boolean);
     hidden.forEach((e) => { e.hidden = true; });
-    const clock = h('div', { class: 'sp-clock', role: 'timer', 'aria-label': 'Time left' }, clockText(sp.remaining()));
+    const clock = untimed ? h('div', { class: 'sp-stat' }, 'No clock') : h('div', { class: 'sp-clock', role: 'timer', 'aria-label': 'Time left' }, clockText(sp.remaining()));
     const runNow = h('b', {}, '0'), runBest = h('b', {}, '0');
     const say = h('p', { class: 'sr', 'aria-live': 'assertive' });
-    const stop = h('button', { type: 'button', class: 'btn', onclick: () => { end(false); } }, 'Stop the sprint');
+    const stop = h('button', { type: 'button', class: 'btn', onclick: () => { end(false); } }, untimed ? 'Finish' : 'Stop the sprint');
     const area = h('div', { class: 'sp-q' });
-    const sec = h('section', { class: 'sp-run', 'aria-label': S.skill ? 'Skill badge' : practice ? 'Weekly Sprint, practice' : 'Weekly Sprint' },
+    const sec = h('section', { class: 'sp-run', 'aria-label': untimed ? 'Practice without a clock' : S.skill ? 'Skill badge' : practice ? 'Weekly Sprint, practice' : 'Weekly Sprint' },
       h('div', { class: 'sp-bar' }, clock,
         h('div', { class: 'sp-stats' }, practice ? h('span', { class: 'sp-stat' }, 'Practice') : null, h('span', { class: 'sp-stat sp-now' }, 'Run now ', runNow), h('span', { class: 'sp-stat' }, 'Best run ', runBest)),
         stop),
@@ -248,7 +263,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     let q = null, lv = null, li = 0, view = null, phase = 'ask', wait = 0, done = false;
 
     function tick() {
-      if (done) return;
+      if (done || untimed) return;
       const left = sp.remaining();
       clock.textContent = clockText(left);
       clock.classList.toggle('low', left <= 10000);
@@ -303,13 +318,14 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       clearInterval(iv); clearTimeout(wait);
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('focus', onVis);
-      if (!timeUp) { sp.stop(); leave(practice ? 'Practice stopped.' : S.skill ? 'Run stopped. Nothing was sent; start again whenever you like.' : 'Sprint stopped. Nothing was sent; start again whenever you like.'); return; }
-      clock.textContent = clockText(0);
+      if (untimed) sp.stop();
+      if (untimed ? sp.asked === 0 : !timeUp) { sp.stop(); leave(practice ? 'Practice stopped.' : S.skill ? 'Run stopped. Nothing was sent; start again whenever you like.' : 'Sprint stopped. Nothing was sent; start again whenever you like.'); return; }
+      if (!untimed) clock.textContent = clockText(0);
       phase = 'over';
       view?.input?.lock?.();
       if (view) { view.checkBtn.disabled = true; view.nextBtn.hidden = true; }
       stop.hidden = true;
-      say.textContent = 'Time is up.';
+      if (!untimed) say.textContent = 'Time is up.';
       const res = sp.result();
       if (!practice) S.pending = { token: S.me.token, run: runId, res };
       showResult(res);
@@ -325,11 +341,11 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     // ---------------------------------------------------------------- the result
     function showResult(res) {
       const status = h('div', { class: 'sp-status', 'aria-live': 'polite' }, h('p', {}, practice ? '' : 'Sending your score…'));
-      const again = h('button', { type: 'button', class: 'btn primary', onclick: async () => { again.disabled = true; leave(''); S.panel?.start.click(); } }, practice ? 'Practice again' : S.skill ? 'Try again' : 'Sprint again');
+      const again = h('button', { type: 'button', class: 'btn primary', onclick: async () => { again.disabled = true; leave(''); if (untimed) runSprint(null, Infinity); else S.panel?.start.click(); } }, practice ? 'Practice again' : S.skill ? 'Try again' : 'Sprint again');
       const back = h('button', { type: 'button', class: 'btn', onclick: () => { flushPending(); leave(''); } }, 'Back to the drill');
-      const title = h('h2', { class: 'sp-h', tabindex: '-1' }, 'Time is up');
+      const title = h('h2', { class: 'sp-h', tabindex: '-1' }, untimed ? 'Practice finished' : 'Time is up');
       area.replaceChildren(h('div', { class: 'sp-result' }, title,
-        h('p', { class: 'sp-big' }, S.skill ? 'Your longest run: ' : 'Your longest run this sprint: ', h('b', {}, String(sp.longest))),
+        h('p', { class: 'sp-big' }, S.skill || untimed ? 'Your longest run: ' : 'Your longest run this sprint: ', h('b', {}, String(sp.longest))),
         h('p', { class: 'sp-small' }, `${sp.right} right out of ${sp.asked} answered.`),
         status,
         h('div', { class: 'sp-actions' }, again, back)));
@@ -354,6 +370,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
 
     function practicePart(res) {
       const th = S.event.threshold;
+      if (untimed) return [h('p', { class: 'sp-small' }, 'Practice without a clock: nothing was sent.')];
       return [
         h('p', { class: 'sp-warn' }, 'Practice only: not sent. The sprint is closed until Monday.'),
         th ? h('p', { class: 'sp-small' }, res.streak >= th ? `That reaches the bronze goal (${goalWords(th)}).` : `The bronze goal was ${goalWords(th)}.`) : null,

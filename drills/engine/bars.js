@@ -55,15 +55,17 @@ export function mountBars(scene, spec, opts = {}) {
         const t = svgEl('text', { x: tx, y: tyy + 5, class: 'lbl ubarval', 'text-anchor': 'middle' }); t.textContent = fmt(vals[k]);
         g.append(t);
       }
-      stops[k] && moveStop(stops[k], [b.x, y]);
+      if (stops[k]) { moveStop(stops[k], [b.x, y]); valueOf(stops[k], k); }
     });
   }
   const moveStop = (s, at) => { s.setAttribute('cx', P(at)[0]); s.setAttribute('cy', P(at)[1]); };
+  // the slider's value, which a screen reader says when it changes
+  function valueOf(s, k) { s.setAttribute('aria-valuenow', String(vals[k])); s.setAttribute('aria-valuetext', `${fmt(vals[k])}${spec.unit || ''}`); }
   function set(k, v) { vals[k] = snap(v); touched = true; paint(); opts.onChange?.(); }
 
   keys.replaceChildren();
   const stops = bars.map((b, k) => {
-    const s = svgEl('circle', { r: 16, class: 'keystop', tabindex: '0', role: 'slider', 'aria-label': `${b.name || 'Bar ' + (k + 1)}. Up and Down change it, Left and Right go to the next bar, Enter checks.` });
+    const s = svgEl('circle', { r: 16, class: 'keystop', tabindex: '0', role: 'slider', 'aria-valuemin': lo, 'aria-valuemax': hi, 'aria-valuenow': vals[k], 'aria-orientation': 'vertical', 'aria-label': `${b.name || 'Bar ' + (k + 1)}. Up and Down change it, Left and Right go to the next bar, Enter checks.` });
     s.addEventListener('focus', () => { focusK = k; paint(); });
     s.addEventListener('blur', () => { if (focusK === k) focusK = -1; paint(); });
     s.addEventListener('keydown', (ev) => {
@@ -73,7 +75,7 @@ export function mountBars(scene, spec, opts = {}) {
       const d = { ArrowUp: 1, ArrowDown: -1, PageUp: 4, PageDown: -4 }[ev.key];
       if (!d) return;
       ev.preventDefault();
-      set(k, vals[k] + d * step * (ev.shiftKey ? 4 : 1)); say(words(k));
+      set(k, vals[k] + d * step * (ev.shiftKey ? 4 : 1));
     });
     keys.append(s);
     return s;
