@@ -61,7 +61,7 @@ class Panel {
   // the page asked for the readings to start covered (cover=readings), and they still are
   get covered() { return !!this.ui.cover && !!this.ui.hide && !this.sealed; }
 
-  all() { return { ...this.header(), ...this.toolbar(), ...this.inspector(), ...this.meters(), ...this.summary(), ...this.share(), ...this.info(), ...this.key(), ...this.quick(), ...this.exampleCard(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
+  all() { return { ...this.header(), ...this.toolbar(), ...this.inspector(), ...this.meters(), ...this.summary(), ...this.share(), ...this.info(), ...this.key(), ...this.quick(), ...this.exampleCard(), ...this.bugForm(), ...(this.app.text ? this.app.text.vals() : {}), stop: (e) => e.stopPropagation() }; }
 
   // ---- title bar: hide / show solution, the menu ----
   header() { const app = this.app, st = this.ui, set = (p) => () => app.setState(p);
@@ -89,6 +89,7 @@ class Panel {
       ...(!b.has('share') ? [] : [mk('↗', 'Share link', () => app.setState((s) => ({ showShare: true, menuOpen: false, shareCopied: false, shareHide: !!s.hide })))]),   // the box starts as the sim is now
       mk('🐞', 'Submit bug', set({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false })),
     ];
+    if (app.text) menuItems.push(app.text.menuItem(mk));
     // (staged controls, 65-stage.js: a page that opened the bench with only what it needs still has everything one press away.
     // In a task that lets nothing be added there is nothing more to show.)
     const all = b.allControls;
@@ -244,13 +245,7 @@ class Panel {
 
   // the picture in words, for a screen reader (07-a11y.js): every part, its value as drawn, and what its ends are joined to by wire
   // (points joined by wire share a letter, so "R1 from A to B; R2 from A to B" is a parallel pair)
-  scene() { const c = this.bench.circuit; if (c.isEmpty) return 'The grid is empty.'; const up = new Map(), root = (k) => { while (up.has(k)) k = up.get(k); return k; }, names = c.labels(), letters = new Map();
-    for (const e of c.wireEdges()) { const [p, q] = P.edgeEnds(e).map((x) => root(P.key(x))); if (p !== q) up.set(p, q); }
-    const at = (p) => { const k = root(P.key(p)); if (!letters.has(k)) letters.set(k, letters.size); const n = letters.get(k); return String.fromCharCode(65 + n % 26) + (n > 25 ? Math.floor(n / 26) : ''); };
-    const parts = c.parts.map((e) => { const I = e.info, t = e.terminals().map((x) => at(x.p)), nm = (names.get(e.id) || {}).text || '';
-      return I.name + ' ' + (e instanceof Battery && nm.charAt(0) === 'ε' ? nm.slice(1) : nm) + (e.tag ? ' (' + e.tag + ')' : '') + (I.hasValue ? ', ' + e.valueText() : '') + (I.isThrow ? ', at position ' + e.position : I.isSwitch ? (e.closed ? ', closed' : ', open') : '')
-        + (t.length === 1 ? ', at ' + t[0] : t.length > 2 ? ', joining ' + t.join(', ') : e instanceof Battery || e instanceof Meter ? ', plus end at ' + t[0] + ', minus end at ' + t[1] : ', from ' + t[0] + ' to ' + t[1]); });
-    return A11y.words('A circuit. Letters name points joined by wire. ' + parts.join('; ') + '.'); }
+  scene() { return new Words(this.app).describe(); }
 
   // ---- one line on what the circuit is doing ----
   summary() { const b = this.bench, c = b.circuit, sol = b.sol, sim = b.sim, n = (K) => c.ofType(K).length, plural = (k, one, many) => k ? k + ' ' + (k > 1 ? many : one) : '';

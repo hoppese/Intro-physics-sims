@@ -150,6 +150,23 @@ See `docs/circuit-lab-variants.md`.
 
 No other file should need a `type ===` check.
 
+## The text view (`08-text-kit.js`, `09-text-pane.js`, `76-words.js`)
+
+For a student who uses a keyboard or a screen reader: the circuit in words above the picture, with a control for everything
+that is otherwise done on the picture. It says what is joined to what (points A, B, C …), the way round from the battery,
+the meters and whether current flows (the moving dots), and offers: choosing a part, every switch, joining two ends with
+wire and taking wire off an end, the potential at a point, moving and turning, and the clock going forward by a chosen
+time. It is closed until asked for: a **Text view** button in the header that appears only when Tab reaches it, or the
+menu; remembered in the browser (`benches.textView`, shared by the benches); `?text=1` or `0` in the address decides. The
+picture's own description (`Panel.scene()`) comes from the same words. The Probe variant has it too.
+
+- `08-text-kit.js` and `09-text-pane.js` are the same files as in the Fluids and Optics Benches; `76-words.js` is this bench's part.
+- Wire laid from the lists (`Words.path`, then `Workbench.drawWire`) touches no other wire or end on its way, so it joins the
+  two ends asked for and nothing else; where there is no free way it says so. Taking wire off an end joins again whatever was
+  joined only by way of that end. `t-words` tries this on random circuits.
+- Readings come from the panel's values, so what a task or "Hide solution" hides is said as "hidden", and what a task fixes
+  is not offered. Whether current flows, and which way, is said even then, as the dots show it, unless the task has `hide=current`.
+
 ## Tests
 
 `test/load.js` loads files 06–79 into one scope and exports the classes.

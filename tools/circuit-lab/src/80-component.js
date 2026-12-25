@@ -6,7 +6,7 @@
 // =====================================================================
 class Component extends DCLogic {
   state = { hide: false, peek: {}, menuOpen: false, addOpen: false, presetOpen: false, showShare: false, shareCopied: false, shareHide: false, showInfo: false, showExample: false, showSol: false, showKey: false, cover: false,
-    showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, graphBig: false };
+    showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, graphBig: false, text: TextPane.atStart() };
   big = false;
   static SLIM = 480;     // a canvas narrower than this (CSS px) puts the graph under the circuit...
   static UNDER = 140;    // ...in a strip this high
@@ -16,6 +16,8 @@ class Component extends DCLogic {
   renderer = new Renderer();
   graphs = new GraphPainter();
   example = new WorkedExample('series');
+  words = new Words(this);
+  text = new TextPane(this, this.words, () => !!this.tool.gesture || (this.bench.circuit.clocked && this.bench.sim.playing));   // the text view (09-text-pane.js)
   panel = new Panel(this);
   fit = new FrameFit();
   stacked = false;       // is the panel under the canvas, not beside it? (measured: see place)
@@ -24,7 +26,7 @@ class Component extends DCLogic {
   renderVals() { return this.panel.all(); }
 
   // ---- lifecycle ----
-  componentDidMount() { window.__circuitLab = this; const b = this.bench, link = ShareLink.read(); let loaded = false;
+  componentDidMount() { window.__circuitLab = this; TextPane.install(); const b = this.bench, link = ShareLink.read(); let loaded = false;
     // (the bundle's template has no <title>: without this the browser tab shows the bare address)
     if (!document.title) document.title = 'Circuit Bench' + (Scope.on ? ' (Probe)' : '');
     if (link) { try { const c = Circuit.decode(link.net, Workbench.NC, Workbench.NR); if (!c.isEmpty) { b.replace(c); loaded = true; if (link.hide) this.setState({ hide: true }); } } catch (e) {} }
@@ -39,7 +41,7 @@ class Component extends DCLogic {
     if (!b.task) ShareLink.tag(b.circuit, look.names); b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => !!this.tool.gesture || (b.circuit.clocked && b.sim.playing), notice: () => b.notice });
     this.publish(); this.forceUpdate(); }
-  componentDidUpdate() { this.publish(); this.taskSend(); }
+  componentDidUpdate() { this.publish(); this.taskSend(); this.text.draw(); }
   componentWillUnmount() { if (this.a11y) this.a11y.stop(); clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['keyup', this.onKeyUp], ['blur', this.onWindowBlur]]; }
 
