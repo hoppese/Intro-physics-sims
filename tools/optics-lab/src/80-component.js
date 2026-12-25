@@ -22,7 +22,13 @@ class Component extends DCLogic {
   shown = '';            // what the side panel last showed (see `stamp`)
   live = false;          // something on the canvas is changing by itself (a notice fading, the field moving)
 
-  renderVals() { const base = this.panel.all(); return { ...base, ...this.modePanel.all(base) }; }
+  renderVals() { const base = this.panel.all(); return (this.vals = { ...base, ...this.modePanel.all(base) }); }
+  // the picture in words, for a screen reader (07-a11y.js): what is on the bench as the panel shows it
+  scene() { const v = this.vals || {}, b = this.bench, n = (x) => Fmt.num(x, 1);
+    if (this.rays) return A11y.words((b.scene.els.length ? 'Rays, seen from the side. ' + b.scene.els.map((e) => b.scene.label(e) + ' at x ' + n(e.x) + ', y ' + n(e.y) + ' cm' + (e.angle ? ', turned ' + n(e.angle) + '°' : '')).join('; ') + '.' : 'The bench is empty.') + (b.hidden ? ' The rays are hidden.' : '') + (v.hasSel ? ' Selected: ' + v.selLabel + '.' : ''));
+    const say = (f) => A11y.list((f || []).filter((x) => x.said).map((x) => ({ label: (x.aria || x.label).replace(/, in .*$/, ''), text: x.said })));
+    const what = { waves: 'Light through ' + ((v.modeBar || []).find((c) => /--lit:1/.test(c.style)) || { label: 'an opening' }).label.toLowerCase() + ', and the pattern on the screen. ', pol: 'Light along a line of polarizers and wave plates, or reflected from a surface. ', film: 'A thin film and the light its two surfaces reflect. ' }[this.lab.mode] || '';
+    return A11y.words((v.presetName ? v.presetName + '. ' : '') + what + [say(v.mfields), say(v.filmRows), say(v.filmMore), v.hasPolBlocks ? say(v.elRows) : ''].filter(Boolean).join(', ') + '.'); }
 
   // ---- lifecycle ----
   componentDidMount() { window.__opticsLab = this; let link = null;
@@ -35,9 +41,11 @@ class Component extends DCLogic {
       watch(); }
     window.addEventListener('resize', this.onResize);
     if (link && link.info && !link.task) this.setState({ showInfo: true });
-    this.bench.history.clear(); this.publish(); this.refresh(); }
+    this.bench.history.clear();
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.scene(), busy: () => !!(this.rays ? this.tool.busy : this.mpointer.busy), notice: () => (this.rays ? this.bench.notice : this.lab.notice) });
+    this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { this.hold.stop(); clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.onResize); if (this.sizeObs) this.sizeObs.disconnect(); }
+  componentWillUnmount() { if (this.a11y) this.a11y.stop(); this.hold.stop(); clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.onResize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur],
     ['pointerdown', this.holdDown], ['pointermove', this.holdMove], ['pointerup', this.holdUp], ['pointercancel', this.holdUp], ['blur', this.holdUp], ['keydown', this.holdKey], ['keyup', this.holdKeyUp], ['contextmenu', this.holdMenu], ['focusout', this.holdUp]]; }
 

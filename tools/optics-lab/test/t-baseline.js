@@ -23,7 +23,10 @@ const OLD_NOTATION = [['\\dfrac{1}{d_\\text{o}} + \\dfrac{1}{d_\\text{i}}', '\\d
 const OLD_SPELLING = [['Every color at once', 'Every colour at once'], ['centered on Angle', 'centred on Angle'], ['ray of one color', 'ray of one colour'], ['ray of every color', 'ray of every colour'],
   ['Centered on', 'Centred on'], ['The centimeter grid', 'The centimetre grid'], ['at the center of the flat face', 'at the centre of the flat face'],
   ['so each color has its own focal length', 'so each colour has its own focal length'], ['each color gets its own focal length', 'each colour gets its own focal length'], ['Each color has its own focal length', 'Each colour has its own focal length']];
-const asBefore = (o) => (typeof o === 'string' ? (o === 'Color' ? 'Colour' : [...OLD_NOTATION, ...OLD_SPELLING].reduce((s, [now, was]) => s.split(now).join(was), o)) : Array.isArray(o) ? o.map(asBefore) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, asBefore(v)])) : o);
+// 2026-12-24: for screen readers each box has a spoken name (aria) and each toggle says whether it is on (--lit in its style,
+// which draws nothing), and gray lettering is darker so that it can be read. Compared without them, as above.
+const OLD_LOOK = [["#66707a", "#9aa2ab"], ["--lit:0;", ""], ["--lit:1;", ""]];
+const asBefore = (o) => (typeof o === 'string' ? (o === 'Color' ? 'Colour' : [...OLD_NOTATION, ...OLD_SPELLING, ...OLD_LOOK].reduce((s, [now, was]) => s.split(now).join(was), o)) : Array.isArray(o) ? o.map(asBefore) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'aria').map(([k, v]) => [k, asBefore(v)])) : o);
 const panelOf = (b) => { app.bench = b; return asBefore(deep(new Panel(app).all())); };
 ok(base.presets.length === 14 && base.links.length === 42, 'the baseline has every preset and the sample of links');
 for (const p of base.presets) { const P = PRESETS.find((q) => q.key === p.key); ok(!!P && P.label === p.label, p.key + ': still a preset, same name');

@@ -6,10 +6,10 @@
 // the toolbar, the right-hand panel and the canvas's buttons.
 // =====================================================================
 const MUI = {
-  tab: (on) => "font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:5px 11px;border-radius:7px;cursor:pointer;white-space:nowrap;border:1px solid " + (on ? 'rgba(224,184,90,0.85)' : 'rgba(255,255,255,0.2)') + ';background:' + (on ? 'rgba(191,138,30,0.42)' : 'rgba(255,255,255,0.06)') + ';color:' + (on ? '#fff3cf' : '#cfdbe6') + ';',
-  chip: (on, dis) => "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;cursor:" + (dis ? 'default' : 'pointer') + ';white-space:nowrap;border:1px solid ' + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';opacity:' + (dis ? '0.45' : '1') + ';',
-  head: 'font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9aa2ab;',
-  val: (hidden, peekable) => "font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:" + (hidden ? '#9aa2ab' : '#8a6310') + ';text-align:right;white-space:nowrap;cursor:' + (hidden && peekable ? 'pointer' : 'help') + ';',
+  tab: (on) => (on == null ? '' : '--lit:' + (on ? 1 : 0) + ';') + "font-family:'Source Sans 3',sans-serif;font-size:12px;font-weight:700;padding:5px 11px;border-radius:7px;cursor:pointer;white-space:nowrap;border:1px solid " + (on ? 'rgba(224,184,90,0.85)' : 'rgba(255,255,255,0.2)') + ';background:' + (on ? 'rgba(191,138,30,0.42)' : 'rgba(255,255,255,0.06)') + ';color:' + (on ? '#fff3cf' : '#cfdbe6') + ';',
+  chip: (on, dis) => (on == null ? '' : '--lit:' + (on ? 1 : 0) + ';') + "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;cursor:" + (dis ? 'default' : 'pointer') + ';white-space:nowrap;border:1px solid ' + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';opacity:' + (dis ? '0.45' : '1') + ';',
+  head: 'font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#66707a;',
+  val: (hidden, peekable) => "font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:" + (hidden ? '#66707a' : '#8a6310') + ';text-align:right;white-space:nowrap;cursor:' + (hidden && peekable ? 'pointer' : 'help') + ';',
 };
 // A typed number box (docs/CONVENTIONS.md, "Typed number fields"): its text is never rewritten while it is typed.
 // A number inside [min, max] is followed live; anything else ("1" on the way to "10", "-", "1.") waits. Enter (which
@@ -103,7 +103,7 @@ class ModePanel {
     out.zoomBtns = (v.zoomBtns || []).map((z, i) => (i === 1 ? { ...z, hold: '' } : { ...z, ...this.hold(i === 0 ? 'rzoom-' : 'rzoom+', zoom(i === 0 ? 1 / 1.25 : 1.25)) }));
     out.toolBtns = (v.toolBtns || []).map((t) => ({ ...t, hold: '' })); out.zoomBoxStyle = this.toolBar('bottom:10px;right:10px;');
     // fine turning, for a finger as well as a mouse (the gold handle goes in 5° steps): 1° and 0.1°, held to keep going
-    out.fineBtns = [[1, '+1°'], [0.1, '+0.1°'], [-0.1, '−0.1°'], [-1, '−1°']].map(([d, label]) => ({ label, title: 'Turn ' + Math.abs(d) + '° ' + (d > 0 ? 'counterclockwise' : 'clockwise') + ' (hold to keep going)', style: UI.chip(false) + 'padding:3px 8px;', ...this.hold('fine' + d, turn(d)) }));
+    out.fineBtns = [[1, '+1°'], [0.1, '+0.1°'], [-0.1, '−0.1°'], [-1, '−1°']].map(([d, label]) => ({ label, title: 'Turn ' + Math.abs(d) + '° ' + (d > 0 ? 'counterclockwise' : 'clockwise') + ' (hold to keep going)', style: UI.chip() + 'padding:3px 8px;', ...this.hold('fine' + d, turn(d)) }));
     this.raysWords(v, out); this.raysStage(v, out);
     if (lab.atHome) { out.newLabel = lab.staged ? 'Start over' : 'Reset'; out.newTitle = 'Back to how the bench opened'; out.onNew = app.run(() => lab.restart()); }
     out.canFine = !!el && out.canTurn;
@@ -170,13 +170,13 @@ class ModePanel {
   field(group, f, si, word) { const lab = this.lab, app = this.app, shown = si * f.k, d = app.state.draft2, key = group + '.' + f.key, lk = lab.task && (lab.locked(f.lock) || lab.locked(word) || lab.locked(word + '.' + f.key));
     const toSlider = (x) => (f.log ? Math.round(1000 * Math.log(x / f.min) / Math.log(f.max / f.min)) : x), fromSlider = (s) => (f.log ? f.min * Math.pow(f.max / f.min, s / 1000) : s);
     const dec = Math.max(0, Math.min(4, -Math.floor(Math.log10(f.step) + 1e-9))), text = d && d.key === key ? d.text : Fmt.num(shown, dec).replace('−', '-');
-    return { label: f.label, tex: f.tex, unit: f.unit, unitText: lk ? '' : f.unit, min: f.log ? 0 : f.min, max: f.log ? 1000 : f.max, step: f.log ? 1 : f.step, nmin: f.min, nmax: f.max, nstep: f.step, slider: String(toSlider(Num.clamp(shown, f.min, f.max))), text, open: !lk, locked: !!lk, lockedText: Fmt.num(shown, dec) + (f.unit ? ' ' + f.unit : ''), lockedTitle: 'Fixed for this task',
+    return { label: f.label, aria: A11y.name(f.label, f.unit), said: A11y.words(text + ' ' + (f.unit || '')), ariaDn: f.label + ', smaller', ariaUp: f.label + ', larger', tex: f.tex, unit: f.unit, unitText: lk ? '' : f.unit, min: f.log ? 0 : f.min, max: f.log ? 1000 : f.max, step: f.log ? 1 : f.step, nmin: f.min, nmax: f.max, nstep: f.step, slider: String(toSlider(Num.clamp(shown, f.min, f.max))), text, open: !lk, locked: !!lk, lockedText: Fmt.num(shown, dec) + (f.unit ? ' ' + f.unit : ''), lockedTitle: 'Fixed for this task',
       onSlide: (e) => { let v = fromSlider(Number(e.target.value)); const p = Math.pow(10, dec); v = Math.round(v * p) / p; lab.setField(group, f.key, v); app.setState({ draft2: null }); app.refresh(); },
       ...typedBox(app, { min: f.wrap ? -2 * f.wrap : f.min, max: f.wrap ? 3 * f.wrap : f.max, step: f.step }, 'draft2', (text) => ({ key, text }), (v) => lab.setField(group, f.key, v)) }; }
   chips(list, on, pick, lockWord) { const lab = this.lab, app = this.app, lk = lab.task && (lab.locked(lockWord) || lab.locked(lockWord + '.kind')); return list.map(([k, label, title]) => ({ label, title: title || '', style: MUI.chip(on(k), lk && !on(k)), onClick: app.run(() => { if (!lk) pick(k); }) })); }
   // a read-out row: { tex, val, what, valStyle, onPeek }; hidden values read •••, and in the open bench a click shows that one
   // (sealed: worked out from something the link covers or a task hides; no click shows it)
-  row(word, tex, val, what, sealed) { const lab = this.lab, app = this.app; if (sealed) return { tex, val: '•••', what: 'Covered: work it out first', valStyle: MUI.val(true, false), onPeek: () => {} }; const hid = lab.hidden(word) && !lab.peeks.has(word); return { tex, val: hid ? '•••' : val, what: hid ? (lab.task ? what + ' (hidden in this task)' : what + ' (click to show)') : what, valStyle: MUI.val(hid, !lab.task), onPeek: app.run(() => { if (hid) lab.peek(word); }) }; }
+  row(word, tex, val, what, sealed) { const lab = this.lab, app = this.app; if (sealed) return { tex, val: '•••', what: 'Covered: work it out first', valStyle: MUI.val(true, false), onPeek: () => {} }; const hid = lab.hidden(word) && !lab.peeks.has(word); return { tex, val: hid ? '•••' : val, what: hid ? (lab.task ? what + ' (hidden in this task)' : what + ' (click to show)') : what, valStyle: MUI.val(hid, !lab.task), ...(hid && !lab.task ? { role: 'button', tab: '0', aria: 'Hidden. Show ' + A11y.tex(tex) } : {}), onPeek: app.run(() => { if (hid) lab.peek(word); }) }; }
 
   // ---- Waves ----
   waves() { const lab = this.lab, app = this.app, w = lab.setup.waves, m = lab.waves, D = m.derived(), ap = w.ap, src = w.src, len = ModePanel.len,
@@ -214,9 +214,9 @@ class ModePanel {
       lensChips: K === 'hole' ? this.chips([['lens', 'Lens at the aperture (screen at its focus)']], () => w.lens, () => lab.choose('lens', !w.lens), 'aperture') : [], hasLens: K === 'hole',
       readRows: rows, readHead: 'What the formulas give', readNote, hasPolBlocks: false, hasWaveBlocks: true,
       toolBtns: [{ label: '📏 Cursors: ' + (lab.cursors.on ? 'on' : 'off'), title: lab.cursors.on ? 'Two cursors, A and B, are on the screen: drag them. Press to put them away' : 'Two cursors to measure positions on the screen: press, then drag them', style: UI.tool(lab.cursors.on), onClick: app.run(() => lab.toggleCursors()) },
-        { label: '☀−', title: 'Darker (the brightness stays put when you change the aperture, so a narrower slit really looks dimmer)', style: UI.tool(false), ...this.hold('sun-', () => lab.setField('view', 'exposure', lab.setup.waves.view.exposure - 1)) },
-        { label: 'Auto', title: 'Set the brightness from the brightest part of the screen now, as a camera would' + (w.view.exposure ? ' (now ' + Fmt.signed(w.view.exposure, 1) + ' stops)' : ''), style: UI.tool(false), onClick: app.run(() => { lab.edit((s) => { const mm = new WaveModel(s.waves), v = s.waves.view; v.ref = mm.pixelPeak(v.center - v.range, v.center + v.range, 532); v.exposure = 0; }); }) },
-        { label: '☀+', title: 'Brighter: faint fringes show', style: UI.tool(false), ...this.hold('sun+', () => lab.setField('view', 'exposure', lab.setup.waves.view.exposure + 1)) }].map((t) => ({ hold: '', ...t })),
+        { label: '☀−', title: 'Darker (the brightness stays put when you change the aperture, so a narrower slit really looks dimmer)', style: UI.tool(), ...this.hold('sun-', () => lab.setField('view', 'exposure', lab.setup.waves.view.exposure - 1)) },
+        { label: 'Auto', title: 'Set the brightness from the brightest part of the screen now, as a camera would' + (w.view.exposure ? ' (now ' + Fmt.signed(w.view.exposure, 1) + ' stops)' : ''), style: UI.tool(), onClick: app.run(() => { lab.edit((s) => { const mm = new WaveModel(s.waves), v = s.waves.view; v.ref = mm.pixelPeak(v.center - v.range, v.center + v.range, 532); v.exposure = 0; }); }) },
+        { label: '☀+', title: 'Brighter: faint fringes show', style: UI.tool(), ...this.hold('sun+', () => lab.setField('view', 'exposure', lab.setup.waves.view.exposure + 1)) }].map((t) => ({ hold: '', ...t })),
       zoomBtns: [['−', 'Show more of the screen', () => lab.zoomScreen(1 / 1.6), 'wzoom-'], ['⤡', 'Center on the middle of the pattern, and show all of its middle', () => lab.edit((s) => { s.waves.view.center = 0; lab.showPattern(s.waves); })], ['+', 'Show less of the screen, larger', () => lab.zoomScreen(1.6), 'wzoom+']].map(([label, title, fn, key]) => (key ? { label, title, style: UI.zoom, ...this.hold(key, fn) } : { label, title, style: UI.zoom, hold: '', onClick: app.run(fn) })),
       zoomPct: app.narrow ? '' : '±' + ModePanel.len(w.view.range) }; }
   static len(m) { return ModeRenderer.len(m, 3); }
@@ -233,8 +233,8 @@ class ModePanel {
     const look = this.chips([['one', 'One thickness', 'A cross-section of the film: the two reflections, and which one flips'], ['wedge', 'Wedge', 'A film that gets thicker from one end to the other: fringes'], ['patch', 'Iridescence', 'A soap bubble or an oil slick seen from a fixed eye: the color changes with angle and thickness']], (k) => F.look === k, (k) => lab.choose('look', k), 'look');
     const mats = { 1: ['air', 'water', 'glass'], 2: ['soap', 'oil', 'mgf2', 'air'], 3: ['air', 'water', 'glass'] }, words = { 1: 'above', 2: 'film', 3: 'below' };
     const filmRows = [1, 2, 3].map((i) => { const fr = this.filmField(FF('n' + i), words[i]), lk = lab.task && (lab.locked(words[i]) || lab.locked(words[i] + '.n' + i) || lab.locked('n' + i) || lab.locked('indices') || lab.locked('swap'));
-      const chips = mats[i].map((k) => { const mt = Film.material(k); return { label: mt[1], title: mt[1] + ': n = ' + Fmt.fix(mt[2], 2), style: MUI.chip(F['m' + i] === k, lk && F['m' + i] !== k), onClick: app.run(() => { if (!lk) lab.choose('material', i + ':' + k); }) }; });
-      return { ...fr, label: ['Above', 'Film', 'Below'][i - 1], title: ['What is above the film', 'The film', 'What is below the film'][i - 1], chips, hasChips: true, open: fr.open && !lk, locked: fr.locked || !!lk }; });
+      const chips = mats[i].map((k) => { const mt = Film.material(k); return { label: mt[1], aria: mt[1] + ' ' + ['above the film', 'as the film', 'below the film'][i - 1], title: mt[1] + ': n = ' + Fmt.fix(mt[2], 2), style: MUI.chip(F['m' + i] === k, lk && F['m' + i] !== k), onClick: app.run(() => { if (!lk) lab.choose('material', i + ':' + k); }) }; });
+      return { ...fr, label: ['Above', 'Film', 'Below'][i - 1], title: ['What is above the film', 'The film', 'What is below the film'][i - 1], aria: 'Index of refraction ' + ['above the film', 'of the film', 'below the film'][i - 1], chips, hasChips: true, open: fr.open && !lk, locked: fr.locked || !!lk }; });
     const more = [this.filmField(FF('t'), 'film'), this.filmField(FF('theta'), 'view'), ...(F.look === 'wedge' ? [this.filmField(FF('span'), 'wedge')] : []), this.filmField(FF('nm'), 'light')];
     const light = this.chips([['white', 'White'], ['laser', 'Laser']], (k) => F.light === k, (k) => lab.choose('light', k), 'light');
     const short = { t: 'Thickness', theta: 'Angle', span: 'Thickest', nm: F.light === 'white' ? 'Shown' : 'Color' };
@@ -242,12 +242,12 @@ class ModePanel {
     more.push({ label: 'Light', tex: '', title: 'White light (every color) or a laser (one color)', slide: false, open: false, locked: false, chips: light, unit: '', lockedText: '' });
     const swapLocked = lab.task && (lab.locked('indices') || lab.locked('swap') || lab.locked('above') || lab.locked('below') || lab.locked('n1') || lab.locked('n3'));
     // the flips, in words: the idea the whole mode is about
-    const hf = lab.hidden('flips') && !lab.peeks.has('flips'), line = (where, at, a, b) => { const up = at === 'flip', none = at === 'none';
+    const hf = lab.hidden('flips') && !lab.peeks.has('flips'), peekable = hf && !lab.task ? { role: 'button', tab: '0' } : {}, line = (where, at, a, b) => { const up = at === 'flip', none = at === 'none';
       return { head: where + ' (' + Fmt.fix(a, 2) + ' → ' + Fmt.fix(b, 2) + '):', text: hf ? '•••' : none ? 'the same n: no reflection' : up ? 'off a higher n: flipped, shifted ½λ' : 'off a lower n: not flipped',
-        style: 'font-size:11.5px;line-height:1.35;color:' + (hf ? '#9aa2ab' : none ? '#8a929b' : up ? '#b8325a' : '#23804f') + ';', onPeek: app.run(() => { if (hf) lab.peek('flips'); }) }; };
+        style: 'font-size:11.5px;line-height:1.35;color:' + (hf ? '#66707a' : none ? '#66707a' : up ? '#b8325a' : '#23804f') + ';', ...peekable, onPeek: app.run(() => { if (hf) lab.peek('flips'); }) }; };
     const flipLines = [line('Top', fl.top, o.n1, o.n2), line('Bottom', fl.bottom, o.n2, o.n3)];
     const cond = Film.condition(o), one = fl.count === 1, condText = !fl.both ? 'only one surface reflects: no interference' : (one ? 'bright when 2n₂t = (m + ½)λ, dark when 2n₂t = mλ' : 'bright when 2n₂t = mλ, dark when 2n₂t = (m + ½)λ');
-    flipLines.push({ head: 'Flips: ' + (hf ? '•••' : fl.count + '.'), text: hf ? '' : condText.charAt(0).toUpperCase() + condText.slice(1), style: 'font-size:11.5px;line-height:1.35;color:#3a414a;font-weight:600;', onPeek: app.run(() => { if (hf) lab.peek('flips'); }) });
+    flipLines.push({ head: 'Flips: ' + (hf ? '•••' : fl.count + '.'), text: hf ? '' : condText.charAt(0).toUpperCase() + condText.slice(1), style: 'font-size:11.5px;line-height:1.35;color:#3a414a;font-weight:600;', ...peekable, onPeek: app.run(() => { if (hf) lab.peek('flips'); }) });
     const pct = (x) => Fmt.num(x * 100, x < 0.1 ? 2 : 1) + '%';
     R('path', '\\lambda/n_2', Fmt.num(ph.lambdaFilm, 0) + ' nm', 'The wavelength inside the film: λ/n₂');
     if (ph.theta2 != null && F.theta > 0) R('path', '\\theta_2', Fmt.num(ph.theta2, 1) + '°', 'The angle inside the film: n₁ sin θ₁ = n₂ sin θ₂');
@@ -286,7 +286,7 @@ class ModePanel {
   // the list of elements along the beam, each with its angle, and the buttons that add more
   polBlocks(els) { const lab = this.lab, app = this.app, canAdd = !lab.task || (!lab.locked('add')), allowed = (k) => !lab.allow || lab.allow.includes(k);
     const elRows = els.map((e, i) => { const f = this.field(e.id, FIELDS.pol[0], e.angle, e.id), name = (e.kind === 'polarizer' ? 'P' : e.kind === 'quarter' ? 'Q' : 'H') + els.filter((x, j) => j <= i && x.kind === e.kind).length;
-      return { ...f, label: name + (e.kind === 'polarizer' ? ' axis' : ' fast axis'), dot: 'width:9px;height:9px;border-radius:2px;flex:none;background:' + (e.kind === 'polarizer' ? '#8fa6e6' : '#8fe3bd') + ';' + (lab.sel === e.id ? 'outline:2px solid #bf8a1e;' : ''),
+      return { ...f, aria: 'Axis angle of ' + name + ', in degrees', ariaPick: 'Select ' + name, picked: lab.sel === e.id ? 'true' : 'false', ariaRemove: 'Take away ' + name, label: name + (e.kind === 'polarizer' ? ' axis' : ' fast axis'), dot: 'width:9px;height:9px;border-radius:2px;flex:none;background:' + (e.kind === 'polarizer' ? '#8fa6e6' : '#8fe3bd') + ';' + (lab.sel === e.id ? 'outline:2px solid #bf8a1e;' : ''),
         canRemove: lab.canRemove(e.id), onRemove: app.run(() => lab.removePol(e.id)), onPick: app.run(() => lab.select(e.id)) }; });
     const addBtns = canAdd ? PEL_KINDS.filter(([k]) => allowed(k) && lab.has('pel.' + k)).map(([k, l]) => ({ label: '+ ' + l.replace(' plate', '').replace('Quarter-wave', '¼-wave').replace('Half-wave', '½-wave'), title: 'Add a ' + l.toLowerCase() + ' at the end of the beam', style: MUI.chip(false), onClick: app.run(() => lab.addPol(k)) })) : [];
     return { elRows, hasEls: els.length > 0, addBtns, hasAdd: addBtns.length > 0 && els.length < Setup.MAX_POL, hasPolBlocks: lab.setup.pol.scene === 'chain', hasWaveBlocks: false }; }
