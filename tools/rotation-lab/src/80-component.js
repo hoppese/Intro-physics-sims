@@ -22,6 +22,7 @@ class Component extends DCLogic {
     this.lab.setStage(Stage.read());   // (after the address, so that it knows what the page or the task opened)
     // (the task protocol: only in a task, and only inside a frame)
     if (this.framed && this.lab.task) { this.protocol = new Protocol(this.lab, (m) => { try { window.parent.postMessage(m, '*'); } catch (e) {} }); window.addEventListener('message', this.onMessage); this.protocol.ready(); this.watchSize(); }
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.lab.playing || this.pointer.busy || !!this.scrubbing, notice: () => this.lab.notice });
     this.publish(); this.refresh(); }
   // the bench's card in CSS pixels, to the page around it whenever it changes (so it can size its frame exactly)
   watchSize() { const go = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(go, 200); return; }
@@ -30,7 +31,7 @@ class Component extends DCLogic {
   sendSize = () => { const card = document.querySelector('[data-bench-card]'); if (!card || !this.protocol) return; const c = card.getBoundingClientRect(), w = Math.ceil(c.right + window.scrollX), h = Math.ceil(c.bottom + window.scrollY);
     if (!(w > 0 && h > 0) || w + 'x' + h === this.sizeWH) return; this.sizeWH = w + 'x' + h; this.protocol.send({ type: 'size', width: w, height: h }); };
   componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.sendSize); if (this.sizeObs) this.sizeObs.disconnect(); }
+  componentWillUnmount() { if (this.a11y) this.a11y.stop(); clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.sendSize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown]]; }
   onMessage = (e) => { if (!this.protocol || e.source !== window.parent) return; if (this.protocol.receive(e.data)) this.refresh(); };
 

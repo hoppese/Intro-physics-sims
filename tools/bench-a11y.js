@@ -76,8 +76,8 @@ class A11y {
       if (!text || (text === this.told && !this.ran)) { this.ran = false; return ''; }
       this.told = text; this.ran = false; return text; } };
 
-  // o: { canvas() -> the picture, scene() -> its description, busy() -> is a run or a drag going on, result(read) -> the
-  //      sentence to speak (read: what the page's data-say elements say; left out, that is the sentence) }
+  // o: { canvas() -> the picture, scene() -> its description, busy() -> is a run or a drag going on, notice() -> the
+  //      picture's passing message { text }, result(read) -> the sentence to speak (read: what the page's data-say elements say; left out, that is the sentence) }
   static start(o) { const a = new A11y(o, document, window); a.wire(); return a; }
   constructor(o, doc, win) { this.o = o; this.doc = doc; this.win = win; this.teller = new A11y.Teller(); this.trail = []; this.byKey = false; this.dialog = null; }
   wire() { const d = this.doc, on = (type, fn) => d.addEventListener(type, fn, true);
@@ -111,6 +111,8 @@ class A11y {
       // what had the focus is gone (a menu closed, a dialog shut): back to where the keyboard came from
       if (this.byKey && this.trail.length && (d.activeElement === d.body || !d.activeElement) && !this.trail[this.trail.length - 1].isConnected) {
         while (this.trail.length && !(this.trail[this.trail.length - 1].isConnected && A11y.shown(this.trail[this.trail.length - 1]))) this.trail.pop(); if (this.trail.length) this.trail[this.trail.length - 1].focus({ preventScroll: true }); }
+      // a message the picture shows for a moment ("Mass goes from 1 to 200 kg here."): at once
+      const nt = (o.notice && o.notice()) || null; if (nt && nt !== this.notice && nt.text) this.say(A11y.words(nt.text)); this.notice = nt;
       const busy = !!(o.busy && o.busy()); if (busy) { this.teller.look(0, true, ''); return; }
       const c = o.canvas(), scene = o.scene ? o.scene() : ''; if (c && scene && c.getAttribute('aria-label') !== scene) c.setAttribute('aria-label', scene);
       const read = A11y.read(d), say = this.teller.look(this.win.performance.now(), false, o.result ? o.result(read) : read); if (say) this.say(say);

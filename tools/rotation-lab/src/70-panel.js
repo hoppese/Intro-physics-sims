@@ -5,8 +5,8 @@
 // the overlays. It reads the Lab and calls back into it.
 // =====================================================================
 const UI = {
-  chip: (on) => "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
-  pick: (on) => "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (on ? '#bf8a1e' : 'transparent') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#3a414a') + ';',
+  chip: (on) => '--lit:' + (on ? 1 : 0) + ';' + "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
+  pick: (on) => '--lit:' + (on ? 1 : 0) + ';' + "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (on ? '#bf8a1e' : 'transparent') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#3a414a') + ';',
   tab: (on) => "flex:1;font-family:'Source Sans 3',sans-serif;font-size:11.5px;font-weight:700;padding:4px 6px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#525a63') + ';',
   tool: (on) => 'font-size:11px;font-weight:700;height:24px;padding:0 8px;display:flex;align-items:center;gap:3px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.18)') + ';background:' + (on ? 'rgba(191,138,30,0.45)' : 'rgba(255,255,255,0.07)') + ';color:' + (on ? '#fff3cf' : '#d7dee5') + ';',
   zoom: 'font-size:12px;font-weight:700;min-width:24px;height:24px;padding:0 5px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#d7dee5;',
@@ -52,7 +52,7 @@ class Panel {
     const settingsName = { turntable: 'Platform', ramp: 'Ramp', beam: 'Beam' }[s.scene];
     const partChips = [{ label: settingsName, style: UI.part(s.sel === 'scene' || !s.sel, '#525a63'), onClick: app.run(() => s.select(s.sel === 'scene' ? null : 'scene')) }];
     s.setup.parts.forEach((p, i) => { const col = s.scene === 'ramp' ? Panel.ink(i) : p.kind === 'weight' ? Panel.ink(s.scene === 'beam' ? Setup.ofKind(s.setup, 'weight').indexOf(p) + 1 : Setup.ofKind(s.setup, 'weight').indexOf(p)) : p.kind === 'force' ? '#b8640f' : p.kind === 'drop' ? '#8a5a1f' : '#4a5a6a';
-      partChips.push({ label: L.get(p.id).name, style: UI.part(s.sel === p.id, col), onClick: app.run(() => s.select(s.sel === p.id ? null : p.id)) }); });
+      partChips.push({ label: L.get(p.id).name, style: UI.part(s.sel === p.id, A11y.ink(col)), onClick: app.run(() => s.select(s.sel === p.id ? null : p.id)) }); });
     const addItems = s.kinds().map((k) => { const K = SCENES[s.scene].parts[k], ok = s.canAdd(k); return { label: K.name + (ok ? '' : ' (full)'), title: ok ? 'Put one on the bench' : 'There is no room for another', style: UI.pick(false) + (ok ? '' : 'opacity:0.45;cursor:default;'), onClick: () => { if (ok) s.add(k); app.setState({ addOpen: false }); app.refresh(); } }; });
     return { partChips, addItems, addOpen: open, canAddAny: addItems.length > 0 && (s.has('add') || !!(s.task && s.allow)) && !s.locks.has('all'), onToggleAdd: () => app.setState((x) => ({ addOpen: !x.addOpen, presetsOpen: false, menuOpen: false })), onCloseAdd: () => app.setState({ addOpen: false }),
       addBtnStyle: "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;cursor:pointer;border:1px dashed " + (open ? '#bf8a1e' : '#c7cdd3') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#525a63;',
@@ -64,10 +64,10 @@ class Panel {
     // (in a task, a choice that is fixed shows only what it is, not the buttons that would do nothing)
     const boxes = [], chips = [], fixedChip = (locked) => locked && !!s.task;
     for (const f of fieldsOf) { const locked = sel ? !s.canEditField(sel.id, f.key) : !s.canEdit(f.key); if (!sel && /^slide\./.test(f.key) && !Setup.ofKind(set, 'weight').length) continue; if (!s.hasField(sel, f.key)) continue;
-      if (f.opts) { chips.push({ isHead: true, isChip: false, label: f.label, style: 'font-size:10px;font-weight:700;color:#8a929b;margin-right:2px;' }); for (const [v, label] of f.opts) if (Setup.get(obj, f.key) === v || !(fixedChip(locked) || (f.key === 'platform.shape' && !s.has('shape') && !s.task))) chips.push({ isHead: false, isChip: true, label, title: label, style: UI.chip(Setup.get(obj, f.key) === v) + (locked ? 'opacity:0.5;cursor:default;' : ''), onClick: locked ? () => {} : app.run(() => s.setField(sel ? sel.id : null, f.key, v)) }); continue; }
+      if (f.opts) { chips.push({ isHead: true, isChip: false, label: f.label, style: 'font-size:10px;font-weight:700;color:#66707a;margin-right:2px;' }); for (const [v, label] of f.opts) if (Setup.get(obj, f.key) === v || !(fixedChip(locked) || (f.key === 'platform.shape' && !s.has('shape') && !s.task))) chips.push({ isHead: false, isChip: true, label, title: label, style: UI.chip(Setup.get(obj, f.key) === v) + (locked ? 'opacity:0.5;cursor:default;' : ''), onClick: locked ? () => {} : app.run(() => s.setField(sel ? sel.id : null, f.key, v)) }); continue; }
       let raw = Setup.get(obj, f.key), label = f.label, tex = f.tex; if (!sel && f.key === 'platform.R' && set.platform.shape === 'rod') { raw = 2 * raw; label = 'Length of the rod'; tex = 'L'; }
       const text = d && d.key === key(f.key) ? d.text : Fmt.plain(raw);
-      boxes.push({ label, tex, unit: f.unit, text, isInput: !locked, isFixed: locked, title: label + (locked ? ' (fixed in this task)' : ''), // (docs/CONVENTIONS.md, "Typed number fields": the text is never rewritten while it is typed; a number inside the field's range is
+      boxes.push({ label, aria: A11y.name(label, f.unit) + (sel ? ', ' + s.labels.get(sel.id).name : ''), tex, unit: f.unit, text, isInput: !locked, isFixed: locked, title: label + (locked ? ' (fixed in this task)' : ''), // (docs/CONVENTIONS.md, "Typed number fields": the text is never rewritten while it is typed; a number inside the field's range is
         // followed live, anything else waits for Enter or leaving the box. The friction boxes wait too: μs passing through 0 would drag μk down.)
         onType: (e) => { const t = String(e.target.value).trim().replace(Fmt.MINUS, '-'); let v = Number(t); app.setState({ draft: { key: key(f.key), text: e.target.value } }); s.typeStart();
           if (t === '' || !isFinite(v) || /^ramp\.mu/.test(f.key)) return; if (!sel && f.key === 'platform.R' && set.platform.shape === 'rod') v /= 2;
@@ -75,7 +75,7 @@ class Panel {
         onCommit: (e) => { const dr = app.state.draft; if (!dr || dr.key !== key(f.key)) { s.typeEnd(); return; } let v = parseFloat(String(e.target.value).replace(Fmt.MINUS, '-')); if (!sel && f.key === 'platform.R' && set.platform.shape === 'rod') v /= 2; s.setField(sel ? sel.id : null, f.key, v); s.typeEnd(); app.setState({ draft: null });
           // (a number outside the range is not changed in silence)
           const k = !sel && f.key === 'platform.R' && set.platform.shape === 'rod' ? 2 : 1, lo = Setup.limit(f.min, set), hi = Setup.limit(f.max, set); if (isFinite(v) && (v < lo - 1e-9 || v > hi + 1e-9)) s.say(label + ' goes from ' + Fmt.plain(lo * k) + ' to ' + Fmt.plain(hi * k) + (f.unit === '°' ? '°' : ' ' + f.unit) + ' here.'); app.refresh(); } }); }
-    if (!sel && s.scene !== 'turntable') { const locked = !s.canEdit('g'); chips.push({ isHead: true, isChip: false, label: 'g', style: 'font-size:10.5px;font-weight:700;font-style:italic;color:#8a929b;margin:0 2px 0 6px;' });
+    if (!sel && s.scene !== 'turntable') { const locked = !s.canEdit('g'); chips.push({ isHead: true, isChip: false, label: 'g', style: 'font-size:10.5px;font-weight:700;font-style:italic;color:#66707a;margin:0 2px 0 6px;' });
       for (const [g, nm] of G_CHOICES) if (Math.abs(set.g - g) < 1e-9 || !(fixedChip(locked) || (!s.has('gravity') && !s.task))) chips.push({ isHead: false, isChip: true, label: nm, title: 'g = ' + g + ' m/s²', style: UI.chip(Math.abs(set.g - g) < 1e-9) + (locked ? 'opacity:0.5;cursor:default;' : ''), onClick: locked ? () => {} : app.run(() => s.setField(null, 'g', g)) }); }
     const L = s.labels, title = sel ? L.get(sel.id).name : { turntable: 'Platform', ramp: 'Ramp', beam: 'Beam' }[s.scene];
     return { cardTitle: title, cardNote: this.cardNote(sel), cardBoxes: boxes, cardChips: chips, hasChips: chips.length > 0, canDelete: !!sel && s.canRemove(sel.id) && (s.has('add') || !!(s.task && s.allow)), onDelete: app.run(() => s.remove(sel.id)), hasPart: !!sel, onDeselect: app.run(() => s.select(null)) }; }
@@ -108,10 +108,11 @@ class Panel {
     if (sc === 'turntable') { const t0 = new Turntable(s.setup), a = s.ahead, cols = [{ head: 't = 0', st: t0.state() }];
       if (w.sliding) { const b = new Turntable(s.setup); b.advance(s.setup.slide.at + s.setup.slide.dur); cols.push({ head: 'pulled ' + (w.weights.some((x) => x.to < x.r) ? 'in' : 'out'), st: b.state(), done: w.t >= s.setup.slide.at + s.setup.slide.dur - 1e-9 }); }
       const dr = a.events.find((e) => e.name === 'drop'); if (dr) cols.push({ head: 'after drop', st: dr.after, done: w.dropped });
-      cols.push({ head: 'now', st: w.state(), now: true });
+      cols.push({ head: 'now', st: w.state(), now: true }); const WORD = { I: 'Moment of inertia', omega: 'angular velocity', L: 'angular momentum', K: 'kinetic energy' };
       const rows = [['I', 'I', 'kg·m²'], ['\\omega', 'omega', 'rad/s'], ['L', 'L', 'kg·m²/s'], ['K', 'K', 'J']].filter(([, k]) => s.vis(k === 'omega' ? 'omega' : k));
       out.ttHeads = cols.map((c) => ({ label: c.head })); out.ttCols = 'auto ' + cols.map(() => 'minmax(0,1fr)').join(' ');
       out.ttRows = rows.map(([tex, k, u]) => ({ tex, unit: u, cells: cols.map((c) => ({ v: c.now || c.done === undefined || c.done ? (show || (c.head === 't = 0' && !s.hidden) ? Fmt.sig(Math.abs(c.st[k]) < 5e-7 ? 0 : c.st[k]) : H) : '–', style: 'text-align:right;white-space:nowrap;' + (c.now ? 'font-weight:700;color:#2a3038;' : 'color:#6f7781;') })) }));
+      for (const [i, r] of out.ttRows.entries()) { const now = r.cells[r.cells.length - 1].v, first = r.cells[0].v; r.say = WORD[rows[i][1]] + ' ' + now + ' ' + r.unit + (first !== now && first !== H ? ', at first ' + first : ''); }
       // (3D: the vectors in full; they lie along z, the axle)
       const vv = (tex, v, u, key) => (s.vis(key) ? { tex, v: show ? '⟨ 0, 0, ' + Fmt.sig(Math.abs(v) < 5e-7 ? 0 : v) + ' ⟩' : '⟨ •••, •••, ••• ⟩', unit: u } : null);
       out.ttVecs = s.is3d ? [vv('\\vec\\omega', w.omega, 'rad/s', 'omega'), vv('\\vec L', w.L, 'kg·m²/s', 'L'), vv('\\vec\\tau_{\\text{net}}', w.tauNet, 'N·m', 'tau'), vv('\\vec\\alpha', w.alpha, 'rad/s²', 'alpha')].filter(Boolean) : []; out.hasVecs = out.ttVecs.length > 0;
@@ -119,12 +120,14 @@ class Panel {
       if (s.is3d) out.ttLine = out.ttLine.filter((x) => x.tex === '\\theta');
       out.ttNote = dr && w.dropped && show ? 'Kinetic energy lost when it landed: ' + Fmt.q(dr.before.K - dr.after.K, 'J') + '.' : w.sliding && w.t >= s.setup.slide.at + s.setup.slide.dur && show ? 'K changed by ' + Fmt.q(cols[1].st.K - cols[0].st.K, 'J') + ': pulling in does work.' : ''; }
     if (sc === 'ramp') { const done = (b) => b.tFinish != null && b.tFinish <= w.t + 1e-9;
-      out.rampRows = w.bodies.map((b) => { const p = w.predict(b); return { name: s.labels.get(b.id).sub, nameStyle: 'font-size:11px;font-weight:700;color:' + Panel.ink(b.lane) + ';white-space:nowrap;', a: val(p.a, ''), v: val(b.v, ''), fin: done(b) ? (s.vis('times') && show ? Fmt.fix(b.tFinish, 2) + ' s' : '') + ' ' + s.place(b.id) : '–', grip: b.c === 0 ? 'slides' : b.rolls ? 'rolls' : 'skids' }; });
+      out.rampRows = w.bodies.map((b) => { const p = w.predict(b); return { name: s.labels.get(b.id).sub, nameStyle: 'font-size:11px;font-weight:700;color:' + A11y.ink(Panel.ink(b.lane)) + ';white-space:nowrap;', a: val(p.a, ''), v: val(b.v, ''), fin: done(b) ? (s.vis('times') && show ? Fmt.fix(b.tFinish, 2) + ' s' : '') + ' ' + s.place(b.id) : '–', grip: b.c === 0 ? 'slides' : b.rolls ? 'rolls' : 'skids' }; });
+      for (const r of out.rampRows) r.say = r.grip + ', acceleration ' + r.a + ' m/s², speed ' + r.v + ' m/s' + (r.fin === '–' ? '' : ', finished: ' + r.fin.trim());
       const sel = w.bodies.find((b) => b.id === s.sel), e = sel ? w.energy(sel) : null;
       out.rampLine = sel && s.vis('energy') ? s.labels.get(sel.id).name + (s.is3d ? ': ω = ⟨ 0, 0, ' + (show ? Fmt.sig(sel.w > 1e-9 ? -sel.w : 0) : '•••') + ' ⟩ rad/s;' : ':') + ' K moving ' + val(e.K, 'J') + ', K spinning ' + val(e.Kr, 'J') + ', U height ' + val(e.U, 'J') + Panel.heat(w, sel, e, val) : 'Pick an object to see where its energy goes.'; out.hasRampRows = out.rampRows.length > 0; }
     if (sc === 'beam') { const xp = s.setup.pivot, T = w.torques(xp).filter((f) => V.len(f.F) > 1e-9 || f.kind === 'support'), L = s.labels, sup = !(s.hidden && s.time > 0);
       out.beamRows = T.map((f) => { const nm = w.sub(f, L), hideIt = f.kind === 'support' && (!s.vis('supports') || !sup);
         return { tex: 'F_{\\text{' + nm + '}}', F: hideIt ? H : val(V.len(f.F), ''), d: show ? Fmt.sig(f.d) : H, tau: hideIt || !s.vis('torques') ? H : s.is3d ? (show ? '⟨0,0,' + Fmt.sig(Math.abs(f.tau) < 1e-9 ? 0 : f.tau) + '⟩' : H) : val(f.tau, '') }; });
+      for (const r of out.beamRows) r.say = A11y.tex(r.tex).replace(/^F /, 'Force of ') + ' ' + r.F + ' N, torque ' + r.tau.replace(/⟨0,0,(.*)⟩/, '$1') + ' N·m';
       out.tauHead = s.is3d ? 'τ as a vector (N·m)' : 'τ (N·m)';
       const net = T.reduce((a, f) => a + f.tau, 0), Fn = T.reduce((a, f) => V.add(a, f.F), { x: 0, y: 0 });
       out.beamSum = s.vis('torques') ? 'Στ = ' + val(net, 'N·m') + '    ΣF = ⟨ ' + (show ? Fmt.sig(Math.abs(Fn.x) < 1e-7 ? 0 : Fn.x) + ', ' + Fmt.sig(Math.abs(Fn.y) < 1e-7 ? 0 : Fn.y) : '•••, •••') + ', 0 ⟩ N' : '';
@@ -133,6 +136,11 @@ class Panel {
       out.hasBeamRows = s.vis('torques') || s.vis('table'); }
     return out; }
   status() { const s = this.lab, w = s.world; return s.playing ? 'running' : w.ended ? 'finished' : s.time > 0 ? 'paused' : 'set up'; }
+
+  // the picture in words, for a screen reader (07-a11y.js): the set-up as the cards show it, never what a run gives
+  scene() { const s = this.lab, set = s.setup, val = (p, f) => { let v = Setup.get(p || set, f.key), l = f.label.replace(/ \([^)]*\)/, ''); if (f.opts) return l + ' ' + ((f.opts.find((o) => o[0] === v) || [0, v])[1]).toLowerCase(); if (!p && f.key === 'platform.R' && set.platform.shape === 'rod') { v = 2 * v; l = 'Length of the rod'; } return l + ' ' + Fmt.plain(v) + (f.unit === '°' ? '°' : ' ' + f.unit); };
+    const about = (p) => Setup.fields(s.scene, p ? p.kind : undefined).filter((f) => s.hasField(p, f.key) && (p || !/^slide\./.test(f.key))).slice(0, p ? 3 : 5).map((f) => val(p, f)).join(', ');
+    return A11y.words({ turntable: 'A platform that turns about an axle, seen from above. ', ramp: 'Objects released together at the top of a ramp. ', beam: 'A beam on its supports. ' }[s.scene] + [about(null), ...set.parts.map((p) => s.labels.get(p.id).name + ': ' + about(p))].filter(Boolean).join('. ') + '.'); }
 
   // ---- the canvas: clock (bottom left), zoom (bottom right), what is drawn, the graph tabs ----
   canvas() { const app = this.app, s = this.lab, sp = s.speed, narrow = (app._cw || 560) < 360, box = (side) => (narrow ? '' : 'position:absolute;bottom:10px;' + side + ':10px;') + 'display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
@@ -146,7 +154,7 @@ class Panel {
       clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing) + 'width:68px;justify-content:center;', onClick: app.run(() => s.toggle()) },
         { label: '↺', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => s.reset()) }, s.has('step') && { label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) },
         s.has('slow') && { label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Lab.SPEEDS.indexOf(sp); s.speed = Lab.SPEEDS[(k + 1) % 3]; s.bump(); }) }].filter(Boolean),
-      timeStr: 't = ' + Fmt.time(s.time),
+      graphAria: s.graph === 'off' ? 'No graph' : 'Graph. ' + ((Graphs.TABS[s.scene].find((g) => g[0] === s.graph) || [])[2] || '') + '. The numbers at this moment are in the panel.', timeStr: 't = ' + Fmt.time(s.time),
       viewBtns: s.is3d ? [zoom('−', 'Zoom out', () => { s.cam.zoomBy(1 / 1.25); s.bump(); }), zoom('⟲', 'Back to the starting view', () => { s.cam.setView('tilt'); s.fit3d(); }), zoom('+', 'Zoom in', () => { s.cam.zoomBy(1.25); s.bump(); })]
         : [zoom('−', 'Zoom out', () => { s.view.zoomAt(1 / 1.25, s.view.w / 2, s.view.h / 2); s.bump(); }), zoom('⤢', 'Fit everything in view', () => s.fit()), zoom('+', 'Zoom in', () => { s.view.zoomAt(1.25, s.view.w / 2, s.view.h / 2); s.bump(); })],
       showChips: Lab.SHOW.filter(([k]) => s.vis(k) && !(k === 'arms' && s.scene === 'ramp')).map(([k, label, title]) => ({ label, title, style: UI.chip(s.show[k] && !(k === 'values' && s.hidden)),   // (lit always means on the picture)
