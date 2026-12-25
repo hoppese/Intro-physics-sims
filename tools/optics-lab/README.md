@@ -313,6 +313,21 @@ n2: 1.33, n3: 1, t: 2.5e-7, nm: 550, light: 'laser', look: 'one' } }`, URL
 ```
 (t = 207 nm, 2n₂t = λ, passes; 103 nm is bright.)
 
+## The text view (`08-text-kit.js`, `09-text-pane.js`, `76-words.js`)
+
+For a student who uses a keyboard or a screen reader: the bench in words above the picture, in all four modes, with a control
+for everything that is otherwise done on the picture: choosing an element, the tape (two parts, the distance between them),
+the angle tool (two lines), the screen cursors (typed, or stepped to the next bright or dark place), turning the 3D view.
+It is closed until asked for: a **Text view** button in the header that appears only when Tab reaches it, or the menu;
+remembered in the browser (`benches.textView`, shared by the benches); `?text=1` or `0` in the address decides. The
+picture's own description (`Words.describe()`) comes from the same words.
+
+- `08-text-kit.js` and `09-text-pane.js` are the same files as in the Fluids Bench; `76-words.js` is this bench's own part.
+- What a task hides, covers or locks: `Words` works from the values the panels show (`Panel.all()`, `ModePanel.all()`), so a
+  locked setting is not offered and a hidden number is said as "hidden". What the rays do is said as the eye sees it: with
+  the images hidden or covered there is no size or place of a spot ("a wide spot on Screen 1"), and the tape does not
+  offer the images. `t-words` checks this.
+
 ## Tests
 
 | Suite | Covers |

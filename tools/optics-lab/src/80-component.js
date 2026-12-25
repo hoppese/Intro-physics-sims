@@ -8,7 +8,7 @@
 // =====================================================================
 class Component extends DCLogic {
   state = { menuOpen: false, addOpen: false, presetsOpen: false, viewOpen: false, showInfo: false, showShare: false, shareCopied: false, shareHide: false,
-    showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, draft2: null, presets2: false };
+    showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, draft2: null, presets2: false, text: TextPane.atStart() };
   big = false;
   _obBig = /[?&]big=1(&|$)/.test((typeof location !== 'undefined' && location.search) || '');
   lab = new Lab();
@@ -19,19 +19,20 @@ class Component extends DCLogic {
   modePanel = new ModePanel(this);
   modeRenderers = { waves: new WaveRenderer(), pol: new PolRenderer(), film: new FilmRenderer() };
   mpointer = new ModePointer(this.lab, this.modeRenderers);
+  words = new Words(this);
+  text = new TextPane(this, this.words, () => !!(this.rays ? this.tool.busy : this.mpointer.busy));   // the text view (09-text-pane.js)
   shown = '';            // what the side panel last showed (see `stamp`)
   live = false;          // something on the canvas is changing by itself (a notice fading, the field moving)
 
-  renderVals() { const base = this.panel.all(); return (this.vals = { ...base, ...this.modePanel.all(base) }); }
-  // the picture in words, for a screen reader (07-a11y.js): what is on the bench as the panel shows it
-  scene() { const v = this.vals || {}, b = this.bench, n = (x) => Fmt.num(x, 1);
-    if (this.rays) return A11y.words((b.scene.els.length ? 'Rays, seen from the side. ' + b.scene.els.map((e) => b.scene.label(e) + ' at x ' + n(e.x) + ', y ' + n(e.y) + ' cm' + (e.angle ? ', turned ' + n(e.angle) + '°' : '')).join('; ') + '.' : 'The bench is empty.') + (b.hidden ? ' The rays are hidden.' : '') + (v.hasSel ? ' Selected: ' + v.selLabel + '.' : ''));
-    const say = (f) => A11y.list((f || []).filter((x) => x.said).map((x) => ({ label: (x.aria || x.label).replace(/, in .*$/, ''), text: x.said })));
-    const what = { waves: 'Light through ' + ((v.modeBar || []).find((c) => /--lit:1/.test(c.style)) || { label: 'an opening' }).label.toLowerCase() + ', and the pattern on the screen. ', pol: 'Light along a line of polarizers and wave plates, or reflected from a surface. ', film: 'A thin film and the light its two surfaces reflect. ' }[this.lab.mode] || '';
-    return A11y.words((v.presetName ? v.presetName + '. ' : '') + what + [say(v.mfields), say(v.filmRows), say(v.filmMore), v.hasPolBlocks ? say(v.elRows) : ''].filter(Boolean).join(', ') + '.'); }
+  renderVals() { const base = this.panel.all(); const v = { ...base, ...this.modePanel.all(base), ...this.text.vals() }, mk = v.menuItems && v.menuItems[0];
+    // (the menu's own row, with the words changed)
+    if (mk) v.menuItems = [...v.menuItems, this.text.menuItem((icon, label, onClick) => ({ ...mk, icon, label, onClick }))];
+    return (this.vals = v); }
+  // the picture in words, for a screen reader (07-a11y.js): see 76-words.js
+  scene() { return this.words.describe(); }
 
   // ---- lifecycle ----
-  componentDidMount() { window.__opticsLab = this; let link = null;
+  componentDidMount() { window.__opticsLab = this; TextPane.install(); let link = null;
     // (the bundle's template has no <title>: without this the browser tab shows the bare address)
     if (!document.title) document.title = 'Optics Bench';
     try { link = TaskLink.read(); this.lab.open(link); } catch (e) { console.error(e); if (this.bench.scene.isEmpty) this.bench.loadPreset('lens'); }
@@ -44,7 +45,7 @@ class Component extends DCLogic {
     this.bench.history.clear();
     this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.scene(), busy: () => !!(this.rays ? this.tool.busy : this.mpointer.busy), notice: () => (this.rays ? this.bench.notice : this.lab.notice) });
     this.publish(); this.refresh(); }
-  componentDidUpdate() { this.publish(); }
+  componentDidUpdate() { this.publish(); this.text.draw(); }
   componentWillUnmount() { if (this.a11y) this.a11y.stop(); this.hold.stop(); clearInterval(this.timer); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.onResize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur],
     ['pointerdown', this.holdDown], ['pointermove', this.holdMove], ['pointerup', this.holdUp], ['pointercancel', this.holdUp], ['blur', this.holdUp], ['keydown', this.holdKey], ['keyup', this.holdKeyUp], ['contextmenu', this.holdMenu], ['focusout', this.holdUp]]; }

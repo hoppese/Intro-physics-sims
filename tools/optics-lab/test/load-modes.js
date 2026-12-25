@@ -8,7 +8,7 @@ const kit = fs.readFileSync(path.join(__dirname, '..', '..', 'g3-kit.js'), 'utf8
 const src = files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + '\n' + kit;
 const names = ['V', 'Angle', 'Spectrum', 'Glass', 'Fmt', 'BOARD', 'Num', 'Fraun', 'Light', 'Cx', 'Pol', 'Fresnel', 'Element', 'Laser', 'Lens', 'Figure', 'Scene', 'Tracer', 'MODES', 'MODE_KEYS', 'FIELDS', 'Setup',
   'AP_KINDS', 'SRC_KINDS', 'PSRC_KINDS', 'PEL_KINDS', 'PRESETS', 'PRESET', 'MODE_PRESETS', 'MODE_PRESET', 'WaveModel', 'PolModel', 'History', 'View', 'Renderer', 'Workbench', 'PointerTool', 'ShareLink', 'Panel', 'UI',
-  'Lab', 'TaskLink', 'Bridge', 'RayRules', 'TaskBench', 'ModeRenderer', 'WaveRenderer', 'PolRenderer', 'ModePanel', 'ModePointer', 'G3', 'Hold', 'FakeClock', 'Film', 'FilmModel', 'FilmRenderer', 'Stage', 'Cover', 'ADD_MENU'];
+  'Lab', 'TaskLink', 'Bridge', 'RayRules', 'TaskBench', 'ModeRenderer', 'WaveRenderer', 'PolRenderer', 'ModePanel', 'ModePointer', 'G3', 'Hold', 'FakeClock', 'Film', 'FilmModel', 'FilmRenderer', 'Stage', 'Cover', 'ADD_MENU', 'A11y', 'TextKit', 'TextPane', 'Words'];
 const body = src + '\nconst __o = {};' + names.map((n) => `try { __o.${n} = ${n}; } catch (e) {}`).join('') + 'return __o;';
 module.exports = new Function(body)();
 let n = 0, bad = 0;
