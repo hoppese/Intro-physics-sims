@@ -36,7 +36,7 @@ class Panel {
   constructor(app) { this.app = app; }
   get b() { return this.app.bench; }
   get ui() { return this.app.state; }
-  all() { return { ...this.header(), ...this.nav(), ...this.env(), ...this.adds(), ...this.card(), ...this.readouts(), ...this.canvas(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
+  all() { return { ...(this.app.text ? this.app.text.vals() : {}), ...this.header(), ...this.nav(), ...this.env(), ...this.adds(), ...this.card(), ...this.readouts(), ...this.canvas(), ...this.share(), ...this.info(), ...this.bugForm(), stop: (e) => e.stopPropagation() }; }
 
   header() { const app = this.app, st = this.ui, b = this.b, task = b.task.on;
     const row = (a) => "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;color:#dbe6ef;background:" + (a ? 'rgba(191,138,30,0.36)' : 'transparent') + ';border:none;border-radius:7px;padding:8px 9px;cursor:pointer;text-align:left;';
@@ -45,6 +45,7 @@ class Panel {
     const mk = (icon, label, onClick, active) => ({ icon, label, onClick, rowStyle: row(active), sideStyle: side(active), dotStyle: dot(active) });
     const menuItems = [...(task ? [] : [mk('←', 'All sims', () => { try { window.open('../', '_blank', 'noopener'); } catch (e) {} })]), mk('ⓘ', 'Info', () => app.setState((x) => ({ showInfo: !x.showInfo, menuOpen: false })), !!st.showInfo),
       ...(task ? [] : [mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false, shareHide: !b.values }))]), mk('🐞', 'Submit bug', () => app.setState({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false }))];
+    if (app.text) menuItems.splice(task ? 0 : 1, 0, app.text.menuItem(mk));
     const sc = SCENES.find((s) => s[0] === b.scene), canValues = b.task.shows('values'), all = b.allControls;
     return { big: app.big, menuItems, menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((x) => ({ menuOpen: !x.menuOpen })), onCloseMenu: () => app.setState({ menuOpen: false }), sceneNote: b.staged ? Stage.note(b) : sc[2],
       // (staged controls, 65-stage.js: a page that opened the bench with only what it needs still has everything one press away)
@@ -164,14 +165,8 @@ class Panel {
       R('p_{\\text{walls}}', 'pressure', p == null ? 'press Run' : Fmt.p(p), 'what the walls feel: the push of the hits over the last 200 ps'); note = p == null || !b.has('row.gaslaw') || !b.shows('pressure') || !b.shows('theory') ? '' : 'walls / theory ' + Fmt.fix(p / m.theory, 2); }   // (no ratio when a task hides either pressure)
     return { readRows: rows, readHead: head, readNote: b.shows('values') ? note : '', readNoteFull: full || note, readNoteColor: ncol, readGrid: 'display:grid;grid-template-columns:' + (rows.length > 6 ? 'auto 1fr auto 1fr' : 'auto 1fr') + ';column-gap:10px;row-gap:1px;align-items:center;', showReadouts: b.task.shows('readouts') && rows.length > 0 }; }
 
-  // the picture in words, for a screen reader (07-a11y.js): the preset, the liquid and the parts as they were set
-  scene() { const b = this.b, S = b.sub, n = this.nav(), e = b.env, c = this.card(), num = (x, k) => Fmt.sig(x * (k || 1), 3), many = (a, one) => (a && a.length ? a.length + ' ' + one + (a.length > 1 ? 's' : '') : ''), out = [];
-    if (b.scene === 'tank') out.push([many(S.vessels, 'vessel'), many(S.probes, 'pressure probe')].filter(Boolean).join(' and '));
-    if (b.scene === 'float') { out.push('A tank of liquid' + (S.blocks.length ? '' : ' with no blocks')); S.blocks.forEach((k, i) => { const M = Data.material(k.mat); out.push('Block ' + (i + 1) + ': ' + (M ? M[1].toLowerCase() : 'your own material') + (k.hang ? ', hanging from a scale' : '')); }); }
-    if (b.scene === 'flow') out.push({ pipe: 'Water flowing through a pipe with ' + [many((S.pipe || {}).sections, 'section'), many((S.pipe || {}).gauges, 'pressure gauge')].filter(Boolean).join(' and '), leak: 'A tank with ' + (many((S.leak || {}).holes, 'hole') || 'no holes') + ', on a stand', roof: 'Wind blowing over a roof' }[S.kind]);
-    if (b.scene === 'gas') out.push('Molecules of ' + Data.gas(S.gas)[1].toLowerCase() + ' in a box');
-    if (this.env().showEnv && S.kind !== 'roof') out.push('Liquid: ' + e.liquidName.toLowerCase());
-    return A11y.words([n.presetName, ...out, c.hasCard && c.fields.length ? 'Selected: ' + c.cardTitle.replace(' · ', ', ') + ', ' + A11y.list(c.fields) : ''].filter(Boolean).join('. ') + '.'); }
+  // the picture in words, for a screen reader (07-a11y.js): see 72-words.js
+  scene() { return new Words(this.app).describe(); }
 
   canvas() { const app = this.app, b = this.b, sp = b.speed, gt = b.graphTabs();
     const hints = { tank: 'Drag the gold probe anywhere · drag a surface ◆ to fill or empty · click a vessel to change it', float: 'Drag a block and let go: it falls in, bobs and settles · drag the surface ◆ to add liquid · click a block for its numbers',

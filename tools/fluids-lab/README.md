@@ -205,3 +205,16 @@ Which Bridge opens which stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.
 `src/05-step-hold.js` is a copy of `tools/step-hold.js` (keep the two identical): a ± button marked `data-hold` keeps
 stepping while it is held (docs/CONVENTIONS.md, "Holding a stepper keeps it going"). `test/t-hold.js` checks it with a
 fake clock; `build.sh` runs it with the other tests.
+
+## The text view (`08-text-kit.js`, `09-text-pane.js`, `72-words.js`)
+
+For a student who uses a keyboard or a screen reader: the bench in words above the picture, with a list of the parts and a
+control for everything that is otherwise done on the picture (choosing a part, placing a block and letting go, filling,
+moving a vessel, putting a probe in a vessel). It is closed until asked for: a **Text view** button in the header that
+appears only when Tab reaches it, or the menu; remembered in the browser (`benches.textView`, shared by the benches);
+`?text=1` or `0` in the address decides. The picture's own description (`Words.describe()`) comes from the same words.
+
+- `08-text-kit.js` is the Forces Bench's `07-text-kit.js` plus `pressed` on a button; `09-text-pane.js` is the frame, the
+  same file in the Fluids, Optics and Circuit Benches; `72-words.js` is this bench's own part.
+- What a task hides or locks: `Words` asks the Panel for each part's card and numbers, so a locked setting is not
+  offered and its value not said, and a hidden number is said as "hidden". `t-words` looks for every hidden number of every preset.

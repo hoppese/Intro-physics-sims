@@ -6,7 +6,7 @@
 // protocol with a page it is framed in. No physics here.
 // =====================================================================
 class Component extends DCLogic {
-  state = { menuOpen: false, presetsOpen: false, showInfo: false, showShare: false, shareCopied: false, shareHide: false, showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, rhoDraft: null };
+  state = { menuOpen: false, presetsOpen: false, showInfo: false, showShare: false, shareCopied: false, shareHide: false, showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, rhoDraft: null, text: TextPane.atStart() };
   big = false;
   _obBig = /[?&]big=1(&|$)/.test((typeof location !== 'undefined' && location.search) || '');
   bench = new Bench();
@@ -14,11 +14,13 @@ class Component extends DCLogic {
   renderer = new Renderer();
   graphs = new Graphs();
   panel = new Panel(this);
+  words = new Words(this);
+  text = new TextPane(this, this.words, () => this.bench.playing || !!this.tool.drag);   // the text view (09-text-pane.js)
   shown = '';
 
   renderVals() { return this.panel.all(); }
   // (the bundle's shell was made from Circuit Bench's, whose <title> it still has)
-  componentDidMount() { window.__fluids = this; if (!document.title || document.title === 'Circuit Bench') document.title = 'Fluids Bench'; const b = this.bench, link = Link.read();
+  componentDidMount() { window.__fluids = this; TextPane.install(); if (!document.title || document.title === 'Circuit Bench') document.title = 'Fluids Bench'; const b = this.bench, link = Link.read();
     Link.apply(b, link);
     b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     const framed = (() => { try { return window.parent && window.parent !== window; } catch (e) { return true; } })();
@@ -87,7 +89,7 @@ class Component extends DCLogic {
     else if (key === 'Escape') { if (this.tool.cancel()) this.refresh(); else if (this.state.menuOpen || this.state.presetsOpen) this.setState({ menuOpen: false, presetsOpen: false }); } };
 
   publish() { try { const b = this.bench; window.simState = { sim: 'fluids-lab', ...b.summary() }; window.simAPI = { get: () => b.summary(), preset: (k) => { const ok = b.loadPreset(k); this.refresh(); return ok; }, share: () => Link.url(b) }; } catch (e) {} }
-  componentDidUpdate() { this.publish(); }
+  componentDidUpdate() { this.publish(); this.text.draw(); }
 
   copyShare() { const url = Link.url(this.bench, { hideValues: this.state.shareHide }), done = () => this.setState({ shareCopied: true });
     try { const r = navigator.clipboard && navigator.clipboard.writeText(url); if (r && r.then) r.then(done, done); else done(); } catch (e) { done(); } }
