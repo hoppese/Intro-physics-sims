@@ -97,8 +97,8 @@ export const MOMENTUM = [
       why: `A collision whose forces you cannot know: momentum is shared, and the total stays the same.` };
   } },
   { id: 'cannon-recoil', make(rng) {
-    const what = pick(rng, ['cannon on wheels', 'rifle', 'toy rocket launcher on a cart']), v = int(rng, 50, 400);
-    return { v: `${what}${v}`, text: `A ${what} at rest fires a shot forward at ${v} m/s. How fast does the ${what.split(' ')[0]} move backward (recoil)?`,
+    const what = pick(rng, ['compressed-air launcher on wheels', 'capsule launcher on rails', 'probe launcher on a cart']), v = int(rng, 50, 400);
+    return { v: `${what}${v}`, text: `A ${what} at rest launches a small test capsule forward at ${v} m/s. How fast does the launcher move backward (recoil)?`,
       why: `An explosion: the forces are huge and brief, but the total momentum stays zero.` };
   } },
   { id: 'catch-ice', make(rng) {
@@ -113,7 +113,7 @@ export const MOMENTUM = [
   } },
   { id: 'bullet-block', make(rng) {
     const v = int(rng, 200, 500), thing = pick(rng, ['wooden block', 'sandbag', 'clay brick']);
-    return { v: `${v}${thing}`, text: `A bullet going ${v} m/s lodges in a ${thing} resting on a smooth table. How fast does the ${thing.split(' ').pop()} move just after?`,
+    return { v: `${v}${thing}`, text: `In a lab test, a small steel ball going ${v} m/s lodges in a ${thing} resting on a smooth table. How fast does the ${thing.split(' ').pop()} move just after?`,
       why: `A short, violent collision: momentum is the same just before and just after.` };
   } },
   { id: 'astronaut-throw', make(rng) {
@@ -277,7 +277,7 @@ export const ORDERS = { PE: ['P', 'E'], EP: ['E', 'P'], EF: ['E', 'F'], FE: ['F'
 const orderText = (o) => { const [a, b] = ORDERS[o]; return `${IDEAS[a].replace(/ \(.*\)/, '')}, then ${IDEAS[b].replace(/ \(.*\)/, '').toLowerCase()}`; };
 export const TWOSTEP = [
   { id: 'ballistic', ans: 'PE', make(rng) {
-    const thing = pick(rng, ['wooden block', 'sandbag']), what = pick(rng, ['bullet', 'dart']);
+    const thing = pick(rng, ['wooden block', 'sandbag']), what = pick(rng, ['small steel ball', 'dart']);
     return { v: thing + what, text: `A ${what} lodges in a ${thing} hanging from strings, and the ${thing.split(' ').pop()} swings up. How high does it swing?`,
       steps: [`the ${what} lodges in the ${thing.split(' ').pop()}`, `the ${thing.split(' ').pop()} swings up`],
       why: `First the short collision (momentum gives the speed just after), then the swing up (energy turns that speed into height).` };
@@ -337,7 +337,7 @@ export const TWOSTEP = [
       why: `First the fall (energy gives the speed just before), then the hit (momentum gives the shared speed).` };
   } },
   { id: 'bullet-spring', ans: 'PE', make(rng) {
-    const what = pick(rng, ['bullet', 'clay ball']);
+    const what = pick(rng, ['small steel ball', 'clay ball']);
     return { v: what, text: `A ${what} lodges in a block resting on a smooth table and attached to a spring. How far does the spring squeeze?`,
       steps: [`the ${what} lodges in the block`, 'the block squeezes the spring'],
       why: `First the collision (momentum gives the speed just after), then the squeeze (energy turns motion energy into spring energy).` };
