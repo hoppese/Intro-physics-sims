@@ -6,7 +6,7 @@
 // =====================================================================
 class Component extends DCLogic {
   state = { menuOpen: false, addOpen: false, presetsOpen: false, viewOpen: false, showInfo: false, showShare: false, shareCopied: false, shareHide: false,
-    showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null };
+    showBug: false, bugText: '', bugEmail: '', bugSending: false, bugResult: '', draft: null, text: false };
   big = false;
   _obBig = /[?&]big=1(&|$)/.test((typeof location !== 'undefined' && location.search) || '');
   bench = new Workbench();
@@ -15,6 +15,7 @@ class Component extends DCLogic {
   graphs = new Graphs();
   fit = new FrameFit();
   panel = new Panel(this);
+  text = new TextPanel(this);   // the text view (its nodes), drawn into setText's element by a TextKit
   shown = '';            // what the side panel last showed (see `stamp`)
   live = false;          // something on the canvas is changing by itself (a notice fading)
 
@@ -24,6 +25,8 @@ class Component extends DCLogic {
   componentDidMount() { window.__forcesLab = this; const b = this.bench, link = ShareLink.read(), scene = ShareLink.scene(link);
     // (the bundle's template has no <title>: without this the browser tab shows the bare address)
     if (!document.title) document.title = 'Forces Bench';
+    this.access = new Access(document, TextKit.CSS, (el) => this.refocus(el)); this.access.live = this.live_;
+    { let store = null; try { store = window.localStorage; } catch (e) {} if (TextPanel.wanted(location.search, store)) this.setState({ text: true }); }
     // (a preset by name goes through loadPreset, which also frames the view the preset asks for)
     if (!(link.lab && scene) && link.preset && PRESET(link.preset)) b.loadPreset(link.preset); else if (scene) b.replace(scene); else b.loadPreset('incline');
     if (link.lab && scene) b.axis = b.bestAxis();
@@ -35,9 +38,29 @@ class Component extends DCLogic {
     if (tp.on) { b.startTask(tp); this.taskLink(); }
     b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     b.history.clear(); this.publish(); this.refresh(); }
-  componentDidUpdate() { this.publish(); this.taskSend(); }
-  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+  componentDidUpdate() { this.publish(); this.taskSend(); this.drawText(); if (this.access) { this.access.keep(); this.hear(); } this.openDialog(); }
+  componentWillUnmount() { if (this.access) this.access.stop(); clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
+
+  // ---- the text view, the live region and the focus ----
+  setLive = (el) => { this.live_ = el; if (this.access) this.access.live = el; };
+  setText = (el) => { this.kit = el ? new TextKit(el) : null; this.drawText(); };
+  drawText() { if (this.kit) this.kit.render(this.text.nodes(), ['part', 'add-kind', 'new', 'top']); }
+  say(text) { this.told_ = this.bench.notice; this.count_ = this.bench.scene.els.length; this.wasOn = this.bench.playing; if (this.access) this.access.say(text); }
+  // `into`: turned on from a menu that has closed, so the focus goes to the view's first heading (its own button keeps it)
+  setTextView(on, into) { try { TextPanel.remember(on, window.localStorage); } catch (e) {} this.bench.pause(); this.setState({ text: on }, () => { this.bench.dirty = true;
+    if (into) { if (on && this.kit) this.kit.focus('top'); else { const b = document.querySelector('[data-text-btn]'); if (b) b.focus(); } }
+    this.say(on ? 'Text view is on. The bench is described below in words and tables.' : 'Picture view is on.'); }); }
+  // in either view: what the bench notes on the picture is said too, and what a run came to when its clock stops
+  hear() { const b = this.bench, n = b.notice, had = this.count_, now = b.scene.els.length; this.count_ = now;
+    if (had != null && had !== now) this.access.say(now === had + 1 && b.selected ? 'Added. ' + TextBench.describe(b, b.selected) : now < had && now ? 'Removed. ' + now + (now === 1 ? ' part is' : ' parts are') + ' on the bench.' : 'The bench has ' + now + (now === 1 ? ' part.' : ' parts.'));
+    if (n && n !== this.told_) { this.told_ = n; if (!b.playing && !this.wasOn) this.access.say(n.text); }
+    if (b.playing && !this.wasOn) this.access.say('Running.'); else if (!b.playing && this.wasOn) this.access.say(b.started ? TextBench.report(b, 0) : 'Back at the start.'); this.wasOn = b.playing; }
+  // where the keyboard goes when what it was on is gone: a menu's button, the block list, the bench's first control
+  refocus(el) { const q = (s) => document.querySelector(s); return (this.opener && q('[data-opener="' + this.opener + '"]')) || q('[data-panel] button') || q('[data-opener]'); }
+  // a dialog takes the focus when it opens (and Escape gives it back to the menu's button)
+  openDialog() { const s = this.state, open = ['menuOpen', 'addOpen', 'presetsOpen', 'viewOpen'].find((k) => s[k]), d = document.querySelector('[role="dialog"]'); this.opener = open || (d ? 'menuOpen' : null);
+    if (!!d === !!this.dialogOn) return; this.dialogOn = !!d; const f = d && this.access && this.access.keys && d.querySelector('button, input, textarea'); if (f) f.focus(); }
 
   // run something from a button, then show the result
   run(fn) { return () => { fn(); this.refresh(); }; }
@@ -54,7 +77,8 @@ class Component extends DCLogic {
     this.bench.dirty = true; this.frame(); };
   // keep the drawing buffer matched to the canvas's size on the page (taller in ?big=1); true if it changed
   obResize() { const c = this.canvas; if (!c) return false; const dpr = window.devicePixelRatio || 1;
-    if (this._obBig) { const wNow = Math.round(c.clientWidth) || 560, th = Math.round(Math.max(400, Math.min(wNow * 0.62, (window.innerHeight || 820) - 210))); if (c.style.height !== th + 'px') c.style.height = th + 'px'; }
+    if (this.state.text) { if (c.style.height) c.style.height = ''; }
+    else if (this._obBig) { const wNow = Math.round(c.clientWidth) || 560, th = Math.round(Math.max(400, Math.min(wNow * 0.62, (window.innerHeight || 820) - 210))); if (c.style.height !== th + 'px') c.style.height = th + 'px'; }
     // (with the tools stacked above the clock, a phone's canvas grows by that row, so the bench keeps its room)
     else { const th = this.fit.h ? this.fit.h + 'px' : this.stackBoxes ? Math.round((Math.round(c.clientWidth) || 560) * 400 / 560 + 40) + 'px' : ''; if (c.style.height !== th) c.style.height = th; }
     const w = Math.round(c.clientWidth) || 560, h = Math.round(c.clientHeight) || 400; let changed = w !== this._cw || h !== this._ch || dpr !== this.dpr; this._cw = w; this._ch = h; this.dpr = dpr;
@@ -77,7 +101,7 @@ class Component extends DCLogic {
     if (stack !== !!this.stackBoxes) { this.stackBoxes = stack; const v = this.bench.view; v.inset = stack ? 40 : 0; if (v.auto) this.bench.fit(); this.refresh(); } }
 
   // in a page's frame of a fixed height, the picture (and then the graph) takes the height that is there: FrameFit
-  fitFrame(now) { if (!this.framed || this.bench.task || this._obBig || !this.canvas) return; const card = this.canvas.closest('[data-bench-card]'), panel = document.querySelector('[data-panel]'); if (!card || !panel) return;
+  fitFrame(now) { if (this.state.text || !this.framed || this.bench.task || this._obBig || !this.canvas) return; const card = this.canvas.closest('[data-bench-card]'), panel = document.querySelector('[data-panel]'); if (!card || !panel) return;
     const c = this.canvas.getBoundingClientRect(), side = panel.getBoundingClientRect().left > c.right - 2, graph = this.bench.graph && this.gcanvas ? this.gcanvas.clientHeight : 0;
     if (this.fit.step(now, { frame: { w: window.innerWidth, h: window.innerHeight }, card: card.offsetHeight, pic: c.height, graph, width: c.width, g0: Graphs.H, side })) this.refresh(); }
 
@@ -139,6 +163,9 @@ class Component extends DCLogic {
     if (mod && b.task && b.task.rules.hides('undo')) return;
     if (mod) { const k = key.toLowerCase(); if (k === 'z') { if (e.shiftKey) b.redo(); else b.undo(); done(); } else if (k === 'y') { b.redo(); done(); } return; }
     if (e.altKey) return;
+    // (in the text view the keys belong to the page and the screen reader: nothing is nudged, copied or deleted by a stray key)
+    if (this.state.text) { if (key === 'Escape' && this.menuOpen) { this.setState({ menuOpen: false }); done(); } return; }
+    if ((key === 'Enter' || key === ' ') && tag !== 'BUTTON' && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.target.click(); done(); return; }
     if (key === ' ' && tag !== 'BUTTON') { b.toggle(); done(); this.refresh(); return; }
     if (key === 'Escape') { if (!this.tool.cancel()) { if (this.menuOpen) this.setState({ menuOpen: false, addOpen: false, presetsOpen: false, viewOpen: false }); else if (b.measure.angleOn && b.measure.fresh().length) { b.measure.lines = []; b.dirty = true; } else if (b.measure.angleOn) b.toggleAngle(); else b.select(null); } return done(); }
     if (!b.selected || this.tool.busy) return;
@@ -152,7 +179,7 @@ class Component extends DCLogic {
 
   // ---- typed values: the box shows what was typed, the element follows along ----
   typeField(field, text) { const el = this.bench.selected; if (!el) return; this.bench.type(field, parseFloat(text)); this.setState({ draft: { id: el.id, field, text } }); }
-  endField(cancel) { this.bench.endTyping(!!cancel); this.setState({ draft: null }); }
+  endField(cancel) { const b = this.bench, d = this.state.draft; b.endTyping(!!cancel); this.setState({ draft: null }); if (d && !cancel && !b.playing) { const s = TextBench.brief(b, b.selected); if (s) this.say(s); } }
 
   // ---- what the page tells the outside world ----
   publish() { try { const b = this.bench, snap = b.snapshot(); window.simState = { sim: 'forces-lab', ...snap };

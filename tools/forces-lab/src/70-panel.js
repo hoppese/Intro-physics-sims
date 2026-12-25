@@ -6,7 +6,7 @@
 // =====================================================================
 const UI = {
   row: 'display:flex;align-items:center;gap:8px;width:100%;font-size:12px;font-weight:600;color:#3a414a;background:transparent;border:none;border-radius:7px;padding:7px 9px;cursor:pointer;text-align:left;',
-  header: 'font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9aa2ab;padding:8px 9px 3px;',
+  header: 'font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#656d76;padding:8px 9px 3px;',
   zoom: 'font-size:12px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#d7dee5;',
   // a measuring tool's button on the canvas, lit while the tool is out
   tool: (on) => 'font-size:11px;font-weight:700;height:24px;padding:0 6px;display:flex;align-items:center;gap:3px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.18)') + ';background:' + (on ? 'rgba(191,138,30,0.45)' : 'rgba(255,255,255,0.07)') + ';color:' + (on ? '#fff3cf' : '#d7dee5') + ';',
@@ -15,7 +15,7 @@ const UI = {
   step: (on) => 'font-size:14px;line-height:1;font-weight:600;padding:5px 8px;border-radius:8px;border:1px solid #d3d8dd;background:#fff;color:#525a63;cursor:' + (on ? 'pointer' : 'default') + ';opacity:' + (on ? '1' : '0.35') + ';',
   // one of a set of choices on the selected-element card (lit when it is the current one)
   chip: (on) => "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
-  chipHead: 'font-size:9px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#9aa2ab;margin-right:2px;',
+  chipHead: 'font-size:9px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#656d76;margin-right:2px;',
   // the little pictures in the Add menu
   icon(inner) { const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 14" width="24" height="14">' + inner + '</svg>';
     return "width:24px;height:14px;display:inline-block;flex:none;background-repeat:no-repeat;background-position:center;background-size:contain;background-image:url('data:image/svg+xml," + encodeURIComponent(svg) + "');"; },
@@ -63,7 +63,10 @@ class Panel {
     return { key, tex: Panel.tex(letter, sub, o.pre), val: value, unit, what: o.what || '', mag: o.mag || '', magTex: Panel.tex(o.magL || letter, o.magS != null ? o.magS : sub, '', false), hasMag: !!o.mag,
       symStyle: 'color:' + col + ';font-size:' + (o.size || 14.5) + 'px;flex:none;', tipOn: has && tipOn,
       rowStyle: 'position:relative;display:flex;align-items:baseline;gap:5px;white-space:nowrap;padding:0 4px;margin:0 -4px;border-radius:6px;line-height:1.35;cursor:' + (has ? 'help' : 'default') + ';background:' + (has && tipOn ? '#eef2f6' : 'transparent') + ';',
-      onEnter: has && o.setTip ? () => o.setTip(key) : () => {}, onLeave: has && o.setTip ? () => o.setTip(null) : () => {}, onTap: has && o.setTip ? () => o.setTip(tipOn ? null : key) : () => {} }; }
+      aria: Panel.speak(letter, sub, value, unit, o), onEnter: has && o.setTip ? () => o.setTip(key) : () => {}, onLeave: has && o.setTip ? () => o.setTip(null) : () => {}, onTap: has && o.setTip ? () => o.setTip(tipOn ? null : key) : () => {} }; }
+  // a vector read-out for a screen reader: what it is, its components, its magnitude
+  static speak(letter, sub, value, unit, o) { const name = o.what ? o.what.replace(/:.*/, '') : letter === 'a' ? 'Acceleration' : letter === 'v' ? 'Velocity' : letter + (sub ? '_' + sub : ''); if (value === Fmt.HIDDEN) return name + ': hidden';
+    const [x, y] = value.replace(/[⟨⟩]/g, '').split(','); return name + ': x component ' + x.trim() + ', y component ' + y.trim() + ', in ' + unit.replace(/ · .*/, '') + (o.mag ? '; magnitude ' + o.mag : ''); }
   static WHAT = { weight: 'force of gravity', normal: 'normal force', static: 'static friction', kinetic: 'kinetic friction', tension: 'tension', spring: 'spring force', applied: 'applied force' };
 
   constructor(app) { this.app = app; }
@@ -91,8 +94,11 @@ class Panel {
       mk('↗', 'Share link', () => app.setState({ showShare: true, menuOpen: false, shareCopied: false, shareHide: b.hidden })),
       mk('🐞', 'Submit bug', set({ showBug: true, menuOpen: false, bugText: '', bugEmail: '', bugResult: '', bugSending: false })),
     ];
+    // (the bench in words and tables, for a student who uses a screen reader: 74-text-panel.js)
+    menuItems.splice(1, 0, mk('☷', st.text ? 'Picture view' : 'Text view (words and tables)', () => { app.setState({ menuOpen: false }); app.setTextView(!st.text, true); }, !!st.text));
     const all = b.allControls;
-    return { showStageBtn: b.stage > 0, stagePressed: all ? 'true' : 'false', stageTitle: all ? 'Back to the controls this page needs' : 'Show every control of the bench', onToggleStage: app.run(() => { b.setAll(!b.allControls); if (app.fit) app.fit.again(); app.setState({ addOpen: false, presetsOpen: false, viewOpen: false }); }),
+    return { textOn: !!st.text, picOn: !st.text, setText: app.setText, setLive: app.setLive, onToggleText: () => app.setTextView(!st.text), textBtnLabel: st.text ? 'Picture view' : 'Text view', textBtnTitle: st.text ? 'Back to the picture of the bench' : 'The bench in words and tables, for a screen reader or the keyboard', textBtnClass: st.text ? '' : 'acc-skip',
+      menuOpenStr: st.menuOpen ? 'true' : 'false', showStageBtn: b.stage > 0, stagePressed: all ? 'true' : 'false', stageTitle: all ? 'Back to the controls this page needs' : 'Show every control of the bench', onToggleStage: app.run(() => { b.setAll(!b.allControls); if (app.fit) app.fit.again(); app.setState({ addOpen: false, presetsOpen: false, viewOpen: false }); }),
       stageBtnStyle: "display:flex;align-items:center;justify-content:center;font-family:'Source Sans 3',sans-serif;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;border:1px solid " + (all ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.22)') + ';background:' + (all ? 'rgba(191,138,30,0.45)' : 'transparent') + ';color:' + (all ? '#fff3cf' : '#cfe0f2') + ';',
       big: app.big, menuItems, variantNote: task ? 'A task: the page around this bench checks your work' : 'An open bench for forces and motion', showHideBtn: !(R && R.hides('forces')), menuOpen: !!st.menuOpen, onToggleMenu: () => app.setState((s) => ({ menuOpen: !s.menuOpen, addOpen: false, presetsOpen: false, viewOpen: false })), onCloseMenu: set({ menuOpen: false }),
       menuBtnStyle: 'display:flex;align-items:center;justify-content:center;width:32px;height:30px;font-size:16px;border-radius:8px;cursor:pointer;border:1px solid ' + (st.menuOpen ? 'rgba(224,184,90,0.7)' : 'rgba(255,255,255,0.28)') + ';background:' + (st.menuOpen ? 'rgba(191,138,30,0.32)' : 'rgba(255,255,255,0.08)') + ';color:#cfe0f2;',
@@ -110,31 +116,32 @@ class Panel {
     // (a group heading with nothing left under it goes too; the rest keep their places in the two columns)
     for (let i = addItems.length - 1; i >= 0; i--) if (addItems[i].header && (i + 1 >= addItems.length || addItems[i + 1].header)) addItems.splice(i, 1);
     const presetItems = PRESETS.filter((p) => b.has(Stage.preset(p.key))).map((p) => ({ label: p.label, title: b.hidden ? '' : p.note, rowStyle: UI.row, onClick: () => { b.loadPreset(p.key); close(); app.refresh(); } }));
-    const viewItems = Panel.VIEW.filter(([key]) => !(R && R.hides(key)) && b.has('view.' + key)).map(([key, label, title]) => ({ label, title, mark: b.scene.opts[key] ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.toggleOpt(key)) }));
+    const viewItems = Panel.VIEW.filter(([key]) => !(R && R.hides(key)) && b.has('view.' + key)).map(([key, label, title]) => ({ label, title, mark: b.scene.opts[key] ? '✓' : '', pressed: b.scene.opts[key] ? 'true' : 'false', rowStyle: UI.row, onClick: app.run(() => b.toggleOpt(key)) }));
     // (after the arrows: their numbers, which can go while the arrows stay)
-    if (!(R && R.hides('values')) && b.has('view.values')) viewItems.splice(Math.min(1, viewItems.length), 0, { label: 'Values', title: 'The magnitude of each force written beside its arrow (off: just the symbol, F_G, F_N, F_T, f …)', mark: b.values ? '✓' : '', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });
-    return { showAdd: addItems.some((x) => x.isBtn) && (b.has('build') || !!(R && R.allow)), showPresets: !task && b.has('presets'), showUndo: !(R && R.hides('undo')) && b.has('undo'), showView: b.has('view'), newLabel: task || b.staged ? 'Reset' : 'New', newTitle: task ? 'Back to the task’s starting set-up' : b.staged ? 'Back to the set-up you started from' : 'Clear the bench and start again',
+    if (!(R && R.hides('values')) && b.has('view.values')) viewItems.splice(Math.min(1, viewItems.length), 0, { label: 'Values', title: 'The magnitude of each force written beside its arrow (off: just the symbol, F_G, F_N, F_T, f …)', mark: b.values ? '✓' : '', pressed: b.values ? 'true' : 'false', rowStyle: UI.row, onClick: app.run(() => b.showValues(!b.values)) });
+    if (viewItems.length) viewItems.push({ label: 'Text view', title: 'The bench in words and tables, for a screen reader or the keyboard', mark: '', pressed: 'false', rowStyle: UI.row, onClick: () => { close(); app.setTextView(true, true); } });
+    return { addOpenStr: st.addOpen ? 'true' : 'false', presetsOpenStr: st.presetsOpen ? 'true' : 'false', viewOpenStr: st.viewOpen ? 'true' : 'false', showAdd: addItems.some((x) => x.isBtn) && (b.has('build') || !!(R && R.allow)), showPresets: !task && b.has('presets'), showUndo: !(R && R.hides('undo')) && b.has('undo'), showView: b.has('view'), newLabel: task || b.staged ? 'Reset' : 'New', newTitle: task ? 'Back to the task’s starting set-up' : b.staged ? 'Back to the set-up you started from' : 'Clear the bench and start again',
       addBtnStyle: UI.drop(!!st.addOpen), addOpen: !!st.addOpen, onToggleAdd: open('addOpen'), onCloseAdd: close, addItems,
       presetBtnStyle: UI.drop(!!st.presetsOpen), presetsOpen: !!st.presetsOpen, onTogglePresets: open('presetsOpen'), onClosePresets: close, presetItems,
       viewBtnStyle: UI.drop(!!st.viewOpen), viewOpen: !!st.viewOpen, onToggleView: open('viewOpen'), onCloseView: close, viewItems,
       onNew: app.run(() => b.clear()), undoStyle: UI.step(b.history.canUndo), redoStyle: UI.step(b.history.canRedo), onUndo: app.run(() => b.undo()), onRedo: app.run(() => b.redo()) }; }
 
   // ---- the canvas: the clock (bottom left), measuring tools and zoom (bottom right) ----
-  canvas() { const app = this.app, b = this.bench, zoom = (label, title, fn, hold) => ({ label, title, style: UI.zoom, onClick: app.run(fn), hold: hold || '' });
+  canvas() { const app = this.app, b = this.bench, zoom = (label, title, fn, hold) => ({ label, title, name: title.replace(/ \(.*/, ''), style: UI.zoom, onClick: app.run(fn), hold: hold || '' });
     const box = (side) => 'position:absolute;bottom:10px;' + side + ':10px;display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
     // (the clock keeps one width, running or not: a box that grows on Run would push the graph down the page)
     const wide = (style, px) => style + 'min-width:' + px + 'px;box-sizing:border-box;justify-content:center;';
     const sp = b.speed, speedLabel = sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×';
     const R = b.task && b.task.rules, noTools = !!(R && R.hides('tools')) || !b.has('tools'), noZoom = b.viewFixed, noClock = !!(R && R.hides('clock'));
     return { setCanvas: app.setCanvas, zoomBoxStyle: box('right') + (app.stackBoxes ? 'bottom:50px;' : '') + (noTools && noZoom ? 'display:none;' : ''), clockBoxStyle: box('left') + (noClock ? 'display:none;' : ''), toolSepStyle: 'width:1px;height:18px;background:rgba(255,255,255,0.16);margin:0 2px;' + (noTools || noZoom ? 'display:none;' : ''),
-      toolBtns: noTools ? [] : [{ label: '📏 Tape', title: b.measure.tape ? 'Put the tape measure away' : 'A tape measure: drag either end to pull it out, drag the tape to move it', style: UI.tool(!!b.measure.tape), onClick: app.run(() => b.toggleTape()) },
-        { label: '∠ Angle', title: b.measure.angleOn ? 'Stop measuring angles' : 'Measure an angle: click two lines (surfaces, ropes, springs or the tape)', style: UI.tool(b.measure.angleOn), onClick: app.run(() => b.toggleAngle()) }],
+      toolBtns: noTools ? [] : [{ label: '📏 Tape', name: 'Tape measure', pressed: b.measure.tape ? 'true' : 'false', title: b.measure.tape ? 'Put the tape measure away' : 'A tape measure: drag either end to pull it out, drag the tape to move it', style: UI.tool(!!b.measure.tape), onClick: app.run(() => b.toggleTape()) },
+        { label: '∠ Angle', name: 'Angle tool', pressed: b.measure.angleOn ? 'true' : 'false', title: b.measure.angleOn ? 'Stop measuring angles' : 'Measure an angle: click two lines (surfaces, ropes, springs or the tape)', style: UI.tool(b.measure.angleOn), onClick: app.run(() => b.toggleAngle()) }],
       zoomBtns: noZoom ? [] : [zoom('−', 'Zoom out (hold to keep zooming)', () => { b.view.zoomBy(1 / 1.25); b.dirty = true; }, 'free'), zoom('⤡', 'Fit everything in view', () => b.fit()), zoom('+', 'Zoom in (hold to keep zooming)', () => { b.view.zoomBy(1.25); b.dirty = true; }, 'free')],
       zoomPct: noZoom ? '' : b.view.percent,
-      clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: wide(UI.tool(b.playing), 78), onClick: app.run(() => b.toggle()) },
-        { label: '↺', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => b.reset()) },
-        ...(b.has('step') ? [{ label: '⏭', title: 'Step on 1/30 s (hold to keep stepping)', style: UI.zoom, onClick: app.run(() => b.stepOnce()), hold: 'free' }] : []),
-        ...(!b.has('slow') ? [] : [{ label: speedLabel, title: 'Speed: full, half or quarter (slow motion)', style: wide(UI.tool(sp < 1), 32), onClick: app.run(() => { const k = Workbench.SPEEDS.indexOf(sp); b.speed = Workbench.SPEEDS[(k + 2) % 3]; b.rev++; }) }])],
+      clockBtns: [{ label: b.playing ? '❚❚ Pause' : '▶ Run', name: b.playing ? 'Pause' : 'Run', title: b.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: wide(UI.tool(b.playing), 78), onClick: app.run(() => b.toggle()) },
+        { label: '↺', name: 'Back to the start', title: 'Back to the start (t = 0)', style: UI.zoom, onClick: app.run(() => b.reset()) },
+        ...(b.has('step') ? [{ label: '⏭', name: 'Step on one thirtieth of a second', title: 'Step on 1/30 s (hold to keep stepping)', style: UI.zoom, onClick: app.run(() => b.stepOnce()), hold: 'free' }] : []),
+        ...(!b.has('slow') ? [] : [{ label: speedLabel, name: 'Speed: ' + (sp === 1 ? 'full' : sp === 0.5 ? 'half' : 'a quarter'), title: 'Speed: full, half or quarter (slow motion)', style: wide(UI.tool(sp < 1), 32), onClick: app.run(() => { const k = Workbench.SPEEDS.indexOf(sp); b.speed = Workbench.SPEEDS[(k + 2) % 3]; b.rev++; }) }])],
       timeStr: 't = ' + Fmt.time(b.time), ...this.graphBar() }; }
 
   // ---- the graphs' controls: which graphs, and (for motion) along which axis ----
@@ -143,8 +150,8 @@ class Panel {
   graphBar() { const app = this.app, b = this.bench, sub = Graphs.subject(b);
     const R = b.task && b.task.rules;
     return { hasGraph: !!b.graph, showGraphBar: !(R && R.hides('graphs')) && Panel.GRAPHS.some(([k]) => k && b.hasGraph(k)), setGraph: app.setGraph, graphStyle: (b.graph ? 'display:block;' : 'display:none;') + 'width:100%;height:' + ((app.fit && app.fit.g) || Graphs.H) + 'px;margin-top:7px;border-radius:10px;cursor:ew-resize;touch-action:none;',
-      graphTabs: Panel.GRAPHS.filter(([k]) => !k || b.hasGraph(k)).map(([k, label, title]) => ({ label, title, style: UI.chip(b.graph === k), onClick: app.run(() => b.setGraph(k)) })),
-      hasAxes: b.graph === 'motion' && b.has('axes'), axisChips: Panel.AXES.filter(([k]) => k !== 's' || b.has('axis.s')).map(([k, label, title]) => ({ label, title, style: UI.chip(b.axis === k), onClick: app.run(() => b.setAxis(k)) })),
+      graphTabs: Panel.GRAPHS.filter(([k]) => !k || b.hasGraph(k)).map(([k, label, title]) => ({ label, title, name: k ? label + ' graphs' : 'Graphs off', pressed: b.graph === k ? 'true' : 'false', style: UI.chip(b.graph === k), onClick: app.run(() => b.setGraph(k)) })),
+      hasAxes: b.graph === 'motion' && b.has('axes'), axisChips: Panel.AXES.filter(([k]) => k !== 's' || b.has('axis.s')).map(([k, label, title]) => ({ label, title, name: 'Graphs along ' + (k === 's' ? 'the surface' : k), pressed: b.axis === k ? 'true' : 'false', style: UI.chip(b.axis === k), onClick: app.run(() => b.setAxis(k)) })),
       graphHint: !b.graph ? '' : (b.graph === 'energy' ? 'Every block on the bench; U_g is zero at the lowest point each reaches. ' : sub ? 'Of ' + b.scene.label(sub.el) + (b.scene.blocks.length > 1 ? ' (or click another)' : '') + '. ' : '') + 'Drag along it to go back in time.' }; }
 
   // ---- the selected element ----
@@ -155,7 +162,7 @@ class Panel {
     if (!el) return none;
     const d = st.draft, text = (k) => (d && d.id === el.id && d.field === k ? d.text : String(Math.round(el[k] * 1000) / 1000));      // (three decimals in the box; the value itself keeps its precision)
     // (a setting the task fixes shows as a plain value, not a box)
-    const box = (s) => { const on = b.can(el, s.key); return { label: s.tex ? '' : s.label, tex: s.tex || '', isTex: !!s.tex, unit: s.unit || '', value: text(s.key), min: s.min, max: s.max, step: s.step, onChange: (e) => app.typeField(s.key, e.target.value), onBlur: () => app.endField(false), isInput: on, isFixed: !on, title: (s.what || '') + (on ? '' : (s.what ? '. ' : '') + 'Fixed for this task') }; };
+    const box = (s) => { const on = b.can(el, s.key); return { label: s.tex ? '' : s.label, tex: s.tex || '', isTex: !!s.tex, unit: s.unit || '', value: text(s.key), min: s.min, max: s.max, step: s.step, onChange: (e) => app.typeField(s.key, e.target.value), onBlur: () => app.endField(false), isInput: on, isFixed: !on, name: b.scene.label(el) + ': ' + (s.what || ({ x: 'starting position x', y: 'starting position y', vx: 'starting velocity, x component', vy: 'starting velocity, y component' }[s.key]) || s.label) + (s.unit ? ' (' + s.unit + ')' : ''), title: (s.what || '') + (on ? '' : (s.what ? '. ' : '') + 'Fixed for this task') }; };
     // (a block's starting position and velocity are vectors: one row each, ⟨ x, y, z ⟩, the z box fixed at 0 since the bench is a plane)
     const specs = el.fields().filter((s) => b.has(Stage.field(el, s.key)) && !(el instanceof Block && (s.key === 'muS' || s.key === 'muK'))), byKey = new Map(specs.map((s) => [s.key, s])), vecKeys = el instanceof Block ? [['r', ['x', 'y'], 'm', 'starting position (of its center)'], ['v', ['vx', 'vy'], 'm/s', 'starting velocity']] : [];
     const vecFields = vecKeys.filter(([, ks]) => ks.every((k) => byKey.has(k))).map(([l, ks, unit, what]) => ({ tex: Panel.tex(l, '0'), unit, title: what,
@@ -163,7 +170,7 @@ class Panel {
     const inVec = new Set(vecFields.length ? vecKeys.flatMap(([, ks]) => ks) : []);
     const selFields = specs.filter((s) => !inVec.has(s.key)).map(box);
     const selChips = []; for (const g of el instanceof Surface ? el.choices() : []) { if (!b.can(el, 'muS') || !b.can(el, 'muK') || !b.has('friction')) continue; selChips.push({ isHead: true, isChip: false, label: g.label, style: UI.chipHead });
-      for (const it of g.items) selChips.push({ isHead: false, isChip: true, label: it.label, title: it.title || '', style: UI.chip(!!it.on), onClick: app.run(() => b.pick(it)) }); }
+      for (const it of g.items) selChips.push({ isHead: false, isChip: true, label: it.label, name: 'Friction: ' + it.label, pressed: it.on ? 'true' : 'false', title: it.title || '', style: UI.chip(!!it.on), onClick: app.run(() => b.pick(it)) }); }
     const muRows = el instanceof Block && b.has('friction') ? this.friction(el, box) : [];
     const tip = st.tip || null, setTip = (k) => { if ((this.ui.tip || null) !== k) app.setState({ tip: k }); };
     let note = Panel.NOTES[el.type] || '', forceRows = [], netText = '', motionRows = [], forceHead = '';
@@ -196,7 +203,7 @@ class Panel {
       if (c.j && !over && (b.hidden || !w.forcesOn(el.id).some((f) => f.by === other && (f.kind === 'static' || f.kind === 'kinetic')))) continue;
       const own = !c.j ? c.by : over ? (c.n.y > 0 ? c.j.el : c.i.el) : c.i.id < c.j.id ? c.i.el : c.j.el, mine = own === el, name = L.get(other.id) || other.name; if (rows.some((r) => r.id === other.id)) continue;
       const one = (s) => (mine ? box(s) : { isInput: false, isFixed: true, value: String(Math.round(own[s.key] * 1000) / 1000), title: s.what + ' between ' + L.get(el.id) + ' and ' + name });
-      rows.push({ id: other.id, name: mine && over ? name + ' on top' : name, title: mine ? 'The friction between ' + L.get(el.id) + ' and ' + name : 'Click to select ' + (L.get(own.id) || own.name) + ': the coefficients are set there', onPick: mine ? () => {} : app.run(() => b.select(own)), nameStyle: 'font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;min-width:52px;' + (mine ? '' : 'cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;'),
+      rows.push({ id: other.id, name: mine && over ? name + ' on top' : name, title: mine ? 'The friction between ' + L.get(el.id) + ' and ' + name : 'Click to select ' + (L.get(own.id) || own.name) + ': the coefficients are set there', isBtn: !mine, isText: mine, onPick: mine ? () => {} : app.run(() => b.select(own)), nameStyle: 'font-size:11px;font-weight:600;color:#525a63;white-space:nowrap;min-width:52px;' + (mine ? '' : 'cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;'),
         cells: [MU_S, MU_K].map((s) => ({ ...one(s), tex: s.tex })) }); }
     return rows; }
 
@@ -207,8 +214,8 @@ class Panel {
       return { label: L.get(body.id), mass: Fmt.kg(body.m), gone: body.gone ? 'gone' : '', vecs,
         swatch: 'width:11px;height:11px;border-radius:3px;flex:none;background:' + body.el.colour + ';', onSelect: app.run(() => b.select(body.el)),
         rowStyle: 'display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:1px;padding:5px 9px;border-radius:9px;cursor:pointer;border:1px solid ' + (sel ? '#bf8a1e' : '#eceef0') + ';background:#fff;font:inherit;color:inherit;text-align:left;width:100%;',
-        pick: sel ? 'Selected: its settings are below' : 'Select this to change it' }; });       // a real button, so the keyboard can pick a block (accessibility check, 2026-12-24)
-    const gFixed = !b.can(null, 'g') || !b.has('gravity'), gItems = gFixed ? [] : Panel.G.map(([g, name]) => ({ label: name, title: 'g = ' + g + ' m/s²', style: UI.chip(Math.abs(b.scene.opts.g - g) < 1e-9).replace('padding:4px 10px', 'padding:2px 7px').replace('font-size:11px', 'font-size:10.5px'), onClick: app.run(() => b.setG(g)) }));
+        pick: sel ? 'Selected: its settings are below' : 'Select this to change it', pressed: sel ? 'true' : 'false' }; });       // a real button, so the keyboard can pick a block (accessibility check, 2026-12-24)
+    const gFixed = !b.can(null, 'g') || !b.has('gravity'), gItems = gFixed ? [] : Panel.G.map(([g, name]) => ({ label: name, name: 'Gravity: ' + name, pressed: Math.abs(b.scene.opts.g - g) < 1e-9 ? 'true' : 'false', title: 'g = ' + g + ' m/s²', style: UI.chip(Math.abs(b.scene.opts.g - g) < 1e-9).replace('padding:4px 10px', 'padding:2px 7px').replace('font-size:11px', 'font-size:10.5px'), onClick: app.run(() => b.setG(g)) }));
     return { hasBlocks: blockList.length > 0, noBlocks: blockList.length === 0, blockList, gItems, gShow: !gFixed, gFixed: gFixed && (b.has('g') || Math.abs(b.scene.opts.g - 9.8) > 1e-9), gTitle: b.can(null, 'g') ? 'The strength of gravity here' : 'Fixed for this task', gText: 'g = ' + Fmt.num(b.scene.opts.g, 2) + ' m/s²' }; }
 
   summary() { const b = this.bench, sc = b.scene, w = b.world, head = b.has('summary'); if (sc.isEmpty) return { showSummary: true, showSummaryHead: head, statusText: 'empty', summaryText: 'Nothing on the bench yet.' };

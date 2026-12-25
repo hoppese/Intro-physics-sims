@@ -36,7 +36,7 @@ for (const p of PRESETS) { const S = [1, 2, 3, 0].map((n) => controls(motion(ope
 // ---- stage 2: the graphs; stage 3: friction, gravity, presets ----
 { const b = open('push', 2), v = all(b); ok(names(v.graphTabs) === 'Motion|Forces|Off' && b.graph === 'forces' && v.gFixed && !v.gItems.length, 'stage 2: Motion and Forces graphs, and g to read');
   const c = open('hanging', 2); ok(c.graph === 'motion' && c.axis === 'y', 'stage 2: a preset that opens on Energy opens on Motion, along the direction it moves');
-  const d = open('incline', 3); ok(d.axis === 's' && all(d).axisChips.length === 3 && names(all(d).viewItems) === 'Components|Values', 'stage 3: along the surface; Values and Components');
+  const d = open('incline', 3); ok(d.axis === 's' && all(d).axisChips.length === 3 && names(all(d).viewItems) === 'Components|Values|Text view', 'stage 3: along the surface; Values and Components');
   ok(all(d).gItems.length === 4 && !all(d).presetItems.some((p) => /spring|Pendulum/i.test(p.label)) && all(d).presetItems.length === 12, 'stage 3: gravity, and the presets without a spring or a pendulum');
   d.select(find(d, Surface)); ok(all(d).selFields.map((f) => f.label || f.tex).join('|') === 'Angle|\\mu_{\\text{s}}|\\mu_{\\text{k}}', 'stage 3: a ramp has its angle and friction');
   d.loadPreset('projectile'); ok(d.graph === 'motion' && d.stage === 3 && d.scene.opts.trails, 'a preset keeps the stage'); }

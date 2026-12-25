@@ -12,6 +12,7 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | File | Classes | Job |
 | --- | --- | --- |
 | `05-step-hold.js` | `StepHold` | Holding a stepper keeps it going (copy of `tools/step-hold.js`): the zoom ± buttons, ⏭ and the ↺ ↻ turn buttons carry `data-hold="free"`. The number boxes' own arrows are hidden by the shared page CSS; their arrow keys repeat as the keyboard does (the applied force steps by 0.1 N). |
+| `07-text-kit.js` | `TextKit`, `Access` | The bench-independent half of the text view: headings, lists, tables, labeled fields drawn from plain data without losing the focus; and the page's language, focus ring, live region and focus keeper. Knows nothing about forces. |
 | `10-math.js` | `V`, `Angle`, `Fmt` | Vectors, degrees, number formatting (N, m/s², true minus). |
 | `20-elements.js` | `Element` → `Block`, `Surface`, `Pulley`, `Anchor`; `Link` → `Rope`, `Spring`, `Push` | What can be put on the bench, as set up; rope routing over pulleys (`Rope.route`). |
 | `30-scene.js` | `Scene` | The set-up; names ("Ramp 1"); links dropped with what they join; snapshot / share link. |
@@ -23,6 +24,8 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `62-gestures.js` | `PointerTool` | Drag, handles, joining clicks, tape. |
 | `66-task.js` | `TaskParams`, `TaskSetup`, `TaskRules`, `BenchSummary` | Task mode (`?task=1`): the address, the set-up code, what the student may change, the state summary. See "Task mode" below. |
 | `70-panel.js` | `UI`, `Panel` | Toolbar, clock, the selected element's card with its free-body table, block list, gravity. |
+| `72-text-bench.js` | `TextBench` | The bench in words and numbers: parts, forces, motion, a run in sentences, values against time, placing things by name, typed values. Hides what the picture hides. |
+| `74-text-panel.js` | `TextPanel` | The text view's page as a list of TextKit nodes, wired to the workbench. |
 | `80-component.js` | `Component` | The page controller; runs the clock from the frame tick. Not covered by the node tests. |
 
 ## The model (`40-engine.js`)
@@ -86,6 +89,7 @@ The frame (toolbar, panel, undo, share links, tape and angle tools) follows Opti
 | `t-presets.js` | Every preset loads exactly, runs, shares, and gives the numbers its note promises. |
 | `t-task.js` | Task mode: reading the address and set-up codes, locks (words, ids, `id.setting`) on every path (typing, chips, keys, drags, handles, the catch-all), locks binding only the task's own parts (added parts free, ids never reused), allow, show / hide, Reset, a saved set-up put back, a set-up or saved set-up with a block inside a ramp put right, the state summary of both after-class tasks (forces, kinds, agents, net force, contacts, changed), labels clear of each other and of every other force's arrow in both tasks and in task 5's set-up (the f_k label once sat on the push arrow), and that without `task=1` nothing changes. |
 | `t-bench.js` | Building by hand (snap, rope by clicks, springs, applied force, delete/undo), the surface handle, nothing put inside a solid on every path, the panel and renderer in every state of every preset, and no label over another label or over any force's arrow but its own (free-body arrows and the fat applied-force arrows). |
+| `t-text.js` | The text view: every part described, tables against the engine, runs in sentences, building with words only, every placement clear of solids, typed values, a name on every control in every preset and stage, and that no hidden value (forces, values, motion, graphs, stages) appears in any word of it, before or after a run. |
 | `t-hold.js` | Holding a stepper (a fake page and a fake clock): one click one step, a 1.5 s hold about ten, stops on release, leaving, blur, the end of the range. (Same file as the other benches'.) |
 
 ## Friction in the panel
@@ -100,6 +104,20 @@ same everywhere: μ with a subscript s or k.
 `stage=N` in the address shows only the controls a class has reached (stage 1 forces on a block, 2 graphs, 3 friction, ramps and presets, 4 or nothing the whole bench).
 An **All controls** button shows the rest and goes back. The table `Stage.FROM` says from which stage each control is there;
 `has('word')` asks it. Which Bridge opens which stage: `docs/STAGED-CONTROLS.md`. Tests: `test/t-stage.js`.
+
+## Text view (for a student who uses a screen reader)
+
+The bench in words and tables, on the same engine (`TextBench`, `TextPanel`, `TextKit`). It is turned on by the **Text view**
+button, the first stop of the Tab key (not seen until it has the focus), by the ☰ or View menu, or by `?text=1`; the choice is
+remembered in the browser (`localStorage` key `benches.textView`; `?text=0` overrides it). The picture stays beside it, for
+someone working along, and is hidden from the screen reader. Run gives its result at once: a sentence, then the tables.
+
+- **It hides what the picture hides**: `bench.hidden`, `bench.noValues`, `hides('motion')`, `hides('graphs')`, and each stage's
+  missing controls. Where only the numbers are hidden it says what can be seen (which way a block went, not how far). A new
+  read-out needs a line in the hiding checks of `t-text.js`.
+- One live region speaks for both views, only after a finished change or when a run ends (`Component.say`, `hear`), never per frame.
+- In the text view the bench's single-key shortcuts (arrows, R, D, Delete, Space) are off; undo and Escape stay.
+- In a task the frame follows the text view's height (the page accepts up to 4000 px).
 
 ## Task mode (bench task protocol, version 1)
 
