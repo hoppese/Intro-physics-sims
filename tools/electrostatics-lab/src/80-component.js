@@ -26,8 +26,10 @@ class Component extends DCLogic {
     b.cover = new Set(link.cover); if (link.snap === 0) b.snap = false; else if (link.snap) b.step = Math.max(0.0001, link.snap / 100);
     b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     b.history.clear(); b.onChange = () => this.bridge && this.bridge.state(false); b.onEvent = (name, data) => this.bridge && this.bridge.event(name, data);
-    this.bridge = new Bridge(this, 'electrostatics-lab'); this.bridge.start(); this.refresh(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; if (this.bridge) this.bridge.stop(); for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+    this.bridge = new Bridge(this, 'electrostatics-lab'); this.bridge.start();
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => !!this.tool.busy, notice: () => this.bench.notice });
+    this.refresh(); }
+  componentWillUnmount() { if (this.a11y) this.a11y.stop(); clearInterval(this.timer); this.started = false; if (this.bridge) this.bridge.stop(); for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
   run(fn) { return () => { fn(); this.refresh(); }; }
   refresh() { this.shown = this.stamp; this.bench.dirty = true; this.forceUpdate(); }
