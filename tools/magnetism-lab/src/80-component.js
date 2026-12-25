@@ -29,8 +29,10 @@ class Component extends DCLogic {
     b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     b.history.clear(); b.onChange = () => this.bridge && this.bridge.state(false);
     if (link.info) this.setState({ showInfo: true, showExample: link.info === 'example' });
-    this.bridge = new Bridge(this, 'magnetism-lab'); if (task.on) this.bridge.start(); this.refresh(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; if (this.bridge) this.bridge.stop(); for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+    this.bridge = new Bridge(this, 'magnetism-lab'); if (task.on) this.bridge.start();
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => !!this.bench.running || !!this.tool.busy, notice: () => this.bench.notice });
+    this.refresh(); }
+  componentWillUnmount() { if (this.a11y) this.a11y.stop(); clearInterval(this.timer); this.started = false; if (this.bridge) this.bridge.stop(); for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['blur', this.onWindowBlur]]; }
   run(fn) { return () => { fn(); this.refresh(); }; }
   refresh() { this.shown = this.stamp; this.bench.dirty = true; this.forceUpdate(); }
@@ -75,7 +77,7 @@ class Component extends DCLogic {
     if (mod) { const k = key.toLowerCase(); if (k === 'z') { if (e.shiftKey) b.redo(); else b.undo(); done(); } else if (k === 'y') { b.redo(); done(); } return; }
     if (e.altKey) return;
     if (key === 'Escape') { if (!this.tool.cancel()) { if (this.state.menuOpen || this.state.addOpen || this.state.presetsOpen) this.setState({ menuOpen: false, addOpen: false, presetsOpen: false }); else b.select(null); } return done(); }
-    if (key === ' ' && b.hasRun) { if (b.running) b.pause(); else b.play(); return done(); }
+    if (key === ' ' && tag !== 'BUTTON' && b.hasRun) { if (b.running) b.pause(); else b.play(); return done(); }
     const p = b.selected; if (!p || this.tool.busy) return; const st = e.shiftKey ? 0.001 : 0.005;
     if (key === 'Delete' || key === 'Backspace') { b.remove(); done(); }
     else if (key.startsWith('Arrow') && 'x' in p || key.startsWith('Arrow') && p.kind === 'seg') { const dx = key === 'ArrowLeft' ? -st : key === 'ArrowRight' ? st : 0, dy = key === 'ArrowUp' ? st : key === 'ArrowDown' ? -st : 0; b.edit(() => p.move(dx, dy), 'nudge:' + p.id); done(); } };
