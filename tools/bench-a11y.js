@@ -8,7 +8,8 @@
 //   * buttons that are lit say so (aria-pressed): a style from the panel's UI.chip/UI.pick carries --lit:1 or 0;
 //   * a dialog takes the focus when the keyboard opened it, keeps Tab inside, and gives the focus back; so does a menu.
 // What is spoken is read from the page itself: every element marked data-say (its value adds words in front, such as
-// data-say="Score"). So a number the page hides, in a graded task or behind Show values, cannot be spoken.
+// data-say="Score"; data-say-list: a comma before each symbol in it). So a number the page
+// hides, in a graded task or behind Show values, cannot be spoken.
 // Master copy: tools/bench-a11y.js; each bench carries it as src/07-a11y.js. Keep every copy identical to this one.
 // =====================================================================
 class A11y {
@@ -28,7 +29,7 @@ class A11y {
   // a control's name: what it sets and in what unit, "Launch speed, in meters per second"
   static name(label, unit) { const l = A11y.words(String(label || '')).replace(/[:,]\s*$/, ''), u = A11y.unit(unit); return l ? l.charAt(0).toUpperCase() + l.slice(1) + (u ? ', in ' + u : '') : u; }
   // a line of text as it should be said: 3.2 m/s² is "3.2 meters per second squared", − before a number is "minus"
-  static words(t) { let s = String(t == null ? '' : t).replace(/[\u00a0\u2009\u202f]/g, ' ');
+  static words(t) { let s = String(t == null ? '' : t).replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/[•●]{2,}/g, 'hidden');
     s = s.replace(/(\d)\s*([a-zA-Zµμ°Ω%][a-zA-Zµμ°Ω%²³/·⋅]*)(?![a-zA-Z0-9₀-₉ₓ²³/])/g, (m, d, u) => { const w = A11y.UNITS[u.replace('μ', 'µ').replace(/⋅/g, '·')]; return w ? d + ' ' + w : m; });
     s = s.replace(/[−-](?=\s?[\d.])/g, (m, i) => (i > 0 && /[\w)]/.test(s[i - 1]) ? m : 'minus ')).replace(/−/g, ' minus ');
     s = s.replace(/=/g, ' = ');
@@ -43,12 +44,15 @@ class A11y {
     s = s.replace(/\\[a-zA-Z]+/g, (m) => (A11y.GREEK[m] != null ? ' ' + A11y.GREEK[m] + ' ' : ' ')).replace(/[{}\\]/g, ' ');
     return A11y.words(s); }
 
+  // the panel's own settings as a phrase: "Mass 40 kilograms, Start height 12.6 meters" (f: { label, unit, fixedText or text })
+  static list(fields) { return (fields || []).filter((f) => f && f.label).map((f) => A11y.words(f.label + ' ' + (f.fixedText || f.text) + (f.unit ? ' ' + f.unit : ''))).join(', '); }
+
   // ---- reading the page ----
   static shown(el) { return !!(el && el.getClientRects && el.getClientRects().length); }
   // the text of an element as words: a formula by its TeX, a box by its value
   static text(el) { const out = []; const walk = (n) => { for (const c of n.childNodes) { if (c.nodeType === 3) { const t = c.nodeValue.trim(); if (t) out.push(A11y.words(t)); continue; } if (c.nodeType !== 1) continue; const tag = c.tagName.toLowerCase();
         if (tag === 'button' || tag === 'script' || tag === 'style' || (tag !== 'x-formula' && c.getAttribute('aria-hidden') === 'true')) continue;
-        if (c.hasAttribute('data-tex')) { out.push(A11y.tex(c.getAttribute('data-tex'))); continue; } if (tag === 'input') { out.push(A11y.words(c.value)); continue; } walk(c); } };
+        if (c.hasAttribute('data-tex')) { if (!c.getAttribute('data-tex')) continue; if (out.length && el.hasAttribute('data-say-list')) out.push(','); out.push(A11y.tex(c.getAttribute('data-tex'))); continue; } if (tag === 'input') { out.push(A11y.words(c.value)); continue; } walk(c); } };
     if (el.hasAttribute('data-tex')) return A11y.tex(el.getAttribute('data-tex')); walk(el); return out.filter(Boolean).join(' ').replace(/\s+([.,;:])/g, '$1').replace(/\s+/g, ' ').trim(); }
   // (an element with nothing in it, or only a dash, is passed over; one with no word in front carries on the
   // sentence before; data-say="-" is one not to say just now)

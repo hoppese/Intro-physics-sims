@@ -42,8 +42,10 @@ def main():
     raw = BUNDLE.read_text(encoding='utf-8')
     found = TRE.findall(raw)
     assert len(found) == 1, f'expected one template, found {len(found)}'
+    raw = raw.replace('<html>', '<html lang="en">', 1)       # (the page says what language it is in)
     m = TRE.search(raw)
     tpl = json.loads(m.group(2))
+    was, tpl = tpl, tpl.replace('<html>', '<html lang="en">', 1)
     head, old, tail = split(tpl)
     if create:                                   # the donor's component goes too
         s = SRE.search(tail)
@@ -52,7 +54,7 @@ def main():
     body = (HERE / 'markup.html').read_text(encoding='utf-8').strip('\n')
     assert '</x-dc>' not in body and '<script' not in body, 'markup.html must hold markup only'
     new = head + '\n\n' + body + '\n' + tail
-    if new == tpl:
+    if new == was:
         print('energy-track: markup already up to date')
         return
     ser = json.dumps(new, ensure_ascii=False).replace('</', '<\\u002F')
