@@ -7,7 +7,7 @@
 const UI = {
   font: "font-family:'Source Sans 3',sans-serif;",
   row: 'display:flex;align-items:center;gap:8px;width:100%;font-size:12px;font-weight:600;color:#3a414a;background:transparent;border:none;border-radius:7px;padding:7px 9px;cursor:pointer;text-align:left;',
-  header: 'font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#9aa2ab;padding:8px 9px 3px;',
+  header: 'font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#66707a;padding:8px 9px 3px;',
   zoom: 'font-size:12px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#d7dee5;',
   // a toolbar button that lights up while its menu is open
   drop: (on) => 'display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;border:1px solid ' + (on ? '#bf8a1e' : '#d3d8dd') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:#525a63;',
@@ -122,7 +122,7 @@ class Panel {
       newLabel: R || b.staged ? 'Reset' : 'New', newTitle: R ? 'Back to the task’s starting circuit' : b.staged ? 'Back to the circuit this page opened' : 'Clear the canvas and start a new circuit',
       onUndo: app.run(() => b.undo()), onRedo: app.run(() => b.redo()), undoStyle: UI.step(b.history.canUndo) + (R && R.hides('undo') ? none : ''), redoStyle: UI.step(b.history.canRedo) + (R && R.hides('undo') ? none : ''),
       showTime: sim.timed && !(R && R.hides('clock')), onPlay: app.run(() => { sim.playing = !sim.playing; }), playLabel: playing ? '❚❚ Pause' : '▶ Run',
-      playStyle: 'font-size:11px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;border:1px solid ' + (playing ? '#bf8a1e' : '#5a9e3a') + ';background:' + (playing ? '#f6f0db' : '#eef7e6') + ';color:' + (playing ? '#8a6310' : '#4a8a2c') + ';',
+      playStyle: 'font-size:11px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;border:1px solid ' + (playing ? '#bf8a1e' : '#5a9e3a') + ';background:' + (playing ? '#f6f0db' : '#eef7e6') + ';color:' + (playing ? '#8a6310' : '#417a27') + ';',
       onResetTime: app.run(() => b.restart()), timeStr: Fmt.clock(sim.shown),
       zoomBtns: R && R.viewLocked ? [] : [zoom('−', 'Zoom out', () => b.view.zoomBy(1 / 1.25)), zoom('⤡', 'Fit the circuit in view', () => b.fit()), zoom('+', 'Zoom in', () => b.view.zoomBy(1.25))], zoomPct: b.view.percent }; }
 
@@ -144,7 +144,7 @@ class Panel {
     const derived = el instanceof AcSource ? ['\\omega = ' + Fmt.fig3(2 * Math.PI * el.freq) + '\\ \\text{rad/s}', 'T = ' + Fmt.fig3(1 / el.freq) + '\\ \\text{s}'] : null;
     return { hasSel: true, noSel: false, selKind: I.name + (el.tag ? ': ' + el.tag : ''), selSym: name ? name.tex : '', selHasSym: !!(name && name.tex),
       selCanDelete: b.canRemove(el) && b.has('remove'), onDeleteSel: app.run(() => b.remove()), selCanRotate: !!I.rotatable && b.canMove(el) && b.has('turn'), onRotateCW: app.run(() => b.rotate(1)), onRotateCCW: app.run(() => b.rotate(-1)),
-      selHasValue: !!I.hasValue, selValLabel: I.valueLabel || '', selUnit: U ? '' : I.unit || '', selUnits: U ? this.unitBtns(el, U) : [], selMin: U ? 0 : Panel.stepBase(I), selMax: U ? I.max / U.k : I.max, selStep: U ? (U.name === 'µF' ? 10 : 0.1) : I.step, selVal: I.hasValue ? field('value') : '', onSelValue: type('value'), onSelBlur: () => app.endField(false),
+      selHasValue: !!I.hasValue, selValLabel: I.valueLabel || '', selValAria: A11y.name(I.valueLabel || '', U ? U.name : I.unit) + (name ? ', ' + A11y.words(name.text) : ''), selUnit: U ? '' : I.unit || '', selUnits: U ? this.unitBtns(el, U) : [], selMin: U ? 0 : Panel.stepBase(I), selMax: U ? I.max / U.k : I.max, selStep: U ? (U.name === 'µF' ? 10 : 0.1) : I.step, selVal: I.hasValue ? field('value') : '', onSelValue: type('value'), onSelBlur: () => app.endField(false),
       // (a setting the task fixes is shown as plain text, not a box)
       selValEdit: b.can(el, 'value'), selValFixed: !b.can(el, 'value'), selRiEdit: b.can(el, 'ri'), selRiFixed: !b.can(el, 'ri'), selFreqEdit: b.can(el, 'freq'), selFreqFixed: !b.can(el, 'freq'),
       selLabelW: (K.riLimits || K.freqLimits) ? '62px' : '0',     // two number boxes: line their labels up
@@ -175,7 +175,7 @@ class Panel {
   capUnit(el) { if (!(el instanceof Capacitor)) return null; const app = this.app; if (!app.unit || app.unit.id !== el.id) app.unit = { id: el.id, name: el.value < 0.9995 ? 'µF' : 'mF' };
     return { name: app.unit.name, k: Capacitor.UNITS[app.unit.name] }; }
   unitBtns(el, U) { const app = this.app; return Object.keys(Capacitor.UNITS).map((name) => ({ label: name, title: 'Give the capacitance in ' + name, onClick: () => { app.endField(false); app.unit = { id: el.id, name }; app.refresh(); },
-    style: "font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:5px 7px;border-radius:7px;cursor:pointer;border:1px solid " + (name === U.name ? '#bf8a1e' : '#d7dbe0') + ';background:' + (name === U.name ? '#f6f0db' : '#fff') + ';color:' + (name === U.name ? '#8a6310' : '#8a929b') + ';' })); }
+    style: "font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:5px 7px;border-radius:7px;cursor:pointer;border:1px solid " + (name === U.name ? '#bf8a1e' : '#d7dbe0') + ';background:' + (name === U.name ? '#f6f0db' : '#fff') + ';color:' + (name === U.name ? '#8a6310' : '#66707a') + ';' })); }
 
   // The panel stands under the canvas (a phone held upright, a very narrow frame): what matters about the clicked part shows
   // on the canvas too, along the edge farther from the part, so nobody has to scroll to find it. (A switch needs none: its
@@ -199,21 +199,21 @@ class Panel {
     const pill = (m, ink, bg) => !can.includes(m) ? '' : 'padding:3px 7px;margin:-3px -7px;border-radius:7px;cursor:pointer;box-shadow:inset 0 0 0 1px ' + (r.mode === m ? ink : '#d3d8dd') + ';background:' + (r.mode === m ? bg : 'transparent') + ';';
     const tip = (m, what) => !can.includes(m) ? '' : r.mode === m ? 'On the graph: the ' + what + ' this part' : 'Click to graph the ' + what + ' this part instead';
     const go = (m) => can.includes(m) ? app.run(() => b.plot(m)) : nop;
-    return { plotVStyle: pill('v', '#b23843', '#fdeef0'), plotVTitle: tip('v', 'potential difference across'), onPlotV: go('v'),
+    return { plotVStyle: pill('v', '#b23843', '#fdeef0'), plotVTitle: tip('v', 'potential difference across'), onPlotV: go('v'), ...(can.includes('v') ? { plotVRole: 'button', plotVTab: '0' } : {}), ...(can.includes('i') ? { plotIRole: 'button', plotITab: '0' } : {}),
       plotIStyle: pill('i', '#4a8a2c', '#eef7e6'), plotITitle: tip('i', 'current through'), onPlotI: go('i'),
       keepLabel: r.kept ? '✓ Kept' : 'Keep', onKeepTrace: app.run(() => b.keepTrace()),
       keepTitle: r.kept ? 'Kept on the graph — click to take it off when this part is no longer selected' : 'Keep this trace on the graph when you click something else',
-      keepStyle: 'margin-left:auto;align-self:center;font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:7px;cursor:pointer;border:1px solid ' + (r.kept ? '#8a6310' : '#d3d8dd') + ';background:' + (r.kept ? '#f6f0db' : '#fff') + ';color:' + (r.kept ? '#8a6310' : '#8a929b') + ';' }; }
+      keepStyle: 'margin-left:auto;align-self:center;font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:7px;cursor:pointer;border:1px solid ' + (r.kept ? '#8a6310' : '#d3d8dd') + ';background:' + (r.kept ? '#f6f0db' : '#fff') + ';color:' + (r.kept ? '#8a6310' : '#66707a') + ';' }; }
 
   // ---- the meter list and whether the graph is showing ----
   meters() { const app = this.app, b = this.bench, names = b.circuit.labels(), list = b.circuit.ofType(Meter);
     const sealed = this.sealed;
-    const meterList = list.map((m) => { const volt = m instanceof Voltmeter, hidden = this.hidden(m) && !sealed, r = b.sol ? m.reading(b.sol) : { err: 'unsolved' }, color = volt ? '#b23843' : '#4a8a2c', on = !!m.graph, sel = b.selId === m.id;
-      return { id: m.id, label: (names.get(m.id) || {}).text || '', kindLabel: volt ? 'goes across a part' : 'goes in the line', color, hidden, shown: !hidden, graphOn: on,
+    const meterList = list.map((m) => { const volt = m instanceof Voltmeter, hidden = this.hidden(m) && !sealed, r = b.sol ? m.reading(b.sol) : { err: 'unsolved' }, color = volt ? '#b23843' : '#417a27', on = !!m.graph, sel = b.selId === m.id;
+      return { id: m.id, label: (names.get(m.id) || {}).text || '', ariaSelect: 'Select ' + (volt ? 'voltmeter ' : 'ammeter ') + A11y.words((names.get(m.id) || {}).text || ''), ariaGraph: 'Graph ' + A11y.words((names.get(m.id) || {}).text || '') + ' against time' + (on ? ', on' : ', off'), ariaPeek: 'Check the reading of ' + A11y.words((names.get(m.id) || {}).text || ''), kindLabel: volt ? 'goes across a part' : 'goes in the line', color, hidden, shown: !hidden, graphOn: on,
         reading: sealed ? '?' : r.err ? Fmt.none : (volt ? Fmt.V(r.dV) : Fmt.signedA(r.I)),
         onPeek: (e) => { e.stopPropagation(); if (sealed) return; app.setState((s) => ({ peek: { ...s.peek, [m.id]: true } })); },
         onSelect: app.run(() => { b.select(m); b.probe = null; }), onGraph: (e) => { e.stopPropagation(); b.toggleGraph(m); app.refresh(); },
-        graphBtnStyle: (b.graphs(m) ? '' : 'display:none;') + 'font-size:10px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px solid ' + (on ? color : '#d3d8dd') + ';background:' + (on ? (volt ? '#fdeef0' : '#eef7e6') : '#fff') + ';color:' + (on ? color : '#8a929b') + ';',
+        graphBtnStyle: (b.graphs(m) ? '' : 'display:none;') + 'font-size:10px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px solid ' + (on ? color : '#d3d8dd') + ';background:' + (on ? (volt ? '#fdeef0' : '#eef7e6') : '#fff') + ';color:' + (on ? color : '#66707a') + ';',
         rowStyle: 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;cursor:pointer;border:1px solid ' + (sel ? color : '#eceef0') + ';background:' + (volt ? '#fdf6f7' : '#f7fbef') + ';' }; });
     // (a task that hides the readings has nothing to list: each would only say "?", as it does on the canvas)
     const block = !sealed || list.some((m) => b.graphs(m));
@@ -241,6 +241,16 @@ class Panel {
   static balanced(c, sol) { const edges = c.parts.filter((e) => e instanceof Resistor || e instanceof Battery).map((e) => [e, sol.node(e.a), sol.node(e.b)]);
     return edges.some(([e, a, b]) => { if (!(e instanceof Battery)) return false; const up = new Map(), root = (x) => { while (up.has(x) && up.get(x) !== x) x = up.get(x); return x; };
       for (const [o, u, v] of edges) if (o !== e) up.set(root(u), root(v)); return root(a) === root(b); }); }
+
+  // the picture in words, for a screen reader (07-a11y.js): every part, its value as drawn, and what its ends are joined to by wire
+  // (points joined by wire share a letter, so "R1 from A to B; R2 from A to B" is a parallel pair)
+  scene() { const c = this.bench.circuit; if (c.isEmpty) return 'The grid is empty.'; const up = new Map(), root = (k) => { while (up.has(k)) k = up.get(k); return k; }, names = c.labels(), letters = new Map();
+    for (const e of c.wireEdges()) { const [p, q] = P.edgeEnds(e).map((x) => root(P.key(x))); if (p !== q) up.set(p, q); }
+    const at = (p) => { const k = root(P.key(p)); if (!letters.has(k)) letters.set(k, letters.size); const n = letters.get(k); return String.fromCharCode(65 + n % 26) + (n > 25 ? Math.floor(n / 26) : ''); };
+    const parts = c.parts.map((e) => { const I = e.info, t = e.terminals().map((x) => at(x.p)), nm = (names.get(e.id) || {}).text || '';
+      return I.name + ' ' + (e instanceof Battery && nm.charAt(0) === 'ε' ? nm.slice(1) : nm) + (e.tag ? ' (' + e.tag + ')' : '') + (I.hasValue ? ', ' + e.valueText() : '') + (I.isThrow ? ', at position ' + e.position : I.isSwitch ? (e.closed ? ', closed' : ', open') : '')
+        + (t.length === 1 ? ', at ' + t[0] : t.length > 2 ? ', joining ' + t.join(', ') : e instanceof Battery || e instanceof Meter ? ', plus end at ' + t[0] + ', minus end at ' + t[1] : ', from ' + t[0] + ' to ' + t[1]); });
+    return A11y.words('A circuit. Letters name points joined by wire. ' + parts.join('; ') + '.'); }
 
   // ---- one line on what the circuit is doing ----
   summary() { const b = this.bench, c = b.circuit, sol = b.sol, sim = b.sim, n = (K) => c.ofType(K).length, plural = (k, one, many) => k ? k + ' ' + (k > 1 ? many : one) : '';

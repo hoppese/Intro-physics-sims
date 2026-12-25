@@ -37,9 +37,10 @@ class Component extends DCLogic {
       if (R.hides('values') || (b.task.hide && !R.shows('values'))) this.setState({ hide: true, peek: {} }); else if (R.shows('values')) this.setState({ hide: false, peek: {} });
       this.taskLink(); }
     if (!b.task) ShareLink.tag(b.circuit, look.names); b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => !!this.tool.gesture || (b.circuit.clocked && b.sim.playing), notice: () => b.notice });
     this.publish(); this.forceUpdate(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
-  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
+  componentWillUnmount() { if (this.a11y) this.a11y.stop(); clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown], ['keyup', this.onKeyUp], ['blur', this.onWindowBlur]]; }
 
   // run something from a button, then show the result
