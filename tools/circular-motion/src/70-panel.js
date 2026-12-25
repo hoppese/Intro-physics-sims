@@ -27,7 +27,7 @@ function typedBox(app, p, slot, draft, set) {
 class Panel {
   static ICONS = { puck: '◉', flat: '⟳', banked: '◢', conical: '△', vertical: '◯', ferris: '✲', orbit: '⊕' };
   static TEX = { weight: 'F_{\\text{G}}', normal: 'F_{\\text{N}}', static: 'f_{\\text{s}}', kinetic: 'f_{\\text{k}}', tension: 'F_{\\text{T}}', gravity: 'F_{\\text{G}}' };
-  static INK = { weight: '#d64545', normal: '#2f7fc8', static: '#b8860b', kinetic: '#b8860b', tension: '#3f8f2a', gravity: '#d64545' };
+  static INK = { weight: '#c23b3b', normal: '#2a6bab', static: '#85600a', kinetic: '#85600a', tension: '#36761f', gravity: '#c23b3b' };
   static WHAT = { weight: 'Force of gravity', normal: 'Normal force', static: 'Static friction', kinetic: 'Kinetic friction', tension: 'Tension', gravity: 'Gravity, G M m / r²,' };
   static NOTES = {
     puck: 'The table is frictionless, so the string is the only thing pulling sideways: the tension is the centripetal force. Cut the string and watch which way the puck goes.',

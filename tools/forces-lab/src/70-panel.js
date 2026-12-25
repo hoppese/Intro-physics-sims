@@ -50,8 +50,8 @@ class Panel {
   };
   // each force's symbol (the course's: F_G, F_N, F_T; friction f_s, f_k): the letter that carries the arrow, and its subscript
   static SYM = { weight: ['F', 'G'], normal: ['F', 'N'], static: ['f', 's'], kinetic: ['f', 'k'], tension: ['F', 'T'], spring: ['F', 'sp'], applied: ['F', ''] };
-  // the panel's darker cousins of the canvas colours
-  static INK = { weight: '#d64545', normal: '#2f7fc8', static: '#b8860b', kinetic: '#b8860b', tension: '#3f8f2a', spring: '#8a4fb0', applied: '#d06a12' };
+  // the canvas colors as TEXT on the panel: the same hues, dark enough to read (4.5 to 1). One set for every bench: docs/CONVENTIONS.md
+  static INK = { weight: '#c23b3b', normal: '#2a6bab', static: '#85600a', kinetic: '#85600a', tension: '#36761f', spring: '#8a4fb0', applied: '#a35009' };
   // One vector read-out: the symbol typeset by KaTeX (\vec over an italic letter, roman subscript), the vector as
   // ⟨ x, y, 0 ⟩ in mono with its unit. What it is and its magnitude come up when the row is hovered (or tapped):
   // a magnitude written as the plain letter (F_G = 29.4 N), no arrow and no bars; the net force's as F_net, since

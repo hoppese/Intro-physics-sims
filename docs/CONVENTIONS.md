@@ -248,6 +248,23 @@ picture are compressed by the same factor, so the parts still add tip to tail.
   is never spoken. `scene()` likewise says only what the panel shows.
 - Gray text on white is `#66707a` or darker, gold text `#80661f` or darker (4.5 to 1).
 
+**Force and energy colors as text.** A color that marks a force or an energy in the picture is too pale to read as a word on
+a white or pale gray panel. Use the darker partner below for text (symbols, labels); arrows, lines and bars keep the
+picture's color (a graphic needs 3 to 1, on its own dark background). All reach 4.5 to 1 on `#fff`, `#f6f8fa` and `#eef1f4`.
+
+| What | Picture (dark canvas) | Text (light panel) |
+|---|---|---|
+| Force of gravity F_G | `#ff7a7a` | `#c23b3b` |
+| Normal force F_N | `#6cb8ff` | `#2a6bab` |
+| Friction f_s, f_k | `#ffc24d` | `#85600a` |
+| Tension F_T | `#9be07a` | `#36761f` |
+| Spring force | `#d99cf2` | `#8a4fb0` |
+| Applied force | `#ff9f43` | `#a35009` |
+
+In code: `Panel.INK` in Forces Bench and Circular Motion Bench. Any other color used as text goes through `A11y.ink(color)`,
+which darkens it only as far as needed. The books' figures follow the same rule on their light page: lettering orange
+`#a84f00` for forces, arrows `#c15c00` (`physics1-book/tools/figs/kit.py`, `TEXT`; `physics2-book/tools/figs/draw.py`).
+
 ## Canvas label placement & readability
 
 Set 2026-11-08 after a hands-on pass through ~10 sims (pendulum,

@@ -189,7 +189,7 @@ class Panel {
         { expr: 'E = \\dfrac{\\sigma}{\\varepsilon_0},\\quad \\Delta V = E\\,d', desc: 'between two large parallel plates with charge densities ±σ, a gap d apart' },
         { expr: 'E_s = -\\dfrac{\\Delta V}{\\Delta s}', desc: 'the field points downhill in potential, strongest where equipotentials crowd' },
         { expr: '\\Phi_E = \\dfrac{Q_\\text{enc}}{\\varepsilon_0}', desc: 'Gauss’s law: the flux out of any closed surface' },
-        { expr: '\\dfrac{1}{4\\pi\\varepsilon_0} = 8.99\\times10^{9}\\ \\text{N·m}^2/\\text{C}^2', desc: 'with ε₀ = 8.85×10⁻¹² C²/(N·m²)' }].filter((x, i) => !this.b.staged || Stage.INFO[i] <= this.b.stage) }; }
+        { expr: '\\dfrac{1}{4\\pi\\varepsilon_0} = 8.99\\times10^{9}\\ \\text{N}\\cdot\\text{m}^2/\\text{C}^2', desc: 'with ε₀ = 8.85×10⁻¹² C²/(N·m²)' }].filter((x, i) => !this.b.staged || Stage.INFO[i] <= this.b.stage) }; }
 
   bugForm() { const app = this.app, st = this.ui, res = st.bugResult || '';
     return { showBug: !!st.showBug, onCloseBug: () => app.setState({ showBug: false }), stopBug: (e) => e.stopPropagation(), onBugText: (e) => app.setState({ bugText: e.target.value }), onBugEmail: (e) => app.setState({ bugEmail: e.target.value }),

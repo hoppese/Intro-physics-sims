@@ -188,6 +188,7 @@ class Sprint {
   async join() { const j = await this.board.join(this.event.id, this.store.get(), this.link || undefined);
     if (!j.ok || typeof j.data.token !== 'string') return false;
     this.store.set(j.data.token); if (j.data.linked) this.link = '';
+    if (Number(j.data.seconds) > 0) this.event = { ...this.event, seconds: Number(j.data.seconds) };   // (this player's own length)
     this.me = { token: j.data.token, nick: String(j.data.nick || ''), code: String(j.data.code || ''), best: Number(j.data.best) || 0, runs: Number(j.data.runs) || 0, bronze: j.data.bronze === true, linked: j.data.linked === true };
     return true; }
   // a link token that arrives after opening (the shell's init message)
