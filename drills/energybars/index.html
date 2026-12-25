@@ -7,19 +7,19 @@
 <link rel="stylesheet" href="../engine/drill.css">
 <style>
 /* this drill: the energy bar chart and the pictures beside it */
-.pic .ln.zeroU { stroke: var(--hi); stroke-width: 1.6; } .pic .lbl.zerol { fill: var(--hi); font-size: 14px; font-weight: 600; }
-.pic .ln.dim { stroke: var(--mute); stroke-width: 1.2; } .pic .lbl.diml { fill: var(--mute); font-size: 13px; font-weight: 500; }
-.pic .lbl.ptl { fill: var(--ink); font-weight: 700; font-size: 16px; }
+.pic .ln.zeroU { stroke: var(--hi); stroke-width: 1.6; } .pic .lbl.zerol { fill: var(--hi); font-size: max(14px, var(--least, 0px)); font-weight: 600; }
+.pic .ln.dim { stroke: var(--mute); stroke-width: 1.2; } .pic .lbl.diml { fill: var(--mute); font-size: max(13px, var(--least, 0px)); font-weight: 500; }
+.pic .lbl.ptl { fill: var(--ink); font-weight: 700; font-size: max(16px, var(--least, 0px)); }
 .pic .shape.ghostb { fill: none; stroke: var(--mute); stroke-width: 1.6; stroke-dasharray: 4 3; }
 .pic .shape.ghostr { fill: none; stroke: var(--mute); stroke-width: 1.6; stroke-dasharray: 4 3; }
 .pic .shape.crate { fill: var(--wood); stroke: var(--ink); stroke-width: 1.2; }
 .pic .ln.trackln { stroke: var(--ink); stroke-width: 2.4; } .pic .ln.coil { stroke: var(--ink); stroke-width: 1.6; }
 .pic .ln.axisv { stroke: var(--mute); stroke-width: 1.4; } .pic .ln.gridb { stroke: var(--line); stroke-width: 1; } .pic .ln.zerobar { stroke: var(--ink); stroke-width: 1.8; }
-.pic .lbl.tickj { fill: var(--mute); font-size: 13px; font-weight: 500; }
+.pic .lbl.tickj { fill: var(--mute); font-size: max(13px, var(--least, 0px)); font-weight: 500; }
 .pic .shape.barA { fill: var(--mute); fill-opacity: .55; stroke: var(--mute); stroke-width: 1; } .pic .ln.barA0 { stroke: var(--mute); stroke-width: 3; }
-.pic .lbl.barAv { fill: var(--mute); font-size: 12px; font-weight: 600; }
+.pic .lbl.barAv { fill: var(--mute); font-size: max(12px, var(--least, 0px)); font-weight: 600; }
 .pic .shape.barBkey { fill: var(--acc); fill-opacity: .78; stroke: none; }
-.pic .lbl.coll { fill: var(--ink); font-size: 16px; font-weight: 600; } .pic .lbl.legl { fill: var(--mute); font-size: 13px; font-weight: 500; }
+.pic .lbl.coll { fill: var(--ink); font-size: max(16px, var(--least, 0px)); font-weight: 600; } .pic .lbl.legl { fill: var(--mute); font-size: max(13px, var(--least, 0px)); font-weight: 500; }
 .pic .shape.barAns { fill: none; stroke: var(--good); stroke-width: 3; stroke-dasharray: 6 4; }
 </style>
 </head>

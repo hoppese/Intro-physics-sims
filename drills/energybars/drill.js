@@ -109,8 +109,8 @@ export const LEVEL1 = {
     return { k: `${W.FG}${a}${b}`, cols: ['K', 'Ug', 'Eth'], A: { K: 0, Ug: UA, Eth: 0 }, B: { K: KB, Ug: UB, Eth: 0 }, FG: W.FG, hA, hB, dEth: 0,
       prompt: `A pendulum bob (${i('F')}<sub>G</sub> = ${W.FG} N) is let go from rest at A; air resistance is small enough to ignore. ${i('U')}<sub>g</sub> = 0 at the lowest point of the swing.`,
       pic: [rect(2.6, piv[1], 5.0, piv[1] + 0.3, 'wall'), { t: 'line', from: piv, to: PA, c: 'string' }, { t: 'line', from: piv, to: PB, c: 'tiltln' }, ...zeroLine(low[1], 0.4, 7.6),
-        thing(PA), thing(PB, 0.3, true), { t: 'label', at: [PA[0] - 0.45, PA[1] - 0.1], s: 'A', c: 'ptl', anchor: 'end' }, { t: 'label', at: [PB[0] + 0.45, PB[1] - 0.1], s: 'B', c: 'ptl', anchor: 'start' },
-        ...heightMark(PA[0] - 0.45, low[1], PA[1], hA, 1), ...heightMark(PB[0] + 1.0, low[1], PB[1], hB, 1)] };
+        thing(PA), thing(PB, 0.3, true), { t: 'label', at: [PA[0] - 0.25, PA[1] + 0.35], s: 'A', c: 'ptl', anchor: 'end' }, { t: 'label', at: [PB[0] + 0.3, PB[1] + 0.3], s: 'B', c: 'ptl', anchor: 'start' },
+        ...heightMark(PA[0] - 0.45, low[1], PA[1], hA, 1), ...heightMark(PB[0] + 0.5, low[1], PB[1], hB, 1)] };
   },
   'spring': (rng) => {
     const W = pickW(rng), s = int(rng, 4, 9), b = int(rng, 1, s - 1);
@@ -124,7 +124,7 @@ export const LEVEL1 = {
       pic: [rect(0, Z1 - 0.5, 7.6, Z1, 'groundfill'), { t: 'line', from: [0, Z1], to: [7.6, Z1], c: 'surface' }, rect(0, Z1, 0.3, Z1 + 1.2, 'wall'),
         { t: 'curve', pts: coil, c: 'coil' }, rect(1.5, Z1, 2.3, Z1 + 0.7, 'block'), { t: 'poly', pts: [[rampX0, Z1], [7.0, Z1 + rise * (7.0 - rampX0) / 3.4], [7.0, Z1]], c: 'ramp' },
         ...zeroLine(Z1, 0, 3.4), thing([xB, yB + 0.32], 0.3, true), pointLabel([1.9, Z1 + 0.7], 'A', 0.4), { t: 'label', at: [xB - 0.4, yB + 0.55], s: 'B', c: 'ptl', anchor: 'end' },
-        ...heightMark(xB + 0.55, Z1, yB, hB, 1)] };
+        ...heightMark(xB + 0.55, Z1, yB, hB, xB > 5.2 ? -1 : 1)] };
   },
 };
 
@@ -205,9 +205,9 @@ export const LEVEL3 = {
     const zl = Z3 - 0.4;
     return { k: `${W.FG}${a}${b}${c}`, cols: ['K', 'Ug', 'Eth'], A: { K: KA, Ug: UA, Eth: 0 }, B: { K: KB, Ug: UB, Eth: 0 }, FG: W.FG, hA: -dA, hB, dEth: 0,
       prompt: `A ball (${i('F')}<sub>G</sub> = ${W.FG} N) is thrown straight up from A, near the bottom of a pit; at B it is still going up. Air resistance is small enough to ignore. Here ${i('U')}<sub>g</sub> = 0 at ground level, above A.`,
-      pic: [rect(0, zl - 0.5, 2.6, zl, 'groundfill'), rect(5.0, zl - 0.5, 7.6, zl, 'groundfill'), { t: 'line', from: [2.6, zl], to: [2.6, yA - 0.6], c: 'surface' }, { t: 'line', from: [5.0, zl], to: [5.0, yA - 0.6], c: 'surface' },
-        { t: 'line', from: [2.6, yA - 0.6], to: [5.0, yA - 0.6], c: 'surface' }, ...zeroLine(zl, 0, 7.6, 'above left'), thing([3.8, yA]), { t: 'line', from: [3.8, yA], to: [3.8, yB], c: 'tiltln' }, thing([3.8, yB], 0.3, true),
-        { t: 'label', at: [3.3, yA - 0.1], s: 'A', c: 'ptl', anchor: 'end' }, { t: 'label', at: [3.3, yB - 0.1], s: 'B', c: 'ptl', anchor: 'end' }, ...heightMark(4.5, zl, yA, -dA, 1), ...heightMark(6.0, zl, yB, hB, 1)] };
+      pic: [rect(0, zl - 0.5, 2.6, zl, 'groundfill'), rect(5.95, zl - 0.5, 7.6, zl, 'groundfill'), { t: 'line', from: [2.6, zl], to: [2.6, yA - 0.6], c: 'surface' }, { t: 'line', from: [5.95, zl], to: [5.95, yA - 0.6], c: 'surface' },
+        { t: 'line', from: [2.6, yA - 0.6], to: [5.95, yA - 0.6], c: 'surface' }, ...zeroLine(zl, 0, 7.6, 'above left'), thing([3.8, yA]), { t: 'line', from: [3.8, yA], to: [3.8, yB], c: 'tiltln' }, thing([3.8, yB], 0.3, true),
+        { t: 'label', at: [3.3, yA - 0.1], s: 'A', c: 'ptl', anchor: 'end' }, { t: 'label', at: [3.3, yB - 0.1], s: 'B', c: 'ptl', anchor: 'end' }, ...heightMark(4.5, zl, yA, -dA, 1), ...heightMark(6.35, zl, yB, hB, 1)] };
   },
   'pendulum': (rng) => {
     // the zero at the pivot: the bob is always below it, so U_g is negative at A and B
@@ -220,13 +220,15 @@ export const LEVEL3 = {
     return { k: `${W.FG}${Ls}${a}${b}`, cols: ['K', 'Ug', 'Eth'], A: { K: 0, Ug: UA, Eth: 0 }, B: { K: KB, Ug: UB, Eth: 0 }, FG: W.FG, hA: -dA, hB: -dB, dEth: 0,
       prompt: `A pendulum bob (${i('F')}<sub>G</sub> = ${W.FG} N) is let go from rest at A; air resistance is small enough to ignore. Here ${i('U')}<sub>g</sub> = 0 at the height of the pivot.`,
       pic: [rect(2.6, Z3, 5.0, Z3 + 0.3, 'wall'), ...zeroLine(Z3, 0.2, 7.6, 'above right'), { t: 'line', from: piv, to: PA, c: 'string' }, { t: 'line', from: piv, to: PB, c: 'tiltln' }, thing(PA), thing(PB, 0.3, true),
-        { t: 'label', at: [PA[0] - 0.45, PA[1] - 0.1], s: 'A', c: 'ptl', anchor: 'end' }, { t: 'label', at: [PB[0] + 0.45, PB[1] - 0.1], s: 'B', c: 'ptl', anchor: 'start' },
-        ...heightMark(PA[0] - 0.45, Z3, PA[1], -dA, 1), ...heightMark(Math.max(PB[0] + 0.9, 6.3), Z3, PB[1], -dB, 1)] };
+        { t: 'label', at: [PA[0], PA[1] - 0.85], s: 'A', c: 'ptl' }, { t: 'label', at: [PB[0] + 0.3, PB[1] + 0.3], s: 'B', c: 'ptl', anchor: 'start' },
+        ...heightMark(PA[0] - 0.55, Z3, PA[1], -dA, -1), ...heightMark(Math.max(PB[0] + 0.9, 6.3), Z3, PB[1], -dB, 1)] };
   },
 };
 
 // ------------------------------------------------------------------ building a question, and the checker
 const RANGES = { 1: { lo: 0, hi: 100, bottom: -0.2, top: 5.2 }, 2: { lo: 0, hi: 100, bottom: -0.2, top: 5.2 }, 3: { lo: -70, hi: 80, bottom: -0.6, top: 6.2 } };
+/** A shape moved up by dy. */
+const raised = (s, dy) => { const up = (p) => [p[0], p[1] + dy], o = { ...s }; for (const k of ['at', 'from', 'to']) if (s[k]) o[k] = up(s[k]); if (s.pts) o.pts = s.pts.map(up); return o; };
 /** Two energies that are equal by accident (both nonzero) would read as a relationship: rejected. */
 export function coincident(E) { const v = Object.values(E).filter((x) => x); return new Set(v).size !== v.length; }
 function build(level, cases, rng, ctx) {
@@ -239,15 +241,21 @@ function build(level, cases, rng, ctx) {
     const R = { ...RANGES[level], x0: 9.1, x1: 17.6 };
     if (Object.values({ ...A, ...B }).some((x) => x < Math.max(R.lo, -60) || x > R.hi)) continue;
     const C = chart(s.cols, A, R);
-    const bars = s.cols.map((k) => ({ id: k, x: C.xs[k], w: 0.8, name: `${NAMES[k]} at B`, start: 0 }));
-    return {
+    const barsOf = (c) => s.cols.map((k) => ({ id: k, x: c.xs[k], w: 0.8, name: `${NAMES[k]} at B`, start: 0 }));
+    // on a phone the situation stands above the chart instead of beside it, so both are twice as big
+    const phone = () => {
+      const c = chart(s.cols, A, { ...R, x0: 0.9, x1: 7.9 }), up = R.top + 1.2;
+      return { up, view: [-0.3, R.bottom - 1.05, 8.1, up + R.top + 0.95], scene: [...s.pic.map((x) => raised(x, up)), ...c.sc], chartGeo: { xs: c.xs, ky: c.ky, oy: c.oy }, input: { bars: barsOf(c), ky: c.ky, oy: c.oy } };
+    };
+    const q = {
       key: `${level}|${id}|${s.k}`, id, level, cols: s.cols, A, want: B, FG: s.FG, hA: s.hA, hB: s.hB, dEth: s.dEth, spring: !!s.spring, chartGeo: { xs: C.xs, ky: C.ky, oy: C.oy },
       prompt: `${s.prompt} The gray bars show the energy at A. <b>Drag the blue bars to show the energy at B.</b>`,
       alt: 'The situation with moments A and B, and an energy bar chart',
       view: [-0.3, R.bottom - 1.05, 18.0, R.top + 1.05], scene: [...s.pic, ...C.sc],
-      input: { type: 'bars', bars, lo: R.lo, hi: R.hi, step: STEP, ky: C.ky, oy: C.oy, unit: ' J', show: true, aria: 'Energy bars at B',
+      input: { type: 'bars', bars: barsOf(C), lo: R.lo, hi: R.hi, step: STEP, ky: C.ky, oy: C.oy, unit: ' J', show: true, aria: 'Energy bars at B',
         hint: 'Drag each blue bar up or down (each step is 10 J). A bar left at zero counts as zero.' },
     };
+    return Object.defineProperty(q, 'phone', { value: phone, writable: true }); // not listed among the question's data (two draws compare equal)
   }
   throw new Error('no situation found');
 }
@@ -286,7 +294,7 @@ export function checkBars(q, a) {
 /** Shown after any answer: the total, the same at A and at B, over the picture. */
 function afterShapes(q) {
   const T = total(q.A), top = RANGES[q.level].top;
-  return [{ t: 'label', at: [0.05, top + 0.5], s: `total at A = total at B = ${T < 0 ? '−' : ''}${Math.abs(T)} J`, c: 'ans', anchor: 'start' }];
+  return [{ t: 'label', at: [0.05, top + 0.5 + (q.up || 0)], s: `total at A = total at B = ${T < 0 ? '−' : ''}${Math.abs(T)} J`, c: 'ans', anchor: 'start' }];
 }
 
 const L1 = { id: 'nofric', title: 'No friction', intro: `Energy is conserved: the total at B equals the total at A. ${SYMH.Ug} = ${i('F')}<sub>G</sub>${i('h')}, with ${i('h')} the height above the stated zero. Drag each blue bar to its value at B (every step is 10 J).`,

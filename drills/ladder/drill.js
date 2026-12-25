@@ -56,7 +56,7 @@ function ladder(named = [], answered = false) {
     { t: 'label', at: [-8.1, 1.4], s: 'near', c: 'small', anchor: 'start' }, { t: 'label', at: [8.1, 1.4], s: 'far →', c: 'small', anchor: 'end' }];
   RUNGS.forEach((r, k) => {
     sh.push({ t: 'line', from: [XS[k], -0.55], to: [XS[k], 0.55], c: 'rung' + (answered && named.includes(r.id) ? ' hit' : '') });
-    if (answered) sh.push({ t: 'label', at: [XS[k], -1.25], s: r.tag, c: named.includes(r.id) ? 'ans' : 'small' }, { t: 'label', at: [XS[k], -1.85], s: `→ ${r.giv}`, c: 'small' });
+    if (answered) sh.push({ t: 'label', at: [XS[k], k % 2 ? 1.6 : -1.25], s: r.tag, c: named.includes(r.id) ? 'ans' : 'small' }, { t: 'label', at: [XS[k], k % 2 ? 1 : -1.85], s: `→ ${r.giv}`, c: 'small' }); // every other rung's names above, so they never touch
     else sh.push({ t: 'label', at: [XS[k], -1.25], s: `rung ${k + 1}`, c: 'tickl' });
   });
   return sh;

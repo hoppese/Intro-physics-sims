@@ -16,13 +16,13 @@
 //     who: it stores no names (board/README.md);
 //   - data-sprint-keep="1" (moodle/make_course.py SPRINT_SAME_PLAYER_ALL_TERM): the board's player token is also kept
 //     in this browser (localStorage on the Moodle site, under a scrambled form of the Moodle username), so next
-//     week's activity starts as the same player: the same nickname for the whole unit (board/README.md) and the same
+//     week's activity starts as the same player: the same avatar on the board (board/README.md) and the same
 //     claim code. Each week's activity keeps its own copy in its own Moodle record; a new device starts as a new
-//     player for that week only. "0": every week's activity is a new player (a new nickname and code each week).
-//   - the course journey (journey/, the banner on the course home): when the board names this player's nickname for a
-//     unit (its answer carries `module`), the nickname is also kept in this browser for the home page to draw the
-//     student's own animal: localStorage on the Moodle site, key "journey-avatar:u<Moodle user id>", value
-//     { "<module id>": "Pink Flamingo" } (journey/src/embed-logic.mjs reads it). It never leaves the browser.
+//     player for that week only. "0": every week's activity is a new player (a new code each week).
+//   - the course journey (journey/, the banner on the course home): when the board has recognized the student (its answer
+//     says linked: true), their player token and their chosen avatar are also kept in this browser, so that the home page
+//     can ask for and draw the student's own avatar: localStorage on the Moodle site, key "journey-me:u<Moodle user id>",
+//     value { "phys1": { t: token, a: avatar or null, d: the day } } (journey/src/embed-logic.mjs reads it).
 // Nothing else changes: the sprint panel, the board calls and the drill's questions are the drill's own.
 
 /** The package's settings, or null for an ordinary drill page. */
@@ -64,17 +64,15 @@ export function moodleUserId(win = globalThis.window) {
   if (!id) { try { id = look(win && win.opener); } catch { id = 0; } }
   return id;
 }
-/** The journey's key and the value with one module's nickname added (journey/src/embed-logic.mjs withAvatar). */
-export const avatarKeyFor = (uid) => `journey-avatar:u${uid}`;
-export function withNick(raw, moduleId, nick) {
+/** The journey's key and the value with one course's student in it (journey/src/embed-logic.mjs keptMe reads it). */
+export const meKeyFor = (uid) => `journey-me:u${uid}`;
+export function withPlayer(raw, course, token, avatar, day) {
   let all = {};
   try { const v = JSON.parse(raw || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) all = v; } catch { all = {}; }
-  if (!moduleId || typeof nick !== 'string' || !/^\w+ \w+( \d+)?$/.test(nick)) return JSON.stringify(all);
-  delete all[moduleId]; all[moduleId] = nick;
-  const keys = Object.keys(all);
-  for (const k of keys.slice(0, Math.max(0, keys.length - 12))) delete all[k];
+  if (/^[a-z0-9-]{1,20}$/.test(course || '') && /^[A-Za-z0-9_-]{22}$/.test(token || '')) all[course] = { t: token, a: avatar && typeof avatar === 'object' ? avatar : null, d: day };
   return JSON.stringify(all);
 }
+const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
  * Wrap the drill's Moodle store (scorm.js connect) for a weekly package.
@@ -120,10 +118,10 @@ export function weeklyStore(base, cfg, { api = null, ls = globalThis.localStorag
       if (!cfg.keep || !base.inLMS) return '';
       try { const t = ls?.getItem(keepKey(base.learnerId)) || ''; return /^[A-Za-z0-9._~-]{8,128}$/.test(t) ? t : ''; } catch { return ''; }
     },
-    // the unit's nickname, for the course journey's banner on the home page (this browser only)
-    keepNick(nick, moduleId) {
-      if (!base.inLMS || !(uid > 0) || typeof moduleId !== 'string' || !moduleId) return;
-      try { const k = avatarKeyFor(uid), v = withNick(ls?.getItem(k), moduleId, nick); if (v !== ls?.getItem(k)) ls?.setItem(k, v); } catch { /* private window */ }
+    // the linked student, for the course journey's banner on the home page (this browser only)
+    keepMe(course, token, avatar) {
+      if (!base.inLMS || !(uid > 0)) return;
+      try { const k = meKeyFor(uid), old = ls?.getItem(k), v = withPlayer(old, course, token, avatar, today()); if (v !== old) ls?.setItem(k, v); } catch { /* private window */ }
     },
     keepToken(t) {
       if (!cfg.keep || !base.inLMS || !/^[A-Za-z0-9._~-]{8,128}$/.test(t || '')) return;
@@ -142,7 +140,7 @@ export function weeklyHooks(store, cfg, st) {
     seen(d, ev) {
       if (!mine(ev) || !d) return;
       if (typeof d.token === 'string') store.keepToken(d.token);
-      if (typeof d.nick === 'string' && d.module && typeof d.module.id === 'string' && store.keepNick) store.keepNick(d.nick, d.module.id);
+      if (d.linked === true && typeof d.token === 'string' && store.keepMe) store.keepMe(d.course || ev.course || 'phys1', d.token, d.avatar);
       if (typeof d.code === 'string') store.claim(d.code, st);
       if (d.bronze === true) store.bronze(st);
     },

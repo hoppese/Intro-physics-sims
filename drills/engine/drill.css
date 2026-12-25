@@ -1,6 +1,6 @@
 /* drills/engine/drill.css: streak drill pages. Light by default; dark when the computer asks. */
 :root { color-scheme: light dark; --bg: #fff; --ink: #18202a; --mute: #5a6573; --line: #dfe3e8; --soft: #f4f6f8; --acc: #1a5fb4; --acc-soft: #e5eefb;
-  --good: #1d7a46; --good-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe9e7; --hi: #c15c00; --road: #c9ced5; --wood: #d9b98a; --car: #d0453a; --earth: #2f6fb8; --moon: #a7adb5; --truck: #c4b8dc; --apple: #c8312a; --water: #d6e9f8; --glass: #e1e6ee; }
+  --good: #1d7a46; --good-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe9e7; --hi: #b25500; --road: #c9ced5; --wood: #d9b98a; --car: #d0453a; --earth: #2f6fb8; --moon: #a7adb5; --truck: #c4b8dc; --apple: #c8312a; --water: #d6e9f8; --glass: #e1e6ee; }
 @media (prefers-color-scheme: dark) { :root { --bg: #111418; --ink: #e6eaef; --mute: #9aa5b1; --line: #2b323b; --soft: #181c22; --acc: #7fb0ff; --acc-soft: #1b2a44;
   --good: #6fd39b; --good-soft: #15281e; --bad: #ff8a80; --bad-soft: #2e1714; --hi: #ffb062; --road: #3a424d; --wood: #8a6a3f; --car: #e2675d; --earth: #3f7fca; --moon: #8d949c; --truck: #5d5275; --apple: #e0574e; --water: #15304a; --glass: #262e3a; } }
 * { box-sizing: border-box; min-width: 0; }
@@ -54,6 +54,7 @@ p { max-width: 75ch; margin: 0 0 10px; }
 .opt:has(input:checked) { border-color: var(--acc); background: var(--acc-soft); }
 .opt.right, .opt.right:has(input:checked) { border-color: var(--good); background: var(--good-soft); }
 .opt.wrong, .opt.wrong:has(input:checked) { border-color: var(--bad); background: var(--bad-soft); }
+.opt.right::after, .opt.wrong::after { margin-left: auto; font-size: 14px; font-weight: 700; white-space: nowrap; } .opt.right::after { content: '✓ right answer'; color: var(--good); } .opt.wrong::after { content: '✗ your pick'; color: var(--bad); }   /* (never by color alone) */
 .opt input { width: 18px; height: 18px; accent-color: var(--acc); }
 .nums { display: grid; gap: 10px; }
 .num { display: flex; gap: 8px; align-items: center; font-size: 19px; }
@@ -67,12 +68,14 @@ p { max-width: 75ch; margin: 0 0 10px; }
 .btn:focus-visible, .lvbtn:focus-visible, .opt:focus-within, .num input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .fb { max-width: 75ch; font-size: 16px; line-height: 1.75; padding: 10px 14px; border-radius: 8px; background: var(--soft); }
 .fb:empty { display: none; }
+.fb, .actions { scroll-margin: 10px 0; }
 .fb.good { background: var(--good-soft); } .fb.good > b { color: var(--good); }
 .fb.bad { background: var(--bad-soft); } .fb.bad > b { color: var(--bad); }
 .fb p { margin: 6px 0 0; }
 .win b { color: var(--good); font-size: 18px; }
 .key { color: var(--mute); font-size: 14px; display: flex; gap: 6px; align-items: center; }
 .sw { display: inline-block; width: 22px; height: 4px; border-radius: 2px; margin-left: 8px; } .sw.ans { background: var(--good); } .sw.me { background: var(--acc); }
+.prompt:focus { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* math in sentences: vectors with an arrow over an italic letter (never bold), stacked fractions */
@@ -95,9 +98,12 @@ sub { font-size: .72em; }
 .pic .arrow { color: var(--ink); } .pic .arrow line { stroke: currentColor; stroke-linecap: round; } .pic .arrow polygon { fill: currentColor; }
 .pic .arrow.me { color: var(--acc); } .pic .arrow.ans { color: var(--good); } .pic .arrow.axis { color: var(--mute); } .pic .arrow.axis.hi { color: var(--hi); } .pic .arrow.mute { color: var(--mute); }
 .pic .arrow.me.focus line { stroke-width: 5; }
+/* On a phone a wide picture is shrunk and its lettering with it: --least is the size, in the picture's own units, that
+   comes out near 10 px on a 390 px screen (--w: the picture's width, engine/question.js). */
+@media (max-width: 560px) { .pic { --least: calc(var(--w, 0) * .0295px); } }
 .pic .lbl { fill: var(--ink); font-weight: 600; } .pic .lbl.me { fill: var(--acc); } .pic .lbl.ans { fill: var(--good); }
-.pic .lbl.axl { fill: var(--mute); font-weight: 500; } .pic .lbl.axl.hi { fill: var(--hi); font-weight: 700; } .pic .lbl.ang { fill: var(--hi); } .pic .lbl.mute { fill: var(--mute); font-weight: 500; font-size: 15px; }
-.pic .lbl.onfill { fill: #fff; font-size: 14px; }
+.pic .lbl.axl { fill: var(--mute); font-weight: 500; } .pic .lbl.axl.hi { fill: var(--hi); font-weight: 700; } .pic .lbl.ang { fill: var(--hi); } .pic .lbl.mute { fill: var(--mute); font-weight: 500; font-size: max(15px, var(--least, 0px)); }
+.pic .lbl.onfill { fill: #fff; font-size: max(14px, var(--least, 0px)); }
 .pic .vecbar { fill: none; stroke: var(--ink); stroke-width: 1.4; } .pic .vecbar.me { stroke: var(--acc); } .pic .vecbar.ans { stroke: var(--good); }
 .pic .arc { color: var(--mute); } .pic .arc path { fill: none; stroke: currentColor; stroke-width: 2; } .pic .arc.ang { color: var(--hi); } .pic .arc.ans { color: var(--good); }
 .pic .arc.sense path { stroke-width: 2.4; }
@@ -131,8 +137,8 @@ sub { font-size: .72em; }
 .pic .ln.plot { stroke: var(--acc); stroke-width: 3.2; stroke-linecap: round; } .pic .ln.plot.ans { stroke: var(--good); }
 .pic .ln.tick { stroke: var(--mute); stroke-width: 1.4; }
 .pic .shape.dot { fill: var(--acc); stroke: var(--bg); stroke-width: 2; } .pic .shape.dot.ans { fill: var(--good); }
-.pic .lbl.tickl { fill: var(--mute); font-weight: 500; font-size: 15px; }
-.pic .lbl.axt { fill: var(--ink); font-weight: 600; font-size: 16px; }
+.pic .lbl.tickl { fill: var(--mute); font-weight: 500; font-size: max(15px, var(--least, 0px)); }
+.pic .lbl.axt { fill: var(--ink); font-weight: 600; font-size: max(16px, var(--least, 0px)); }
 /* forces drill: people, vehicles, walls, given arrows, and the "it is zero" button */
 .pic .ln.person { stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .pic .shape.head { fill: var(--bg); stroke: var(--ink); stroke-width: 2.6; }
@@ -145,7 +151,7 @@ sub { font-size: .72em; }
 .pic .shape.ice { fill: var(--soft); stroke: var(--mute); stroke-width: 1.4; } .pic .shape.chute { fill: var(--line); stroke: var(--ink); stroke-width: 1.6; }
 .pic .shape.puck { fill: var(--ink); stroke: none; } .pic .ln.rope { stroke: var(--ink); stroke-width: 2.2; }
 .pic .arrow.given { color: var(--hi); } .pic .lbl.given { fill: var(--hi); } .pic .vecbar.given { stroke: var(--hi); } .pic .vecbar.mute { stroke: var(--mute); }
-.pic .lbl.small { font-size: 14px; font-weight: 500; fill: var(--mute); }
+.pic .lbl.small { font-size: max(14px, var(--least, 0px)); font-weight: 500; fill: var(--mute); }
 .zerobox { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
 .btn.zero[aria-pressed="true"] { background: var(--acc); color: var(--bg); border-color: var(--acc); }
 .btn.zero:disabled { cursor: default; opacity: .8; }
@@ -162,7 +168,7 @@ sub { font-size: .72em; }
 .pic .ln.mirror { stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; } .pic .ln.lens { stroke: var(--ink); stroke-width: 2.6; }
 .pic .shape.lenshead { fill: var(--ink); stroke: none; } .pic .shape.fpt { fill: var(--ink); stroke: none; }
 .pic .shape.water { fill: var(--water); stroke: none; } .pic .shape.glass { fill: var(--glass); stroke: none; }
-.pic .arrow.obj { color: var(--ink); } .pic .lbl.flbl { fill: var(--ink); font-weight: 700; font-size: 17px; }
+.pic .arrow.obj { color: var(--ink); } .pic .lbl.flbl { fill: var(--ink); font-weight: 700; font-size: max(17px, var(--least, 0px)); }
 .pic .marker { color: var(--acc); } .pic .marker circle { fill: none; stroke: currentColor; stroke-width: 2; } .pic .marker path { stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .pic .marker.ghost { opacity: .45; } .pic .marker.focus circle { stroke-width: 3.5; }
 
@@ -241,9 +247,9 @@ main[inert] { opacity: .6; }
 .pic .ln.track { stroke: var(--mute); stroke-width: 3; stroke-linecap: round; }
 .pic .ln.tick.one { stroke: var(--ink); stroke-width: 2.4; }
 .pic .fracl .fbar { stroke: var(--mute); stroke-width: 1.3; }
-.pic .fracl text.lbl { font-size: 14px; }
+.pic .fracl text.lbl { font-size: max(14px, var(--least, 0px)); }
 .pic .ln.hop { stroke: var(--mute); stroke-width: 1.6; } .pic .arrow.hop { color: var(--mute); }
-.pic .lbl.hopl { fill: var(--mute); font-weight: 600; font-size: 15px; }
+.pic .lbl.hopl { fill: var(--mute); font-weight: 600; font-size: max(15px, var(--least, 0px)); }
 .pic .ln.ans.thick { stroke-width: 4; stroke-linecap: round; }
 .pic .slider { color: var(--acc); } .pic .slider line { stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .pic .slider polygon, .pic .slider circle { fill: currentColor; stroke: var(--bg); stroke-width: 2; }
@@ -272,6 +278,9 @@ main[inert] { opacity: .6; }
 .bin.right { border: 2px solid var(--good); background: var(--good-soft); }
 .bin.wrong { border: 2px solid var(--bad); background: var(--bad-soft); }
 .bin.should:not(.wrong) { border: 2px dashed var(--good); }
+.bin.right:not(.inlinebin)::after, .bin.wrong:not(.inlinebin)::after, .inlinebin.right::before, .inlinebin.wrong::before, .chip.right::after, .chip.wrong::after { font-weight: 700; font-size: 16px; } .chip.right::after, .chip.wrong::after { margin-left: 6px; }
+.bin.right:not(.inlinebin)::after, .inlinebin.right::before, .chip.right::after { content: '✓'; color: var(--good); } .bin.wrong:not(.inlinebin)::after, .inlinebin.wrong::before, .chip.wrong::after { content: '✗'; color: var(--bad); }
+.bin:not(.inlinebin).right::after, .bin:not(.inlinebin).wrong::after { position: absolute; right: 9px; top: 6px; }   /* (the marks: never by color alone) */
 .binnote { color: var(--good); font-weight: 700; font-size: 14px; }
 /* drawing a graph in pieces (engine/plot.js) and the motion-graphs drill */
 .pic .handle.unset { fill: var(--bg); stroke: var(--acc); stroke-width: 2; stroke-dasharray: 3 3; opacity: .7; }
@@ -320,7 +329,7 @@ main[inert] { opacity: .6; }
 .pic .ubar.focus { fill-opacity: .95; } .pic .ubar.done { fill-opacity: .4; }
 .pic .ubartop { stroke: var(--acc); stroke-width: 5; stroke-linecap: round; } .pic .ubartop.focus { stroke-width: 7; } .pic .ubartop.done { stroke-width: 3; }
 .pic .ubargrip { stroke: var(--bg); stroke-width: 1.6; }
-.pic .lbl.ubarval { fill: var(--acc); font-size: 15px; font-weight: 700; }
+.pic .lbl.ubarval { fill: var(--acc); font-size: max(15px, var(--least, 0px)); font-weight: 700; }
 /* a picture to zoom and slide (the sky quizzes): buttons in its corner; a drag slides it */
 .fig.zoomable { position: relative; } .fig.zoomable .pic { touch-action: none; cursor: grab; } .fig.zoomable .pic.panning { cursor: grabbing; }
 .fig.zoomable.drawable .pic { cursor: crosshair; } .fig.zoomable.drawable .pic.panning { cursor: grabbing; }
@@ -404,3 +413,16 @@ html.embed body { background: transparent; }
 
 /* "Which idea?" (whichidea/): the question itself, set apart from its setup, above the ideas to tap */
 .wq { display: block; margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--acc); background: var(--soft); border-radius: 0 8px 8px 0; font-weight: 600; }
+.sp-face { width: 44px; height: 44px; flex: none; object-fit: contain; margin: -4px 0; }   /* the player's chosen avatar */
+
+/* the optional calculus drill (calculus/): the course's purple for calculus, the function shown large, the integral sign */
+:root { --calc: #6b4fbb; --calc-soft: #f1ecfb; }
+@media (prefers-color-scheme: dark) { :root { --calc: #b9a2f2; --calc-soft: #211a33; } }
+.calcnote { grid-column: 1 / -1; margin: 4px 0; padding: 6px 12px; max-width: none; border: 1px solid var(--calc); border-radius: 10px; background: var(--calc-soft); font-size: 14.5px; }
+.calcnote b { color: var(--calc); }
+.calcnote i { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 4px; border-radius: 50%; background: var(--calc); color: var(--bg); font: 700 14px/1 Georgia, serif; }
+.cfn { display: block; font-size: 22px; line-height: 1.9; margin: 2px 0; }
+.fb .cfn { font-size: 20px; }
+.int { font-size: 1.5em; line-height: 1; vertical-align: -.16em; margin-right: .08em; }
+.calcdrill sup { font-size: .72em; line-height: 1; vertical-align: .55em; margin-left: .04em; }
+.calcdrill .frac { margin: 0 .12em; }

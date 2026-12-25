@@ -21,6 +21,7 @@
 // Each side accepts a message only from the other's window (event.source) at its own origin ('null' from disk).
 import { mountDrill } from '../engine/ui.js';
 import * as S from '../engine/streak.js';
+import { watchSize } from '../engine/size.js';
 
 const OK = { ok: true };
 
@@ -90,17 +91,4 @@ export function startEmbed(drill, round, { win = globalThis.window, doc = global
   win.addEventListener('message', onMessage);
   post({ type: 'ready' });
   return { onMessage };
-}
-
-/** Report the page's height whenever it changes (the Bridge sizes the frame to it, so nothing scrolls inside). */
-function watchSize(win, doc, send) {
-  let last = 0;
-  const measure = () => {
-    const H = Math.ceil(doc.documentElement.getBoundingClientRect().height);
-    if (H > 0 && Math.abs(H - last) > 1) { last = H; send(H); }
-  };
-  measure();
-  if (win.ResizeObserver) { const ro = new win.ResizeObserver(measure); ro.observe(doc.documentElement); ro.observe(doc.body); }
-  win.addEventListener('load', measure);
-  win.setInterval?.(measure, 1000);   // (fonts and pictures that settle late)
 }

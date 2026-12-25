@@ -396,7 +396,11 @@ const L5 = {
       if (!j.right) return { right: false, reason: `${j.lead || `Your ray from ${atWords(q.rays[k].A)} is off.`} ${q.rays[k].why}`, reveal, trap: j.lead || 'ray' };
     }
     const kind = `${im.real ? 'real' : 'virtual'} and ${im.y * q.h > 0 ? 'upright' : 'inverted'}`;
-    if (Math.hypot(a.img[0] - im.x, a.img[1] - im.y) <= IMG_TOL) {
+    // Both rays count although each may be a few degrees off, so they can cross a little away from the exact image. A marker
+    // on the student's own crossing is what the screen shows as right, and it counts too (student run-through, 2026-12-24).
+    const mine = cross(q.rays[0].A, drawn[0].dir, q.rays[1].A, drawn[1].dir);
+    const onMine = !!mine && (im.real ? mine.t1 > 0 && mine.t2 > 0 : mine.t1 < 0 && mine.t2 < 0) && Math.hypot(a.img[0] - mine.p[0], a.img[1] - mine.p[1]) <= IMG_TOL;
+    if (onMine || Math.hypot(a.img[0] - im.x, a.img[1] - im.y) <= IMG_TOL) {
       return { right: true, reason: `The image is ${kind}: the rays ${im.real ? 'cross' : 'seem to come from'} there.`, after: imageShapes(im, 'ans') };
     }
     const outSide = E.lens ? a.img[0] > 0 : a.img[0] < 0; // on the side the light leaves on

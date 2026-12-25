@@ -1,7 +1,7 @@
 // drills/engine/question.js: one question on the page (the prompt, the picture, the answer input, the Check and Next
 // buttons, the feedback box) and the marking after an answer. Shared by the ordinary drill (ui.js) and the weekly
 // sprint (sprintui.js), so both show and check questions exactly the same way.
-import { makeScene } from './scene.js';
+import { makeScene, S } from './scene.js';
 import { mountArrows } from './arrow.js';
 import { mountRays } from './ray.js';
 import { mountSketch, mountPoint, mountTrack } from './shape.js';
@@ -10,6 +10,7 @@ import { mountPick } from './pick.js';
 import { mountPlot } from './plot.js';
 import { mountBars } from './bars.js';
 import { mountSteps } from './steps.js';
+import { describe, arrowSaid } from './describe.js';
 
 /** A small element maker: h('p', { class: 'x', onclick: f }, 'text', child, ...). */
 export const h = (tag, attrs = {}, ...kids) => {
@@ -24,12 +25,17 @@ export const h = (tag, attrs = {}, ...kids) => {
  *  put on the page: the caller places `form`, then calls view.paint() to draw the picture and the input. */
 export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
   const id = (s) => (ids ? s : null);
+  // q.phone(): the same question laid out for a narrow screen (energybars: the chart under the situation, not beside it)
+  if (q.phone && globalThis.matchMedia?.('(max-width: 560px)').matches) { const p = q.phone(); Object.assign(q, p, { input: { ...q.input, ...p.input }, phone: null }); }
   const form = h('form', { class: 'qform', novalidate: true, onsubmit: (e) => { e.preventDefault(); onSubmit?.(); } });
   const fb = h('div', { class: 'fb', id: id('fb'), 'aria-live': 'polite' });
   const live = h('p', { class: 'sr', 'aria-live': 'polite' });
   form.append(h('p', { class: 'prompt', html: q.prompt }));
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'pic'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', q.alt || 'The picture for this question');
+  svg.setAttribute('class', 'pic'); svg.setAttribute('aria-label', q.alt || (q.scene ? describe(q.scene) : 'The picture for this question'));
+  // a picture the student draws on is an `application`: a screen reader then passes the arrow keys on to its dots, and does not use
+  // them to walk through the text
+  svg.setAttribute('role', DRAWN_ON_PICTURE.has(q.input.type) ? 'application' : 'img');
   const fig = h('figure', { class: 'fig' }, svg);
   const checkBtn = h('button', { type: 'submit', class: 'btn primary', id: id('check') }, 'Check');
   const nextBtn = h('button', { type: 'button', class: 'btn', id: id('next'), hidden: true }, 'Next question');
@@ -41,12 +47,16 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
     ? h('div', { class: 'given', role: 'group', 'aria-label': 'Given' }, h('p', { class: 'ghead' }, 'Given'),
       ...q.given.map((g) => (typeof g === 'string' ? h('p', { class: 'gline', html: g }) : h('p', { class: 'gline' + (g.note ? ' gnote' : ''), html: g.html }))))
     : null;
-  const side = h('div', { class: 'side' }, given, ans, h('div', { class: 'actions' }, checkBtn, nextBtn), fb, live);
+  // the feedback opens where the Check button was, above Next question, so it is read before Next is pressed (on a phone it
+  // used to open under Next, often below the screen)
+  const actions = h('div', { class: 'actions' }, checkBtn, nextBtn);
+  const side = h('div', { class: 'side' }, given, ans, fb, actions, live);
   form.append(h('div', { class: 'qbody' + (q.scene ? '' : ' nofig') }, q.scene ? fig : null, side));
-  const view = { form, fb, live, checkBtn, nextBtn, input: null, scene: null };
+  const view = { form, fb, live, actions, checkBtn, nextBtn, input: null, scene: null };
 
   // the picture and the input need the svg on the page (sizes), so they are drawn once the form is placed
   view.paint = () => {
+    if (q.scene) svg.style.setProperty('--w', ((q.view[2] - q.view[0]) * S).toFixed(0)); // drill.css: the lettering's smallest size on a phone
     const scene = q.scene ? makeScene(svg, q.view, { zoom: q.zoom }) : null; // a question may have no picture
     if (scene?.zoomable) {
       // a picture to zoom and slide: + and - and "whole view" buttons in its corner (the wheel, a pinch and a drag also work)
@@ -62,7 +72,7 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
       let zero = null;
       const arrows = mountArrows(scene, q.input.slots, { live, exclusive: q.input.exclusive, onSubmit: () => form.requestSubmit(),
         onChange: () => { if (zero?.on && Object.values(arrows.value()).some(Boolean)) zero.set(false); },
-        describe: (s, v) => (v ? `${s.aria || 'Arrow'} drawn.` : `${s.aria || 'Arrow'} removed.`) });
+        describe: arrowSaid });
       input = arrows;
       fig.classList.add('drawable');
       ans.append(h('p', { class: 'hint' }, q.input.hint || (q.input.slots.length > 1
@@ -174,13 +184,21 @@ export function markAnswer(view, q, res, a) {
   } else if (q.input.type === 'numbers') {
     view.form.querySelectorAll('.nums input').forEach((x) => x.classList.add(res.right ? 'right' : 'wrong'));
   } else if (q.input.type === 'sort') {
-    view.input?.mark?.(q.input.solution || {});
+    view.input?.mark?.(res.solution || q.input.solution || {}); // (res.solution: the right filling nearest the student's, where tiles may trade places: calculus/)
   } else if (q.input.type === 'pick') {
     view.input?.mark?.(q.input.answer, a);
   }
   const scene = view.input?.scene;
   if (!res.right && res.reveal && scene) scene.draw(res.reveal, 'reveal');
   if (res.after && scene) scene.draw(res.after, 'reveal'); // shown after any answer, e.g. a dashed back-extension
+}
+
+/** After an answer: bring the feedback, and the Next button under it, onto the screen, moving the page no further than it takes
+ *  (the picture, with the right answer on it, stays in sight as far as it can). In a frame, wait until the page around it has
+ *  made the frame taller. */
+export function showAnswered(view) {
+  const go = () => { view.actions.scrollIntoView?.({ block: 'nearest' }); view.fb.scrollIntoView?.({ block: 'nearest' }); };
+  if (globalThis.parent && globalThis.parent !== globalThis) setTimeout(go, 150); else go();
 }
 
 const DRAWN_ON_PICTURE = new Set(['arrows', 'rays', 'sketch', 'point', 'track', 'plot', 'bars']);
@@ -206,7 +224,7 @@ function keysFollowPointer(svg, form, input, type) {
     if (!form.isConnected) { document.removeEventListener('keydown', onKey); return; }
     if (!/^Arrow/.test(ev.key) || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     const el = document.activeElement;
-    if (el && el !== document.body && el !== document.documentElement) return; // something has the focus: leave it alone
+    if (el && el !== document.body && el !== document.documentElement && el !== form.querySelector('.prompt')) return; // something has the focus: leave it alone
     const first = open()[0];
     if (!first) return; // answered already
     ev.preventDefault();

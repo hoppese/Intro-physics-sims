@@ -213,7 +213,7 @@ export const LEVEL2 = [...LEVEL2_NEW, ...LEVEL1];
 export const MIXUP = {
   P: { E: `Not energy: in a collision, explosion or catch some motion energy becomes heat, sound or bent metal (or comes from stored chemical energy), so you cannot balance it.`,
     F: `Not force: the forces during the impact are huge, brief and unknown, so Newton's second law cannot be used directly.` },
-  E: { F: `Not force: the force keeps changing along the path; energy only needs the start and the end.`,
+  E: { F: `Not force: with forces you would have to follow the whole path, where the force or the direction of motion keeps changing; energy only needs the start and the end.`,
     P: `Not momentum: gravity (or the spring) keeps pushing the whole time, so momentum does not stay the same.` },
   F: { E: `Not energy: energy links speeds and heights at two places, but it does not give an acceleration or a force at one moment.`,
     P: `Not momentum: there is no sudden collision or explosion here.` },

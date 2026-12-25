@@ -31,9 +31,9 @@ export function mountSteps(host, spec, opts = {}) {
   const opBtns = OPS.map((o) => {
     const b = el('button', 'btn stepop' + (o.now ? ' now' : ''), o.label); b.type = 'button';
     b.setAttribute('aria-label', o.say); if (!o.now) b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => {
+    b.addEventListener('click', (ev) => {
       if (locked) return;
-      b.blur();   // no focus ring left on the button last used: it could read as a hint for the next move
+      if (ev?.detail) b.blur();   // (a press of the mouse or a finger; the keyboard, detail 0, keeps its place) no focus ring left on the button last used: it could read as a hint for the next move
       if (o.now) { op = null; tile = null; move({ op: o.op }); return; }
       op = op === o.op ? null : o.op;
       if (op && tile) { const t = tile; tile = null; const o2 = op; op = null; move({ op: o2, x: t.x }); return; }
@@ -61,9 +61,10 @@ export function mountSteps(host, spec, opts = {}) {
     }));
     note.innerHTML = state.note || '';
     for (const [o, b] of opBtns) { if (!o.now) { b.setAttribute('aria-pressed', String(op === o.op)); b.classList.toggle('on', op === o.op); } b.disabled = locked; }
+    const had = [...tilesRow.children].indexOf(document.activeElement), hadId = tilesRow.children[had]?.dataset?.tile;   // (a tile used with the keyboard keeps it)
     tilesRow.replaceChildren(...state.tiles.map((t) => {
       const b = el('button', 'chip steptile' + (tile && tile.id === t.id ? ' picked' : ''), t.html); b.type = 'button';
-      b.setAttribute('aria-label', t.say); b.setAttribute('aria-pressed', String(!!(tile && tile.id === t.id)));
+      b.dataset.tile = t.id; b.setAttribute('aria-label', t.say); b.setAttribute('aria-pressed', String(!!(tile && tile.id === t.id)));
       b.disabled = locked;
       b.addEventListener('click', () => {
         if (locked) return;
@@ -73,6 +74,7 @@ export function mountSteps(host, spec, opts = {}) {
       });
       return b;
     }));
+    if (had >= 0 && !locked) ([...tilesRow.children].find((b) => b.dataset.tile === hadId) || tilesRow.children[had] || opBtns[0][1]).focus({ preventScroll: true });
     tilesLbl.hidden = !state.tiles.length;
     box.classList.toggle('picking', !!op);
   }

@@ -21,11 +21,11 @@
 .pic .shape.starring { fill: none; stroke: var(--skyhi); stroke-width: 2.4; }
 .pic .shape.starring.ans { stroke: var(--skygood); } .pic .shape.starring.me { stroke: var(--skyme); }
 .pic text.lbl { fill: var(--skyink); }
-.pic text.lbl.conname { font-size: 15px; font-weight: 600; fill: var(--skyink); }
-.pic text.lbl.conname.faint { font-size: 13px; font-weight: 500; fill: var(--skymute); }
-.pic text.lbl.conname.ans { fill: var(--skygood); font-size: 17px; font-weight: 700; }
-.pic text.lbl.conname.me { fill: var(--skyme); font-size: 16px; }
-.pic text.lbl.tag { fill: var(--skyhi); font-size: 22px; font-weight: 800; }
+.pic text.lbl.conname { font-size: max(15px, var(--least, 0px)); font-weight: 600; fill: var(--skyink); }
+.pic text.lbl.conname.faint { font-size: max(13px, var(--least, 0px)); font-weight: 500; fill: var(--skymute); }
+.pic text.lbl.conname.ans { fill: var(--skygood); font-size: max(17px, var(--least, 0px)); font-weight: 700; }
+.pic text.lbl.conname.me { fill: var(--skyme); font-size: max(16px, var(--least, 0px)); }
+.pic text.lbl.tag { fill: var(--skyhi); font-size: max(22px, var(--least, 0px)); font-weight: 800; }
 .pic text.lbl:not(.onfill):not(.halo) { stroke: var(--skyfill); }
 .pic .pin .ring { fill: var(--skyme); fill-opacity: .16; stroke: var(--skyme); } .pic .pin .core { fill: var(--skyme); stroke: var(--skyfill); }
 .pic .keystop:focus-visible { stroke: var(--skyme); }

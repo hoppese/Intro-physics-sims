@@ -49,14 +49,14 @@ export const LABELS = {
 // ------------------------------------------------------------------ the picture: the planets in order, widths to scale
 const EARTH_R = 0.1;   // picture squares; the Sun's edge is drawn to the same scale (109 Earth widths)
 const XS = [-6.7, -5.0, -3.3, -1.6, 0.75, 3.35, 5.45, 7.25];
-const VIEW = [-8.4, -2.05, 8.4, 1.75];
+const VIEW = [-8.4, -2.4, 8.4, 1.75];
 function row(asked = [], answered = false) {
   const sh = [{ t: 'circle', at: [-8.0 - 109 * EARTH_R, 0], r: 109 * EARTH_R, c: 'sunb' }, { t: 'label', at: [-7.75, 1.3], s: 'Sun', c: 'small', anchor: 'start' },
     { t: 'line', from: [-7.9, 0], to: [8.3, 0], c: 'orbitln' }];
   PLANETS.forEach((p, k) => {
     if (answered) {
       sh.push({ t: 'circle', at: [XS[k], 0], r: Math.max(0.045, p.width * EARTH_R), c: `pl ${p.id}` });
-      sh.push({ t: 'label', at: [XS[k], -1.55], s: p.name, c: asked.includes(p.id) ? 'ans' : 'small' });
+      sh.push({ t: 'label', at: [XS[k], k % 2 ? -2.05 : -1.5], s: p.name, c: asked.includes(p.id) ? 'ans' : 'small' });
       if (asked.includes(p.id)) sh.push({ t: 'circle', at: [XS[k], 0], r: Math.max(0.42, p.width * EARTH_R + 0.25), c: 'ansring' });
     } else {
       sh.push({ t: 'circle', at: [XS[k], 0], r: 0.18, c: 'slotdot' }, { t: 'label', at: [XS[k], -1.55], s: String(k + 1), c: 'tickl' });
@@ -64,7 +64,7 @@ function row(asked = [], answered = false) {
   });
   return sh;
 }
-const afterRow = (asked) => [{ t: 'poly', pts: [[-8.4, -2.05], [8.4, -2.05], [8.4, 1.75], [-8.4, 1.75]], c: 'cover' }, ...row(asked, true),
+const afterRow = (asked) => [{ t: 'poly', pts: [[-8.4, -2.4], [8.4, -2.4], [8.4, 1.75], [-8.4, 1.75]], c: 'cover' }, ...row(asked, true),
   { t: 'label', at: [8.25, 1.3], s: 'widths to scale, distances not', c: 'small', anchor: 'end' }];
 
 // ------------------------------------------------------------------ question makers

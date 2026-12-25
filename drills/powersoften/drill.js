@@ -41,7 +41,7 @@ const sci = (m) => { const p = Math.floor(Math.log10(m)), f = m / 10 ** p; retur
 // ------------------------------------------------------------------ the ruler: 10⁰ to 10¹⁷ m, each mark ten times the last
 const P0 = 0, P1 = 17, RX0 = -7.4, RX1 = 7.4;
 const rx = (p) => RX0 + ((p - P0) * (RX1 - RX0)) / (P1 - P0);
-const VIEW = [-8.2, -2.2, 8.2, 2.6];
+const VIEW = [-8.2, -2.2, 8.2, 2.9];
 function ruler(from = P0, to = P1, x = rx) {
   const sh = [{ t: 'line', from: [x(from) - 0.3, 0], to: [x(to) + 0.3, 0], c: 'track' }];
   for (let p = from; p <= to; p++) {
@@ -52,8 +52,25 @@ function ruler(from = P0, to = P1, x = rx) {
   return sh;
 }
 /** A thing drawn where it really is on the ruler. */
-const thingAt = (id, k = 0, cls = 'ans') => [{ t: 'circle', at: [rx(lg(id)), 0], r: 0.2, c: 'dot ' + cls }, { t: 'line', from: [rx(lg(id)), 0.25], to: [rx(lg(id)), 0.95 + 0.6 * (k % 2)], c: 'lead ' + cls },
-  { t: 'label', at: [rx(lg(id)), 1.2 + 0.6 * (k % 2)], s: byId[id].short, c: cls, anchor: rx(lg(id)) > 5 ? 'end' : rx(lg(id)) < -5 ? 'start' : 'middle' }];
+const thingAt = (id, k = 0, cls = 'ans', anchor = rx(lg(id)) > 5 ? 'end' : rx(lg(id)) < -5 ? 'start' : 'middle') => [{ t: 'circle', at: [rx(lg(id)), 0], r: 0.2, c: 'dot ' + cls }, { t: 'line', from: [rx(lg(id)), 0.25], to: [rx(lg(id)), 0.75 + 0.55 * k], c: 'lead ' + cls },
+  { t: 'label', at: [rx(lg(id)), 0.9 + 0.55 * k], s: byId[id].short, c: cls, anchor }];
+/** Several things at once: each name gets the lowest row where it touches no other name and no other thing's line. */
+export function thingsAt(ids) {
+  const X = ids.map((id) => rx(lg(id))), W = ids.map((id) => byId[id].short.length * 0.3);
+  const span = (n, a) => (a === 'middle' ? [X[n] - W[n] / 2, X[n] + W[n] / 2] : a === 'start' ? [X[n] - 0.1, X[n] + W[n]] : [X[n] - W[n], X[n] + 0.1]);
+  const hits = (p, q) => (p.row === q.row && p.s[0] < q.s[1] + 0.2 && q.s[0] < p.s[1] + 0.2) || (p.row > q.row && p.x > q.s[0] - 0.1 && p.x < q.s[1] + 0.1) || (q.row > p.row && q.x > p.s[0] - 0.1 && q.x < p.s[1] + 0.1);
+  const place = (done) => {
+    const n = done.length; if (n === ids.length) return done;
+    for (let row = 0; row < 4; row++) for (const a of ['middle', 'start', 'end']) {
+      const c = { row, a, x: X[n], s: span(n, a) };
+      if (c.s[0] < -8.1 || c.s[1] > 8.1 || done.some((d) => hits(c, d))) continue;
+      const all = place([...done, c]); if (all) return all;
+    }
+    return null;
+  };
+  const at = place([]);
+  return ids.flatMap((id, n) => (at ? thingAt(id, at[n].row, 'ans', at[n].a) : thingAt(id, n % 4)));
+}
 
 // ------------------------------------------------------------------ question makers
 const slot = (id) => `<span class="slot">${id}</span>`;
@@ -119,7 +136,7 @@ export function check(q, a) {
     const tids = q.input.targets.map((t) => t.id);
     if (!a || tids.some((t) => !a[t])) return { incomplete: 'Put a card in every place first.' };
     const right = tids.every((t) => a[t] === q.input.solution[t]);
-    const after = q.ids.flatMap((id, k) => thingAt(id, k));
+    const after = thingsAt(q.ids);
     let lead = '';
     if (!right && q.ids.includes('earthmoon') && q.ids.includes('sun') && tids.findIndex((t) => a[t] === 'sun') < tids.findIndex((t) => a[t] === 'earthmoon')) lead = 'Surprise: the Sun is wider than the whole Earth–Moon distance, more than three times over. ';
     else if (!right && tids.map((t) => a[t]).reverse().every((id, k) => id === q.ids[k])) lead = 'Backward: smallest first. ';

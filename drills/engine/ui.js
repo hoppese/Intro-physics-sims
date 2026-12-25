@@ -1,11 +1,12 @@
 // drills/engine/ui.js: the page for any streak drill. Shows the levels, the streak dots, one question at a time, and the
 // feedback; saves progress after every answer and reports levels mastered to Moodle (SCORM 1.2, through scorm.js).
 import { connect } from './scorm.js';
-import { h, mountQuestion, markAnswer, revealKey } from './question.js';
+import { h, mountQuestion, markAnswer, revealKey, showAnswered } from './question.js';
 import { mountSprint } from './sprintui.js';
 import { findAPI } from './scorm12.js';
 import { weeklyConfig, weeklyStore, weeklyHooks, weeklyHeader } from './weekly.js';
 import * as S from './streak.js';
+import { tellParent } from './size.js';
 
 const NEXT_DELAY = 1400; // ms a right answer stays on screen before the next question
 const MAXRAW = S.MAX;
@@ -90,7 +91,9 @@ export function mountDrill(drill, opts = {}) {
     // inside a Bridge, a streak whose extra-credit levels are an activity of their own (core/round.js part 'bridge'):
     // say so under the levels, plainly (a link from inside the Bridge to another Moodle activity cannot be made reliably)
     if (drill.extraElsewhere) btns.push(elsewhereNote(drill.extraElsewhere));
+    const had = [...nav.children].indexOf(document.activeElement);   // (the keyboard stays on the level just opened)
     nav.replaceChildren(...btns);
+    if (had >= 0) nav.children[had]?.focus({ preventScroll: true });
   }
 
   function dots(i) {
@@ -107,8 +110,8 @@ export function mountDrill(drill, opts = {}) {
     const i = st.cur, lv = drill.levels[i];
     q = S.questionFor(drill, st, i, lms.learnerId);
     phase = 'ask';
-    view = mountQuestion(q, lv, { onSubmit: () => { if (phase === 'ask') check(); else next(); } });
-    view.nextBtn.onclick = next;
+    view = mountQuestion(q, lv, { onSubmit: () => { if (phase === 'ask') check(); else next(true); } });
+    view.nextBtn.onclick = (e) => next(e?.detail === 0);   // (0: pressed with the keyboard or a screen reader)
     // a question dealt from another game's level (a mixed level, core/) names where it comes from and shows that level's intro
     const from = q.core ? h('p', { class: 'from' }, `From ${q.core.game} · ${q.core.title}`) : null;
     $('#card').replaceChildren(...[
@@ -122,7 +125,7 @@ export function mountDrill(drill, opts = {}) {
     const i = st.cur, lv = drill.levels[i], fb = view.fb;
     const a = input.value();
     const res = lv.check(q, a);
-    if (res.incomplete) { fb.className = 'fb'; fb.textContent = res.incomplete; return; }
+    if (res.incomplete) { fb.className = 'fb'; fb.innerHTML = res.incomplete; return; }
     phase = 'done';
     input.lock();
     const rec = S.record(st, drill, i, res.right, q.key);
@@ -137,7 +140,7 @@ export function mountDrill(drill, opts = {}) {
       const nx = S.nextMedal(st, drill, i), nextLevel = i + 1 < drill.levels.length && !S.medal(st, drill, i + 1) ? i + 1 : null;
       fb.append(h('b', {}, 'Right. '), h('span', { html: res.reason || '' }),
         h('p', { class: 'win' }, h('b', {}, `${rec.streak} in a row: ${rec.medalNow.name.toLowerCase()}!`), (free ? ' It is yours to keep.' : ` That is ${Math.round(rec.medalNow.credit * 100)}% of this level's credit, and it is yours to keep.`) + (nx ? ` Keep the streak going for ${nx.name.toLowerCase()} (${nx.streak} in a row).` : '')));
-      view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false; btn.textContent = nx ? `Keep going for ${nx.name.toLowerCase()}` : 'Next question'; btn.focus();
+      view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false; btn.textContent = nx ? `Keep going for ${nx.name.toLowerCase()}` : 'Next question'; btn.focus({ preventScroll: true });
       if (i < R && R < N && rec.medalNow === S.medalsOf(drill)[0] && S.score(st, drill).done) fb.append(h('p', { class: 'win' }, h('b', {}, 'Streak done: every required level has a medal. '), 'Keep going for gold for full points.'));
       if (nextLevel != null) fb.append(h('p', {}, h('button', { type: 'button', class: 'btn', onclick: () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); } }, nextLevel >= R ? `Or try extra credit: level ${num(nextLevel)}` : `Or go on to level ${num(nextLevel)}`)));
     } else if (res.right) {
@@ -156,22 +159,23 @@ export function mountDrill(drill, opts = {}) {
           btn.textContent = nextLevel >= R ? `Try extra credit: level ${num(nextLevel)}` : `Go on to level ${num(nextLevel)}`;
           btn.onclick = () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); };
         } else btn.textContent = 'Keep practicing';
-        btn.hidden = false; view.checkBtn.hidden = true; btn.focus();
+        btn.hidden = false; view.checkBtn.hidden = true; btn.focus({ preventScroll: true });
       } else {
         view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false;
         const hadFocus = document.activeElement && document.activeElement !== document.body;
         // a right answer stays on screen until the student presses Next question, so there is time to look at the
         // picture and read the reason (Seth, 2026-12-15: "I get to choose"). Before, the next question came by itself
         // after NEXT_DELAY; a level can still ask for that with res.stay === false. The timed sprint moves on by itself.
-        if (res.stay === false) timer = setTimeout(() => { next(); if (hadFocus) focusFirst(); }, NEXT_DELAY); else btn.focus();
+        if (res.stay === false) timer = setTimeout(() => { next(); if (hadFocus) focusFirst(); }, NEXT_DELAY); else btn.focus({ preventScroll: true });
       }
     } else {
       fb.append(h('b', {}, 'Not this time: your streak starts again' + (S.medal(st, drill, i) ? ' (you keep your medal). ' : '. ')), h('span', { html: res.reason || '' }));
       const key = revealKey(q, res); if (key) fb.append(key);
       if (rec.stuckNow) fb.append(stuckPanel(i, q));
       if (rec.helpNow) fb.append(helpPanel(i));
-      view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false; btn.focus();
+      view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false; btn.focus({ preventScroll: true });
     }
+    showAnswered(view);
   }
   // the stuck rule (engine/streak.js): once per level, after enough misses without a medal
   function stuckPanel(i, q) {
@@ -199,9 +203,17 @@ export function mountDrill(drill, opts = {}) {
       nx != null ? h('p', { class: 'help' }, h('button', { type: 'button', class: 'btn', onclick: () => { st.cur = nx; lms.save(st); show(); focusFirst(); } }, `Go on to level ${num(nx)}`)) : null);
   }
   function focusFirst() { input?.focus?.(); }
-  function next() { clearTimeout(timer); show(); }
+  /** The next question. byKey: it was asked for with the keyboard, whose place (the button just pressed) is gone: it goes to
+   *  the new question's words, which a screen reader then reads. (The arrow keys still go on to the picture: question.js.) */
+  function next(byKey) {
+    clearTimeout(timer); show();
+    if (byKey !== true) return;
+    const p = view.form.querySelector('.prompt'); if (!p) return;
+    p.setAttribute('tabindex', '-1'); p.focus({ preventScroll: true });
+  }
 
   show();
+  if (!opts.lms) tellParent();   // in a frame of a Bridge: the frame takes the drill's height (a graded streak does this in core/embed.js)
   // (saved work that could not be read is not overwritten by a fresh start: the page says so, and the grade in Moodle
   // stays as it was until the next answer)
   if (lms.unreadable) paintHeader(); else save();

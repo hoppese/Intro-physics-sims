@@ -17,7 +17,7 @@
 .pic .shape.pl.mercury { fill: var(--mercury); } .pic .shape.pl.venus { fill: var(--venus); } .pic .shape.pl.earth { fill: var(--earthc); } .pic .shape.pl.mars { fill: var(--mars); }
 .pic .shape.pl.jupiter { fill: var(--jupiter); } .pic .shape.pl.saturn { fill: var(--saturn); } .pic .shape.pl.uranus { fill: var(--uranus); } .pic .shape.pl.neptune { fill: var(--neptune); }
 .pic .shape.ansring { fill: none; stroke: var(--good); stroke-width: 2.4; }
-.pic .lbl.ans { fill: var(--good); font-size: 14px; }
+.pic .lbl.ans { fill: var(--good); font-size: max(14px, var(--least, 0px)); }
 .eqbins { font-size: 18px; }
 .eqrow { display: block; }
 .grp { display: block; margin: 2px 0; } .grpl { display: inline-block; min-width: 10.5em; font-size: 16px; font-weight: 600; color: var(--mute); }

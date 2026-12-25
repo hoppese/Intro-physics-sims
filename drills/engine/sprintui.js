@@ -114,10 +114,18 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     if (d.linked) S.link = '';            // linked: the kept token is the student's own from now on
     weekly?.seen(d, S.event);
     S.me = {
-      token: d.token, nick: d.nick, code: typeof d.code === 'string' ? d.code : '', best: Number.isFinite(d.best) ? d.best : 0, runs: Number.isFinite(d.runs) ? d.runs : 0,
+      token: d.token, nick: d.nick, avatar: d.avatar || null, code: typeof d.code === 'string' ? d.code : '', best: Number.isFinite(d.best) ? d.best : 0, runs: Number.isFinite(d.runs) ? d.runs : 0,
       bronze: d.bronze === true, linked: d.linked === true, earned: d.earned === true,
     };
     return r;
+  }
+
+  // a player's picture, from the board (a gray figure when they have no avatar yet); the name is always beside it
+  function face(t) {
+    const a = t.avatar, key = a && typeof a === 'object' ? [a.h, a.b, a.l, a.s, [a.c, a.cb, a.cl].join('-')].map((x) => encodeURIComponent(String(x))).join('.') : 'none';
+    const img = h('img', { class: 'sp-face', alt: '', width: '44', height: '44', src: `${board.base}/avatar/pic/${key}.svg` });
+    img.addEventListener?.('error', () => { img.remove?.(); });
+    return img;
   }
 
   // ---------------------------------------------------------------- the panel above the levels
@@ -126,7 +134,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     const ev = S.event;
     const closes = h('span', { class: 'sp-closes' });
     const bestTxt = h('p', { class: 'sp-best' });
-    const nickRow = h('p', { class: 'sp-nick' });
+    const nickRow = h('div', { class: 'sp-nick' });
     const goal = h('p', { class: 'sp-bronze' });
     const start = h('button', { type: 'button', class: 'btn primary', onclick: doStart }, S.practice ? 'Practice' : 'Start');
     const msg = h('p', { class: 'sp-msg', 'aria-live': 'polite' });
@@ -148,8 +156,10 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
         return;
       }
       bestTxt.textContent = S.me && S.me.runs > 0 ? `Your best this week: ${S.me.best}.` : 'Your best this week: not played yet.';
-      if (S.me) nickRow.replaceChildren("This week's nickname: ", h('b', { class: 'sp-nickname' }, S.me.nick), S.me.linked ? h('span', { class: 'sp-small' }, ' · linked to My grade') : null);
-      else nickRow.replaceChildren('You get a nickname for the week when you start your first sprint.');
+      if (S.me) nickRow.replaceChildren(...[face(S.me), h('span', {}, S.me.avatar ? 'On the board you are the ' : 'On the board you are ', h('b', { class: 'sp-nickname' }, S.me.nick),
+        S.me.avatar ? '.' : S.me.linked ? ' until the class has chosen avatars.' : ', because this page does not know who you are. Open the sprint from Moodle to play as your avatar.',
+        S.me.linked ? h('span', { class: 'sp-small' }, ' Linked to My grade.') : null)]);
+      else nickRow.replaceChildren('You play as the avatar you chose in class. No names are shown.');
       goal.hidden = !ev.threshold;
       goal.classList.toggle('got', !!(S.me && S.me.bronze));
       goal.textContent = !ev.threshold ? '' : S.me && S.me.bronze ? 'Bronze earned this week (1 point).' : `Bronze: ${goalWords(ev.threshold)} in one sprint earns 1 point.`;
@@ -268,7 +278,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       if (done) return;
       if (sp.over()) { end(true); return; }
       const fb = view.fb, a = view.input.value(), res = lv.check(q, a);
-      if (res.incomplete) { fb.className = 'fb'; fb.textContent = res.incomplete; return; }
+      if (res.incomplete) { fb.className = 'fb'; fb.innerHTML = res.incomplete; return; }
       phase = 'done';
       view.input.lock();
       sp.answer(res.right);
@@ -283,7 +293,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       } else {
         fb.replaceChildren(h('b', {}, 'Not this time: the run starts again. '), h('span', { html: res.reason || '' }));
         const key = revealKey(q, res); if (key) fb.append(key);
-        view.nextBtn.hidden = false; view.nextBtn.focus();
+        view.nextBtn.hidden = false; view.nextBtn.focus({ preventScroll: true }); showAnswered(view);
       }
     }
 
@@ -376,7 +386,10 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       const pod = Array.isArray(b.podium) ? b.podium : Array.isArray(b.top) ? b.top : [];
       const top = pod.filter((t) => ok(t) && Number.isFinite(t.best)).slice(0, 3);
       const imp = Array.isArray(b.improved) ? b.improved.filter((t) => ok(t) && Number.isFinite(t.by)).slice(0, 2) : [];
-      const mine = top.some((t) => t.nick === S.me.nick);
+      // which rows are this player's: the board says so in their own answer (an older board: the same name)
+      if (b.me && typeof b.me === 'object' && typeof b.me.nick === 'string') { S.me.nick = b.me.nick; S.me.avatar = b.me.avatar || null; }
+      const isMe = (t) => (t.me === undefined ? t.nick === S.me.nick : t.me === true);
+      const mine = top.some(isMe);
       // the player's own row under the top three: their place among those who scored (sent only to them)
       const me = b.me && typeof b.me === 'object' && Number.isInteger(b.me.place) && b.me.place > top.length && !mine ? b.me : null;
       const out = [];
@@ -387,13 +400,13 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       if (th) out.push(h('p', { class: 'sp-bronze' + (S.me.bronze ? ' got' : '') }, S.me.bronze ? 'Bronze earned this week (1 point).' : `Bronze: ${goalWords(th)} in one sprint earns 1 point.`));
       if (top.length) {
         const row = (t, i, cls) => h('li', { class: cls, 'data-place': String(t.place || i + 1), 'aria-label': MEDAL[t.medal] || null },
-          h('span', { class: 'sp-tn' }, t.nick, t.nick === S.me.nick ? h('span', { class: 'sp-you' }, 'you') : null), h('b', {}, String(t.best)));
-        const rows = top.map((t, i) => row(t, i, t.nick === S.me.nick ? 'me' : null));
-        if (me) rows.push(row({ nick: S.me.nick, best, place: me.place }, me.place - 1, 'me sp-mine'));
+          face(t), h('span', { class: 'sp-tn' }, t.nick, isMe(t) ? h('span', { class: 'sp-you' }, 'you') : null), h('b', {}, String(t.best)));
+        const rows = top.map((t, i) => row(t, i, isMe(t) ? 'me' : null));
+        if (me) rows.push(row({ nick: S.me.nick, avatar: S.me.avatar, me: true, best, place: me.place }, me.place - 1, 'me sp-mine'));
         out.push(h('div', { class: 'sp-top' }, h('h3', {}, 'Top score'), h('ol', {}, rows)));
       }
       if (imp.length) {
-        out.push(h('p', { class: 'sp-jump' }, h('b', {}, 'Most improved: '), imp.map((t) => `${t.nick}${t.nick === S.me.nick ? ' (you)' : ''} +${t.by}`).join(', '), '.'));
+        out.push(h('p', { class: 'sp-jump' }, h('b', {}, 'Most improved: '), imp.map((t) => `${t.nick}${isMe(t) ? ' (you)' : ''} +${t.by}`).join(', '), '.'));
       }
       if (th && Number.isFinite(b.bronze)) out.push(h('p', { class: 'sp-small' }, `${b.bronze} ${b.bronze === 1 ? 'player has' : 'players have'} earned bronze this week.`));
       const total = Number.isFinite(d.total) ? d.total : Number.isFinite(b.total) ? b.total : null, target = Number.isFinite(b.target) ? b.target : null;

@@ -10,7 +10,7 @@
 .pic .ln.gridq { stroke: var(--line); stroke-width: 1; } .pic .ln.gridw { stroke: var(--mute); stroke-width: 1; stroke-opacity: .5; }
 .pic .ln.gridone { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 5 4; } .pic .ln.axisv { stroke: var(--mute); stroke-width: 1.4; }
 .pic .shape.barOld { fill: var(--mute); fill-opacity: .55; stroke: var(--mute); stroke-width: 1; }
-.pic .lbl.coll { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.pic .lbl.coll { fill: var(--ink); font-size: max(16px, var(--least, 0px)); font-weight: 600; }
 .pic .fracl.ans text.lbl { fill: var(--good); font-weight: 700; } .pic .fracl.ans .fbar { stroke: var(--good); }
 .pic .shape.barAns { fill: none; stroke: var(--good); stroke-width: 3; stroke-dasharray: 6 4; }
 .prompt .hint { white-space: nowrap; }

@@ -10,8 +10,8 @@
 .pic .ln.rail { stroke: var(--mute); stroke-width: 3; stroke-linecap: round; }
 .pic .ln.rung { stroke: var(--wood); stroke-width: 7; stroke-linecap: round; } .pic .ln.rung.hit { stroke: var(--good); }
 .pic .shape.cover { fill: var(--soft); stroke: none; }
-.pic .lbl.ans { fill: var(--good); font-size: 14px; }
-.pic .lbl.small { font-size: 13px; }
+.pic .lbl.ans { fill: var(--good); font-size: max(14px, var(--least, 0px)); }
+.pic .lbl.small { font-size: max(13px, var(--least, 0px)); }
 .eqbins { font-size: 17px; }
 .eqrow { display: block; }
 .grp { display: block; margin: 2px 0; } .grpl { display: inline-block; min-width: 11em; font-size: 16px; font-weight: 600; color: var(--mute); }

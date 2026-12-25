@@ -4,6 +4,7 @@
 //           equation: optional HTML holding <span class="slot">ID</span> for each target: the boxes are then those places
 //                     in the equation itself (the card is dropped onto the letter), with no row of boxes under it;
 //                     with a single box there is no letter, only an empty box }
+// A card or a target may also have `say`: its words for a screen reader, where the HTML (a fraction, a power) reads badly.
 // Each box holds one card; dropping a card on a full box sends the card already there back to the tray.
 // value(): { [targetId]: cardId } for the boxes that hold a card.
 // spec.multi (true): every box takes any number of cards (sorting into groups, e.g. "vectors" and "numbers");
@@ -46,15 +47,15 @@ export function mountSort(host, spec, opts = {}) {
   for (const c of spec.cards) {
     const b = el('button', 'chip', c.html); b.type = 'button'; b.dataset.card = c.id;
     b.setAttribute('aria-roledescription', 'draggable card');
-    b.setAttribute('aria-label', `${(c.short || c.html).replace(/<[^>]+>/g, '')}. Right and Left move it between the boxes; Enter checks.`);
+    b.setAttribute('aria-label', `${(c.say || c.short || c.html).replace(/<[^>]+>/g, '')}. Right and Left move it between the boxes; Enter checks.`);
     cEls.set(c.id, b);
     wire(b, c.id);
   }
   if (eq) box.append(eq, tray); else box.append(tray, targets);
   host.append(box);
   const order = ['', ...spec.targets.map((t) => t.id)];
-  const nameOf = (tid) => (tid ? spec.targets.find((t) => t.id === tid).html.replace(/<[^>]+>/g, '') : 'the tray');
-  const shortOf = (cid) => (spec.cards.find((c) => c.id === cid).short || '').replace(/<[^>]+>/g, '');
+  const nameOf = (tid) => (tid ? ((t) => t.say || t.html)(spec.targets.find((t) => t.id === tid)).replace(/<[^>]+>/g, '') : 'the tray');
+  const shortOf = (cid) => (((c) => c.say || c.short)(spec.cards.find((c) => c.id === cid)) || '').replace(/<[^>]+>/g, '');
 
   function paint() {
     for (const [cid, tid] of Object.entries(place)) {
@@ -120,7 +121,7 @@ export function mountSort(host, spec, opts = {}) {
       // a box that takes several cards: tapping a card already in a box, while holding another, drops the held one there
       if (multi && picked && picked !== cid && place[cid]) { put(picked, place[cid]); return; }
       picked = picked === cid ? null : cid; paint();
-      say(picked ? `${shortOf(cid)} picked up: now tap a box.` : '');
+      say(picked ? `${shortOf(cid)} picked up: now ${ev.detail === 0 ? 'press the Right arrow key to move it into a box' : 'tap a box'}.` : '');
     });
   }
   // the box (or the tray) under a point, looking past the dragged card itself
