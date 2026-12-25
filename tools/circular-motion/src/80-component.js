@@ -19,9 +19,10 @@ class Component extends DCLogic {
     const tp = TaskParams.read(); if (tp.on) { Task.start(this.sim, tp); this.taskLink(); }
     else { const su = TaskSetup.read(tp.setup); if (su) Task.open(this.sim, su); else Link.apply(this.sim); }       // (?setup= opens the open bench too)
     this.sim.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.sim.playing || !!this.drag, notice: () => this.panel.event() });
     this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
-  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.onTaskResize) window.removeEventListener('resize', this.onTaskResize);
+  componentWillUnmount() { if (this.a11y) this.a11y.stop(); clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.onTaskResize) window.removeEventListener('resize', this.onTaskResize);
     if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown]]; }
 

@@ -18,7 +18,7 @@
           <div style="font-size:10.5px;font-weight:600;letter-spacing:0.02em;color:#e0c98a;">{{ subNote }}</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showStageBtn }}" hint-placeholder-val="{{ false }}"><button data-stage-btn="1" aria-pressed="{{ stagePressed }}" sc-camel-on-click="{{ onToggleStage }}" title="{{ stageTitle }}" style="{{ stageBtnStyle }}">All controls</button></sc-if><sc-if value="{{ showHideBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button></sc-if><div style="position:relative;display:flex;align-items:center;"><button sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><sc-if value="{{ showStageBtn }}" hint-placeholder-val="{{ false }}"><button data-stage-btn="1" aria-pressed="{{ stagePressed }}" sc-camel-on-click="{{ onToggleStage }}" title="{{ stageTitle }}" style="{{ stageBtnStyle }}">All controls</button></sc-if><sc-if value="{{ showHideBtn }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ onToggleHide }}" title="{{ hideTitle }}" style="display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.09);color:#fff;white-space:nowrap;">{{ hideLabel }}</button></sc-if><div style="position:relative;display:flex;align-items:center;"><button aria-expanded="{{ menuOpen }}" sc-camel-on-click="{{ onToggleMenu }}" title="Menu" style="{{ menuBtnStyle }}">☰</button><sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
         <div sc-camel-on-click="{{ onCloseMenu }}" style="position:fixed;inset:0;z-index:39;"></div>
         <div style="position:absolute;top:38px;right:0;z-index:40;background:#1b2836;border:1px solid rgba(255,255,255,0.14);border-radius:11px;padding:6px;min-width:196px;box-shadow:0 14px 34px rgba(0,0,0,0.45);display:flex;flex-direction:column;gap:2px;">
           <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="5">
@@ -32,7 +32,7 @@
 
     <div style="padding:13px 14px;flex:10 1 400px;max-width:588px;min-width:min(330px,100%);">
       <div style="position:relative;user-select:none;-webkit-user-select:none;">
-        <canvas ref="{{ setCanvas }}" width="600" height="440" style="display:block;width:100%;height:auto;aspect-ratio:600/440;border-radius:10px;cursor:grab;touch-action:none;"></canvas>
+        <canvas ref="{{ setCanvas }}" role="img" aria-label="Something going around in a circle." width="600" height="440" style="display:block;width:100%;height:auto;aspect-ratio:600/440;border-radius:10px;cursor:grab;touch-action:none;"></canvas>
         <div style="{{ toolsStyle }}">
         <sc-if value="{{ showClock }}" hint-placeholder-val="{{ true }}"><div style="{{ clockBoxStyle }}">
           <sc-for list="{{ clockBtns }}" as="cb" hint-placeholder-count="4">
@@ -52,17 +52,17 @@
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px;">
-        <span style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-right:3px;">Show</span>
+        <span style="font-size:9.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#66707a;margin-right:3px;">Show</span>
         <sc-for list="{{ showChips }}" as="sc" hint-placeholder-count="5"><button sc-camel-on-click="{{ sc.onClick }}" title="{{ sc.title }}" style="{{ sc.style }}">{{ sc.label }}</button></sc-for>
       </div>
-      <div style="font-size:11.5px;line-height:1.5;color:#8a929b;margin-top:9px;">{{ sitNote }}</div>
+      <div style="font-size:11.5px;line-height:1.5;color:#66707a;margin-top:9px;">{{ sitNote }}</div>
     </div>
 
     <div data-panel="1" style="flex:1;border-left:1px solid #e8ebee;padding:12px 14px;display:flex;flex-direction:column;gap:9px;min-width:294px;">
       <div data-panel-head="">
         <sc-if value="{{ sitFree }}" hint-placeholder-val="{{ true }}">
         <div style="position:relative;">
-          <button sc-camel-on-click="{{ onToggleSits }}" title="Choose a situation" style="{{ sitBtnStyle }}"><span style="width:16px;text-align:center;flex:none;color:#8a6310;">{{ sitIcon }}</span><span style="flex:1;">{{ sitName }}</span><span style="font-size:10px;color:#8a929b;">▾</span></button>
+          <button aria-expanded="{{ sitsOpen }}" sc-camel-on-click="{{ onToggleSits }}" title="Choose a situation" style="{{ sitBtnStyle }}"><span style="width:16px;text-align:center;flex:none;color:#8a6310;">{{ sitIcon }}</span><span style="flex:1;">{{ sitName }}</span><span style="font-size:10px;color:#66707a;">▾</span></button>
           <sc-if value="{{ sitsOpen }}" hint-placeholder-val="{{ false }}">
             <div sc-camel-on-click="{{ onCloseSits }}" style="position:fixed;inset:0;z-index:39;"></div>
             <div style="position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:#fff;border:1px solid #d3d8dd;border-radius:10px;padding:5px;box-shadow:0 10px 28px rgba(0,0,0,0.18);display:flex;flex-direction:column;gap:2px;">
@@ -71,19 +71,19 @@
           </sc-if>
         </div>
         </sc-if>
-        <sc-if value="{{ sitFixed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:#3a414a;padding:8px 11px;border:1px solid #e4e8ec;border-radius:9px;background:#f6f8fa;"><span style="width:16px;text-align:center;flex:none;color:#8a6310;">{{ sitIcon }}</span><span style="flex:1;">{{ sitName }}</span><span style="font-size:11px;font-weight:600;color:#8a929b;">{{ fixedNote }}</span></div></sc-if>
+        <sc-if value="{{ sitFixed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:#3a414a;padding:8px 11px;border:1px solid #e4e8ec;border-radius:9px;background:#f6f8fa;"><span style="width:16px;text-align:center;flex:none;color:#8a6310;">{{ sitIcon }}</span><span style="flex:1;">{{ sitName }}</span><span style="font-size:11px;font-weight:600;color:#66707a;">{{ fixedNote }}</span></div></sc-if>
         <sc-if value="{{ hasVariants }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;"><sc-for list="{{ variantChips }}" as="vc" hint-placeholder-count="2"><button sc-camel-on-click="{{ vc.onClick }}" style="{{ vc.style }}">{{ vc.label }}</button></sc-for></div></sc-if>
-        <sc-if value="{{ hasRoads }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px;"><sc-for list="{{ roadChips }}" as="rc" hint-placeholder-count="3"><button sc-camel-on-click="{{ rc.onClick }}" title="{{ rc.title }}" style="{{ rc.style }}">{{ rc.label }}</button></sc-for><span style="font-size:11px;color:#9aa2ab;margin-left:3px;">{{ roadNote }}</span></div></sc-if>
+        <sc-if value="{{ hasRoads }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px;"><sc-for list="{{ roadChips }}" as="rc" hint-placeholder-count="3"><button sc-camel-on-click="{{ rc.onClick }}" title="{{ rc.title }}" style="{{ rc.style }}">{{ rc.label }}</button></sc-for><span style="font-size:11px;color:#66707a;margin-left:3px;">{{ roadNote }}</span></div></sc-if>
       </div>
 
       <div style="background:#f6f8fa;border:1px solid #e4e8ec;border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:3px;">
         <sc-for list="{{ fields }}" as="f" hint-placeholder-count="3">
           <div style="display:grid;grid-template-columns:auto minmax(40px,1fr) 54px 32px;align-items:center;gap:6px;">
             <span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">{{ f.label }} <x-formula data-tex="{{ f.tex }}" style="font-size:13px;color:#3a414a;"></x-formula></span>
-            <sc-if value="{{ f.isInput }}" hint-placeholder-val="{{ true }}"><input type="range" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-input="{{ f.onSlide }}" style="width:100%;accent-color:#bf8a1e;">
-            <input type="number" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.text }}" sc-camel-on-input="{{ f.onType }}" sc-camel-on-blur="{{ f.onCommit }}" style="width:100%;height:25px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if>
+            <sc-if value="{{ f.isInput }}" hint-placeholder-val="{{ true }}"><input type="range" aria-label="{{ f.aria }}" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.value }}" sc-camel-on-input="{{ f.onSlide }}" style="width:100%;accent-color:#bf8a1e;">
+            <input type="number" aria-label="{{ f.aria }}" min="{{ f.min }}" max="{{ f.max }}" step="{{ f.step }}" value="{{ f.text }}" sc-camel-on-input="{{ f.onType }}" sc-camel-on-blur="{{ f.onCommit }}" style="width:100%;height:25px;box-sizing:border-box;border:1px solid #d7dbe0;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#8a6310;background:#fff;outline:none;"></sc-if>
             <sc-if value="{{ f.isFixed }}" hint-placeholder-val="{{ false }}"><span style="grid-column:2 / span 2;text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#3a414a;padding-right:2px;" title="Fixed for this task">{{ f.fixedText }}</span></sc-if>
-            <span style="font-size:11px;color:#b89a5a;font-family:'JetBrains Mono',monospace;">{{ f.unit }}</span>
+            <span style="font-size:11px;color:#80661f;font-family:'JetBrains Mono',monospace;">{{ f.unit }}</span>
           </div>
         </sc-for>
         <sc-if value="{{ hasNotice }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;font-weight:600;color:#93343c;">{{ notice }}</div></sc-if>
@@ -91,11 +91,11 @@
       </div>
 
       <sc-if value="{{ showWhy }}" hint-placeholder-val="{{ true }}"><div>
-        <div style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#9aa2ab;margin-bottom:3px;">Why it goes around</div>
+        <div style="font-size:10.5px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#66707a;margin-bottom:3px;">Why it goes around</div>
         <sc-if value="{{ hasTable }}" hint-placeholder-val="{{ true }}">
           <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;column-gap:6px;row-gap:3px;align-items:baseline;font-size:11.5px;">
-            <span style="font-size:10.5px;color:#9aa2ab;font-weight:600;">Force</span><span style="font-size:10.5px;color:#9aa2ab;font-weight:600;text-align:right;">magnitude</span>
-            <span style="font-size:10.5px;color:#9aa2ab;font-weight:600;text-align:right;">along <x-formula data-tex="{{ colA }}" style="font-size:12px;"></x-formula></span><span style="font-size:10.5px;color:#9aa2ab;font-weight:600;text-align:right;">along <x-formula data-tex="{{ colB }}" style="font-size:12px;"></x-formula></span>
+            <span style="font-size:10.5px;color:#66707a;font-weight:600;">Force</span><span style="font-size:10.5px;color:#66707a;font-weight:600;text-align:right;">magnitude</span>
+            <span style="font-size:10.5px;color:#66707a;font-weight:600;text-align:right;">along <x-formula data-tex="{{ colA }}" style="font-size:12px;"></x-formula></span><span style="font-size:10.5px;color:#66707a;font-weight:600;text-align:right;">along <x-formula data-tex="{{ colB }}" style="font-size:12px;"></x-formula></span>
             <sc-for list="{{ forceRows }}" as="fr" hint-placeholder-count="3">
               <span title="{{ fr.what }}" style="cursor:help;"><x-formula data-tex="{{ fr.tex }}" style="font-size:14px;color:{{ fr.col }};"></x-formula></span>
               <span style="font-family:'JetBrains Mono',monospace;text-align:right;color:#2a3038;">{{ fr.mag }}</span>
@@ -103,17 +103,17 @@
               <span style="font-family:'JetBrains Mono',monospace;text-align:right;color:#525a63;">{{ fr.c2 }}</span>
             </sc-for>
           </div>
-          <div style="border-top:1px dashed #e4e8ec;margin-top:4px;padding-top:4px;display:flex;flex-direction:column;gap:1px;">
+          <div data-say-list="" data-say="" style="border-top:1px dashed #e4e8ec;margin-top:4px;padding-top:4px;display:flex;flex-direction:column;gap:1px;">
             <sc-for list="{{ checks }}" as="ck" hint-placeholder-count="3">
-              <div style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:#3a414a;"><x-formula data-tex="{{ ck.tex }}" style="font-size:13px;"></x-formula><span style="font-family:'JetBrains Mono',monospace;font-weight:600;">{{ ck.val }}</span><span style="font-size:11px;color:#2f8f56;font-weight:600;">{{ ck.mark }}</span><span style="font-size:11.5px;color:#8a929b;">{{ ck.text }}</span></div>
+              <div style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:#3a414a;"><x-formula data-tex="{{ ck.tex }}" style="font-size:13px;"></x-formula><span style="font-family:'JetBrains Mono',monospace;font-weight:600;">{{ ck.val }}</span><span style="font-size:11px;color:#2a804d;font-weight:600;">{{ ck.mark }}</span><span style="font-size:11.5px;color:#66707a;">{{ ck.text }}</span></div>
             </sc-for>
           </div>
         </sc-if>
-        <div style="font-size:11px;line-height:1.45;color:#8a929b;">{{ colWhat }}</div>
-        <div style="font-size:11.5px;line-height:1.45;color:#8a929b;">{{ hiddenNote }}</div>
+        <div style="font-size:11px;line-height:1.45;color:#66707a;">{{ colWhat }}</div>
+        <div style="font-size:11.5px;line-height:1.45;color:#66707a;">{{ hiddenNote }}</div>
       </div></sc-if>
 
-      <div style="border-top:1px solid #e8ebee;padding-top:6px;display:flex;flex-direction:column;gap:1px;">
+      <div data-say-list="" data-say="" style="border-top:1px solid #e8ebee;padding-top:6px;display:flex;flex-direction:column;gap:1px;">
         <sc-for list="{{ keys }}" as="kv" hint-placeholder-count="3">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><x-formula data-tex="{{ kv.tex }}" style="font-size:13px;color:#3a414a;"></x-formula><span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#2a3038;white-space:nowrap;">{{ kv.val }}</span></div>
         </sc-for>
@@ -123,14 +123,14 @@
 
   <sc-if value="{{ showShare }}" hint-placeholder-val="{{ false }}">
     <div sc-camel-on-click="{{ onCloseShare }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:32;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
-      <div sc-camel-on-click="{{ stop }}" style="max-width:448px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.94);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px 22px;cursor:default;">
+      <div role="dialog" aria-modal="true" aria-label="Share this setup" sc-camel-on-click="{{ stop }}" style="max-width:448px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.94);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px 22px;cursor:default;">
         <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;">
           <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:17px;color:#fff;">Share this setup</div>
           <button sc-camel-on-click="{{ onCloseShare }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
         </div>
         <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-bottom:14px;">This link opens this situation with these settings, at t = 0.</div>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:13px;">
-          <input readonly="" value="{{ shareUrl }}" sc-camel-on-focus="{{ selectAll }}" style="flex:1;min-width:0;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;">
+          <input readonly="" aria-label="Link to this setup" value="{{ shareUrl }}" sc-camel-on-focus="{{ selectAll }}" style="flex:1;min-width:0;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;">
           <button sc-camel-on-click="{{ onCopyShare }}" style="{{ copyBtnStyle }}">{{ copyLabel }}</button>
         </div>
         <label style="display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px;color:#d7e0e8;">
@@ -143,7 +143,7 @@
 
   <sc-if value="{{ showInfo }}" hint-placeholder-val="{{ false }}">
     <div sc-camel-on-click="{{ onCloseInfo }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
-      <div style="max-width:860px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:22px 26px;max-height:100%;overflow:auto;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.28) transparent;">
+      <div role="dialog" aria-modal="true" aria-label="About this bench" style="max-width:860px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:22px 26px;max-height:100%;overflow:auto;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.28) transparent;">
         <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;">
           <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:20px;color:#fff;">Circular Motion: what makes it go around</div>
           <button sc-camel-on-click="{{ onCloseInfo }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
@@ -207,14 +207,14 @@
 
   <sc-if value="{{ showBug }}" hint-placeholder-val="{{ false }}">
     <div sc-camel-on-click="{{ onCloseBug }}" style="position:absolute;inset:0;background:rgba(15,23,34,0.82);backdrop-filter:blur(3px);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;cursor:pointer;">
-      <div sc-camel-on-click="{{ stopBug }}" style="max-width:460px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.96);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:20px 22px;cursor:default;">
+      <div role="dialog" aria-modal="true" aria-label="Report a problem" sc-camel-on-click="{{ stopBug }}" style="max-width:460px;width:100%;color:#eef2f6;font-family:'Source Sans 3',sans-serif;background:rgba(17,26,38,0.96);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:20px 22px;cursor:default;">
         <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;">
           <div style="font-family:'Source Serif 4',serif;font-weight:600;font-size:17px;color:#fff;">Report a problem</div>
           <button sc-camel-on-click="{{ onCloseBug }}" title="Close" style="width:26px;height:26px;flex:none;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#dce6f2;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;">×</button>
         </div>
         <div style="font-size:12px;line-height:1.55;color:#b7c2cd;margin-bottom:12px;">Say what looks wrong or confusing. The current setup and your browser are attached automatically.</div>
-        <textarea sc-camel-on-input="{{ onBugText }}" rows="4" placeholder="What happened? What did you expect?" style="width:100%;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;font-size:13px;line-height:1.5;color:#eef2f6;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;resize:vertical;margin-bottom:9px;"></textarea>
-        <input sc-camel-on-input="{{ onBugEmail }}" placeholder="Email (optional, for a reply)" style="width:100%;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;font-size:12.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:8px 11px;outline:none;margin-bottom:12px;">
+        <textarea aria-label="What looks wrong or confusing" sc-camel-on-input="{{ onBugText }}" rows="4" placeholder="What happened? What did you expect?" style="width:100%;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;font-size:13px;line-height:1.5;color:#eef2f6;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 11px;outline:none;resize:vertical;margin-bottom:9px;"></textarea>
+        <input aria-label="Your email (optional, for a reply)" sc-camel-on-input="{{ onBugEmail }}" placeholder="Email (optional, for a reply)" style="width:100%;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;font-size:12.5px;color:#cfe0f2;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:8px 11px;outline:none;margin-bottom:12px;">
         <div style="display:flex;align-items:center;gap:12px;">
           <button sc-camel-on-click="{{ onSubmitBug }}" style="{{ bugBtnStyle }}">{{ bugBtnLabel }}</button>
           <div style="font-size:12px;line-height:1.4;color:{{ bugMsgColor }};">{{ bugMsg }}</div>

@@ -6,8 +6,8 @@
 // into the app; it never changes the physics itself.
 // =====================================================================
 const UI = {
-  chip: (on) => "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
-  pick: (on) => "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#3a414a') + ';',
+  chip: (on) => '--lit:' + (on ? 1 : 0) + ';' + "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
+  pick: (on) => '--lit:' + (on ? 1 : 0) + ';' + "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#3a414a') + ';',
   tool: (on) => 'font-size:11px;font-weight:700;height:24px;padding:0 8px;display:flex;align-items:center;gap:3px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.18)') + ';background:' + (on ? 'rgba(191,138,30,0.45)' : 'rgba(255,255,255,0.07)') + ';color:' + (on ? '#fff3cf' : '#d7dee5') + ';',
   zoom: 'font-size:12px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#d7dee5;',
 };
@@ -79,7 +79,7 @@ class Panel {
 
   settings() { const app = this.app, s = this.sim, sit = s.sit, st = this.ui, d = st.draft;
     const fields = sit.specs.filter((p) => p.key !== 'm' || s.has('mass')).map((p) => { const v = sit.vals[p.key], dec = p.step >= 1 ? 0 : p.step >= 0.1 ? 1 : 2;
-      return { label: p.label, tex: p.sym + (p.sub ? '_{\\text{' + p.sub + '}}' : ''), unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.key === p.key ? d.text : Fmt.fix(v, Math.max(dec, Math.min(3, (String(Math.round(v * 1000) / 1000).split('.')[1] || '').length))),   // (a typed 59.3 stays 59.3, whatever the slider's step)
+      return { label: p.label, aria: A11y.name(p.label, p.unit), tex: p.sym + (p.sub ? '_{\\text{' + p.sub + '}}' : ''), unit: p.unit, min: p.min, max: p.max, step: p.step, value: String(v), text: d && d.key === p.key ? d.text : Fmt.fix(v, Math.max(dec, Math.min(3, (String(Math.round(v * 1000) / 1000).split('.')[1] || '').length))),   // (a typed 59.3 stays 59.3, whatever the slider's step)
        
         isInput: s.can(p.key), isFixed: !s.can(p.key), fixedText: Fmt.num(v, 6),
         onSlide: (e) => { s.set(p.key, e.target.value); app.refresh(); }, ...typedBox(app, p, 'draft', (text) => ({ key: p.key, text }), (v) => s.set(p.key, v)) }; });
@@ -89,7 +89,7 @@ class Panel {
   // ---- the forces along r and z (or r and t), their sums, and m v²/r ----
   table() { const s = this.sim, sit = s.sit, n = sit.now(), vert = s.key === 'vertical' || s.key === 'ferris', cols = vert ? ['r', 't'] : ['r', 'z'], axes = { r: n.rhat, t: n.that, z: n.zhat }, comp = (F, c) => (axes[c] ? V3.dot(F, axes[c]) : NaN);
     const num = (x) => (isFinite(x) ? Fmt.N(Math.abs(x) < 5e-4 * Math.max(1, n.m * G) ? 0 : x) : '–'), v = V3.len(n.v);
-    const forceRows = s.noForces ? [] : n.forces.map((f) => ({ tex: Panel.TEX[f.kind], col: Panel.INK[f.kind], what: Panel.WHAT[f.kind] + (f.by ? ' from ' + f.by : ''), mag: Fmt.N(V3.len(f.F)), c1: num(comp(f.F, cols[0])), c2: num(comp(f.F, cols[1])) }));
+    const forceRows = s.noForces ? [] : n.forces.map((f) => ({ tex: Panel.TEX[f.kind], col: A11y.ink(Panel.INK[f.kind]), what: Panel.WHAT[f.kind] + (f.by ? ' from ' + f.by : ''), mag: Fmt.N(V3.len(f.F)), c1: num(comp(f.F, cols[0])), c2: num(comp(f.F, cols[1])) }));
     const sum = n.forces.reduce((a, f) => V3.add(a, f.F), V3.O), on = n.onCircle && !!n.rhat;
     const head = [{ tex: '', text: 'Force' }, { text: 'magnitude' }, { tex: cols[0], text: cols[0] === 'r' ? '(in)' : '' }, { tex: cols[1], text: '' }];
     const need = on ? n.m * v * v / n.R : NaN, sumR = comp(sum, 'r'), orb = s.key === 'orbit', same = Math.abs(sumR - need) < (orb ? 2e-4 : 1e-6) * Math.max(1, need);
@@ -111,6 +111,12 @@ class Panel {
     if ((tr && tr.hides('table')) || !s.hasShow('forces')) return { showWhy: false, forceRows: [], hasTable: false, hiddenNote: '', head, checks: [], keys: shownKeys, colA: cols[0], colB: cols[1], colWhat: '' };
     return { showWhy: true, forceRows, hasTable: !s.hidden, hiddenNote: !s.hidden ? '' : tr && tr.hides('forces') ? 'The forces are hidden in this task.' : 'Forces hidden: draw the free-body diagram, split each force along r (toward the center) and z, then press Show forces: the speeds that matter here come back with them.', head, checks: s.hidden ? [] : checks, keys: shownKeys,
       colA: cols[0], colB: cols[1], colWhat: cols[1] === 't' && !s.hidden ? 'r points in to the center; t points along the path, the way it moves.' : '' }; }
+
+  // the picture in words, for a screen reader (07-a11y.js): the set-up as the panel shows it
+  scene() { const s = this.sim, t = this.situations(), v = t.variantChips.length ? ((s.sit.constructor.VARIANTS || []).find((x) => x[0] === s.sit.variant) || [])[1] : '', road = s.key === 'flat' || s.key === 'banked' ? s.sit.mu.name : '';
+    return A11y.words(t.sitName + (v || road ? ' (' + [v, road].filter(Boolean).join(', ') + ')' : '') + ', seen in three dimensions. ' + A11y.list(this.settings().fields) + '.' + (s.hidden && s.hasShow('forces') ? ' The forces are hidden.' : '') + (s.sit.cut ? ' The string is cut.' : '')); }
+  // what happened during a run that the panel says in words (it left the circle, it slid): spoken at once
+  event() { const s = this.sim; if (s.notice) return s.notice; const c = this.table().checks[0]; return c && !c.val && c.text && !c.tex ? { text: c.text } : null; }
 
   canvas() { const app = this.app, s = this.sim, cam = s.cam, sp = s.speed;
     const narrow = (app._cw || 600) < Renderer.NARROW, box = (side) => (narrow ? '' : 'position:absolute;bottom:10px;' + side + ':10px;') + 'display:flex;align-items:center;gap:4px;background:rgba(15,23,34,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:4px;';
