@@ -218,7 +218,7 @@
       <sc-if value="{{ hasBlocks }}" hint-placeholder-val="{{ true }}">
         <div style="display:flex;flex-direction:column;gap:4px;">
           <sc-for list="{{ blockList }}" as="bl" hint-placeholder-count="2">
-            <div sc-camel-on-click="{{ bl.onSelect }}" style="{{ bl.rowStyle }}">
+            <button type="button" sc-camel-on-click="{{ bl.onSelect }}" title="{{ bl.pick }}" style="{{ bl.rowStyle }}">
               <span style="{{ bl.swatch }}"></span>
               <span style="font-size:12px;font-weight:700;color:#3a414a;min-width:56px;">{{ bl.label }}</span>
               <span style="font-size:11px;color:#9aa2ab;">{{ bl.mass }}</span>
@@ -231,7 +231,7 @@
                   <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#9aa2ab;">{{ bv.unit }}</span>
                 </div>
               </sc-for>
-            </div>
+            </button>
           </sc-for>
         </div>
       </sc-if>

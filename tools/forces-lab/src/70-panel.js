@@ -206,7 +206,8 @@ class Panel {
       const vecs = body.gone || sel || (b.task && b.task.rules.hides('motion')) ? [] : [Panel.vec('a', '', hide ? Fmt.HIDDEN : Fmt.vec(a, 5e-5), 'm/s²', { size: 13 }), Panel.vec('v', '', Fmt.vec(body.v, 5e-5), 'm/s', { size: 13 })];
       return { label: L.get(body.id), mass: Fmt.kg(body.m), gone: body.gone ? 'gone' : '', vecs,
         swatch: 'width:11px;height:11px;border-radius:3px;flex:none;background:' + body.el.colour + ';', onSelect: app.run(() => b.select(body.el)),
-        rowStyle: 'display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:1px;padding:5px 9px;border-radius:9px;cursor:pointer;border:1px solid ' + (sel ? '#bf8a1e' : '#eceef0') + ';background:#fff;' }; });
+        rowStyle: 'display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:1px;padding:5px 9px;border-radius:9px;cursor:pointer;border:1px solid ' + (sel ? '#bf8a1e' : '#eceef0') + ';background:#fff;font:inherit;color:inherit;text-align:left;width:100%;',
+        pick: sel ? 'Selected: its settings are below' : 'Select this to change it' }; });       // a real button, so the keyboard can pick a block (accessibility check, 2026-12-24)
     const gFixed = !b.can(null, 'g') || !b.has('gravity'), gItems = gFixed ? [] : Panel.G.map(([g, name]) => ({ label: name, title: 'g = ' + g + ' m/s²', style: UI.chip(Math.abs(b.scene.opts.g - g) < 1e-9).replace('padding:4px 10px', 'padding:2px 7px').replace('font-size:11px', 'font-size:10.5px'), onClick: app.run(() => b.setG(g)) }));
     return { hasBlocks: blockList.length > 0, noBlocks: blockList.length === 0, blockList, gItems, gShow: !gFixed, gFixed: gFixed && (b.has('g') || Math.abs(b.scene.opts.g - 9.8) > 1e-9), gTitle: b.can(null, 'g') ? 'The strength of gravity here' : 'Fixed for this task', gText: 'g = ' + Fmt.num(b.scene.opts.g, 2) + ' m/s²' }; }
 
