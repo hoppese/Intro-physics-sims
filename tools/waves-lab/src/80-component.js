@@ -26,9 +26,10 @@ class Component extends DCLogic {
       const watch = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(watch, 200); return; } try { this.sizeObs = new ResizeObserver(() => this.bridge.size()); this.sizeObs.observe(card); this.sizeObs.observe(document.body); } catch (e) {} this.bridge.size(); };
       watch(); window.addEventListener('resize', this.onResize); }
     if (/[?&]info=1(&|$)/.test(location.search) && !(link && link.task)) this.setState({ showInfo: true });
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.lab.playing || !!(this.pointer && this.pointer.drag), notice: () => this.lab.notice });
     this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); }
-  componentWillUnmount() { clearInterval(this.timer); this.started = false; this.stopAudio(); for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.onResize); if (this.sizeObs) this.sizeObs.disconnect(); }
+  componentWillUnmount() { if (this.a11y) this.a11y.stop(); clearInterval(this.timer); this.started = false; this.stopAudio(); for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); window.removeEventListener('message', this.onMessage); window.removeEventListener('resize', this.onResize); if (this.sizeObs) this.sizeObs.disconnect(); }
   windowEvents() { return [['pointermove', this.onMove], ['pointerup', this.onUp], ['pointercancel', this.onUp], ['keydown', this.onKeyDown]]; }
   onMessage = (e) => { if (!this.bridge || e.source !== window.parent) return; if (this.bridge.receive(e.data)) this.refresh(); };
   onResize = () => { if (this.bridge) this.bridge.size(); };
