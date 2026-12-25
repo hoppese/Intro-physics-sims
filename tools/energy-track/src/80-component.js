@@ -24,7 +24,7 @@ class Component extends DCLogic {
     const tp = TaskParams.read(); if (tp.on) { this.sim.startTask(tp); this.taskLink(); }
     else if (tp.setup) { const o = TaskSetup.read(tp.setup); if (o) this.sim.load(o); }   // (?setup= opens the open bench too: the same format as a task's)
     this.sim.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
-    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.sim.playing || !!this.drag || !!this.hold.on });
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.sim.playing || !!this.drag || !!this.hold.on, notice: () => this.sim.notice });
     this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); }
   componentWillUnmount() { if (this.a11y) this.a11y.stop(); this.hold.stop(); clearInterval(this.timer); clearTimeout(this.taskTimer); if (this.onTaskMsg) window.removeEventListener('message', this.onTaskMsg); if (this.sizeObs) this.sizeObs.disconnect(); this.started = false; for (const [type, fn] of this.windowEvents()) window.removeEventListener(type, fn); }

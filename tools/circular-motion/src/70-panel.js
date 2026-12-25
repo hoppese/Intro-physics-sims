@@ -6,9 +6,9 @@
 // into the app; it never changes the physics itself.
 // =====================================================================
 const UI = {
-  chip: (on) => '--lit:' + (on ? 1 : 0) + ';' + "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
-  pick: (on) => '--lit:' + (on ? 1 : 0) + ';' + "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#3a414a') + ';',
-  tool: (on) => 'font-size:11px;font-weight:700;height:24px;padding:0 8px;display:flex;align-items:center;gap:3px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.18)') + ';background:' + (on ? 'rgba(191,138,30,0.45)' : 'rgba(255,255,255,0.07)') + ';color:' + (on ? '#fff3cf' : '#d7dee5') + ';',
+  chip: (on) => (on == null ? '' : '--lit:' + (on ? 1 : 0) + ';') + "font-family:'Source Sans 3',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;border:1px solid " + (on ? '#bf8a1e' : '#d7dbe0') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#7a5a12' : '#525a63') + ';',
+  pick: (on) => (on == null ? '' : '--lit:' + (on ? 1 : 0) + ';') + "display:flex;align-items:center;gap:9px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:8px;cursor:pointer;text-align:left;border:1px solid " + (on ? '#bf8a1e' : '#e4e8ec') + ';background:' + (on ? '#f6f0db' : '#fff') + ';color:' + (on ? '#6b4f10' : '#3a414a') + ';',
+  tool: (on) => (on == null ? '' : '--lit:' + (on ? 1 : 0) + ';') + 'font-size:11px;font-weight:700;height:24px;padding:0 8px;display:flex;align-items:center;gap:3px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? 'rgba(240,200,96,0.8)' : 'rgba(255,255,255,0.18)') + ';background:' + (on ? 'rgba(191,138,30,0.45)' : 'rgba(255,255,255,0.07)') + ';color:' + (on ? '#fff3cf' : '#d7dee5') + ';',
   zoom: 'font-size:12px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#d7dee5;',
 };
 
@@ -125,7 +125,7 @@ class Panel {
     // (a small picture is not covered: there the two rows of buttons stand under it)
     return { setCanvas: app.setCanvas, toolsStyle: narrow ? 'display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;' : 'display:contents;', clockBoxStyle: box('left'), viewBoxStyle: box('right'), showClock: !(tr && tr.hides('clock')), showView: !(tr && tr.viewLocked),
       clockBtns: [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing) + 'width:68px;justify-content:center;', onClick: app.run(() => s.toggle()) },
-        { label: s.curve && !narrow && (app._cw || 600) < 620 ? '↺' : '↺ Reset', title: 'Back to the start', style: UI.tool(false), onClick: app.run(() => s.reset()) }, ...(!s.has('step') ? [] : [{ label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) }]),
+        { label: s.curve && !narrow && (app._cw || 600) < 620 ? '↺' : '↺ Reset', title: 'Back to the start', style: UI.tool(), onClick: app.run(() => s.reset()) }, ...(!s.has('step') ? [] : [{ label: '⏭', title: 'Step on 1/30 s', style: UI.zoom, onClick: app.run(() => s.step()) }]),
         ...(!s.has('slow') ? [] : [{ label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }])],
       timeStr: s.sit.clock ? s.sit.clock() : 't = ' + Fmt.time(s.time),
       // (on a curve, 3D starts behind the car, as the cross-section shows it; Follow stays behind it as it goes round)

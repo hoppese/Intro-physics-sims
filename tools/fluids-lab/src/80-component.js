@@ -25,7 +25,7 @@ class Component extends DCLogic {
     // (the task protocol: only in a task, and only inside a frame)
     this.proto = new Protocol(b, framed && b.task.on ? (msg) => { try { window.parent.postMessage(msg, '*'); } catch (e) {} } : null);
     if (framed && b.task.on) { window.addEventListener('message', this.onMessage); this.proto.ready(); this.watchSize(); }
-    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.bench.playing || !!this.tool.drag, notice: () => { text: this.state.limitNote } });
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.bench.playing || !!this.tool.drag, notice: () => ({ text: this.state.limitNote }) });
     this.publish(); this.refresh(); }
   // the bench's card in CSS pixels, to the page around it whenever it changes (so it can size its frame exactly)
   watchSize() { const go = () => { const card = document.querySelector('[data-bench-card]'); if (!card) { setTimeout(go, 200); return; }

@@ -20,30 +20,31 @@ class A11y {
     'm/s²': 'meters per second squared', 'rad/s': 'radians per second', 'rad/s²': 'radians per second squared', 'rpm': 'revolutions per minute', 'rev/s': 'revolutions per second', 'kg': 'kilograms', 'g': 'grams', 'N': 'newtons', 'kN': 'kilonewtons', 'N/m': 'newtons per meter', 'N·m': 'newton meters',
     'N·s': 'newton seconds', 'kg·m/s': 'kilogram meters per second', 'kg·m²': 'kilogram meters squared', 'kg/m': 'kilograms per meter', 'g/m': 'grams per meter', 'kg/s': 'kilograms per second', 'kg·m²/s': 'kilogram meters squared per second', 'J': 'joules', 'kJ': 'kilojoules', 'mJ': 'millijoules', 'W': 'watts',
     'Pa': 'pascals', 'kPa': 'kilopascals', 'MPa': 'megapascals', 'atm': 'atmospheres', 'L': 'liters', 'L/s': 'liters per second', 'mL': 'milliliters', 'cm²': 'square centimeters', 'm²': 'square meters', 'cm³': 'cubic centimeters', 'm³': 'cubic meters', 'kg/m³': 'kilograms per cubic meter', 'g/cm³': 'grams per cubic centimeter', 'mol': 'moles', 'K': 'kelvins', '°C': 'degrees Celsius',
-    '°': 'degrees', 'rad': 'radians', 'Hz': 'hertz', 'kHz': 'kilohertz', 'dB': 'decibels', '%': 'percent', 'C': 'coulombs', 'nC': 'nanocoulombs', 'µC': 'microcoulombs', 'nC/m': 'nanocoulombs per meter', 'µC/m': 'microcoulombs per meter', 'nC/m²': 'nanocoulombs per square meter', 'µC/m²': 'microcoulombs per square meter',
+    'h': 'hours', '°': 'degrees', 'rad': 'radians', 'Hz': 'hertz', 'kHz': 'kilohertz', 'dB': 'decibels', '%': 'percent', 'C': 'coulombs', 'nC': 'nanocoulombs', 'µC': 'microcoulombs', 'nC/m': 'nanocoulombs per meter', 'µC/m': 'microcoulombs per meter', 'nC/m²': 'nanocoulombs per square meter', 'µC/m²': 'microcoulombs per square meter',
     'V': 'volts', 'kV': 'kilovolts', 'mV': 'millivolts', 'V/m': 'volts per meter', 'N/C': 'newtons per coulomb', 'kN/C': 'kilonewtons per coulomb', 'A': 'amperes', 'mA': 'milliamperes', 'µA': 'microamperes', 'Ω': 'ohms', 'kΩ': 'kilohms', 'MΩ': 'megohms', 'F': 'farads', 'mF': 'millifarads', 'µF': 'microfarads', 'nF': 'nanofarads', 'pF': 'picofarads',
-    'H': 'henries', 'mH': 'millihenries', 'T': 'teslas', 'mT': 'milliteslas', 'µT': 'microteslas', 'nT': 'nanoteslas', 'Wb': 'webers', 'mWb': 'milliwebers', 'µWb': 'microwebers', 'T/s': 'teslas per second' };
-  static GREEK = { '\\Delta': 'change in', '\\theta': 'theta', '\\phi': 'phi', '\\lambda': 'lambda', '\\omega': 'omega', '\\alpha': 'alpha', '\\mu': 'mu', '\\rho': 'rho', '\\tau': 'tau', '\\pi': 'pi', '\\varepsilon': 'emf', '\\Phi': 'flux', '\\sigma': 'sigma', '\\beta': 'beta', '\\gamma': 'gamma', '\\eta': 'eta', '\\Sigma': 'the sum of', '\\sum': 'the sum of' };
-  static UNI = { 'Δ': 'change in ', 'θ': 'theta', 'φ': 'phi', 'λ': 'lambda', 'ω': 'omega', 'α': 'alpha', 'μ': 'mu', 'ρ': 'rho', 'τ': 'tau', 'π': 'pi', 'Σ': 'the sum of ', '₀': ' zero', '₁': ' 1', '₂': ' 2', '₃': ' 3', 'ₓ': ' x', 'ᵧ': ' y', '²': ' squared', '³': ' cubed', '×': ' times ', '≈': ' is about ', '≤': ' is at most ', '≥': ' is at least ', '→': ' to ', '✓': '', '✗': '', '★': '', '☆': '', '▶': '', '▾': '', '▴': '' };
+    'H': 'henries', 'mH': 'millihenries', 'T': 'teslas', 'mT': 'milliteslas', 'µT': 'microteslas', 'nT': 'nanoteslas', 'Wb': 'webers', 'mWb': 'milliwebers', 'µWb': 'microwebers', 'T/s': 'teslas per second', '/mm': 'per millimeter', 'µrad': 'microradians', 'mC': 'millicoulombs', 'µH': 'microhenries', 'pC': 'picocoulombs', 'stops': 'stops', 'λ': 'wavelengths', 'mN': 'millinewtons', 'µN': 'micronewtons', 'nN': 'nanonewtons', 'pN': 'piconewtons', 'fN': 'femtonewtons', 'µJ': 'microjoules', 'nJ': 'nanojoules', 'pJ': 'picojoules', 'N·m²/C': 'newton meters squared per coulomb', 'A·m²': 'ampere meters squared', 'T·m': 'tesla meters', 'nC/m³': 'nanocoulombs per cubic meter', 'µC/m³': 'microcoulombs per cubic meter', 'mN·m': 'millinewton meters', 'µN·m': 'micronewton meters', 'mN/m': 'millinewtons per meter', 'µN/m': 'micronewtons per meter', 'µs': 'microseconds', 'ns': 'nanoseconds', 'mW': 'milliwatts', 'µV': 'microvolts', 'nV': 'nanovolts', 'µW': 'microwatts' };
+  static GREEK = { '\\Delta': 'change in', '\\theta': 'theta', '\\phi': 'phi', '\\lambda': 'lambda', '\\omega': 'omega', '\\alpha': 'alpha', '\\mu': 'mu', '\\rho': 'rho', '\\tau': 'tau', '\\pi': 'pi', '\\varepsilon': 'emf', '\\Phi': 'flux', '\\sigma': 'sigma', '\\beta': 'beta', '\\gamma': 'gamma', '\\eta': 'eta', '\\Sigma': 'the sum of', '\\sum': 'the sum of', '\\int': 'the integral of' };
+  static UNI = { 'Δ': 'change in ', 'θ': 'theta', 'φ': 'phi', 'λ': 'lambda', 'ω': 'omega', 'α': 'alpha', 'μ': 'mu', 'ρ': 'rho', 'τ': 'tau', 'π': 'pi', 'Σ': 'the sum of ', '₀': ' zero', '₁': ' 1', '₂': ' 2', '₃': ' 3', '₄': ' 4', '₅': ' 5', '₆': ' 6', '₇': ' 7', '₈': ' 8', '₉': ' 9', 'ₓ': ' x', 'ᵧ': ' y', '²': ' squared', '³': ' cubed', '×': ' times ', '≈': ' is about ', '≤': ' is at most ', '≥': ' is at least ', '→': ' to ', '✓': '', '✗': '', '★': '', '☆': '', '▶': '', '▾': '', '▴': '' };
 
   static unit(u) { const k = String(u || '').trim().replace('μ', 'µ').replace(/⋅/g, '·'); return A11y.UNITS[k] || k; }
   // a control's name: what it sets and in what unit, "Launch speed, in meters per second"
   static name(label, unit) { const l = A11y.words(String(label || '')).replace(/[:,]\s*$/, ''), u = A11y.unit(unit); return l ? l.charAt(0).toUpperCase() + l.slice(1) + (u ? ', in ' + u : '') : u; }
   // a line of text as it should be said: 3.2 m/s² is "3.2 meters per second squared", − before a number is "minus"
-  static words(t) { let s = String(t == null ? '' : t).replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/[•●]{2,}/g, 'hidden');
+  static words(t) { let s = String(t == null ? '' : t).replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/[•●]{2,}/g, 'hidden').replace(/(^|[\s:])\?(?=$|[\s,])/g, '$1hidden').replace(/[⟨⟩]/g, ' ').replace(/\s*×\s*10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, e) => ' times 10 to the ' + [...e].map((c) => (c === '⁻' ? '−' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))).join(''));
     s = s.replace(/(\d)\s*([a-zA-Zµμ°Ω%][a-zA-Zµμ°Ω%²³/·⋅]*)(?![a-zA-Z0-9₀-₉ₓ²³/])/g, (m, d, u) => { const w = A11y.UNITS[u.replace('μ', 'µ').replace(/⋅/g, '·')]; return w ? d + ' ' + w : m; });
     s = s.replace(/[−-](?=\s?[\d.])/g, (m, i) => (i > 0 && /[\w)]/.test(s[i - 1]) ? m : 'minus ')).replace(/−/g, ' minus ');
-    s = s.replace(/=/g, ' = ');
-    return s.replace(/[ΔθφλωαμρτπΣ₀₁₂₃ₓᵧ²³×≈≤≥→✓✗★☆▶▾▴]/g, (c) => A11y.UNI[c]).replace(/\s+/g, ' ').replace(/\s+([.,;:])/g, '$1').trim(); }
+    s = s.replace(/\s+[—–]\s+(?=[A-Za-z])/g, ', ').replace(/=/g, ' = ');
+    return s.replace(/[ΔθφλωαμρτπΣ₀₁₂₃₄₅₆₇₈₉ₓᵧ²³×≈≤≥→✓✗★☆▶▾▴]/g, (c) => A11y.UNI[c]).replace(/\s+/g, ' ').replace(/\s+([.,;:])/g, '$1').trim(); }
   // simple TeX as words: v_{0x} = 3.2\text{ m/s} is "v 0 x = 3.2 meters per second"
-  static tex(t) { let s = String(t || ''), was;
-    s = s.replace(/\\(?:left|right|,|;|!|:|quad|qquad|displaystyle|bigl|bigr|big|Big)(?![a-zA-Z])/g, ' ').replace(/\\ /g, ' ').replace(/\\%/g, '%').replace(/\\(?:t|d)frac/g, '\\frac').replace(/\^\{?\\circ\}?/g, '°').replace(/\\degree/g, '°');
-    s = s.replace(/\\vec\{([^{}]*)\}/g, '$1').replace(/\\hat\{([^{}]*)\}/g, '$1 hat');
+  static tex(t) { let was, s = String(t || '').split(/(\\(?:text|mathrm)\{[^{}]*\})/).map((p, i) => (i % 2 ? p : p.replace(/(\d)\s*(?=[a-zA-Z])/g, '$1\u2063'))).join('');   // (5 g r is a product, not 5 grams)
+    s = s.replace(/_\\(?:text|mathrm)\{([^{}]*)\}/g, '_{$1}').replace(/\\varepsilon_0/g, ' epsilon 0 ').replace(/\\widehat/g, '\\hat').replace(/\\textstyle/g, ' ').replace(/_\\(perp|parallel)/g, ' $1 ').replace(/\|\\varepsilon\|/g, 'magnitude of the \\varepsilon ');
+    s = s.replace(/\\(?:left|right|,|;|!|:|quad|qquad|displaystyle|bigl|bigr|big|Big)(?![a-zA-Z])/g, ' ').replace(/\\langle|\\rangle/g, ' ').replace(/\\ /g, ' ').replace(/\\%/g, '%').replace(/\\(?:t|d)frac/g, '\\frac').replace(/\\frac12/g, ' one half ').replace(/\\frac32/g, ' three halves ').replace(/ - /g, ' minus ').replace(/\^\{?\\circ\}?/g, '°').replace(/\\degree/g, '°');
+    s = s.replace(/\\vec\{([^{}]*)\}/g, ' $1').replace(/\\hat\{([^{}]*)\}/g, '$1 hat');
     do { was = s; s = s.replace(/\\(?:text|mathrm|textbf|mathbf|mathit|operatorname|boxed)\{([^{}]*)\}/g, '$1').replace(/\\color\{[^{}]*\}/g, '').replace(/\\textcolor\{[^{}]*\}\{([^{}]*)\}/g, '$1')
       .replace(/\\sqrt\{([^{}]*)\}/g, ' the square root of $1 ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, ' $1 over $2 ').replace(/_\{([^{}]*)\}/g, (m, a) => ' ' + a.replace(/^(\d)([a-z])/, '$1 $2').replace(/,/g, ' ') + ' ').replace(/\^\{([^{}]*)\}/g, (m, a) => (a === '2' ? '²' : a === '3' ? '³' : ' to the power ' + a + ' ')); } while (s !== was);
-    s = s.replace(/_(\w)/g, ' $1 ').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\\cdot/g, '·').replace(/\\times/g, ' times ').replace(/\\approx/g, ' ≈ ').replace(/\\leq?(?![a-z])/g, ' ≤ ').replace(/\\geq?(?![a-z])/g, ' ≥ ').replace(/\\to(?![a-z])/g, ' to ').replace(/\\pm/g, ' plus or minus ').replace(/\\(sin|cos|tan)/g, ' $1 ').replace(/\\infty/g, 'infinity');
+    s = s.replace(/_(\w)/g, ' $1 ').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/(\\text\{[^{}]*)?\\cdot(?![a-zA-Z])/g, (m, t) => (t ? t + '·' : ' dot ')).replace(/(^|[=(])\s*-\s*(?=[\\a-zA-Z])/g, '$1 minus ').replace(/\\times/g, ' times ').replace(/\\approx/g, ' ≈ ').replace(/\\leq?(?![a-z])/g, ' ≤ ').replace(/\\geq?(?![a-z])/g, ' ≥ ').replace(/\\to(?![a-z])/g, ' to ').replace(/\\pm/g, ' plus or minus ').replace(/\\(sin|cos|tan)/g, ' $1 ').replace(/\\infty/g, 'infinity');
     s = s.replace(/\\[a-zA-Z]+/g, (m) => (A11y.GREEK[m] != null ? ' ' + A11y.GREEK[m] + ' ' : ' ')).replace(/[{}\\]/g, ' ');
-    return A11y.words(s); }
+    return A11y.words(s).replace(/\u2063/g, ' ').replace(/ +/g, ' ').trim(); }
 
   // the panel's own settings as a phrase: "Mass 40 kilograms, Start height 12.6 meters" (f: { label, unit, fixedText or text })
   static list(fields) { return (fields || []).filter((f) => f && f.label).map((f) => A11y.words(f.label + ' ' + (f.fixedText || f.text) + (f.unit ? ' ' + f.unit : ''))).join(', '); }
@@ -76,8 +77,8 @@ class A11y {
       if (!text || (text === this.told && !this.ran)) { this.ran = false; return ''; }
       this.told = text; this.ran = false; return text; } };
 
-  // o: { canvas() -> the picture, scene() -> its description, busy() -> is a run or a drag going on, result(read) -> the
-  //      sentence to speak (read: what the page's data-say elements say; left out, that is the sentence) }
+  // o: { canvas() -> the picture, scene() -> its description, busy() -> is a run or a drag going on, notice() -> the
+  //      picture's passing message { text }, result(read) -> the sentence to speak (read: what the page's data-say elements say; left out, that is the sentence) }
   static start(o) { const a = new A11y(o, document, window); a.wire(); return a; }
   constructor(o, doc, win) { this.o = o; this.doc = doc; this.win = win; this.teller = new A11y.Teller(); this.trail = []; this.byKey = false; this.dialog = null; }
   wire() { const d = this.doc, on = (type, fn) => d.addEventListener(type, fn, true);
@@ -102,15 +103,17 @@ class A11y {
     if (at < 0 || (e.shiftKey ? at === 0 : at === s.length - 1)) { e.preventDefault(); s[e.shiftKey ? s.length - 1 : 0].focus(); } }
 
   look() { const d = this.doc, o = this.o; try {
-      for (const b of d.querySelectorAll('button[style*="--lit"]')) { const v = b.style.getPropertyValue('--lit').trim() === '1' ? 'true' : 'false'; if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }
+      for (const b of d.querySelectorAll('button[style*="--lit"]')) { if (/^\s*[▶❚]/.test(b.textContent)) continue; const v = b.style.getPropertyValue('--lit').trim() === '1' ? 'true' : 'false'; if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }   // (Run says Pause while it runs, so it is not marked pressed as well)
       // a button that is only a sign (↺, ×, −) is named by its tip, without the tip's keys in parentheses
-      for (const b of d.querySelectorAll('button[title]')) { const t = b.getAttribute('title'); if (b.a11yTip === t || (b.hasAttribute('aria-label') && b.a11yTip == null) || /[A-Za-z0-9]/.test(b.textContent)) continue; b.a11yTip = t; b.setAttribute('aria-label', A11y.words(t.replace(/\s*\([^()]*\)\s*$/, ''))); }
+      for (const b of d.querySelectorAll('button[title]')) { const t = b.getAttribute('title'); if (b.a11yTip === t || (b.hasAttribute('aria-label') && b.a11yTip == null) || /[A-Za-z0-9½¼]/.test(b.textContent)) continue; b.a11yTip = t; b.setAttribute('aria-label', A11y.words(t.replace(/\s*\([^()]*\)\s*$/, ''))); }
       // the bench's own name, which opens it in a new tab when clicked
       for (const t of d.querySelectorAll('[data-openbig-wired]:not([role])')) { t.setAttribute('role', 'link'); t.setAttribute('tabindex', '0'); t.setAttribute('aria-label', A11y.text(t) + ', open in a new tab'); }
-      const g = d.querySelector('[role="dialog"]'); if (g !== this.dialog) { this.dialog = g; if (g && this.byKey) { const s = this.stops(g); if (s.length) s[0].focus(); } }
+      const g = Array.from(d.querySelectorAll('[role="dialog"]')).find(A11y.shown) || null; if (g !== this.dialog) { this.dialog = g; if (g && this.byKey) { const s = this.stops(g); if (s.length) s[0].focus(); } }
       // what had the focus is gone (a menu closed, a dialog shut): back to where the keyboard came from
-      if (this.byKey && this.trail.length && (d.activeElement === d.body || !d.activeElement) && !this.trail[this.trail.length - 1].isConnected) {
+      if (this.byKey && this.trail.length && (d.activeElement === d.body || !d.activeElement) && !(this.trail[this.trail.length - 1].isConnected && A11y.shown(this.trail[this.trail.length - 1]))) {
         while (this.trail.length && !(this.trail[this.trail.length - 1].isConnected && A11y.shown(this.trail[this.trail.length - 1]))) this.trail.pop(); if (this.trail.length) this.trail[this.trail.length - 1].focus({ preventScroll: true }); }
+      // a message the picture shows for a moment ("Mass goes from 1 to 200 kg here."): at once
+      const nt = o.notice && o.notice(), nk = nt && nt.text ? nt.text + '|' + (nt.at || nt.t || '') : ''; if (nk && nk !== this.notice) this.say(A11y.words(nt.text)); this.notice = nk;
       const busy = !!(o.busy && o.busy()); if (busy) { this.teller.look(0, true, ''); return; }
       const c = o.canvas(), scene = o.scene ? o.scene() : ''; if (c && scene && c.getAttribute('aria-label') !== scene) c.setAttribute('aria-label', scene);
       const read = A11y.read(d), say = this.teller.look(this.win.performance.now(), false, o.result ? o.result(read) : read); if (say) this.say(say);

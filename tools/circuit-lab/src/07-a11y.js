@@ -108,9 +108,9 @@ class A11y {
       for (const b of d.querySelectorAll('button[title]')) { const t = b.getAttribute('title'); if (b.a11yTip === t || (b.hasAttribute('aria-label') && b.a11yTip == null) || /[A-Za-z0-9½¼]/.test(b.textContent)) continue; b.a11yTip = t; b.setAttribute('aria-label', A11y.words(t.replace(/\s*\([^()]*\)\s*$/, ''))); }
       // the bench's own name, which opens it in a new tab when clicked
       for (const t of d.querySelectorAll('[data-openbig-wired]:not([role])')) { t.setAttribute('role', 'link'); t.setAttribute('tabindex', '0'); t.setAttribute('aria-label', A11y.text(t) + ', open in a new tab'); }
-      const g = d.querySelector('[role="dialog"]'); if (g !== this.dialog) { this.dialog = g; if (g && this.byKey) { const s = this.stops(g); if (s.length) s[0].focus(); } }
+      const g = Array.from(d.querySelectorAll('[role="dialog"]')).find(A11y.shown) || null; if (g !== this.dialog) { this.dialog = g; if (g && this.byKey) { const s = this.stops(g); if (s.length) s[0].focus(); } }
       // what had the focus is gone (a menu closed, a dialog shut): back to where the keyboard came from
-      if (this.byKey && this.trail.length && (d.activeElement === d.body || !d.activeElement) && !this.trail[this.trail.length - 1].isConnected) {
+      if (this.byKey && this.trail.length && (d.activeElement === d.body || !d.activeElement) && !(this.trail[this.trail.length - 1].isConnected && A11y.shown(this.trail[this.trail.length - 1]))) {
         while (this.trail.length && !(this.trail[this.trail.length - 1].isConnected && A11y.shown(this.trail[this.trail.length - 1]))) this.trail.pop(); if (this.trail.length) this.trail[this.trail.length - 1].focus({ preventScroll: true }); }
       // a message the picture shows for a moment ("Mass goes from 1 to 200 kg here."): at once
       const nt = o.notice && o.notice(), nk = nt && nt.text ? nt.text + '|' + (nt.at || nt.t || '') : ''; if (nk && nk !== this.notice) this.say(A11y.words(nt.text)); this.notice = nk;
