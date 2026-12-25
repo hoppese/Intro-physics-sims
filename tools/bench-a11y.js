@@ -8,7 +8,8 @@
 //   * buttons that are lit say so (aria-pressed): a style from the panel's UI.chip/UI.pick carries --lit:1 or 0;
 //   * a dialog takes the focus when the keyboard opened it, keeps Tab inside, and gives the focus back; so does a menu.
 // What is spoken is read from the page itself: every element marked data-say (its value adds words in front, such as
-// data-say="Score"; data-say-list: a comma before each symbol in it). So a number the page
+// data-say="Score"; data-say-list: a comma before each symbol in it;
+// data-say-as: the panel's own wording of that element, hidden values left hidden). So a number the page
 // hides, in a graded task or behind Show values, cannot be spoken.
 // Master copy: tools/bench-a11y.js; each bench carries it as src/07-a11y.js. Keep every copy identical to this one.
 // =====================================================================
@@ -47,6 +48,11 @@ class A11y {
   // the panel's own settings as a phrase: "Mass 40 kilograms, Start height 12.6 meters" (f: { label, unit, fixedText or text })
   static list(fields) { return (fields || []).filter((f) => f && f.label).map((f) => A11y.words(f.label + ' ' + (f.fixedText || f.text) + (f.unit ? ' ' + f.unit : ''))).join(', '); }
 
+  // a color as text on the panel's white or pale gray: darkened, only as far as needed, until it reads (4.5 to 1)
+  static ink(col) { let c = String(col), m; if ((m = /^#([0-9a-f]{6})$/i.exec(c))) c = [0, 2, 4].map((i) => parseInt(m[1].substr(i, 2), 16)); else if ((m = c.match(/[\d.]+/g)) && m.length >= 3) c = m.slice(0, 3).map(Number); else return col;
+    const lum = (v) => { const f = v.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; }, paper = lum([246, 248, 250]) + 0.05;
+    if (paper / (lum(c) + 0.05) >= 4.55) return col; let k = 1; while (k > 0.1 && paper / (lum(c.map((x) => x * k)) + 0.05) < 4.55) k -= 0.01; return 'rgb(' + c.map((x) => Math.round(x * k)).join(',') + ')'; }
+
   // ---- reading the page ----
   static shown(el) { return !!(el && el.getClientRects && el.getClientRects().length); }
   // the text of an element as words: a formula by its TeX, a box by its value
@@ -56,8 +62,8 @@ class A11y {
     if (el.hasAttribute('data-tex')) return A11y.tex(el.getAttribute('data-tex')); walk(el); return out.filter(Boolean).join(' ').replace(/\s+([.,;:])/g, '$1').replace(/\s+/g, ' ').trim(); }
   // (an element with nothing in it, or only a dash, is passed over; one with no word in front carries on the
   // sentence before; data-say="-" is one not to say just now)
-  static LONG = 160;
-  static read(doc) { const parts = []; let n = 0; for (const el of doc.querySelectorAll('[data-say]')) { if (n > A11y.LONG || el.getAttribute('data-say') === '-' || !A11y.shown(el)) continue; const t = A11y.text(el).replace(/[.;,\s]+$/, ''); if (!t || /(^|\s)[–—]$/.test(t)) continue; const w = el.getAttribute('data-say'); parts.push([w ? (parts.length ? '. ' : '') + w + ': ' : parts.length ? ', ' : '', t.replace(/(^|\s)[–—](?=\s)/g, '')]); n += t.length; }
+  static LONG = 200;
+  static read(doc) { const parts = []; let n = 0; for (const el of doc.querySelectorAll('[data-say]')) { if (n > A11y.LONG || el.getAttribute('data-say') === '-' || !A11y.shown(el)) continue; const as = el.getAttribute('data-say-as'), t = (as != null ? A11y.words(as) : A11y.text(el)).replace(/[.;,\s]+$/, ''); if (!t || /(^|\s)[–—]$/.test(t)) continue; const w = el.getAttribute('data-say'); parts.push([w ? (parts.length ? '. ' : '') + w + ': ' : parts.length ? ', ' : '', t.replace(/(^|\s)[–—](?=\s)/g, '')]); n += t.length; }
     return A11y.join(parts); }
   static join(parts) { return parts.length ? parts.map((p) => p[0] + p[1]).join('') + '.' : ''; }
 
