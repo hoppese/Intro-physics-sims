@@ -37,7 +37,7 @@ class A11y {
     return s.replace(/[ΔθφλωαμρτπΣ₀₁₂₃ₓᵧ²³×≈≤≥→✓✗★☆▶▾▴]/g, (c) => A11y.UNI[c]).replace(/\s+/g, ' ').replace(/\s+([.,;:])/g, '$1').trim(); }
   // simple TeX as words: v_{0x} = 3.2\text{ m/s} is "v 0 x = 3.2 meters per second"
   static tex(t) { let was, s = String(t || '').split(/(\\(?:text|mathrm)\{[^{}]*\})/).map((p, i) => (i % 2 ? p : p.replace(/(\d)\s*(?=[a-zA-Z])/g, '$1\u2063'))).join('');   // (5 g r is a product, not 5 grams)
-    s = s.replace(/\\(?:left|right|,|;|!|:|quad|qquad|displaystyle|bigl|bigr|big|Big)(?![a-zA-Z])/g, ' ').replace(/\\ /g, ' ').replace(/\\%/g, '%').replace(/\\(?:t|d)frac/g, '\\frac').replace(/\^\{?\\circ\}?/g, '°').replace(/\\degree/g, '°');
+    s = s.replace(/\\(?:left|right|,|;|!|:|quad|qquad|displaystyle|bigl|bigr|big|Big)(?![a-zA-Z])/g, ' ').replace(/\\langle|\\rangle/g, ' ').replace(/\\ /g, ' ').replace(/\\%/g, '%').replace(/\\(?:t|d)frac/g, '\\frac').replace(/\\frac12/g, ' one half ').replace(/\\frac32/g, ' three halves ').replace(/ - /g, ' minus ').replace(/\^\{?\\circ\}?/g, '°').replace(/\\degree/g, '°');
     s = s.replace(/\\vec\{([^{}]*)\}/g, '$1').replace(/\\hat\{([^{}]*)\}/g, '$1 hat');
     do { was = s; s = s.replace(/\\(?:text|mathrm|textbf|mathbf|mathit|operatorname|boxed)\{([^{}]*)\}/g, '$1').replace(/\\color\{[^{}]*\}/g, '').replace(/\\textcolor\{[^{}]*\}\{([^{}]*)\}/g, '$1')
       .replace(/\\sqrt\{([^{}]*)\}/g, ' the square root of $1 ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, ' $1 over $2 ').replace(/_\{([^{}]*)\}/g, (m, a) => ' ' + a.replace(/^(\d)([a-z])/, '$1 $2').replace(/,/g, ' ') + ' ').replace(/\^\{([^{}]*)\}/g, (m, a) => (a === '2' ? '²' : a === '3' ? '³' : ' to the power ' + a + ' ')); } while (s !== was);
