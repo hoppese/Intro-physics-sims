@@ -23,7 +23,13 @@
 //     says linked: true), their player token and their chosen avatar are also kept in this browser, so that the home page
 //     can ask for and draw the student's own avatar: localStorage on the Moodle site, key "journey-me:u<Moodle user id>",
 //     value { "phys1": { t: token, a: avatar or null, d: the day } } (journey/src/embed-logic.mjs reads it).
+//   - data-sprint-signin="<grade service>/api/board-link phys125-s27" (moodle/build.sh): the page first asks for the
+//     student's sign-in link (signin.js), so the sprint is played as their avatar and their medals are linked. Without an
+//     answer the sprint is anonymous, as before.
 // Nothing else changes: the sprint panel, the board calls and the drill's questions are the drill's own.
+
+import { signIn, moodleUserId, meKeyFor, withPlayer, rememberMe } from './signin.js';
+export { moodleUserId, meKeyFor, withPlayer };
 
 /** The package's settings, or null for an ordinary drill page. */
 export function weeklyConfig(doc = globalThis.document) {
@@ -33,6 +39,7 @@ export function weeklyConfig(doc = globalThis.document) {
   return {
     week: d.sprintWeek, n: Number.isInteger(n) && n > 0 ? n : null, title: String(d.sprintTitle || 'Weekly Sprint'),
     points: Number.isFinite(points) && points > 0 ? points : 1, keep: d.sprintKeep === '1',
+    ...(d.sprintSignin ? { signin: d.sprintSignin } : {}),
   };
 }
 
@@ -49,30 +56,6 @@ export function keepKey(learnerId) {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return 'weekly-sprint-player:' + (h >>> 0).toString(36);
 }
-
-/** The Moodle user id of the page around this one (Moodle's M.cfg.userId, in the player or the window that opened it),
- *  or 0. Read only; only same-site windows can be read. */
-export function moodleUserId(win = globalThis.window) {
-  const look = (w) => {
-    for (let i = 0; w && i < 6; i++) {
-      try { const id = Number(w.M && w.M.cfg && w.M.cfg.userId); if (id > 0) return id; } catch { /* another site */ }
-      try { w = w.parent && w.parent !== w ? w.parent : null; } catch { w = null; }
-    }
-    return 0;
-  };
-  let id = look(win);
-  if (!id) { try { id = look(win && win.opener); } catch { id = 0; } }
-  return id;
-}
-/** The journey's key and the value with one course's student in it (journey/src/embed-logic.mjs keptMe reads it). */
-export const meKeyFor = (uid) => `journey-me:u${uid}`;
-export function withPlayer(raw, course, token, avatar, day) {
-  let all = {};
-  try { const v = JSON.parse(raw || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) all = v; } catch { all = {}; }
-  if (/^[a-z0-9-]{1,20}$/.test(course || '') && /^[A-Za-z0-9_-]{22}$/.test(token || '')) all[course] = { t: token, a: avatar && typeof avatar === 'object' ? avatar : null, d: day };
-  return JSON.stringify(all);
-}
-const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
  * Wrap the drill's Moodle store (scorm.js connect) for a weekly package.
@@ -120,8 +103,7 @@ export function weeklyStore(base, cfg, { api = null, ls = globalThis.localStorag
     },
     // the linked student, for the course journey's banner on the home page (this browser only)
     keepMe(course, token, avatar) {
-      if (!base.inLMS || !(uid > 0)) return;
-      try { const k = meKeyFor(uid), old = ls?.getItem(k), v = withPlayer(old, course, token, avatar, today()); if (v !== old) ls?.setItem(k, v); } catch { /* private window */ }
+      if (base.inLMS) rememberMe(uid, course, token, avatar, ls);
     },
     keepToken(t) {
       if (!cfg.keep || !base.inLMS || !/^[A-Za-z0-9._~-]{8,128}$/.test(t || '')) return;
@@ -137,6 +119,11 @@ export function weeklyHooks(store, cfg, st) {
   const mine = (ev) => !!(ev && ev.week === cfg.week);
   return {
     token: () => store.keptToken(),
+    // the student's sign-in link (signin.js), so that they play as their avatar; '' when the grade service is away
+    link: async () => {
+      const [url, grades] = String(cfg.signin || '').split(' ');
+      return store.inLMS && url && grades ? signIn({ signin: url, grades }, () => store.learnerId).link() : '';
+    },
     seen(d, ev) {
       if (!mine(ev) || !d) return;
       if (typeof d.token === 'string') store.keepToken(d.token);

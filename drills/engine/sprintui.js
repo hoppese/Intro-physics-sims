@@ -79,6 +79,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     S.event = { ...ev, seconds: Number.isFinite(ev.seconds) && ev.seconds > 0 ? ev.seconds : 180, threshold: Number.isInteger(ev.threshold) && ev.threshold > 0 ? ev.threshold : null };
     S.practice = !S.skill && d.open !== true;
     const token = boardToken(st.bd) || (weekly ? weekly.token() : '');
+    if (weekly && weekly.link && !S.practice && !S.link) S.link = await weekly.link().catch(() => '');
     if (!S.practice && (token || S.link)) await join(token); // a returning or linked player: nickname and best this week
     S.panel = entryPanel();
     levelsEl.before(S.panel.el);

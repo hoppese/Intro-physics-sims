@@ -170,6 +170,13 @@ export function connect(win = globalThis.window, { probe = reachable, closedProb
     const r = all(set('cmi.suspend_data', raw), setScore(score, max, done));
     return r.ok ? commit() : r;
   };
+  /** progress and status with no score at all (the hand-in activity, handin/): 'incomplete' until something is handed in, then
+   *  'completed'. Said from the start, because Moodle counts an activity that never set a status as completed when it closes. */
+  lms.saveAndStatus = (raw, done) => {
+    if (raw.length > SUSPEND_MAX - 1) return fail(`progress too long for SCORM (${raw.length} characters)`, { code: 'too-long', text: '' });
+    const r = all(set('cmi.suspend_data', raw), set('cmi.core.lesson_status', done ? 'completed' : 'incomplete'));
+    return r.ok ? commit() : r;
+  };
   function finish() {
     if (!ok || finished) return;
     try { api.LMSSetValue('cmi.core.session_time', sessionTime(Date.now() - started)); } catch { /* */ }
