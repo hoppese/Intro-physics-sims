@@ -34,18 +34,31 @@ const isTrue = (v) => v === true || v === 'true';
 
 /** Can Moodle's server be reached right now? A synchronous HEAD to this page's own file (Moodle's player itself saves
  *  with synchronous requests). */
-export function reachable(win) {
+/** What Moodle answers for this page's own address just now (a HEAD request): its status, or 0 when nothing came back.
+ *  null: this is not a web page of a server, so there is nothing to ask. */
+export function probeStatus(win) {
+  if (typeof win.XMLHttpRequest !== 'function' || !win.location || !/^https?:/.test(win.location.href)) return null;
   try {
-    if (win.navigator && win.navigator.onLine === false) return false;
-    if (typeof win.XMLHttpRequest !== 'function' || !win.location || !/^https?:/.test(win.location.href)) return true;
     const x = new win.XMLHttpRequest();
     const u = new URL(win.location.href); u.searchParams.set('ac-probe', String(Date.now()));
     x.open('HEAD', u.href, false); x.send();
-    return x.status >= 200 && x.status < 400;
+    return x.status || 0;
+  } catch { return 0; }
+}
+export function reachable(win) {
+  try {
+    if (win.navigator && win.navigator.onLine === false) return false;
+    const st = probeStatus(win); if (st === null) return true;
+    // any answer from Moodle means it is there: a closed activity answers 404 for its own page while it still takes the score
+    return st > 0 && st < 500;
   } catch { return false; }
 }
+/** Has Moodle closed this activity for the student (the due time has come)? Moodle then answers 404 for the activity's own
+ *  files, though its SCORM connection would go on taking scores (tried in Moodle 4.5, 2026-12-25: open 200, closed 404; a hidden
+ *  activity or a login that ran out is sent elsewhere and answers 200). So the page itself must stop (adapter.js). */
+export function closedByMoodle(win) { try { return probeStatus(win) === 404; } catch { return false; } }
 
-export function connect(win = globalThis.window, { probe = reachable } = {}) {
+export function connect(win = globalThis.window, { probe = reachable, closedProbe = closedByMoodle } = {}) {
   const api = win ? findAPI(win) : null;
   let ok = false, finished = false, started = 0;
   const lms = { inLMS: false, learnerId: '', learnerName: '', lastError: null, finish, retry };
@@ -130,6 +143,13 @@ export function connect(win = globalThis.window, { probe = reachable } = {}) {
   }
   const all = (...rs) => rs.find((r) => !r.ok) || { ok: true };
   if (ok) { lms.learnerId = get('cmi.core.student_id'); lms.learnerName = get('cmi.core.student_name'); lms.lessonMode = get('cmi.core.lesson_mode'); }
+  /** True once Moodle has closed the activity (asked at most every 4 seconds; once closed, it stays closed for this page). */
+  let isClosed = false, askedAt = -Infinity;
+  lms.closed = () => {
+    if (isClosed || !ok) return isClosed;
+    const t = Date.now(); if (t - askedAt < 4000) return false;
+    askedAt = t; isClosed = !!closedProbe(win); return isClosed;
+  };
   lms.load = () => {
     const raw = get('cmi.suspend_data');
     if (!raw) return { state: null, unreadable: false };

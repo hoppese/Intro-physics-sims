@@ -76,7 +76,7 @@ export function mountDrill(drill, opts = {}) {
   function elsewhereNote(x) {
     const ls = x.levels.length === 1 ? `Level ${x.levels[0]} is` : `Levels ${x.levels.join(' and ')} are`;
     return h('div', { class: 'lvextra', role: 'note' },
-      h('span', {}, h('b', {}, 'Extra credit: '), `${ls} extra credit, a separate activity. Open ${x.levels.length === 1 ? 'it' : 'them'} from the schedule: Bridge ${x.bridge}'s panel, “Extra credit”. ${x.levels.length === 1 ? 'It never changes' : 'They never change'} the points of this streak.`));
+      h('span', {}, h('b', {}, 'Extra credit: '), `${ls} a separate activity: the lines above this streak say where.`));
   }
   function paintLevels() {
     const nav = $('#levels');

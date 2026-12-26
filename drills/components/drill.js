@@ -17,21 +17,21 @@ const squares = (n) => `${n} square${n === 1 ? '' : 's'}`;
 
 // ------------------------------------------------------------------ level 1: draw the components on a grid
 const L1 = {
-  id: 'draw', title: 'Which way do the components point?',
-  intro: `The <b>components</b> of a vector are two arrows, one along the ${i('x')} axis and one along the ${i('y')} axis, that add up to it. To find them, go from the tail of the arrow to its tip moving only sideways, then only up or down.`,
+  id: 'draw', title: 'The pieces along x and y',
+  intro: `A vector is the sum of two pieces, one along the ${i('x')} axis and one along the ${i('y')} axis. Its <b>components</b> ${c('A', 'x')} and ${c('A', 'y')} are the lengths of those pieces, with signs: right and up are positive. To find them, go from the tail of the arrow to its tip moving only sideways, then only up or down.`,
   gen(rng) {
     let cx, cy;
     do { cx = int(rng, 2, 6) * pick(rng, [1, -1]); cy = int(rng, 2, 6) * pick(rng, [1, -1]); }
     while (offAxis(dirOf(cx, cy)) <= 10 || Math.hypot(cx, cy) > 7.3);
     return {
       key: `${cx},${cy}`, cx, cy,
-      prompt: `Draw the components of ${v('A')}: ${c('A', 'x')} along the ${i('x')} axis and ${c('A', 'y')} along the ${i('y')} axis. Start both at the tail of ${v('A')} (the dot) and make each the right length.`,
+      prompt: `Draw the two pieces of ${v('A')} along the axes, so that their lengths and directions show the components ${c('A', 'x')} and ${c('A', 'y')}. Start both at the tail of ${v('A')} (the dot).`,
       form: 'pic', given: [{ note: true, html: `Read ${v('A')} from the picture.` }],
       view: [-8, -8, 8, 8],
       scene: [{ t: 'grid', x0: -7, x1: 7, y0: -7, y1: 7 }, { t: 'axes', len: 7.2 }, { t: 'arrow', from: [0, 0], to: [cx, cy], c: 'vec', label: '{v:A}', side: cx * cy > 0 ? 1 : -1 }],
       input: { type: 'arrows', slots: [
-        { id: 'x', at: [0, 0], axis: 0, step: 0.5, maxLen: 7.5, name: '{i:A}{s:x}', aria: 'The x-component arrow', ly: 0.45 },
-        { id: 'y', at: [0, 0], axis: 90, step: 0.5, maxLen: 7.5, name: '{i:A}{s:y}', aria: 'The y-component arrow', lx: 0.5 },
+        { id: 'x', at: [0, 0], axis: 0, step: 0.5, maxLen: 7.5, name: '{i:A}{s:x}', aria: 'The piece along x', ly: 0.45 },
+        { id: 'y', at: [0, 0], axis: 90, step: 0.5, maxLen: 7.5, name: '{i:A}{s:y}', aria: 'The piece along y', lx: 0.5 },
       ] },
     };
   },
@@ -206,10 +206,10 @@ const L4 = {
     if (kind === 'draw') {
       return {
         key: `draw|${th}|${rise}|${xUp}|${yOut}`, kind, R, view, scene, given,
-        prompt: `Draw the two components of the force of gravity ${FG}: ${c('F', 'G,x')} along the ramp and ${c('F', 'G,y')} square to the ramp. Start both at the center of the block and make each the right length (together they add up to ${FG}).`,
+        prompt: `Draw the two pieces of the force of gravity ${FG}, one along the ramp and one square to it, so that their lengths and directions show ${c('F', 'G,x')} and ${c('F', 'G,y')}. Start both at the center of the block (together they add up to ${FG}).`,
         input: { type: 'arrows', slots: [
-          { id: 'x', at: R.P, axis: R.xAngle, step: 0.25, maxLen: 6, name: '{i:F}{s:G,x}', aria: 'The component along the ramp' },
-          { id: 'y', at: R.P, axis: R.yAngle, step: 0.25, maxLen: 6, name: '{i:F}{s:G,y}', aria: 'The component square to the ramp' },
+          { id: 'x', at: R.P, axis: R.xAngle, step: 0.25, maxLen: 6, name: '{i:F}{s:G,x}', aria: 'The piece along the ramp' },
+          { id: 'y', at: R.P, axis: R.yAngle, step: 0.25, maxLen: 6, name: '{i:F}{s:G,y}', aria: 'The piece square to the ramp' },
         ] },
       };
     }

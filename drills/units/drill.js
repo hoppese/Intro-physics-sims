@@ -48,7 +48,7 @@ export function numHtml(x, sf = 3) {
 }
 const Q = (num, u, html) => ({ num, u: typeof u === 'string' ? { [u]: 1 } : u, html });
 const qHtml = (q, strike) => `${q.html || numHtml(q.num, 4)} ${unitHtml(q.u, strike)}`;
-const cardOf = (id, q, kind = 'q') => ({ id, kind, q, html: qHtml(q), short: (q.html || numHtml(q.num, 4)).replace(/<sup>(.*?)<\/sup>/g, ' to the $1').replace(/<[^>]+>/g, '') + ' ' + Object.entries(q.u).map(([s, p]) => s + (Math.abs(p) > 1 ? ` to the ${Math.abs(p)}` : '') + (p < 0 ? ' per' : '')).join(' ') });
+const cardOf = (id, q, kind = 'q') => ({ id, kind, q, html: qHtml(q), short: (q.html || numHtml(q.num, 4)).replace(/<sup>(.*?)<\/sup>/g, ' to the $1').replace(/<[^>]+>/g, '') + ' ' + Object.entries(q.u).sort((a, b) => (a[1] < 0) - (b[1] < 0)).map(([s, p]) => (p < 0 ? 'per ' : '') + s + (Math.abs(p) > 1 ? ` to the ${Math.abs(p)}` : '')).join(' ') });
 
 // ------------------------------------------------------------------ the conversions: the "1"s each needs, and spare cards
 // Each: from, to (units), ones: [top, bottom] pairs in the right order for this conversion, spares: wrong cards, start(rng).

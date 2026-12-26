@@ -153,9 +153,21 @@ function keepIn(g, svg) {
 }
 
 // Arrows over vector letters need the letters' real positions, so they are added once the text is on the page.
+// A picture drawn while its step is still closed has no size, so its letters cannot be measured: the arrows and hats are put
+// on as soon as it shows (without this the first picture of a streak could keep a vector's letter with no arrow).
+const laidOut = (t) => { try { return t.getExtentOfChar(0).width > 0; } catch { return false; } };
+const waiting = new WeakSet();
+function later(t) {
+  const svg = t.ownerSVGElement;
+  if (!svg || waiting.has(svg) || typeof ResizeObserver === 'undefined') return;
+  waiting.add(svg);
+  const ro = new ResizeObserver(() => { if (!svg.getBoundingClientRect().width) return; ro.disconnect(); waiting.delete(svg); fixVectors(svg); });
+  ro.observe(svg);
+}
 export function fixVectors(g) {
   for (const t of g.querySelectorAll('text[data-vecs]')) {
     if (!t.isConnected || !t.getExtentOfChar) continue;
+    if (!laidOut(t)) { later(t); continue; }
     for (const i of t.dataset.vecs.split(',').map(Number)) {
       let b; try { b = t.getExtentOfChar(i); } catch { continue; }
       const grow = Math.max(0, 9 - b.width) / 2; // narrow letters such as f still get a readable arrow
@@ -167,6 +179,7 @@ export function fixVectors(g) {
   }
   for (const t of g.querySelectorAll('text[data-hats]')) {
     if (!t.isConnected || !t.getExtentOfChar) continue;
+    if (!laidOut(t)) { later(t); continue; }
     for (const i of t.dataset.hats.split(',').map(Number)) {
       let b; try { b = t.getExtentOfChar(i); } catch { continue; }
       const low = /[acemnorsuvwxyz]/.test(t.textContent[i] || '');

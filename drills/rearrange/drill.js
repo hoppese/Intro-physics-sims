@@ -1,10 +1,10 @@
 // drills/rearrange/drill.js: "Rearranging equations". The student solves a Physics 1 equation for a named symbol, in
 // symbols, by doing the steps: pick what to do to both sides (add, subtract, multiply by, divide by, take the square
 // root, swap the sides) and what to do it with (a tile: a term, a factor, a number). The equation updates after each
-// move. Right when the symbol stands alone; one move that does not help is forgiven, and swapping the sides is free.
-// A classic mistake ends the question at once with its own reason: subtracting something that is multiplied, dividing
-// by something that is added, dropping a sign, dividing only one term, multiplying where it should divide (and the
-// reverse), a square root too early or term by term, and (pressing Check with t² alone) forgetting the square root.
+// move. Right when the symbol stands alone. Every move is done to both whole sides, so every move is true algebra: a move
+// that does not help is never called wrong and never ends a streak (audit of 2026-12-26). The page says "True, but ..."
+// with the reason (it is multiplied, not added; the sign; a root over a sum) and the student goes on. What does miss:
+// pressing Check before the symbol is alone (t² alone: "forgetting the square root"), or running out of MAX_MOVES moves.
 // After any answer the full chain of a shortest solution is shown.
 //
 // No page code here: the algebra (rationals, monomials, sums, a square root over a whole side) runs in Node, so the
@@ -228,90 +228,82 @@ function bottomFactor(m, X) {
 }
 const isWhole = (m, X) => sameMono(unsigned(m), X);
 
+/** The equation after a move can still be worked with here: the symbol in one term, no root left over, no power past 2. */
+const workable = (eq, tgt) => !!info(eq, tgt) && eq.every((s) => !s.root && s.t.every((m) => Object.values(m.f).every((p) => Math.abs(p) <= 2)));
+
 /**
- * Judge move mv at equation eq (solving for tgt). spare: whether the one forgiven move is already used.
- * Returns { kind: 'free' | 'ok' | 'spare' | 'miss', eq (after the move, unless a miss), why (a miss's reason, HTML) }.
+ * Judge move mv at equation eq (solving for tgt). Every move is done to both whole sides, so every move is TRUE algebra:
+ * none is ever called wrong and none ends a streak (audit of 2026-12-26). Returns { kind, eq, note }:
+ *   'free'  swapping the sides
+ *   'ok'    the symbol is closer to alone (dividing v = v₀ + a t by t first is one of these)
+ *   'spare' true, and written down, but no closer; note says why, and what would help
+ *   'back'  true, but it cannot be finished from there (the symbol in two places, a root over a sum); note says so and the
+ *           equation stays as it was
  */
-export function judge(eq, tgt, mv, spare = false) {
-  const T0 = symHtml(tgt), I0 = info(eq, tgt);
+export function judge(eq, tgt, mv) {
   if (mv.op === 'swap') return { kind: 'free', eq: apply(eq, mv) };
-  if (!I0) return { kind: 'miss', why: `${T0} is in more than one place.` };
-  if (eq.some((side) => side.root)) return { kind: 'miss', why: `${T0} already stands alone: there is nothing left to undo.` };
-  const { S, T, R: rest, n } = I0, X = mv.x, Xh = X ? tileHtml(X) : '', Th = termHtml(unsigned(T));
-  const miss = (why) => ({ kind: 'miss', why });
+  const next = apply(eq, mv);
+  if (mv.op === 'sqrt' ? squareAlone(eq, tgt) : workable(next, tgt) && far(next, tgt) < far(eq, tgt)) return { kind: 'ok', eq: next };
+  const why = `True, but ${whyNot(eq, tgt, mv)}`;
+  return mv.op !== 'sqrt' && workable(next, tgt) ? { kind: 'spare', eq: next, note: why } : { kind: 'back', eq, note: `${why} The equation stays as it was.` };
+}
+/** Why a true move does not help, and what would (HTML, after "True, but "). */
+function whyNot(eq, tgt, mv) {
+  const T0 = symHtml(tgt), { S, T, R: rest, n } = info(eq, tgt), X = mv.x, Xh = X ? tileHtml(X) : '', Th = termHtml(unsigned(T));
   const sign = (m) => (m.c[0] < 0 ? -1 : 1);
+  const plain = `it does not bring ${T0} any closer to standing alone. Try undoing something that is done to ${T0}.`;
 
   if (mv.op === 'sqrt') {
-    if (Math.abs(n) !== 2) return miss(`Square root, but nothing about ${T0} is squared: the square root undoes a square, and there is none here.`);
-    if (rest.length) return miss(`Square root term by term: the square root of a sum is not the sum of the square roots: √(${sideHtml({ t: S.t, root: false })}) is not ${S.t.map((m) => (isWhole(m, unsigned(T)) ? T0 : `√(${termHtml(unsigned(m))})`)).join(' + ')}. Get ${symHtml(tgt, 2)} alone first, then take the square root.`);
-    if (!squareAlone(eq, tgt)) return miss(`Square root too early: get ${symHtml(tgt, 2)} alone first (undo what multiplies or divides it), then take the square root of both sides.`);
-    return judged(eq, tgt, mv, spare);
+    if (Math.abs(n) !== 2) return `nothing about ${T0} is squared, so a square root does not help here.`;
+    if (rest.length) return `the root would cover the whole side: √(${sideHtml({ t: S.t, root: false })}), which is not ${S.t.map((m) => (isWhole(m, unsigned(T)) ? T0 : `√(${termHtml(unsigned(m))})`)).join(' + ')}. Get ${symHtml(tgt, 2)} alone first, then take the square root.`;
+    return `it is easier later: get ${symHtml(tgt, 2)} alone first, then take the square root of both sides.`;
   }
 
   if (mv.op === 'add' || mv.op === 'sub') {
-    const onS = termIn(S, X);
-    if (onS) {
+    const onS = termIn(S, X), doing = mv.op === 'add' ? 'adding' : 'subtracting';
+    if (onS && onS !== T) {
       const s = sign(onS);
-      if ((mv.op === 'add' && s > 0) || (mv.op === 'sub' && s < 0)) {
-        return miss(`Watch the sign: ${s > 0 ? `${Xh} is added` : `${Xh} is subtracted`} on that side, so ${mv.op === 'add' ? 'adding' : 'subtracting'} it ${s > 0 ? 'gives 2' : `gives ${MINUS}2`}${SP}${Xh} instead of 0. To cancel it, ${s > 0 ? 'subtract' : 'add'} it.`);
+      if ((mv.op === 'add') === (s > 0)) return `${Xh} is ${s > 0 ? 'added' : 'subtracted'} on that side, so ${doing} it does not cancel it. To cancel it, ${s > 0 ? 'subtract' : 'add'} it.`;
+    }
+    if (!eq.some((side) => termIn(side, X))) {
+      const inTerm = [...eq[0].t, ...eq[1].t].find((m) => !isWhole(m, X) && (topFactor(m, X) || bottomFactor(m, X)));
+      if (inTerm && (X.c[0] !== 1 || Object.keys(X.f).length)) {
+        const under = bottomFactor(inTerm, X);
+        return `${Xh} ${under ? 'divides' : 'multiplies'}: it is part of the term ${termHtml(unsigned(inTerm))}, so ${doing} ${Xh} does not remove it. To undo ${under ? 'a division, multiply' : 'a product, divide'} both sides by it.`;
       }
-      return judged(eq, tgt, mv, spare);
     }
-    if (has(X, tgt) && !eq.some((side) => termIn(side, X))) return miss(`${Xh} is not added to anything: ${T0} is multiplied in ${Th}. ${mv.op === 'add' ? 'Adding' : 'Subtracting'} it does not take it out of the term. Undo the other terms first, then what multiplies.`);
-    const inTerm = [...eq[0].t, ...eq[1].t].find((m) => !isWhole(m, X) && (topFactor(m, X) || bottomFactor(m, X)));
-    if (inTerm && !eq.some((side) => termIn(side, X))) {
-      const under = bottomFactor(inTerm, X);
-      return miss(`${Xh} ${under ? 'divides' : 'multiplies'}: it is part of the term ${termHtml(unsigned(inTerm))}, not added to it. ${mv.op === 'add' ? 'Adding' : 'Subtracting'} ${Xh} does not remove it; to undo ${under ? 'a division, multiply' : 'a product, divide'} both sides by it.`);
-    }
-    return judged(eq, tgt, mv, spare);
+    return plain;
   }
 
   // multiply or divide
   if (has(X, tgt)) {
-    if (mv.op === 'div' && n > 0) return miss(`You want ${T0} alone, not gone: dividing by ${T0} only moves it underneath on the other side.`);
-    if (mv.op === 'mul' && n > 0) return miss(`Multiplying by ${T0} puts ${T0} in more places (and makes ${symHtml(tgt, 2)}): it never gets it alone.`);
-    if (mv.op === 'div' && n < 0) return miss(`${T0} is already underneath: dividing by it puts ${symHtml(tgt, 2)} underneath. Multiply both sides by ${T0} to get it out from underneath.`);
-    return judged(eq, tgt, mv, spare);
+    if (n > 0) return mv.op === 'div' ? `you want ${T0} on top and alone: dividing by ${Xh} moves ${T0} underneath.` : `multiplying by ${Xh} puts more of ${T0} in the equation, not less.`;
+    if (mv.op === 'div') return `${T0} is already underneath. To get it out, multiply both sides by it.`;
+    return plain;
   }
-  if (X.c[0] < 0) return judged(eq, tgt, mv, spare);
+  if (X.c[0] < 0 || (X.c[0] === X.c[1] && !Object.keys(X.f).length)) return plain;
   const added = S.t.length > 1 && S.t.find((m) => isWhole(m, X) && m !== T);
-  if (added) return miss(`${Xh} is added, not multiplied: ${mv.op === 'div' ? 'dividing' : 'multiplying'} both sides by it does not remove it. ${sign(added) > 0 ? 'Subtract' : 'Add'} it on both sides instead.`);
-  if (topFactor(T, X)) {
-    if (mv.op === 'mul') return miss(`${Xh} already multiplies ${T0}: multiplying by it again makes it bigger, not gone. To undo a product, divide both sides by ${Xh}.`);
-    if (rest.length && !S.t.every((m) => topFactor(m, X))) {
-      return miss(`Dividing only one term: ${Xh} multiplies only ${Th}, and ${rest.map((m) => termHtml(unsigned(m))).join(' and ')} ${rest.length > 1 ? 'are' : 'is'} added on that side. Dividing both sides divides every term, so first move the added ${rest.length > 1 ? 'terms' : 'term'} to the other side, then divide.`);
-    }
-    return judged(eq, tgt, mv, spare);
-  }
-  if (bottomFactor(T, X)) {
-    if (mv.op === 'div') return miss(`${Xh} already divides here: dividing by it again puts more of it underneath. To undo a division, multiply both sides by ${Xh}.`);
-    return judged(eq, tgt, mv, spare);
-  }
-  return judged(eq, tgt, mv, spare);
-}
-// a legal move: helpful if it brings the symbol closer to alone; one that does not is forgiven once
-function judged(eq, tgt, mv, spare) {
-  const next = apply(eq, mv), before = far(eq, tgt), after = far(next, tgt), T0 = symHtml(tgt);
-  if (!info(next, tgt)) return { kind: 'miss', why: `That puts ${T0} in more than one place, so it can never stand alone.` };
-  if (after < before || isAlone(next, tgt)) return { kind: 'ok', eq: next };
-  if (spare) return { kind: 'miss', why: `A second move that does not bring ${T0} any closer to standing alone. Every move should undo something done to ${T0}.` };
-  return { kind: 'spare', eq: next, note: `True, but it does not bring ${T0} any closer to standing alone. One such move is forgiven.` };
+  if (added) return `${Xh} is ${sign(added) > 0 ? 'added' : 'subtracted'}, not multiplied, so ${mv.op === 'div' ? 'dividing' : 'multiplying'} by it does not remove it. ${sign(added) > 0 ? 'Subtract' : 'Add'} it on both sides instead.`;
+  if (mv.op === 'mul' && topFactor(T, X)) return `${Xh} already multiplies ${T0}, and now it is there twice. To undo a product, divide both sides by it.`;
+  if (mv.op === 'div' && bottomFactor(T, X)) return `${Xh} already divides ${T0}, and now it is there twice. To undo a division, multiply both sides by it.`;
+  return plain;
 }
 
-/** Play a list of moves from the start: { eqs (after each move that counted), lines, status: going|solved|miss, why, spare }. */
+/** Play a list of moves from the start: { eqs (after each move that counted), lines, status: going|solved|miss, why, spare }.
+ *  The only way to miss while moving is to run out of moves. */
 export function play(eq0, tgt, moves) {
-  let eq = eq0, spare = false, status = 'going', why = '', note = '';
+  let eq = eq0, spare = 0, status = 'going', why = '', note = '', used = 0;
   const lines = [{ html: eqHtml(eq0), say: 'Start' }];
   for (const mv of moves) {
     if (status !== 'going') break;
-    if (lines.length > MAX_MOVES) { status = 'miss'; why = 'Too many moves: start from the plan below.'; break; }
-    const r = judge(eq, tgt, mv, spare);
-    note = '';
-    if (r.kind === 'miss') { status = 'miss'; why = r.why; lines.push({ html: '', say: moveWords(mv), bad: true }); break; }
-    if (r.kind === 'spare') { spare = true; note = r.note; }
+    const r = judge(eq, tgt, mv);
+    note = r.note || '';
+    if (mv.op !== 'swap') used++;
+    if (r.note) spare++;
     eq = r.eq;
-    lines.push({ html: eqHtml(eq), say: moveWords(mv), spare: r.kind === 'spare' });
+    if (r.kind !== 'back') lines.push({ html: eqHtml(eq), say: moveWords(mv), spare: r.kind === 'spare' });
     if (isAlone(eq, tgt)) status = 'solved';
+    else if (used >= MAX_MOVES) { status = 'miss'; why = `Out of moves: every move was true, but ${symHtml(tgt)} is not alone after ${MAX_MOVES}. A shorter way is below.`; }
   }
   return { eq, lines, status, why, spare, note };
 }
@@ -363,7 +355,7 @@ export const EQS = {
   pow: { eq: 'Pw = W Dt^-1', topic: 'energy', dep: 'Pw', f: (o) => o.W / o.Dt },
   elev: { eq: 'FN - m g = m a', topic: 'other', dep: 'FN', f: (o) => o.m * o.a + o.m * o.g },
   usp: { eq: 'Us = 1/2 k x^2', topic: 'energy', dep: 'Us', f: (o) => 0.5 * o.k * o.x ** 2 },
-  acc: { eq: 'ac = v^2 r^-1', topic: 'kin', dep: 'ac', f: (o) => o.v ** 2 / o.r },
+  acc: { eq: 'ac = v^2 r^-1', topic: 'other'   /* not kin: Bridge 4 comes long before circular motion */, dep: 'ac', f: (o) => o.v ** 2 / o.r },
   ramp: { eq: 'm g h = 1/2 m v^2 + fk d', topic: 'energy', dep: 'h', f: (o) => (0.5 * o.m * o.v ** 2 + o.fk * o.d) / (o.m * o.g) },
   pop: { eq: '1/2 k x^2 = m g h + 1/2 m v^2', topic: 'energy', dep: 'x', f: (o) => Math.sqrt((2 * o.m * o.g * o.h + o.m * o.v ** 2) / o.k) },
   vat: { eq: 'v = v0 + a t', topic: 'kin', dep: 'v', f: (o) => o.v0 + o.a * o.t },
@@ -425,7 +417,7 @@ function check(q, a) {
   const r = play(q.eq0, q.tgt, moves), T0 = symHtml(q.tgt), plan = chainHtml(q.eq0, q.tgt);
   if (r.status === 'solved') {
     const n = r.lines.length - 1 - r.lines.filter((l) => /^Swap/.test(l.say)).length;
-    return { right: true, reason: `${T0} stands alone in ${n} ${n === 1 ? 'move' : 'moves'}${r.spare ? ' (one of them did not help, and was forgiven)' : ''}. ${plan}` };
+    return { right: true, reason: `${T0} stands alone in ${n} ${n === 1 ? 'move' : 'moves'}${r.spare ? ` (${r.spare === 1 ? 'one of them' : r.spare + ' of them'} did not help)` : ''}. ${plan}` };
   }
   if (r.status === 'miss') return { right: false, reason: `${r.why} ${plan}` };
   if (squareAlone(r.eq, q.tgt)) return { right: false, reason: `Forgetting the square root: ${symHtml(q.tgt, 2)} stands alone, but the question asks for ${T0}. Take the square root of both sides. ${plan}` };

@@ -91,6 +91,7 @@ const L2 = {
       const cards = shuffle(rng, [card('x', `${n(x)} ${unit}`), card('y', `${n(y)} ${unit}`), card('m1', `${m} ${unit}`), card('m2', `${m} ${unit}`), card('s', `${Math.abs(x) + Math.abs(y)} ${unit}`)]);
       return { ...base, key: `frac|${x}|${y}|${unit}`, ans,
         prompt: `Drag cards to build the unit vector ${hat('A')} along ${v('A')}.`,
+        given: [...base.given, { note: true, html: `The picture is only for the direction: ${v('A')} is drawn shorter than its real magnitude.` }],
         input: { type: 'sort', cards, equation: ans === 'hat' ? `${hat('A')} = ${frac(slot('P'), slot('Q'))} ${XH} + ${frac(slot('R'), slot('S'))} ${YH}` : `${hat('A')} = ⟨${frac(slot('P'), slot('Q'))}, ${frac(slot('R'), slot('S'))}⟩`,
           targets: [{ id: 'P', html: 'top of the x part' }, { id: 'Q', html: 'bottom of the x part' }, { id: 'R', html: 'top of the y part' }, { id: 'S', html: 'bottom of the y part' }],
           solution: { P: 'x', Q: 'm1', R: 'y', S: 'm2' }, tray: 'Cards (not all are used)' } };

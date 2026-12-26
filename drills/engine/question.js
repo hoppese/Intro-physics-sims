@@ -78,7 +78,7 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
       ans.append(h('p', { class: 'hint' }, q.input.hint || (q.input.slots.length > 1
         ? 'Drag from the dot along one axis, then along the other, to draw each arrow. Drag an arrow\'s tip to change it.'
         : 'Drag from the dot to draw the arrow. Drag again to change it.')),
-      h('p', { class: 'hint small' }, 'Keyboard: Tab to the dot, then use the arrow keys (Shift for bigger steps); Enter checks.'));
+      h('p', { class: 'hint small' }, `Keyboard: Tab to the dot, then use the arrow keys (${q.input.slots.some((x) => x.axis != null && x.step === 0.5) ? 'one press is half a square, ' : ''}Shift for bigger steps); Enter checks.`));
       if (q.input.zero) {
         const btn = h('button', { type: 'button', class: 'btn zero', 'aria-pressed': 'false' }, q.input.zero);
         const note = h('p', { class: 'hint small zeronote' });
@@ -141,7 +141,7 @@ export function mountQuestion(q, lv, { onSubmit, ids = true } = {}) {
     } else if (q.input.type === 'steps') {
       // rearrange an equation one move at a time (engine/steps.js): plain HTML, no picture
       input = mountSteps(ans, q.input, { live, onSubmit: () => form.requestSubmit() });
-      ans.append(h('p', { class: 'hint small' }, q.input.hint || 'Pick what to do to both sides, then what to do it with (or the other way round). A wrong move ends the question; swapping the sides is free.'));
+      ans.append(h('p', { class: 'hint small' }, q.input.hint || 'Pick what to do to both sides, then what to do it with (or the other way round). You do the same thing to both whole sides each time, so no move is wrong; you have 10 moves. Swapping the sides is free.'));
     } else if (q.input.type === 'choice') {
       const fs = h('fieldset', { class: 'choices' + (q.input.tiles ? ' tiles' : '') }, h('legend', { class: 'sr' }, 'Choose one'));
       q.input.options.forEach((o, k) => fs.append(h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'pick', value: k }), h('span', { html: o }))));

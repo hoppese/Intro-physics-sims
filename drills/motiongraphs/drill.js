@@ -82,10 +82,10 @@ const HOLLOW = 'Draw the whole graph: some dots are still hollow. Drag across it
 
 // ------------------------------------------------------------------ level 1: a story in pieces → x against t; read an x–t graph
 export const WHO = [
-  { who: 'a student', ref: 'the classroom door', away: 'walks away from the door', back: 'walks back toward the door', still: 'stands still' },
-  { who: 'a dog', ref: 'its kennel', away: 'trots away from the kennel', back: 'trots back toward the kennel', still: 'sits still' },
-  { who: 'a robot vacuum', ref: 'its charging dock', away: 'rolls away from the dock', back: 'rolls back toward the dock', still: 'stops' },
-  { who: 'a shopper', ref: 'the store entrance', away: 'walks away from the entrance', back: 'walks back toward the entrance', still: 'stops at a shelf' },
+  { who: 'a student', ref: 'the classroom door', short: 'the door', away: 'walks away from the door', back: 'walks toward the door', still: 'stands still' },
+  { who: 'a dog', ref: 'its kennel', short: 'the kennel', away: 'trots away from the kennel', back: 'trots toward the kennel', still: 'sits still' },
+  { who: 'a robot vacuum', ref: 'its charging dock', short: 'the dock', away: 'rolls away from the dock', back: 'rolls toward the dock', still: 'stops' },
+  { who: 'a shopper', ref: 'the store entrance', short: 'the entrance', away: 'walks away from the entrance', back: 'walks toward the entrance', still: 'stops at a shelf' },
 ];
 // s still, a away, b back; S slowly, F quickly (the only stories where one moving piece is steeper than another)
 export const STORIES = ['s a s', 'a s b', 's b s', 'a b', 'b a', 'aS aF', 'aF aS s', 'bF s aS', 's aF bS', 'a s a', 'b s b'].map((s) => s.split(' '));
@@ -109,7 +109,7 @@ const pieceWords = (w, P) => {
 };
 const L1_FEATURES = ['rest', 'fast', 'back', 'turn'];
 export const FEATURE_ASK = {
-  rest: 'at rest', fast: 'moving fastest', back: `moving in the −${X} direction (back toward the start)`, turn: 'turning around',
+  rest: 'at rest', fast: 'moving fastest', back: `moving in the −${X} direction`, turn: 'turning around',
 };
 function markGraph(rng, feature) {
   const SL = [0, 0.5, -0.5, 0.75, -0.75, 1.5, -1.5, 2, -2];
@@ -155,9 +155,9 @@ const L1 = {
     return {
       key, kind: 'mark', feature, pieces: made.pieces, target: made.target, geo: g, view: viewOf(g, g),
       scene: [...frameShapes(g), curveOf(made.pieces, g, 'gplot')],
-      prompt: `The graph shows the position ${X} of ${P.who} (${X} is the distance from ${P.ref}). Put the dot on the graph at a time when ${THE(P.who)} is <b>${FEATURE_ASK[feature]}</b>.`,
+      prompt: `The graph shows the position ${X} of ${P.who} (${X} is the distance from ${P.ref}). Put the dot on the graph at a time when ${THE(P.who)} is <b>${FEATURE_ASK[feature]}</b>${feature === 'back' ? ` (toward ${X} = 0, ${P.short})` : ''}.`,
       alt: 'A graph of x in meters against t in seconds made of four straight pieces.',
-      input: { type: 'point', box: [0, g.yb, T, g.yt], step: 0.5, start: [5, Y(g, 4)], aria: 'Dot on the graph', hint: 'Tap the graph line, or drag the dot along it.' },
+      input: { type: 'point', box: [0, g.yb, T, g.yt], step: 0.5, start: [5, Y(g, 4)], aria: 'Dot on the graph', hint: 'Tap the graph line to put a dot there, then drag it to move it.' },
     };
   },
   check(q, a) {
@@ -193,7 +193,7 @@ function checkStory(q, a) {
   if (a.some((v) => v == null)) return { incomplete: HOLLOW };
   const res = comparePlot(q.pieces, a, { mode: 'line', ts: TS, step: 0.5 });
   const P = WHO[q.who];
-  if (res.ok) return { right: true, reason: 'Flat while standing still, a line going up while moving away, down while coming back; steeper is faster.' };
+  if (res.ok) return { right: true, reason: `Flat while standing still, a line going up while moving away, down while moving toward ${X} = 0; steeper is faster.` };
   const reveal = [curveOf(q.pieces, q.geo, 'plot ans')], is = res.issue;
   if (is.kind === 'steep') {
     const p = q.pieces[is.piece], o = q.pieces[is.other];

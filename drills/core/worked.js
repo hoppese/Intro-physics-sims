@@ -76,7 +76,7 @@ export const WORKED = {
   'vecadd.bycomp': ex(`${v('A')} = ${ang('3.2', '−1.5')} m and ${v('B')} = ${ang('−4.6', '2.7')} m. Find ${v('R')} = ${v('A')} + ${v('B')}.`,
     `The ${i('x')} parts: 3.2 m + (−4.6 m) = −1.4 m.`, `The ${i('y')} parts: −1.5 m + 2.7 m = 1.2 m.`,
     `${v('R')} = ${ang('−1.4', '1.2')} m = (−1.4 ${XH} + 1.2 ${YH}) m. An ${i('x')} part is never added to a ${i('y')} part.`),
-  'components.draw': ex(`${v('A')} runs from the origin to (−4, 3). Draw its components.`,
+  'components.draw': ex(`${v('A')} runs from the origin to (−4, 3). Draw its two pieces along the axes.`,
     `${c('A', 'x')}: along the ${i('x')} axis from the tail, 4 squares to the left.`, `${c('A', 'y')}: along the ${i('y')} axis from the tail, 3 squares up.`,
     `Check: 4 squares left and then 3 up lands on the tip of ${v('A')}.`),
   'components.trig': ex(`${i('θ')} = 35° is measured from the −${i('y')} axis, and ${v('A')} points down and to the right. Which expressions give the components?`,

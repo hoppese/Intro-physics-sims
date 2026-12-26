@@ -45,11 +45,12 @@ export function mountSteps(host, spec, opts = {}) {
   });
 
   function move(mv) {
+    const before = state.lines.length;
     moves.push(mv);
     state = spec.play(moves);
     paint();
-    const last = state.lines[state.lines.length - 1];
-    say(`${last.say.replace(/<[^>]+>/g, '')}.` + (state.note ? ' ' + state.note.replace(/<[^>]+>/g, '') : ''));
+    const last = state.lines[state.lines.length - 1], said = state.lines.length > before;   // (a move that was not written down: only the note)
+    say((said ? `${last.say.replace(/<[^>]+>/g, '')}.` : '') + (state.note ? ' ' + state.note.replace(/<[^>]+>/g, '') : ''));
     if (state.status !== 'going') opts.onSubmit?.();
   }
 

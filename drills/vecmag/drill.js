@@ -149,7 +149,7 @@ const L3 = {
       prompt: `What is the magnitude ${MS} of the ${K.what} ${v(L)}?` };
     if (kind === 'ruler') {
       const R = ruler();
-      return { ...base, prompt: base.prompt + ' Slide the marker along the ruler to it (within 0.2 counts).',
+      return { ...base, prompt: base.prompt + ' Slide the marker along the ruler to it. An answer within 0.2 is right.',
         view: [-7.4, -8.1, 7.4, 5.2], scene: [...P.shapes, ...R.shapes, { t: 'label', at: [rx(RULER.max) + 0.1, RULER.y + 0.75], s: K.unit, c: 'tickl', anchor: 'end' }],
         input: { type: 'track', stops: R.stops.map((st) => ({ ...st, say: `${MS} = ${st.v.toFixed(1)} ${K.unit}` })), start: 0, aria: 'Magnitude marker', idle: 'Slide the marker to the magnitude.', hint: 'Slide the marker along the ruler.' } };
     }

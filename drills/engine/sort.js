@@ -12,6 +12,8 @@
 // Mouse or finger: drag a card onto a box (a card dropped anywhere else goes back). Or tap a card, then tap a box; with
 // a single card, tapping a box is enough. Keyboard: Tab to a card; Right and Down move it into the next free box, Left
 // and Up back (the tray comes before the first box); Enter checks.
+import { plain } from './math.js';
+
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
 export function mountSort(host, spec, opts = {}) {
@@ -38,7 +40,7 @@ export function mountSort(host, spec, opts = {}) {
     if (inl) {
       inl.className = 'bin inlinebin' + (lone ? ' lone' : '');
       inl.replaceChildren(...(lone ? [] : [el('span', 'binlbl', t.id)]), el('span', 'binslot'));
-      inl.setAttribute('aria-label', (t.html || '').replace(/<[^>]+>/g, '') || 'the blank');
+      inl.setAttribute('aria-label', plain(t.html || '') || 'the blank');
     }
     else b.append(el('span', 'binlbl', t.html), el('div', 'binslot'));
     b.addEventListener('click', () => { if (locked) return; const c = picked || (spec.cards.length === 1 ? spec.cards[0].id : null); if (c) { put(c, t.id); cEls.get(c).focus({ preventScroll: true }); } });
@@ -47,15 +49,15 @@ export function mountSort(host, spec, opts = {}) {
   for (const c of spec.cards) {
     const b = el('button', 'chip', c.html); b.type = 'button'; b.dataset.card = c.id;
     b.setAttribute('aria-roledescription', 'draggable card');
-    b.setAttribute('aria-label', `${(c.say || c.short || c.html).replace(/<[^>]+>/g, '')}. Right and Left move it between the boxes; Enter checks.`);
+    b.setAttribute('aria-label', `${plain(c.say || c.short || c.html)}. Right and Left move it between the boxes; Enter checks.`);
     cEls.set(c.id, b);
     wire(b, c.id);
   }
   if (eq) box.append(eq, tray); else box.append(tray, targets);
   host.append(box);
   const order = ['', ...spec.targets.map((t) => t.id)];
-  const nameOf = (tid) => (tid ? ((t) => t.say || t.html)(spec.targets.find((t) => t.id === tid)).replace(/<[^>]+>/g, '') : 'the tray');
-  const shortOf = (cid) => (((c) => c.say || c.short)(spec.cards.find((c) => c.id === cid)) || '').replace(/<[^>]+>/g, '');
+  const nameOf = (tid) => (tid ? plain(((t) => t.say || t.html)(spec.targets.find((t) => t.id === tid))) : 'the tray');
+  const shortOf = (cid) => plain(((c) => c.say || c.short)(spec.cards.find((c) => c.id === cid)) || '');
 
   function paint() {
     for (const [cid, tid] of Object.entries(place)) {

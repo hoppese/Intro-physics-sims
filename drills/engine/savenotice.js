@@ -6,6 +6,7 @@
 //   const n = mountSaveNotice({ retry: async () => savedResult, what: 'homework' })
 //   n.saved(result, fromRetry)   result = { ok } from a save; a failure shows the red bar with the retry button
 //   n.locked()                   this copy is open in another tab and has stopped saving
+//   n.closed()                   the due time came while the page was open: it has stopped taking answers
 //   n.offline(html)              not opened from Moodle (or Moodle could not be reached at the start)
 //   n.unreadable()               saved work is there but cannot be read
 // No imports, so the drills and pre-labs (plain ES modules, not bundled) can load it as it is.
@@ -18,6 +19,7 @@ export const MESSAGES = {
   savedRetry: 'Saved: your work is in Moodle now.',
   savedAgain: 'Saved again: your work is in Moodle now.',
   locked: (what) => `<b>This ${what} is open in another tab or window.</b> This copy has stopped saving, so the two copies cannot overwrite each other. Work in the other one, or reload this tab to work here instead.`,
+  closed: (what) => `<b>This ${what} has closed: its due time has come.</b> Everything you answered before then is saved in Moodle and counts. Nothing more can be answered here.`,
   unreadable: '<b>Your saved work could not be read back from Moodle.</b> Your grade so far is still in Moodle. Please tell your instructor before you answer anything here.',
   noConnection: (what) => `<b>Not connected to Moodle.</b> This ${what} could not start saving to Moodle, so nothing you do here is in the grade book. Reload the page (log in again if Moodle asks). Tell your instructor if it keeps happening.`,
   retry: 'Try saving again',
@@ -49,6 +51,8 @@ export function mountSaveNotice({ retry, what = 'homework', doc = globalThis.doc
       }
     },
     locked() { show('locked', MESSAGES.locked(what)); },
+    /** The due time came while the page was open: the same quiet bar, and nothing after it changes it. */
+    closed() { show('locked', MESSAGES.closed(what)); },
     offline(msg) { show('offline', msg); },
     unreadable() { show('bad', MESSAGES.unreadable); },
     get state() { return state; },

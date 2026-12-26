@@ -369,7 +369,7 @@ main[inert] { opacity: .6; }
 .eqline .eqs { font-size: 19px; line-height: 2.1; }
 .eqline.cur { border-color: var(--acc); background: var(--bg); }
 .eqline.cur .eqs { font-size: 21px; }
-.eqline.spare .mv::after { content: ' (did not help: forgiven once)'; color: var(--hi); }
+.eqline.spare .mv::after { content: ' (true, but it did not help)'; color: var(--hi); }
 .eqline.bad { border-color: var(--bad); background: var(--bad-soft); } .eqline.bad .mv { color: var(--bad); font-weight: 600; text-decoration: line-through; }
 .stepnote { color: var(--hi); font-size: 14.5px; margin: 0; } .stepnote:empty { display: none; }
 .stepops, .steptiles { display: flex; flex-wrap: wrap; gap: 8px; }
