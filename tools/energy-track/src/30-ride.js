@@ -45,6 +45,7 @@ class Ride {
       if (ev.kind === 'confirm') { if (c) E.push(c); this.stash = null; continue; }
       if (ev.kind === 'fast' || ev.kind === 'slow') { if (!c || (c.kind === ev.kind && (ev.kind === 'fast') === (ev.d.v > c.d.v))) this.stash = ev; continue; }
       if (c && ev.kind === 'marker' && c.kind === 'fast' && Math.abs(c.t - ev.t) < 1e-9) c = null;      // (the end of the ramp is its fastest point: one event, not two)
+      if (c && c.kind === 'slow' && (ev.d.v ?? 0) < c.d.v) c = null;      // (never picked up speed again: a ripple of a level floor, seen when a run goes on from a moment gone back to)
       if (c) { E.push(c); } this.stash = null; const L = E[E.length - 1]; if (ev.kind === 'done' && L && L.kind === 'turn' && L.t === ev.t) E.pop(); E.push(ev); }      // (stopped by friction: the stop, not a turning point)
     this.pending = []; }
   // is the speed rising (1) or falling (-1) here on the track (0: neither, or not on the track)

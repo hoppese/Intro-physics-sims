@@ -71,7 +71,7 @@ const Fmt = {
   m(x) { return Fmt.unit(x, 'm'); },
   kg(x) { return Fmt.unit(x, 'kg'); },
   acc(x) { return Fmt.unit(Math.abs(x) < 5e-5 ? 0 : x, 'm/s²'); },
-  vel(x) { return Fmt.unit(Math.abs(x) < 5e-5 ? 0 : x, 'm/s'); },
+  vel(x) { return Fmt.unit(Math.abs(x) < 0.01 ? 0 : x, 'm/s'); },   // (a turning point is caught to within a step: 0, not 0.003 m/s)
   deg(x, d) { return Fmt.fix(x, d == null ? 1 : d) + '°'; },
   point(p, d) { return '(' + Fmt.num(p.x, d) + ', ' + Fmt.num(p.y, d) + ')'; },
   time(t) { return Fmt.fix(t, 2) + ' s'; },

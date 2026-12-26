@@ -33,11 +33,11 @@ const ASK = {
   a: { name: 'acceleration', sym: 'a' },
   F: { name: 'net force', sym: 'F' },
 };
-const L1 = {
+const whichWay = (asks) => ({
   id: 'which', title: 'Which way?',
   intro: `An object goes around a circle at a steady speed. Its speed does not change, but its direction does, all the time. The curved arrow shows which way it goes around. Draw arrows from the object; only their direction counts.`,
   gen(rng) {
-    const a = int(rng, 0, 359), s = pick(rng, [1, -1]), ask = pick(rng, ['v', 'a', 'F']);
+    const a = int(rng, 0, 359), s = pick(rng, [1, -1]), ask = pick(rng, asks);
     const P = add([0, 0], dirv(a), R);
     return {
       key: `${a}|${s}|${ask}`, a, s, ask, P, want: ask === 'v' ? tangent(a, s) : inward(a),
@@ -68,7 +68,8 @@ const L1 = {
     }
     return { right: false, reason: why, reveal: [answerArrow(q.P, q.want, label), { t: 'line', from: q.P, to: [0, 0], c: 'ans', dash: true }] };
   },
-};
+});
+const L1 = whichWay(['v', 'a', 'F']);
 
 // ------------------------------------------------------------------ level 2: the string breaks
 const L2 = {
@@ -223,4 +224,6 @@ const L3 = {
   },
 };
 
+/** The first two levels without the net force. Its own id, so its medals are kept apart. */
+export const kinematicsOnly = { id: 'circular-kinematics', title: TITLE, levels: [whichWay(['v', 'a']), L2] };
 export default { id: 'circular', title: TITLE, levels: [L1, L2, L3] };

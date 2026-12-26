@@ -229,4 +229,7 @@ for (const k of Object.keys(PRESETS)) { const s = new Sim(); s.choose(k); const 
 // from rest, friction's first step is as exact as the rest (kinetic friction acts at the instant it starts to slide)
 { const s = new Sim(); s.choose('ramp'); s.ride.advance(Ride.H); const r = Math.PI / 6, a = G * (Math.sin(r) - 0.3 * Math.cos(r)); near(s.ride.st.ud, a * Ride.H, 1e-12, 'Ramp: one step from rest gives v = a t with a = g (sin θ − μk cos θ)'); }
 
+// a run that goes on from the fastest moment of a level floor must not call the floor "Slowest" (tester T18, 2026-12-26)
+{ const s = new Sim(); s.choose('valley'); s.setRider('ball'); let slow = 0; for (let k = 0; k < 60; k++) { s.seek(2.3 + (k % 7) * 0.02); s.nextEvent(); s.nextEvent(); slow += s.ride.events.filter((e) => e.kind === 'slow').length; } ok(slow === 0, 'Valley: its floor is never the slowest point (' + slow + ')'); }
+
 done('physics');
