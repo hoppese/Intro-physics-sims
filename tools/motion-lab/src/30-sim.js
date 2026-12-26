@@ -69,7 +69,10 @@ class Sim {
   // the steering a target is matched with by default: a different quantity from the graph's (Seth, 2026-12-20)
   static steerFor(T) { return T && T.kind === 'v' ? 'a' : 'v'; }
   static steerKey(k) { k = String(k == null ? '' : k).toLowerCase(); return { x: 'x', position: 'x', drag: 'x', v: 'v', velocity: 'v', throttle: 'v', a: 'a', acceleration: 'a', pedal: 'a' }[k] || null; }
-  constructor() { this.stage = 0; this.allControls = false; this.opened = null; this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.steer = Sim.steerFor(TARGETS[0]); this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
+  // the throttle and the pedal are one lever centered on zero: 'spring' goes back to zero when let go, 'stay' stays where it is put
+  static LEVERS = [['spring', 'Springs back'], ['stay', 'Stays']];
+  static leverKey(k) { k = String(k == null ? '' : k).toLowerCase(); return { spring: 'spring', springs: 'spring', stay: 'stay', stays: 'stay' }[k] || null; }
+  constructor() { this.lever = 'spring'; this.holdOn = false; this.stage = 0; this.allControls = false; this.opened = null; this.mode = 'match'; this.task = 'drive'; this.targetKey = TARGETS[0].key; this.steer = Sim.steerFor(TARGETS[0]); this.sketchOf = 'v'; this.carsKey = 'chase'; this.caseKey = 'turn';
     this.cars = null; this.useCars(Sim.CARS[0]); this.prog = { build: 'a', x0: 0, v0: 0, pieces: Sim.PROGRAM.map((p, i) => ({ id: i + 1, ...p })), vpieces: Sim.VPROGRAM.map((p, i) => ({ id: i + 1, ...p })) }; this.diag = null; this.useCase(Sim.CASES.find((c) => c.key === 'turn'));
     this.toss = { game: 'free', g: 9.8, y0: 1.5, v0: 8.4, seed: 1 + Math.floor(Math.random() * 999999), tgt: null, guess: '', launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } };
     this.launch = { game: 'free', g: 9.8, H: 0, speed: 14, angle: 55, entry: 'polar', graphs: 'v', seed: 1 + Math.floor(Math.random() * 999999), tgt: null, want: null, kind: 'ground', guess: '', pick: null, launch: null, scored: null, last: null, msg: '', tally: { n: 0, hits: 0 } }; this.lnSync('polar');
@@ -78,7 +81,7 @@ class Sim {
   bump() { this.rev++; this.dirty = true; }
   // what the panel shows depends on: when it changes, the panel is drawn again (the clock's numbers ten times a second,
   // and the moment a run stops, which is rarely on a tenth: without it the end's read-outs stayed a moment behind)
-  get shownStamp() { return this.rev + '|' + Math.floor(this.t * 10) + '|' + (this.playing ? 1 : 0) + '|' + (this.result ? this.result.pct : '') + '|' + (this.driving ? Math.round(this.driver.cmd * 100) + ',' + this.driver.pedal + ',' + this.steer + ',' + (this.liveScore ? this.liveScore.pct : '') : ''); }
+  get shownStamp() { return this.rev + '|' + Math.floor(this.t * 10) + '|' + (this.playing ? 1 : 0) + '|' + (this.result ? this.result.pct : '') + '|' + (this.driving ? Math.round(this.driver.cmd * 100) + ',' + this.driver.pedal + ',' + this.steer + ',' + (this.liveScore ? this.liveScore.pct : '') + ',' + this.lever + (this.holdOn ? 1 : 0) + (this.driver.pushing ? 1 : 0) + (this.driver.back ? 1 : 0) : ''); }
   static fix(spec, v) { if (v === '' || v == null) return null; v = Number(v); if (!isFinite(v)) return null; return Math.round(clamp(v, spec.min, spec.max) * 1e6) / 1e6 || 0; }
 
   // ---- staged controls (67-stage.js): which controls are there ----
@@ -104,7 +107,7 @@ class Sim {
     this.useSteer(Sim.steerFor(this.target)); this.reset(); return true; }
   // how the cart is steered: 'x' (drag it), 'v' (the throttle) or 'a' (the pedal); also the words position, velocity, acceleration
   setSteer(k) { k = Sim.steerKey(k); if (!k) return false; this.useSteer(k); this.reset(); return true; }
-  useSteer(k) { this.steer = k; this.driver.mode = k; this.driver.keys = 0; }
+  useSteer(k) { this.steer = k; this.driver.mode = k; this.driver.keys = 0; this.driver.pushing = false; }
   setSketchOf(k) { if (k !== 'x' && k !== 'v') return false; this.sketchOf = k; this.reset(); return true; }
   useCars(P) { this.carsKey = P.key || null; this.cars = { A: { ...P.A }, B: { ...P.B }, time: P.time }; }
   setCars(k) { const P = Sim.CARS.find((c) => c.key === k); if (!P) return false; this.useCars(P); this.reset(); return true; }
@@ -146,10 +149,12 @@ class Sim {
   // ---- the clock ----
   reset() { this.playing = false; this.t = 0; this.reached = 0; this.rec = []; this.result = null; this.sketch = new Float64Array(Sim.N).fill(NaN); this.checked = false; this.ghost = null; this.lastPen = null;
     // (steering by the pedal, the cart is already rolling at the target's first velocity: a pedal cannot jump to it)
-    if (this.driving) { const q = this.target.motion.at(0); this.driver.place(q.x, this.steer === 'a' ? q.v : 0); } this.bump(); }
-  play() { if (this.t >= this.T - 1e-9) { if (this.driving) this.reset(); else this.t = 0; }
+    if (this.driving) { const q = this.target.motion.at(0); this.driver.place(q.x, this.steer === 'a' ? q.v : 0); this.driver.set = false; } this.bump(); }
+  play() { const d0 = this.driver, own = this.driving && this.springy && this.steer === 'v' && d0.set;      // (own: the throttle was moved while the clock stood still)
+    // (a throttle set after a run has ended is for the next run: the restart keeps it)
+    if (this.t >= this.T - 1e-9) { if (this.driving) { const v = own ? d0.cmd : 0; this.reset(); if (v) this.throttle(v); } else this.t = 0; }
     // (driving on from a moment scrubbed back to: the rest of that run is dropped, and the cart carries on from there)
-    if (this.driving && this.rec.length && this.t < this.recEnd - 1e-9) { const s = this.recAt(this.t), d = this.driver; this.rec = this.rec.filter((r) => r.t <= this.t + 1e-9); d.x = s.x; d.v = s.v; d.a = s.a; d.cmd = s.v; d.drag = null; this.result = null; }
+    if (this.driving && this.rec.length && this.t < this.recEnd - 1e-9) { const s = this.recAt(this.t), d = this.driver; this.rec = this.rec.filter((r) => r.t <= this.t + 1e-9); d.x = s.x; d.v = s.v; d.a = s.a; if (!own) d.cmd = this.springy ? this.snapLever(s.v) : s.v; d.back = null; d.drag = null; this.result = null; }
     this.playing = true; this.bump(); }
   pause() { if (!this.playing) return; this.playing = false; this.bump(); }
   toggle() { if (this.playing) this.pause(); else this.play(); }
@@ -162,21 +167,47 @@ class Sim {
     if (!this.rec.length) this.rec.push({ t: 0, x: d.x, v: d.v, a: d.a });
     for (let i = 0; i < n && this.t < this.T - 1e-9; i++) { d.step(h); this.t = Math.min(this.T, this.t + h); if (this.t - this.rec[this.rec.length - 1].t >= 1 / 60 - 1e-9 || this.t >= this.T - 1e-9) this.rec.push({ t: this.t, x: d.x, v: d.v, a: d.a }); }
     this.reached = this.t; if (this.t >= this.T - 1e-9) this.finish(); }
-  finish() { if (this.driving && !this.result) this.result = this.driveScore(); }
+  finish() { if (this.driving && !this.result) this.result = this.driveScore();
+    // (the run is over: a held throttle goes back to zero, so the next run does not start with the last piece's velocity)
+    if (this.driving) { const d = this.driver; if (this.springy && this.steer === 'v' && !d.pushing) { d.cmd = 0; d.back = null; } d.set = false; } }
   get recEnd() { return this.rec.length ? this.rec[this.rec.length - 1].t : 0; }
   // the driven cart at time t: from the recording (or where it stands, before a run)
   recAt(t) { const R = this.rec, d = this.driver; if (!R.length) return { x: d.x, v: d.v, a: d.a }; if (t >= R[R.length - 1].t) { const r = R[R.length - 1]; return { x: r.x, v: r.v, a: r.a }; }
     let lo = 0, hi = R.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (R[m].t <= t) lo = m; else hi = m; } const a = R[lo], b = R[hi], k = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0;
     return { x: a.x + (b.x - a.x) * k, v: a.v + (b.v - a.v) * k, a: a.a + (b.a - a.a) * k }; }
   // move the clock to t (dragging along the graphs): anywhere already played
-  seek(t) { this.playing = false; this.t = clamp(t, 0, this.driving ? this.recEnd : this.T); this.reached = Math.max(this.reached, this.t); this.tossSee(); this.bump(); }
+  seek(t) { this.playing = false; this.driver.set = false; this.t = clamp(t, 0, this.driving ? this.recEnd : this.T); this.reached = Math.max(this.reached, this.t); this.tossSee(); this.bump(); }
   get canSeek() { return this.driving ? this.rec.length > 1 && !this.playing : true; }
 
   // ---- the driven cart ----
   driveScore() { const k = this.target.kind; return score(this.rec.map((r) => ({ t: r.t, val: r[k] })), this.target, k, this.steer === 'a'); }
   get liveScore() { return this.rec.length > 10 ? this.driveScore() : null; }
-  throttle(v) { if (!this.driving) return; const d = this.driver; d.drag = null; d.cmd = clamp(Number(v) || 0, -Driver.VMAX, Driver.VMAX); d.v = d.cmd; this.bump(); }
-  stopCart() { if (!this.driving) return; if (this.steer === 'a') { this.setPedal(0); return; } this.driver.cmd = 0; this.driver.keys = 0; this.bump(); }
+  // (while the clock runs, the next step takes up the new velocity, so that the a–t graph shows the change)
+  throttle(v) { if (!this.driving) return; const d = this.driver; d.drag = null; d.back = null; d.set = true; d.cmd = clamp(Number(v) || 0, -Driver.VMAX, Driver.VMAX); if (!this.playing) d.v = d.cmd; this.bump(); }
+  stopCart() { if (!this.driving) return; if (this.steer === 'a') { this.setPedal(0); return; } this.driver.cmd = 0; this.driver.keys = 0; this.driver.back = null; this.driver.set = true; this.bump(); }
+
+  // ---- the lever: the throttle (vₓ) or the pedal (aₓ), centered on zero. Push it and let go: it springs back to zero.
+  // Held instead: a click on its scale, Shift (or the Hold button) as it is let go, or the arrow keys, which step a held
+  // value. With lever 'stay' nothing springs back. (No forward or reverse gear: turning around goes through zero.) ----
+  get springy() { return this.lever === 'spring'; }
+  get hasLever() { return this.driving && this.steer !== 'x'; }
+  get leverSpec() { return this.steer === 'a' ? { max: Driver.AMAX, step: Driver.ASTEP, val: this.driver.pedal } : { max: Driver.VMAX, step: Driver.VSTEP, val: this.driver.cmd }; }
+  // held: away from zero, though nobody is pushing it and it is not on its way back
+  get held() { const d = this.driver; return this.hasLever && this.springy && !d.pushing && !d.back && this.leverSpec.val !== 0; }
+  setLever(k) { k = Sim.leverKey(k); if (!k) return false; this.lever = k; this.driver.keys = 0; this.driver.back = null; if (k === 'stay') this.holdOn = false; this.bump(); return true; }
+  // on its 0.05 steps, within its range (an exact zero, never −0; halfway goes outward, the same on both sides)
+  snapLever(v) { const L = this.leverSpec, n = Math.round(1 / L.step); v = Number(v); return isFinite(v) ? Math.sign(v) * Math.round(clamp(Math.abs(v), 0, L.max) * n) / n || 0 : 0; }
+  leverSet(v) { v = this.snapLever(v); if (this.steer === 'a') this.setPedal(v); else this.throttle(v); }
+  leverPush(v) { if (!this.hasLever) return false; this.driver.pushing = true; this.leverSet(v); return true; }
+  leverLetGo(hold) { const d = this.driver; if (!d.pushing) return false; d.pushing = false; if (this.springy && !hold) this.leverBack(); this.bump(); return true; }
+  leverHold(v) { if (!this.hasLever) return false; this.driver.pushing = false; this.leverSet(v); return true; }
+  leverNudge(n) { const L = this.leverSpec; return this.leverHold((this.driver.back ? 0 : L.val) + n * L.step); }
+  // (asked for zero, by ■ Stop, ↓, 0 or a click on it: at once, as ■ Stop always did; only a lever let go swings back)
+  leverZero() { if (!this.hasLever) return false; this.driver.pushing = false; this.stopCart(); return true; }
+  leverBack() { const d = this.driver; if (this.steer === 'a') { this.setPedal(0); return; } d.set = true; d.keys = 0;
+    if (!this.playing) { d.cmd = 0; d.back = null; } else if (!d.back && d.cmd !== 0) d.back = { v: d.cmd, t: 0 }; this.bump(); }
+  // the Hold button: on, the lever stays where it is next let go; off, a held value is let go too
+  toggleHold() { if (this.holdOn || this.held) { this.holdOn = false; if (this.held) this.leverZero(); } else this.holdOn = true; this.bump(); }
   // the pedal: aₓ on its 0.05 m/s² steps (−1 to +1); n steps up or down; Release sets it to zero
   setPedal(a) { if (!this.driving || this.steer !== 'a') return false; const d = this.driver; d.pedal = Driver.pedalOf(a); if (!this.playing && !this.rec.length) d.a = d.pedal; this.bump(); return true; }
   pedalStep(n) { return this.setPedal(this.driver.pedal + n * Driver.ASTEP); }

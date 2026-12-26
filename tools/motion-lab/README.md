@@ -5,7 +5,7 @@ on one road, program the motion piece by piece, the motion diagram, toss a ball,
 
 - `src/*.js` the bench (10 numbers, 20 the motion itself, 30 the Sim state, 50/55 drawing, 66 bench tasks, 68 the weekly sprint, 70 the panel and
   the share link, 80 the component); `markup.html` the page around the canvas.
-- `build.sh` runs `test/t-kin.js`, `test/t-scene.js`, `test/t-task.js`, `test/t-hold.js`, `test/t-sprint.js` and `test/t-steer.js`, then writes the bundle `motion-lab/index.html`
+- `build.sh` runs `test/t-kin.js`, `test/t-scene.js`, `test/t-task.js`, `test/t-hold.js`, `test/t-sprint.js`, `test/t-steer.js`, `test/t-lever.js` and `test/t-stage.js`, then writes the bundle `motion-lab/index.html`
   (never edit the bundle by hand). `build.sh test` runs the tests only.
 - Share links: `?activity=…` with full-word keys (see the comment above `Link` in `src/70-panel.js`).
 
@@ -15,13 +15,27 @@ Seth, 2026-12-20: in graph matching the student steers **one** quantity and matc
 (setting vₓ to trace a v–t target is only tracing). "Steer with" in the panel picks one control at a time (`Sim.steer`):
 
 - **Position (drag)**: drag the cart (let go and it stops). The only way the cart can be dragged.
-- **Velocity**: the Throttle slider (±1.5 m/s); hold → or ← to change vₓ at 0.2 m/s², ↓ (or ■ Stop) stops.
-- **Acceleration**: the Pedal slider, −1 to +1 m/s² in 0.05 steps (a tick marks 0), with − and + steppers (hold to repeat)
-  and Release (aₓ = 0); → and ← step it by 0.05 (repeating as the key repeats), ↓ or 0 releases it. vₓ and x come from
-  adding up aₓ exactly. The cart starts rolling at the target's first velocity (a pedal cannot jump to it), and the pedal
-  keeps its setting through ↺, so a student can set it before ▶ Run. At an end of the track the cart stops (vₓ = 0, aₓ
-  reads 0) until pushed away; never faster than 1.5 m/s. The score's tolerance is 1.2 times the usual for the pedal
-  (`SCORE_LOOSE`): a half-second late start on "Slow down and come back", then a steady −0.1 m/s², scores 83 %.
+- **Velocity**: the Throttle lever, ±1.5 m/s in 0.05 steps.
+- **Acceleration**: the Pedal lever, −1 to +1 m/s² in 0.05 steps. vₓ and x come from adding up aₓ exactly. The cart starts
+  rolling at the target's first velocity (a pedal cannot jump to it), and a held pedal keeps its setting through ↺, so a
+  student can set it before ▶ Run. At an end of the track the cart stops (vₓ = 0, aₓ reads 0) until pushed away; never faster
+  than 1.5 m/s. The score's tolerance is 1.2 times the usual for the pedal (`SCORE_LOOSE`): a half-second late start on "Slow
+  down and come back", then a steady −0.1 m/s², scores 83 %.
+
+### The lever (Seth, 2026-12-26)
+
+Throttle and Pedal are one control: a lever centered on zero, with ▶ Run, the way back to zero (■ Stop or Release) and Hold
+beside it. Right is positive, left negative; turning around is one motion through zero. Let go and it **springs back**: the
+throttle in 0.1 s (`Driver.RETURN`, a smooth fall of vₓ), the pedal at once (vₓ has no jump).
+Asked for zero (■ Stop, ↓, 0, a click on 0), the throttle is at zero at once, as ■ Stop always was.
+
+- **Holding a value**: click the scale (or click the track quickly); Shift as the lever is let go; the Hold button (a second
+  finger on it works too); → and ←, one 0.05 step a press, about 8 a second held down; − and +. The panel then says
+  "holding +0.50 m/s". A new push, 0, ↓, ■ Stop, a click on 0, the end of the track or the end of the run ends the hold.
+  A throttle held before ▶ Run, also after a finished run, is kept for the run.
+- **Lever: Stays** (`?lever=stay`, read in every mode, tasks too) is the behavior before that day: the lever stays where it is
+  put, and holding → or ← changes vₓ at 0.2 m/s² (the pedal steps by 0.05). A student may switch; it is never a change to a task.
+- The rules are in `Sim` ("the lever"), the pointer and keys in `80-component.js`, the tests in `test/t-lever.js`.
 
 Choosing a target picks its pairing: an x–t target is steered by velocity, a v–t target by acceleration (the menu says so
 under each name). Any other pairing can still be chosen in the open bench; a same-quantity one says it is "just tracing".

@@ -32,6 +32,10 @@ class Panel {
       sprintA: 'Weekly Sprint, a v–t graph: steer by acceleration. The cart starts rolling at the target’s first velocity and its clock starts by itself; set the Pedal (→ and ← step it by 0.05 m/s², ↓ or 0 releases it). While aₓ is held, vₓ keeps changing.',
       driveX: 'Steer by position: press ▶ Run, then drag the cart along the track, as if walking in front of a motion sensor (let go and it stops). The score compares your graph with the gold target over the 10 s.',
       driveV: 'Steer by velocity: press ▶ Run and set the cart’s velocity with the Throttle (hold → or ← to change it steadily, ↓ to stop). The score compares your graph with the gold target over the 10 s.',
+      driveVSpring: 'Steer by velocity: press ▶ Run and push the Throttle: right for +x, left for −x. Let go and it springs back to zero, so the cart stops. To hold a steady velocity, click the scale under the lever (or hold Shift as you let go, or press Hold); → and ← step a held velocity by 0.05 m/s, ↓ or 0 goes back to zero. The score compares your graph with the gold target over the 10 s.',
+      driveASpring: 'Steer by acceleration: the cart starts rolling at the target’s first velocity. Push the Pedal (the cart’s acceleration): let go and it springs back to aₓ = 0, and the cart keeps the velocity it has. To hold a steady acceleration, click the scale under the lever (or hold Shift as you let go, or press Hold); → and ← step it by 0.05 m/s², ↓ or 0 goes back to zero. The score compares your graph with the gold target over the 10 s.',
+      sprintVSpring: 'Weekly Sprint, an x–t graph: steer by velocity. Its clock starts by itself. Push the Throttle and it springs back to zero when you let go; click its scale to hold a velocity (→ and ← step it, ↓ or 0 goes back to zero). Dragging the cart does nothing here.',
+      sprintASpring: 'Weekly Sprint, a v–t graph: steer by acceleration. The cart starts rolling at the target’s first velocity and its clock starts by itself. Push the Pedal and it springs back to aₓ = 0 when you let go; click its scale to hold an acceleration (→ and ← step it, ↓ or 0 goes back to zero).',
       driveA: 'Steer by acceleration: the cart starts rolling at the target’s first velocity. Set the Pedal (the cart’s acceleration), press ▶ Run and adjust it (→ and ← step it by 0.05 m/s², ↓ or 0 releases it). While aₓ is held, vₓ keeps changing. The score compares your graph with the gold target over the 10 s.',
       sketch: 'Watch the cart move (▶ Run; drag along the graphs to replay any moment), then draw its graph by pressing and dragging on the graph marked for it. Check shows the real graph, how close you were, and a pale cart that moves as your sketch says (▶ Run plays them both).' },
     cars: 'Each car keeps its acceleration, except that a braking car (aₓ opposite to vₓ) slows to a stop and stays there: nothing pushes it backward. A car starting from rest with aₓ ≠ 0 speeds up. Where the x–t graphs cross, the cars meet.',
@@ -46,6 +50,10 @@ class Panel {
       sprintA: 'v–t graph: steer by acceleration with the Pedal (→ ← step, ↓ releases).', sprintATouch: 'v–t graph: steer by acceleration with the Pedal.',
       driveX: 'Press ▶ Run, then drag the cart along the track, as if walking in front of a motion sensor.',
       driveV: 'Press ▶ Run, then set the velocity with the Throttle (or hold → ←; ↓ stops).', driveVTouch: 'Press ▶ Run, then set the velocity with the Throttle.',
+      driveVSpring: 'Push the Throttle; it springs back to zero. To hold a velocity, click the scale or let go with Shift (← → step, ↓ zero, Space runs).', driveVSpringTouch: 'Push the Throttle; it springs back to zero. To hold a velocity, tap the scale or turn on Hold.',
+      driveASpring: 'Push the Pedal (aₓ); it springs back to zero. To hold it, click the scale or let go with Shift (← → step, ↓ zero, Space runs).', driveASpringTouch: 'Push the Pedal (aₓ); it springs back to zero. To hold it, tap the scale or turn on Hold.',
+      sprintVSpring: 'x–t graph: steer by velocity with the Throttle. Click its scale to hold (← → step, ↓ zero).', sprintVSpringTouch: 'x–t graph: steer by velocity with the Throttle. Tap its scale to hold.',
+      sprintASpring: 'v–t graph: steer by acceleration with the Pedal. Click its scale to hold (← → step, ↓ zero).', sprintASpringTouch: 'v–t graph: steer by acceleration with the Pedal. Tap its scale to hold.',
       driveA: 'The cart starts rolling. Set the Pedal (aₓ), press ▶ Run, adjust (→ ← step, ↓ releases).', driveATouch: 'The cart starts rolling. Set the Pedal (aₓ), press ▶ Run and adjust it.',
       sketch: 'Watch the cart (▶ Run), then press and drag on the marked graph to draw it. Check shows how close you were.' },
     cars: 'Each car keeps its acceleration, but a braking car stops and stays put. Where the x–t graphs cross, the cars meet.',
@@ -98,8 +106,9 @@ class Panel {
       btnStyle: "display:flex;align-items:center;gap:8px;width:100%;font-family:'Source Sans 3',sans-serif;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;cursor:pointer;text-align:left;border:1px solid " + (open ? '#bf8a1e' : '#d3d8dd') + ';background:' + (open ? '#f6f0db' : '#fff') + ';color:#3a414a;box-shadow:0 1px 2px rgba(0,0,0,0.05);',
       items: items.map((it) => ({ icon: it.icon, artStyle: Sim.art(it.key, 30) + 'margin-right:8px;', label: it.label, tag: it.tag || '', sub: it.sub || '', title: it.title || '', style: UI.pick(it.key === current).replace('border:1px solid #e4e8ec', 'border:1px solid transparent').replace('padding:7px 10px', 'padding:6px 9px'),
         onClick: () => { it.pick(); app.setState({ openMenu: null }); app.refresh(); } })) }; }
-  // the note's key for Match: sketch, the steering (driveX, driveV, driveA), or in a running sprint sprintV / sprintA (no ▶ Run to press)
-  matchKey() { const s = this.sim; return s.task !== 'drive' ? s.task : (this.live && s.steer !== 'x' ? 'sprint' : 'drive') + s.steer.toUpperCase(); }
+  // the note's key for Match: sketch, the steering (driveX, driveV, driveA), or in a running sprint sprintV / sprintA (no ▶ Run
+  // to press); with the lever that springs back, driveVSpring and so on
+  matchKey() { const s = this.sim; return s.task !== 'drive' ? s.task : (this.live && s.steer !== 'x' ? 'sprint' : 'drive') + s.steer.toUpperCase() + (s.hasLever && s.springy ? 'Spring' : ''); }
   activities() { const app = this.app, s = this.sim, mk = this.matchKey(), early = !s.has('acc') && Stage.NOTE[s.mode], full = early || (s.mode === 'match' ? Panel.NOTES.match[mk] : Panel.NOTES[s.mode]),
       short = early || (s.mode === 'match' ? (Panel.touch() && Panel.SHORT.match[mk + 'Touch']) || Panel.SHORT.match[mk] : Panel.SHORT[s.mode]);
     return { actMenu: this.menu('act', Sim.ACTIVITIES.map(([k, label, icon]) => ({ key: k, label, icon, pick: () => s.choose(k) })), s.mode),
@@ -176,13 +185,32 @@ class Panel {
     const same = s.driving && k === kind;
     return { steerChips: open ? Sim.STEERS.map(([key, label]) => ({ label, title: key === 'x' ? 'Drag the cart: you set its position' : key === 'v' ? 'The Throttle: you set its velocity' : 'The Pedal: you set its acceleration', style: UI.chip(k === key), onClick: app.run(() => s.setSteer(key)) })) : [], hasSteerChips: open,
       hasSteerNote: same, steerNote: same ? 'You steer the same quantity this graph shows: that is just tracing. Try ' + (kind === 'x' ? 'Velocity' : 'Acceleration') + '.' : '' }; }
-  throttleVals() { const app = this.app, s = this.sim, d = s.driver, touch = Panel.touch();
-    return { thrValue: String(Math.round(d.cmd * 100) / 100), thrText: Fmt.fix(d.drag != null ? d.v : d.cmd, 2) + ' m/s', onThrottle: (e) => { s.throttle(e.target.value); app.refresh(); }, onStopCart: app.run(() => s.stopCart()),
-      thrHint: touch ? '' : '← → ↓',
-      isSteerX: s.driving && s.steer === 'x', isSteerV: s.driving && s.steer === 'v', isSteerA: s.driving && s.steer === 'a',
-      pedValue: String(d.pedal), pedText: Fmt.fix(d.pedal, 2) + ' m/s²', onPedal: (e) => { s.setPedal(e.target.value); app.refresh(); },
-      onPedalDown: app.run(() => s.pedalStep(-1)), onPedalUp: app.run(() => s.pedalStep(1)), onRelease: app.run(() => s.releasePedal()),
-      pedHint: touch ? '' : '← → ↓', releaseStyle: 'font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ' + (d.pedal === 0 ? '#d7dbe0;background:#fff;color:#66707a;' : '#bf8a1e;background:#f6f0db;color:#7a5a12;') }; }
+  throttleVals() { const app = this.app, s = this.sim, d = s.driver;
+    return { ...this.leverVals(), thrText: Fmt.fix(d.drag != null ? d.v : d.cmd, 2) + ' m/s', pedText: Fmt.fix(d.pedal, 2) + ' m/s²',
+      isSteerX: s.driving && s.steer === 'x', isSteerV: s.driving && s.steer === 'v', isSteerA: s.driving && s.steer === 'a' }; }
+  // ---- the lever under the canvas (the Throttle, vₓ, or the Pedal, aₓ), with ▶ Run and the way back to zero beside it ----
+  // the scale's marks: one every 0.05, longer every 0.1, longest at the numbered ones (0 to n steps of 0.05, drawn once)
+  static marks(n) { let d = ''; for (let i = 0; i <= n; i++) { const k = i - n / 2, h = k % 10 === 0 ? 7 : k % 2 === 0 ? 4.5 : 2.5; d += 'M' + i + ' 0V' + h; }
+    return 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + n + " 7' preserveAspectRatio='none'><path d='" + d + "' stroke='#7b858f' stroke-width='1' vector-effect='non-scaling-stroke' fill='none'/></svg>") + '")'; }
+  static MARKS = { v: Panel.marks(60), a: Panel.marks(40) };
+  leverVals() { const app = this.app, s = this.sim, d = s.driver, on = s.hasLever, a = s.steer === 'a', L = s.leverSpec, held = s.held, col = a ? '#c2410c' : '#2f8f56', ink = a ? '#9a3412' : '#226b40';
+    if (!on) return { hasLever: false, lvHasRun: false, lvHasHold: false, lvNumbers: [], hasLeverChips: false, leverChips: [] };
+    const unit = a ? ' m/s²' : ' m/s', num = Fmt.fix(!a && d.drag != null ? d.v : L.val, 2), val = (/[1-9]/.test(num) && L.val > 0 ? '+' : '') + num + unit, f = clamp(L.val / L.max, -1, 1), pos = (x) => 'calc(' + 50 * (1 + x) + '% - ' + 14 * x + 'px)';
+    const ease = d.pushing || d.back ? '' : 'transition:left .12s ease-out;', sized = (x) => Math.abs(x) * 50 + '% - ' + Math.abs(x) * 14 + 'px', numbers = a ? [-1, -0.5, 0, 0.5, 1] : [-1.5, -1, -0.5, 0, 0.5, 1, 1.5];
+    const btn = 'font-size:11px;font-weight:700;height:26px;padding:0 9px;border-radius:6px;cursor:pointer;white-space:nowrap;border:1px solid ';
+    return { hasLever: true, setLever: app.setLever, lvHasRun: !this.hides('clock'), lvRunLabel: s.playing ? '❚❚ Pause' : '▶ Run', lvRunTitle: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', lvRunStyle: UI.tool(s.playing) + 'min-width:80px;justify-content:center;', onLvRun: app.run(() => s.toggle()),
+      lvName: a ? 'Pedal' : 'Throttle', lvTex: a ? 'a_x' : 'v_x', lvAria: a ? 'Pedal: the cart’s acceleration, in meters per second squared' : 'Throttle: the cart’s velocity, in meters per second',
+      lvMin: String(-L.max), lvMax: String(L.max), lvStep: String(L.step), lvValue: String(Math.round(L.val * 100) / 100), lvSay: val + (held ? ', holding' : ''), onLever: (e) => { s.leverHold(e.target.value); app.refresh(); },
+      lvTitle: s.springy ? 'Push the lever: it springs back to zero when you let go. Click the scale to hold a value. Keys: → and ← step a held value by 0.05, ↓ or 0 goes back to zero, Space runs or pauses.'
+        : a ? 'The pedal stays where you put it. Keys: → and ← step it by 0.05 m/s², ↓ or 0 releases it (aₓ = 0), Space runs or pauses.' : 'The throttle stays where you put it. Keys: hold → or ← to speed up toward +x or −x, ↓ or 0 to stop, Space runs or pauses.',
+      lvRead: (held ? 'holding ' : '') + val, lvReadStyle: "font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;line-height:20px;white-space:nowrap;border-radius:6px;padding:0 6px;box-sizing:border-box;min-width:146px;text-align:right;border:1px solid " + (held ? '#bf8a1e;background:#f6f0db;color:#7a5a12;' : 'transparent;color:' + ink + ';'),
+      lvZeroLabel: a ? 'Release' : '■ Stop', lvZeroTitle: a ? 'Back to zero: aₓ = 0, the velocity stays as it is (↓ or 0)' : 'Back to zero: the cart stops (↓ or 0)', lvZeroStyle: btn + (a ? (L.val === 0 ? '#d7dbe0;background:#fff;color:#66707a;' : '#bf8a1e;background:#f6f0db;color:#7a5a12;') : '#d7a8a8;background:#fbefef;color:#93343c;'), onLvZero: () => app.leverRun(() => s.leverZero()),
+      lvHasHold: s.springy, lvHoldStyle: UI.tool(s.holdOn || held) + 'touch-action:manipulation;', onLvHold: () => app.leverRun(() => s.toggleHold()), onLvHoldDown: app.onHoldDown,
+      onLvDown: app.run(() => s.leverNudge(-1)), onLvUp: app.run(() => s.leverNudge(1)), lvDownTitle: 'Less: 0.05' + unit + ' toward −x (←)', lvUpTitle: 'More: 0.05' + unit + ' toward +x (→)',
+      lvKnob: 'position:absolute;top:2px;left:' + pos(f) + ';width:22px;height:22px;margin-left:-11px;box-sizing:border-box;border-radius:50%;background:' + col + ';border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)' + (held ? ',0 0 0 2px #bf8a1e' : '') + ';' + ease,
+      lvFill: 'position:absolute;top:10px;height:6px;border-radius:3px;background:' + col + ';left:' + (f < 0 ? pos(f) : '50%') + ';width:calc(' + sized(f) + ');', lvMarks: 'position:absolute;left:14px;right:14px;top:26px;height:7px;background:' + Panel.MARKS[a ? 'a' : 'v'] + ' 0 0/100% 100% no-repeat;overflow:visible;',
+      lvNumbers: numbers.map((x) => ({ t: (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x), style: 'position:absolute;top:33px;left:' + pos(x / L.max) + ";transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:13px;color:" + (x ? '#525a63' : '#23262b;font-weight:700') + ';' })),
+      hasLeverChips: !this.live, leverChips: Sim.LEVERS.map(([k, label]) => ({ label, title: k === 'spring' ? 'Let go and the lever goes back to zero (click its scale to hold a value)' : 'The lever stays where you leave it', style: UI.chip(s.lever === k), onClick: app.run(() => s.setLever(k)) })) }; }
 
   // ---- two cars ----
   cars() { const app = this.app, s = this.sim; if (s.mode !== 'cars') return { carsMenu: this.menu('cars', [], null), carRows: [], meetLines: [], showMeet: false, meetWait: false, onShowMeet: () => {}, carNote: '', workLabel: '', onToggleWork: () => {}, timeField: this.field(Sim.SPECS.time, s.cars.time, () => {}, 'time') };
@@ -334,7 +362,8 @@ class Panel {
   toolbar() { const app = this.app, s = this.sim, sp = s.speed;
     const look = { hints: 'hints', dots: 'dots', arrows: 'arrows', nums: 'values' }, keep = (c) => !this.hides(look[c.k]) && (s.has('looks') || !!(this.bt && this.bt.rules.shows(look[c.k])));
     return { setCanvas: app.setCanvas,
-      clockBtns: this.hides('clock') ? [] : [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) },
+      // (while the cart is driven with a lever, ▶ Run stands beside the lever instead: leverVals)
+      clockBtns: this.hides('clock') ? [] : [...(s.hasLever ? [] : [{ label: s.playing ? '❚❚ Pause' : '▶ Run', title: s.playing ? 'Stop the clock (Space)' : 'Start the clock (Space)', style: UI.tool(s.playing), onClick: app.run(() => s.toggle()) }]),
         { label: '↺', title: s.driving ? 'Back to the start: a new try' : 'Back to the start', style: UI.sq, onClick: app.run(() => s.reset()) }, ...(!s.has('step') ? [] : [{ label: '⏭', title: 'Step on 1/30 s', style: UI.sq, onClick: app.run(() => s.step()) }]),
         ...(!s.has('slow') ? [] : [{ label: sp === 1 ? '1×' : sp === 0.5 ? '½×' : '¼×', title: 'Speed: full, half or quarter (slow motion)', style: UI.tool(sp < 1), onClick: app.run(() => { const k = Sim.SPEEDS.indexOf(sp); s.speed = Sim.SPEEDS[(k + 2) % 3]; s.bump(); }) }])],
       timeStr: 't = ' + Fmt.time(s.t),
@@ -378,6 +407,8 @@ class Panel {
 // ---- the address. Every key is a full word (start, velocity, …), so a cache-buster like ?v=3 is never read as a setting.
 //   ?activity=match&task=drive|sketch&target=<key>&sketch=x|v&drive=x|v|a    (drive: steer by position, velocity or
 //      acceleration; also the words position, velocity, acceleration. Without it, the steering the target is matched with.)
+//      lever=spring|stay: the Throttle or Pedal goes back to zero when let go (without it), or stays where it is put. Read in
+//      every mode, a bench task and the sprint too.
 //   ?activity=cars&preset=<key>   or   &startA=&velocityA=&accelA=&startB=&velocityB=&accelB=&time=
 //   ?activity=program&build=acceleration|velocity&start=&velocity=&pieces=2:4,0:5,-2.5:3.2      (aₓ:Δt, or vₓ:Δt, for each piece)
 //   ?activity=diagram&case=<key>  or   &start=&velocity=&accel=
@@ -391,7 +422,7 @@ class Panel {
 //      A value that is missing, not a number or out of range is chosen at random (from the seed) instead. ----
 const Link = {
   url(sim) { const q = new URLSearchParams(); q.set('activity', sim.mode);
-    if (sim.mode === 'match') { q.set('task', sim.task); if (sim.targetKey !== 'custom') q.set('target', sim.targetKey); if (sim.task === 'sketch') q.set('sketch', sim.sketchOf); else q.set('drive', sim.steer); }
+    if (sim.mode === 'match') { q.set('task', sim.task); if (sim.targetKey !== 'custom') q.set('target', sim.targetKey); if (sim.task === 'sketch') q.set('sketch', sim.sketchOf); else q.set('drive', sim.steer); if (sim.hasLever && !sim.springy) q.set('lever', 'stay'); }
     if (sim.mode === 'cars') { if (sim.carsKey) q.set('preset', sim.carsKey); else { for (const k of ['A', 'B']) { const c = sim.cars[k]; q.set('start' + k, c.x0); q.set('velocity' + k, c.v0); q.set('accel' + k, c.a); } q.set('time', sim.cars.time); } }
     if (sim.mode === 'program') { const v = sim.byVel; q.set('build', v ? 'velocity' : 'acceleration'); q.set('start', sim.prog.x0); if (!v) q.set('velocity', sim.prog.v0); q.set('pieces', sim.pieces.map((p) => (v ? p.v : p.a) + ':' + p.d).join(',')); }
     if (sim.mode === 'diagram') { if (sim.caseKey) q.set('case', sim.caseKey); else { q.set('start', sim.diag.x0); q.set('velocity', sim.diag.v0); q.set('accel', sim.diag.a); } }
@@ -405,7 +436,7 @@ const Link = {
       if (L.game === 'race' && L.want) for (const k of ['H', 'speed', 'angle']) if (L.want[k] != null) q.set(k, L.want[k]); }
     if (!sim.show.nums) q.set('values', '0');
     let base = ''; try { base = location.origin + location.pathname; } catch (e) {} return base + '?' + q.toString(); },
-  apply(sim, search) { let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } if (q.get('values') === '0') sim.show.nums = false; const k = q.get('activity'); if (!k || !sim.choose(k)) return false; const has = (n) => q.get(n) != null && q.get(n) !== '';
+  apply(sim, search) { let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } if (q.get('values') === '0') sim.show.nums = false; sim.setLever(q.get('lever')); const k = q.get('activity'); if (!k || !sim.choose(k)) return false; const has = (n) => q.get(n) != null && q.get(n) !== '';
     if (k === 'match') { if (has('task')) sim.setTask(q.get('task')); if (has('target')) sim.setTarget(q.get('target')); if (has('sketch')) sim.setSketchOf(q.get('sketch')); if (has('drive')) sim.setSteer(q.get('drive')); }
     if (k === 'cars') { if (has('preset')) sim.setCars(q.get('preset')); for (const c of ['A', 'B']) for (const [n, key] of [['start', 'x0'], ['velocity', 'v0'], ['accel', 'a']]) if (has(n + c)) sim.setCar(c, key, q.get(n + c)); if (has('time')) sim.setTime(q.get('time')); }
     if (k === 'program') { if (has('build')) sim.setBuild(q.get('build') === 'velocity' ? 'v' : 'a'); if (has('pieces')) { const key = sim.byVel ? 'v' : 'a'; const P = q.get('pieces').split(',').slice(0, Sim.MAXPIECES).map((s) => s.split(':').map(Number)).filter((p) => p.length === 2 && p.every(isFinite));

@@ -24,7 +24,7 @@ class Component extends DCLogic {
     const sp = SprintParams.read(); if (sp.on && !this.bench) { if (sp.link) SprintParams.stripLink();
       this.sprint = new Sprint(this.sim, new SprintBoard(sp.board), { link: sp.link, onChange: () => this.onSprint() }); SprintParams.listen((t) => { this.sprint.linkLater(t); }); this.sprint.open(); }
     this.sim.rules = this.bench ? this.bench.rules : null; if (!this.sprint) this.sim.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
-    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.sim.playing || !!this.mode || !!(this.sprint && this.sprint.live) });
+    this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.sim.playing || !!this.mode || !!this.lv || !!(this.sprint && this.sprint.live) });
     this.publish(); this.refresh(); }
   // (when a sprint ends the panel shows the score and the board; on a phone it is below the canvas, so bring it into view)
   onSprint() { this.refresh(); const p = this.sprint; if (p && p.state === 'done' && this.sprintSeen !== p.out) { this.sprintSeen = p.out;
@@ -68,6 +68,34 @@ class Component extends DCLogic {
   showPicture() { const s = this.sim; if ((s.mode !== 'toss' && s.mode !== 'launch') || (window.innerWidth || 999) > 760 || !this.canvas.scrollIntoView) return; try { this.canvas.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
   draw() { const g = this.ctx, s = this.sim; s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.renderer.draw(g, s, this._cw, this._ch); }
 
+  // ---- the lever (the Throttle or the Pedal): its upper part is the track, its lower part the scale. A press on the track
+  // pushes it and letting go springs it back (or holds it, with Shift or Hold); a click on the scale, or a quick click
+  // anywhere on the lever, holds that value ----
+  static LV = { pad: 14, track: 26, knob: 16, zero: 8, still: 3, quick: 300 };      // px, px, px, px, px, ms
+  // (the slider itself is there for the keyboard and screen readers but not seen, so the lever around it shows the focus ring)
+  static RING = '[data-lever]:has(input:focus-visible){outline:3px solid #1a5fb4;outline-offset:1px;border-radius:8px}html[data-mouse] [data-lever]{outline:none!important}';
+  setLever = (el) => { if (el === this.leverEl) return; this.leverEl = el; if (!el) { this.leverDrop(); return; }
+    if (!document.getElementById('ml-ring')) { const st = document.createElement('style'); st.id = 'ml-ring'; st.textContent = Component.RING; document.head.appendChild(st); }
+    el.addEventListener('pointerdown', this.onLeverDown); el.addEventListener('pointermove', this.onLeverMove); el.addEventListener('pointerup', this.onLeverUp);
+    el.addEventListener('pointercancel', this.leverDrop); el.addEventListener('lostpointercapture', this.leverDrop); el.addEventListener('mousedown', (e) => e.preventDefault()); };      // (mousedown would take the keyboard focus away again)
+  leverAt(e) { const r = this.leverEl.getBoundingClientRect(), L = this.sim.leverSpec, half = Math.max(1, r.width / 2 - Component.LV.pad), px = e.clientX - r.left - r.width / 2;
+    return { v: px / half * L.max, px, knob: L.val / L.max * half, y: e.clientY - r.top }; }
+  leverFocus() { const i = this.leverEl && this.leverEl.querySelector('input'); if (i) try { i.focus({ preventScroll: true }); } catch (e) {} }
+  onLeverDown = (e) => { if (e.button !== 0 || this.lv || !this.sim.hasLever) return; e.preventDefault(); try { this.leverEl.setPointerCapture(e.pointerId); } catch (err) {}
+    const s = this.sim, K = Component.LV, p = this.leverAt(e), scale = p.y > K.track, grab = !scale && Math.abs(p.px - p.knob) <= K.knob;
+    this.lv = { id: e.pointerId, x: e.clientX, at: performance.now(), scale, grab, off: grab ? s.leverSpec.val - p.v : 0, moved: false };
+    if (scale) s.leverHold(Math.abs(p.px) <= K.zero ? 0 : p.v); else if (!grab) s.leverPush(p.v); this.leverFocus(); this.refresh(); };
+  onLeverMove = (e) => { const l = this.lv, s = this.sim; if (!l || e.pointerId !== l.id) return; if (!l.moved && Math.abs(e.clientX - l.x) <= Component.LV.still) return; l.moved = true;
+    const p = this.leverAt(e); if (l.scale) s.leverHold(p.v); else s.leverPush(p.v + l.off); this.refresh(); };
+  onLeverUp = (e) => { const l = this.lv, s = this.sim; if (!l || e.pointerId !== l.id) return; this.lv = null; if (l.scale || (l.grab && !l.moved)) return;
+    const p = this.leverAt(e); if (!l.moved && performance.now() - l.at < Component.LV.quick) s.leverHold(Math.abs(p.px) <= Component.LV.zero ? 0 : p.v); else s.leverLetGo(e.shiftKey || s.holdOn); this.refresh(); };
+  // (the pointer was taken away, or the page was left: let go)
+  leverDrop = () => { if (!this.lv) return; this.lv = null; if (this.sim.leverLetGo(false)) this.refresh(); };
+  // a button beside the lever: after a mouse click the keyboard goes to the lever, so Space still runs and pauses
+  leverRun(fn) { fn(); if (document.documentElement.hasAttribute('data-mouse')) this.leverFocus(); this.refresh(); }
+  // (a second finger, while the first holds the lever, makes no click: the Hold button listens for it itself)
+  onHoldDown = (e) => { if (e.isPrimary === false) { this.sim.toggleHold(); this.refresh(); } };
+
   // ---- pointer: on the track, drag the cart; on the graph being sketched, draw; elsewhere on the graphs, scrub ----
   local(e) { const r = this.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   what(p) { const s = this.sim, R = this.renderer, G = R.graphs;
@@ -91,17 +119,20 @@ class Component extends DCLogic {
     if (tag === 'INPUT' && e.target.type !== 'range' || tag === 'TEXTAREA' || tag === 'SELECT') { if (key === 'Enter' && e.target.blur) e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (key === ' ' && tag !== 'BUTTON') { e.preventDefault(); if ((this.bench && this.bench.rules.hides('clock')) || (this.sprint && this.sprint.live)) return; s.toggle(); this.refresh(); }      // (a task that hides the clock keeps Space off it too)
+    // the lever that springs back: → and ← step a held value by 0.05 (one key press, one step; held down, about 8 a second),
+    // ↓ or 0 lets it go back to zero. The same whether the lever has the keyboard or not.
+    else if (s.hasLever && s.springy && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); const now = performance.now(); if (e.repeat && now - (this.nudgeAt || 0) < 115) return; this.nudgeAt = now; s.leverNudge(key === 'ArrowRight' ? 1 : -1); this.refresh(); }
+    else if (s.hasLever && (key === 'ArrowDown' || key === '0')) { e.preventDefault(); s.leverZero(); this.refresh(); }
+    // the lever that stays, as it was before 2026-12-26:
     // (the Throttle or the Pedal has the keyboard, reached with Tab: the arrows move the slider itself, as on any slider)
     else if (tag === 'INPUT' && key.startsWith('Arrow') && !document.documentElement.hasAttribute('data-mouse')) return;
-    // (steering by the pedal, → and ← step aₓ by 0.05 m/s², repeating while held as the keyboard repeats; ↓ or 0 releases it.
-    // By the throttle, holding → or ← changes vₓ steadily and ↓ stops. Dragging: the keys do nothing.)
+    // (steering by the pedal, → and ← step aₓ by 0.05 m/s², repeating while held as the keyboard repeats.
+    // By the throttle, holding → or ← changes vₓ steadily. Dragging: the keys do nothing.)
     else if (s.driving && s.steer === 'a' && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.pedalStep(key === 'ArrowRight' ? 1 : -1); this.refresh(); }
-    else if (s.driving && s.steer === 'a' && (key === 'ArrowDown' || key === '0')) { e.preventDefault(); s.releasePedal(); this.refresh(); }
     else if (s.driving && s.steer === 'v' && (key === 'ArrowRight' || key === 'ArrowLeft')) { e.preventDefault(); s.driver.drag = null; s.driver.keys = key === 'ArrowRight' ? 1 : -1; }
-    else if (s.driving && s.steer === 'v' && key === 'ArrowDown') { e.preventDefault(); s.stopCart(); this.refresh(); }
     else if (key === 'Escape' && (this.state.menuOpen || this.state.openMenu)) this.setState({ menuOpen: false, openMenu: null }); };
   onKeyUp = (e) => { const s = this.sim; if ((e.key === 'ArrowRight' && s.driver.keys > 0) || (e.key === 'ArrowLeft' && s.driver.keys < 0)) { s.driver.keys = 0; this.refresh(); } };
-  onBlur = () => { this.sim.driver.keys = 0; };
+  onBlur = () => { this.sim.driver.keys = 0; this.leverDrop(); };
 
   publish() { try { const s = this.sim, snap = s.snapshot(); window.simState = { sim: 'motion-lab', ...snap };
     window.simAPI = { get: () => s.snapshot(), set: () => {}, preset: (k) => { if (this.bench) return false; const ok = s.choose(k); this.refresh(); return ok; }, share: () => Link.url(s) };

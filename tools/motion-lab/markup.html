@@ -43,25 +43,28 @@
       <sc-if value="{{ isSteerX }}" hint-placeholder-val="{{ false }}">
         <div style="display:flex;align-items:center;gap:9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:600;color:#525a63;">Steer by position: drag the cart along the track (let go and it stops).</div>
       </sc-if>
-      <sc-if value="{{ isSteerV }}" hint-placeholder-val="{{ true }}">
-        <div title="Keys: hold → or ← to speed up toward +x or −x, ↓ to stop, Space to run or pause." style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:4px 10px;">
-          <span style="flex:1 1 220px;display:flex;align-items:center;gap:9px;min-width:0;"><span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">Throttle <x-formula data-tex="v_x" style="font-size:13px;color:#3a414a;"></x-formula></span>
-          <input type="range" aria-label="Throttle: the cart’s velocity, in meters per second" aria-valuetext="{{ thrText }}" min="-1.5" max="1.5" step="0.05" value="{{ thrValue }}" sc-camel-on-input="{{ onThrottle }}" style="flex:1;min-width:90px;accent-color:#2f8f56;"></span>
-          <span style="flex:none;display:flex;align-items:center;gap:9px;"><span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#226b40;min-width:70px;text-align:right;white-space:nowrap;">{{ thrText }}</span>
-          <button sc-camel-on-click="{{ onStopCart }}" title="Stop the cart (↓)" style="font-size:11px;font-weight:700;height:24px;padding:0 9px;border-radius:6px;cursor:pointer;border:1px solid #d7a8a8;background:#fbefef;color:#93343c;white-space:nowrap;">■ Stop</button></span>
-          <span style="flex:none;font-size:10.5px;color:#66707a;white-space:nowrap;">{{ thrHint }}</span>
-        </div>
-      </sc-if>
-      <sc-if value="{{ isSteerA }}" hint-placeholder-val="{{ false }}">
-        <div data-pedal="" title="The pedal sets the cart’s acceleration. Keys: → and ← step it by 0.05 m/s², ↓ or 0 releases it (aₓ = 0), Space runs or pauses." style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:4px 10px;">
-          <span style="flex:1 1 220px;display:flex;align-items:center;gap:9px;min-width:0;"><span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">Pedal <x-formula data-tex="a_x" style="font-size:13px;color:#3a414a;"></x-formula></span>
-          <input type="range" aria-label="Pedal: the cart’s acceleration, in meters per second squared" aria-valuetext="{{ pedText }}" min="-1" max="1" step="0.05" list="ml-pedal-zero" value="{{ pedValue }}" sc-camel-on-input="{{ onPedal }}" style="flex:1;min-width:90px;accent-color:#c2410c;"></span>
-          <datalist id="ml-pedal-zero"><option value="0"></option></datalist>
-          <span style="flex:none;display:flex;align-items:center;gap:5px;"><button data-hold="1" sc-camel-on-click="{{ onPedalDown }}" title="Less acceleration: 0.05 m/s² toward −x (←)" style="font-size:13px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;">−</button>
-          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:#9a3412;min-width:84px;text-align:center;white-space:nowrap;">{{ pedText }}</span>
-          <button data-hold="1" sc-camel-on-click="{{ onPedalUp }}" title="More acceleration: 0.05 m/s² toward +x (→)" style="font-size:13px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;">+</button>
-          <button sc-camel-on-click="{{ onRelease }}" title="Release the pedal: aₓ = 0, the velocity stays as it is (↓ or 0)" style="{{ releaseStyle }}">Release</button></span>
-          <span style="flex:none;font-size:10.5px;color:#66707a;white-space:nowrap;">{{ pedHint }}</span>
+      <sc-if value="{{ hasLever }}" hint-placeholder-val="{{ true }}">
+        <div data-lever-box="" style="margin-top:7px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:5px 8px 3px;user-select:none;-webkit-user-select:none;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;">
+            <sc-if value="{{ lvHasRun }}" hint-placeholder-val="{{ true }}"><button data-run="" sc-camel-on-click="{{ onLvRun }}" title="{{ lvRunTitle }}" style="{{ lvRunStyle }}">{{ lvRunLabel }}</button></sc-if>
+            <button sc-camel-on-click="{{ onLvZero }}" title="{{ lvZeroTitle }}" style="{{ lvZeroStyle }}">{{ lvZeroLabel }}</button>
+            <sc-if value="{{ lvHasHold }}" hint-placeholder-val="{{ true }}"><button data-lever-hold="" sc-camel-on-click="{{ onLvHold }}" sc-camel-on-pointer-down="{{ onLvHoldDown }}" title="On: the lever stays where you let go. Off: it springs back to zero (Shift as you let go does the same once)" style="{{ lvHoldStyle }}">Hold</button></sc-if>
+            <span style="flex:1 1 222px;display:flex;align-items:center;justify-content:flex-end;gap:5px;"><span style="display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:600;color:#525a63;white-space:nowrap;">{{ lvName }} <x-formula data-tex="{{ lvTex }}" style="font-size:13px;color:#3a414a;"></x-formula></span>
+            <span data-lever-read="" style="{{ lvReadStyle }}">{{ lvRead }}</span></span>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:3px;margin-top:3px;">
+            <button data-hold="1" sc-camel-on-click="{{ onLvDown }}" title="{{ lvDownTitle }}" style="flex:none;font-size:13px;font-weight:700;width:24px;height:24px;margin-top:1px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;">−</button>
+            <div ref="{{ setLever }}" data-lever="" title="{{ lvTitle }}" style="position:relative;flex:1;min-width:0;height:47px;cursor:pointer;touch-action:none;-webkit-touch-callout:none;">
+              <input type="range" aria-label="{{ lvAria }}" aria-valuetext="{{ lvSay }}" min="{{ lvMin }}" max="{{ lvMax }}" step="{{ lvStep }}" value="{{ lvValue }}" sc-camel-on-input="{{ onLever }}" style="position:absolute;left:0;top:0;width:100%;height:26px;margin:0;opacity:0;pointer-events:none;">
+              <span style="position:absolute;left:8px;right:8px;top:10px;height:6px;border-radius:3px;background:#cfd6dc;pointer-events:none;"></span>
+              <span style="position:absolute;left:50%;top:5px;width:2px;height:16px;margin-left:-1px;background:#66707a;pointer-events:none;"></span>
+              <span style="{{ lvFill }}"></span>
+              <span data-lever-knob="" style="{{ lvKnob }}"></span>
+              <span style="{{ lvMarks }}"></span>
+              <sc-for list="{{ lvNumbers }}" as="ln" hint-placeholder-count="7"><span aria-hidden="true" style="{{ ln.style }}">{{ ln.t }}</span></sc-for>
+            </div>
+            <button data-hold="1" sc-camel-on-click="{{ onLvUp }}" title="{{ lvUpTitle }}" style="flex:none;font-size:13px;font-weight:700;width:24px;height:24px;margin-top:1px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;border:1px solid #d7dbe0;background:#fff;color:#3a414a;">+</button>
+          </div>
         </div>
       </sc-if>
       <div title="{{ noteFull }}" style="font-size:11.5px;line-height:1.4;color:#66707a;margin-top:7px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;cursor:help;">{{ note }}</div>
@@ -135,6 +138,9 @@
             <div style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#66707a;">Steer with</div>
             <div data-steer="" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:-3px;"><sc-for list="{{ steerChips }}" as="sx" hint-placeholder-count="3"><button sc-camel-on-click="{{ sx.onClick }}" title="{{ sx.title }}" style="{{ sx.style }}">{{ sx.label }}</button></sc-for></div>
             <sc-if value="{{ hasSteerNote }}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;line-height:1.35;color:#93343c;margin-top:-3px;">{{ steerNote }}</div></sc-if>
+          </sc-if>
+          <sc-if value="{{ hasLeverChips }}" hint-placeholder-val="{{ true }}">
+            <div data-lever-set="" style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;"><span style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#66707a;margin-right:3px;">Lever</span><sc-for list="{{ leverChips }}" as="lc" hint-placeholder-count="2"><button sc-camel-on-click="{{ lc.onClick }}" title="{{ lc.title }}" style="{{ lc.style }}">{{ lc.label }}</button></sc-for></div>
           </sc-if>
           <div style="font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#66707a;">{{ targetHead }}</div>
         <div style="position:relative;">
@@ -386,7 +392,8 @@
             <ul style="margin:0;padding-left:16px;font-size:12.5px;line-height:1.55;color:#d7e0e8;">
               <li style="margin-bottom:6px;"><b>▶ Run</b> (or Space) starts the clock; <b>↺</b> goes back to the start; <b>⏭</b> steps; <b>1×</b> switches to slow motion.</li>
               <li style="margin-bottom:6px;"><b>Drag along the graphs</b> to move the clock to any moment already run.</li>
-              <li style="margin-bottom:6px;">Driving: <b>Steer with</b> one quantity and match a graph of another. <b>Position</b>: drag the cart (let go and it stops). <b>Velocity</b>: set the <b>Throttle</b>; hold <b>→</b> or <b>←</b> to change it steadily, <b>↓</b> to stop. <b>Acceleration</b>: set the <b>Pedal</b> and the velocity keeps changing while it is held; <b>→</b> and <b>←</b> step it, <b>↓</b>, <b>0</b> or <b>Release</b> sets a<sub>x</sub> = 0.</li>
+              <li style="margin-bottom:6px;">Driving: <b>Steer with</b> one quantity and match a graph of another. <b>Position</b>: drag the cart (let go and it stops). <b>Velocity</b>: push the <b>Throttle</b>, right for +x and left for −x. <b>Acceleration</b>: push the <b>Pedal</b>, and the velocity keeps changing while it is pushed.</li>
+              <li style="margin-bottom:6px;">Both levers <b>spring back to zero</b> when you let go. To <b>hold</b> a value, click the scale, press <b>Hold</b>, or keep Shift down as you let go; <b>→</b> and <b>←</b> step a held value, <b>↓</b> or <b>0</b> goes back to zero, Space runs or pauses. <b>Lever: Stays</b> leaves the lever where you put it.</li>
               <li style="margin-bottom:6px;">Sketching: press and drag across the marked graph to draw; <b>✓ Check</b> shows the real graph and a score.</li>
               <li><b>Slope &amp; area</b> draws the tangent to x–t (its slope is <i>v<sub>x</sub></i>) and shades the area under v–t (Δ<i>x</i>) and a–t (Δ<i>v<sub>x</sub></i>).</li>
             </ul>

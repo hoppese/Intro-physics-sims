@@ -6,7 +6,7 @@ const all = (s, t) => new Panel(app(s, t)).all(), names = (l) => l.map((x) => x.
 const open = (q, n) => { const s = new Sim(); Link.apply(s, q); s.setStage(n); return s; };
 const task = (setup, words, n) => { const t = new BenchTask(new Sim(), BenchParams.read('?task=1&setup=' + BenchSetup.encode(setup) + words)); t.sim.rules = t.rules; t.sim.setStage(n); return t; };
 const controls = (s, t) => { const v = all(s, t), out = new Set(); if (v.actFree) out.add('activities'); for (const k of ['taskChips', 'steerChips', 'sketchChips', 'buildChips', 'tossGameChips', 'tossGChips', 'lnGameChips', 'lnGChips', 'lnKindChips', 'lnEntryChips', 'showChips']) for (const x of v[k] || []) out.add(k + ':' + x.label);
-  for (const m of ['targetMenu', 'caseMenu', 'carsMenu']) for (const x of v[m].items) out.add(m + ':' + x.label); for (const x of v.clockBtns) out.add('clock:' + (/Run|Pause/.test(x.label) ? 'run' : /×/.test(x.label) ? 'slow' : x.label));
+  for (const m of ['targetMenu', 'caseMenu', 'carsMenu']) for (const x of v[m].items) out.add(m + ':' + x.label); if (v.lvHasRun) out.add('clock:run'); for (const x of v.clockBtns) out.add('clock:' + (/Run|Pause/.test(x.label) ? 'run' : /×/.test(x.label) ? 'slow' : x.label));
   for (const k of ['diagFields', 'progFields', 'tossFields', 'lnFields']) for (const x of v[k] || []) if (x.isInput) out.add(k + ':' + x.tex); for (const x of v.nowRows) out.add('now:' + x.tex); for (const x of v.signRows || []) out.add('sign:' + x.tex);
   for (const r of Graphs.rowsFor(s)) out.add('graph:' + r.k); for (const f of v.infoFormulas) out.add('info:' + f.expr); return out; };
 // what is written on the canvas
@@ -25,13 +25,13 @@ for (const k of LINKS) { const q = '?' + k, a = new Sim(); Link.apply(a, q); con
     s.setAll(true); s.choose(mode === 'cars' ? 'toss' : 'cars'); s.setAll(false); ok(s.mode === mode, k + ' ' + n + ': and back to the activity the page opened'); } }
 
 // ---- stage 1: position and velocity, and no word about acceleration ----
-for (const k of [LINKS[0], LINKS[2], LINKS[4], LINKS[6]]) { const s = open('?' + k, 1), v = all(s); ok(!v.showChips.length && names(v.clockBtns) === '▶ Run|↺' && Graphs.rowsFor(s).map((r) => r.k).join() === 'x,v' && v.actFixed && !v.actFree && !v.steerChips.length, k + ' stage 1: Run and back, x–t and v–t, no switches, no menu of activities');
+for (const k of [LINKS[0], LINKS[2], LINKS[4], LINKS[6]]) { const s = open('?' + k, 1), v = all(s); ok(!v.showChips.length && (v.hasLever ? v.lvRunLabel + '|' : '') + names(v.clockBtns) === '▶ Run|↺' && Graphs.rowsFor(s).map((r) => r.k).join() === 'x,v' && v.actFixed && !v.actFree && !v.steerChips.length, k + ' stage 1: Run and back, x–t and v–t, no switches, no menu of activities');
   s.play(); for (let i = 0; i < 200; i++) s.tick(1 / 60); const w = all(s), said = [w.subtitle, w.note, w.noteFull, w.jumpNote, w.jumpShort, w.signHow, w.turnNote, ...w.nowRows.map((r) => r.tex), ...(w.diagFields || []).map((f) => f.label + f.tex), ...w.infoFormulas.map((f) => f.desc), ...w.targetMenu.items.map((i) => i.sub + i.title), drawn(s)].join(' ');
   ok(!/accel|aₓ|a_x|a–t/i.test(said), k + ' stage 1: acceleration is not named: ' + (said.match(/.{30}(accel|aₓ|a_x|a–t).{20}/i) || [''])[0]); }
 { const s = open('?' + LINKS[2], 1); for (let i = 0; i <= 200; i++) s.pen(i / 20, 0.3, i === 0); ok(all(s).isSketching && names(all(s).sketchChips) === 'Sketch x–t|Sketch v–t' && s.check() && isFinite(s.result.pct), 'stage 1: a sketch can be drawn and checked');
   ok(all(open('?' + LINKS[0], 1)).targetMenu.items.every((i) => i.sub === 'steer by velocity') && all(open('?' + LINKS[0], 2)).targetMenu.items.length === 9, 'stage 1: the graphs to match are x–t graphs; stage 2 has all nine'); }
 // ---- stage 2 and 3 ----
-{ const v = all(open('?' + LINKS[1], 2)); ok(names(v.steerChips) === 'Position (drag)|Velocity|Acceleration' && names(v.showChips) === 'Slope & area|Motion diagram|v and a arrows|Values' && names(v.clockBtns) === '▶ Run|↺|1×' && v.isSteerA, 'stage 2: the pedal, the switches, slow motion');
+{ const v = all(open('?' + LINKS[1], 2)); ok(names(v.steerChips) === 'Position (drag)|Velocity|Acceleration' && names(v.showChips) === 'Slope & area|Motion diagram|v and a arrows|Values' && v.lvRunLabel === '▶ Run' && names(v.clockBtns) === '↺|1×' && v.isSteerA, 'stage 2: the pedal, the switches, slow motion');
   ok(all(open('?' + LINKS[8], 2)).tossGChips.length === 0 && names(all(open('?' + LINKS[9], 3)).tossGChips) === 'Earth 9.8|Moon 1.6|Mars 3.7' && names(all(open('?' + LINKS[12], 3)).showChips) === 'x, y graphs|Strobe dots|Arrows|Values', 'stage 3: the planets, and a launch’s switches'); }
 // ---- in a task ----
 { const HOME = { activity: 'program', program: { build: 'v', x0: 3, pieces: [{ id: 1, v: 2.4, d: 6 }, { id: 2, v: 0, d: 1 }, { id: 3, v: -2.5, d: 3.5 }] } }, t = task(HOME, '&allow=&lock=start,1,2,3.d,pieces&hide=facts,totals', 1), v = all(t.sim, t);

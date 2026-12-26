@@ -109,21 +109,26 @@ const verdict = (pct) => (pct >= 90 ? 'Excellent match' : pct >= 75 ? 'Good matc
 // ---- the cart a student drives, steered one of three ways (Sim.steer; Seth, 2026-12-20: steer one quantity and match a
 // graph of another, never trace the same one):
 //   'x' position      dragged: it follows the pointer, as when you walk in front of a motion sensor (let go and it stops)
-//   'v' velocity      the throttle sets the velocity; holding → or ← changes it at Driver.PUSH; ↓ stops
+//   'v' velocity      the throttle, a lever centered on zero, sets the velocity (±1.5 m/s in 0.05 steps)
 //   'a' acceleration  the pedal sets the acceleration (−1 to +1 m/s² in 0.05 steps); the velocity builds up or drains
 //                     away while it is held, and x and vₓ come from adding up aₓ exactly (constant aₓ in each step)
+// Both levers spring back to zero when let go, unless the value is held (Sim, "the lever"). The throttle's return takes
+// Driver.RETURN, so x–t bends into its flat stretch without a jump; a pedal let go is at zero at once (vₓ has no jump anyway).
 // At either end of the track the cart stops (vₓ = 0) and stays there until it is steered away. The read-outs of v and a
 // of a dragged or throttled cart are smoothed, as a real sensor's software does; under the pedal aₓ is the pedal's own value
 // (0 while the cart is held at an end of the track or at the top speed). ----
 class Driver {
-  static PUSH = 0.2;          // m/s²: what holding an arrow key does to the velocity
+  static PUSH = 0.2;          // m/s²: what holding an arrow key does to the velocity (only with the lever that stays)
+  static VSTEP = 0.05;        // m/s: the throttle's step
+  static RETURN = 0.1;        // s: how long the throttle takes to spring back to zero
   static VMAX = 1.5;          // m/s
   static AMAX = 1;            // m/s²: the pedal's range, ±
   static ASTEP = 0.05;        // m/s²: the pedal's step (a slider step, a ± press, an arrow key)
   static TAU = 0.12;          // s: smoothing of the velocity and acceleration read from a dragged cart
-  constructor(x) { this.mode = 'v'; this.pedal = 0; this.place(x); }
+  constructor(x) { this.mode = 'v'; this.pedal = 0; this.pushing = false; this.set = false; this.place(x); }
+  // (pushing: a pointer has the lever; back: the throttle on its way back to zero; set: moved since the run last stopped)
   // (the pedal keeps its setting through a reset: a student may set it before pressing Run)
-  place(x, v) { this.x = clamp(x, TRACK.lo, TRACK.hi); this.cmd = v || 0; this.v = v || 0; this.a = this.mode === 'a' ? this.pedal : 0; this.drag = null; this.keys = 0; }
+  place(x, v) { this.x = clamp(x, TRACK.lo, TRACK.hi); this.cmd = v || 0; this.v = v || 0; this.a = this.mode === 'a' ? this.pedal : 0; this.drag = null; this.keys = 0; this.back = null; }
   // the pedal's value: on its 0.05 m/s² steps, within ±AMAX
   static pedalOf(a) { a = Number(a); if (!isFinite(a)) return 0; return Math.round(clamp(a, -Driver.AMAX, Driver.AMAX) / Driver.ASTEP) / Math.round(1 / Driver.ASTEP) || 0; }
   step(h) { const x0 = this.x, v0 = this.v;
@@ -131,8 +136,9 @@ class Driver {
     else if (this.mode === 'a') { const a = this.pedal; let v = clamp(v0 + a * h, -Driver.VMAX, Driver.VMAX), x = x0 + (v0 + v) / 2 * h;
       if (x < TRACK.lo || x > TRACK.hi) { x = clamp(x, TRACK.lo, TRACK.hi); v = 0; this.a = 0; } else this.a = Math.abs(v - v0 - a * h) < 1e-12 ? a : (v - v0) / h;
       this.x = x; this.v = v; this.cmd = v; return; }
-    else { if (this.keys) this.cmd = clamp(this.cmd + this.keys * Driver.PUSH * h, -Driver.VMAX, Driver.VMAX); let x = this.x + this.cmd * h;
-      if (x < TRACK.lo || x > TRACK.hi) { x = clamp(x, TRACK.lo, TRACK.hi); this.cmd = 0; } this.x = x; this.v = this.cmd; }
+    else { if (this.back) { const b = this.back; b.t += h; const k = Math.min(1, b.t / Driver.RETURN); this.cmd = k < 1 ? b.v * (1 - k * k * (3 - 2 * k)) : 0; if (k >= 1) this.back = null; }
+      if (this.keys) this.cmd = clamp(this.cmd + this.keys * Driver.PUSH * h, -Driver.VMAX, Driver.VMAX); let x = this.x + this.cmd * h;
+      if (x < TRACK.lo || x > TRACK.hi) { x = clamp(x, TRACK.lo, TRACK.hi); this.cmd = 0; this.back = null; } this.x = x; this.v = this.cmd; }
     const k = 1 - Math.exp(-h / Driver.TAU); this.a += ((this.v - v0) / h - this.a) * k; if (Math.abs(this.a) < 1e-9) this.a = 0; }
 }
 
