@@ -269,9 +269,17 @@ class Sim {
     let res;
     if (T.game === 'planet') { res = Toss.planet(T.tgt.g, v); res.seen = true; }
     else { res = T.game === 'shelf' ? Toss.shelf(T.tgt.h, v, this.tossG) : Toss.meet(T.tgt.H, T.tgt.h, v, this.tossG); res.v0 = v; T.launch = { v0: v, res }; }
+    if (T.scored && !T.scored.seen) T.scored.seen = true;      // (tossed again before the scored one had landed: its result shows now, not never)
     if (!T.scored) { res.scored = true; T.scored = res; T.tally.n++; if (res.hit) T.tally.hits++; } else T.last = res;
     if (T.game === 'planet') { this.bump(); return true; }
     this.reset(); this.play(); return true; }
+  // where the cars meet, kept back for a prediction (?predict=1): shown once the run has got to the last meeting it reaches
+  // (or its end), or with the panel's button; new cars are a new question
+  get meetSig() { const c = this.cars; return JSON.stringify([c.A, c.B]); }
+  get meetHidden() { if (!this.predict || this.mode !== 'cars' || this.meetSeen === this.meetSig) return false;
+    const m = this.meeting, ts = m.times.filter((t) => t <= this.T + 1e-9); if (this.reached < (ts.length ? Math.max(...ts) : this.T) - 1e-6 || !(this.reached > 0)) return true;
+    this.meetSeen = this.meetSig; return false; }
+  showMeeting() { this.meetSeen = this.meetSig; this.bump(); }
   // a toss's result shows once the ball has got there (the top, or the meeting)
   tossSee() { const L = (this.mode === 'toss' && this.toss.launch) || (this.mode === 'launch' && this.launch.launch); if (L && L.res && !L.res.seen && this.reached >= L.res.at - 1e-6) { L.res.seen = true; this.bump(); } }
 
@@ -324,6 +332,7 @@ class Sim {
       if (v > 200) { L.msg = 'That is far too fast: try again.'; this.bump(); return false; }
       res = Proj.check(L.game, L.tgt, v, L.g); res.v = v; }
     L.launch = { v, res };
+    if (L.scored && !L.scored.seen) L.scored.seen = true;
     if (!L.scored) { res.scored = true; L.scored = res; L.tally.n++; if (res.hit) L.tally.hits++; } else L.last = res;
     this.reset(); this.play(); return true; }
 }

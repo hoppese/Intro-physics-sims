@@ -195,4 +195,23 @@ const DRIVE = { activity: 'match', match: { task: 'drive', target: 'there-back' 
 { const t = open({ activity: 'toss', toss: { game: 'shelf', g: 9.8, seed: 77, h: 2.37 } }, '&lock=gravity'), s = t.sim; s.setGuess('6.8'); s.tossIt(); t.guard();
   const sc = s.toss.scored; ok(sc && s.toss.tally.n === 1, 'a scored toss'); s.setG(1.6); t.guard(); ok(s.toss.g === 9.8 && s.toss.scored === sc && s.toss.tally.n === 1 && s.toss.tgt.h === 2.37, 'g refused: the scored try and the target stay'); }
 
+// ---- a graded toss or launch: the page counts the tries, so the bench shows the latest one, with no score or tally of its own ----
+for (const [act, setup, bad, good, name] of [['toss', { game: 'shelf', g: 9.8, seed: 1, h: 2.37 }, '5.1', String(Math.sqrt(2 * 9.8 * 2.37)), 'toss'], ['toss', { game: 'meet', g: 9.8, seed: 1, H: 23.6, h: 9.4 }, '30', String(23.6 / Math.sqrt(2 * (23.6 - 9.4) / 9.8)), 'toss'],
+  ['launch', { game: 'cliff', g: 9.8, seed: 1, H: 12.4, D: 17.36 }, '4', String(17.36 / Math.sqrt(2 * 12.4 / 9.8)), 'launch'], ['launch', { game: 'target', g: 9.8, seed: 1, D: 12.37, angle: 38 }, '4', String(Math.sqrt(9.8 * 12.37 / Math.sin(76 * Math.PI / 180))), 'launch']]) {
+  const t = open({ activity: act, [act]: setup }, '&allow=&lock=gravity'), s = t.sim; s.rules = t.rules; const k = act === 'toss' ? 'toss' : 'ln';
+  const go = (v) => { if (act === 'toss') { s.setGuess(v); s.tossIt(); } else { s.lnGuess(v); s.lnGo(); } t.guard(); };
+  const all = () => { const p = panel(t); return [p[k + 'ScoreName'], p[k + 'Score'], p[k + 'Verdict'], p[k + 'Detail'], p[k + 'Practice'], p[k + 'Tally'], Renderer.statusText(s).t].join(' | '); };
+  const at = act + ' ' + setup.game; let a = all(); ok(/^Last (toss|launch) \|  \| none yet/.test(a) && !/scored|Score|%|Practice/.test(a), at + ': before a try: ' + a);
+  go(bad); s.seek(s.T); a = all(); ok(/Miss/.test(a) && !/scored|Score|%|Practice|of 1/.test(a), at + ': a miss: ' + a);
+  go(good); a = all(); ok(/Watch/.test(a) && !/Hit|Miss/.test(a), at + ': in the air: ' + a); s.seek(s.T); a = all(); ok(/Hit!/.test(a) && !/Miss|scored|Score|%|Practice|of 1/.test(a), at + ': then a hit is the result shown: ' + a);
+  ok(sum(t).derived.game.last.hit === true, at + ': and what the page checks'); }
+// the open bench keeps its scored first try; launching again before it lands no longer leaves "Watch..." for good
+{ const s = new Sim(); Link.apply(s, '?activity=launch&game=cliff&H=12.4&D=17.36'); s.lnGuess('4'); s.lnGo(); s.lnGo(); s.seek(s.T); const p = new Panel(app(s)).all(); ok(p.lnScoreName === 'Score' && /Miss/.test(p.lnVerdict) && /scored try/.test(p.lnVerdict), 'open bench: the scored try shows after a second launch: ' + p.lnVerdict); }
+
+// ---- ?predict=1 (the car activity on Bridge 3): where they meet stays hidden until the run, or the button ----
+{ const s = new Sim(); Link.apply(s, '?activity=cars&predict=1'); const seen = () => { const p = new Panel(app(s, null, {})).all(); return p.meetLines.length > 0 && !p.meetWait && /meet at|touch at/.test(Renderer.statusText(s).t); }, hid = () => { const p = new Panel(app(s, null, {})).all(); return p.meetWait && !p.meetLines.length && /Predict/.test(Renderer.statusText(s).t); };
+  ok(hid(), 'predict: hidden before the run'); s.play(); s.tick(0.5); ok(hid(), 'predict: hidden while they are still apart'); s.seek(s.T); ok(seen(), 'predict: shown after the run'); s.reset(); ok(seen(), 'predict: still shown after a reset');
+  s.setCar('A', 'v0', s.cars.A.v0 + 3); ok(hid(), 'predict: hidden again for new cars'); new Panel(app(s, null, {})).all().onShowMeet(); ok(!new Panel(app(s, null, {})).all().meetWait, 'predict: the button shows it');
+  const o = new Sim(); Link.apply(o, '?activity=cars'); ok(!o.meetHidden && new Panel(app(o, null, {})).all().meetLines.length > 0, 'without predict nothing is hidden'); }
+
 done('task');

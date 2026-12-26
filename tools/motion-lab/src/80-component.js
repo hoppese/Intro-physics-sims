@@ -61,8 +61,11 @@ class Component extends DCLogic {
   get framed() { try { return window.self !== window.top; } catch (e) { return true; } }
   frame() { const s = this.sim; if (!this.ctx) return; if (this.bench) this.bench.guard();      // (before drawing: a change that breaks a lock is never drawn)
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now(), dt = this.lastT ? (now - this.lastT) / 1000 : 0; this.lastT = now;
+    if (s.playing && !this.wasPlaying) this.showPicture(); this.wasPlaying = s.playing;
     if (this.obResize()) s.dirty = true; s.tick(Math.min(dt, 0.1)); if (this.sprint && this.sprint.live) { this.sprint.tick(); s.dirty = true; }
     if (s.dirty) this.draw(); if (this.stamp !== this.shown) this.refresh(); if (this.bridge) this.bridge.pump(); }
+  // on a phone the answer box is below the picture: when a toss or a launch starts, bring the picture back into view
+  showPicture() { const s = this.sim; if ((s.mode !== 'toss' && s.mode !== 'launch') || (window.innerWidth || 999) > 760 || !this.canvas.scrollIntoView) return; try { this.canvas.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
   draw() { const g = this.ctx, s = this.sim; s.dirty = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.renderer.draw(g, s, this._cw, this._ch); }
 
   // ---- pointer: on the track, drag the cart; on the graph being sketched, draw; elsewhere on the graphs, scrub ----
