@@ -9,7 +9,8 @@
 //            TaskKnob.source, words from the accessible name of a box in its panel ("start height")
 //   <label>  plain text; _x writes x as a subscript (μ_s)      <step>  what − and + change it by (else the box's own)
 // The number is never rewritten while it is typed (docs/CONVENTIONS.md, "Typed number fields"): a number in range is
-// followed at once, anything else waits for Enter or for leaving the box, where 08-number-box.js says what was wrong. Holding − or + keeps it going.
+// followed at once. Anything else (past the range, not a number, an emptied box) STAYS in the box as it was typed, never replaced by the limit or the
+// old number: 08-number-box.js says what is wrong with it, and the page takes no try until it is changed. Holding − or + keeps it going.
 // Master copy: tools/task-knob.js. The benches carry it as src/08-task-knob.js; keep every copy identical to this one.
 // =====================================================================
 class TaskKnob {
@@ -58,14 +59,16 @@ class TaskKnob {
       inp.addEventListener('focus', () => { r.typing = true; r.dirty = false; try { inp.select(); } catch (e) {} });
       inp.addEventListener('input', () => { r.dirty = true; const n = TaskKnob.num(inp.value), g = this.src.get(r.what); if (!g || !isFinite(n) || (isFinite(g.min) && n < g.min) || (isFinite(g.max) && n > g.max)) return; this.src.put(r.what, n); });
       const done = () => { if (!r.typing) return; r.typing = false; const n = TaskKnob.num(inp.value), g = this.src.get(r.what);
-        if (r.dirty && g && isFinite(n)) { this.src.put(r.what, Math.min(isFinite(g.max) ? g.max : n, Math.max(isFinite(g.min) ? g.min : n, n))); if (this.src.end) this.src.end(r.what); } r.dirty = false; this.sync(); };
+        if (r.dirty && g) { if (TaskKnob.fits(n, g)) { r.held = false; this.src.put(r.what, n); if (this.src.end) this.src.end(r.what); } else { r.held = true; r.was = g.v; } } r.dirty = false; this.sync(); };
       inp.addEventListener('blur', done); inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
       r.row = row; r.inp = inp; row.append(lab, btn(-1), inp, btn(1)); if (s.unit) row.append(el('span', '', s.unit)); bar.appendChild(row); this.rows.push(r); }
     // (a bench whose task is a toss or a launch marks that button data-knob-go: the bar gets one that presses it, so on a phone it is not a screen away)
     const go = this.go = el('button', 'kb-go'); go.type = 'button'; go.hidden = true; go.addEventListener('click', () => { const a = d.activeElement; if (a && a !== go && a.blur && bar.contains(a)) a.blur(); const t = this.target(); if (t) t.click(); }); bar.appendChild(go);
     this.host.textContent = ''; this.host.appendChild(bar); }
   target() { return this.doc.querySelector('[data-knob-go]'); }
-  step(r, dir) { const g = this.src.get(r.what); if (!g) return false; const from = isFinite(g.v) ? g.v : isFinite(g.min) && g.min > 0 ? g.min : 0;   // (an empty box counts from zero)
+  static fits(n, g) { return isFinite(n) && !(isFinite(g.min) && n < g.min) && !(isFinite(g.max) && n > g.max); }
+  step(r, dir) { const g = this.src.get(r.what); if (!g) return false; if (r.held) { r.held = false; if (this.win.__numberBox) this.win.__numberBox.tell(''); }   // (− and + go on from the bench's own number)
+    const from = isFinite(g.v) ? g.v : isFinite(g.min) && g.min > 0 ? g.min : 0;   // (an empty box counts from zero)
     const x = TaskKnob.next(from, dir, r.step || g.step || 1, g.min, g.max); if (Math.abs(x - g.v) < 1e-12) return false;
     this.src.put(r.what, x); if (this.src.end) this.src.end(r.what); this.sync(); return true; }
   // a press steps at once; held, it keeps stepping until it is let go or the range ends. (A key press is one step, and the key's own repeat goes on.)
@@ -76,7 +79,8 @@ class TaskKnob {
     b.addEventListener('click', () => { if (eat) { eat = false; return; } fn(); }); }
   // follow the bench: a drag, the panel's box, Reset and saved work all show here (and the part stays picked)
   sync() { let any = false; for (const r of this.rows) { if (this.src.keep) this.src.keep(r.what); const g = this.src.get(r.what); r.row.style.display = g ? '' : 'none'; if (!g) continue; any = true;
-      if (!r.typing) { const t = TaskKnob.show(g.v); if (r.inp.value !== t) r.inp.value = t; } }
+      if (r.held && Math.abs(g.v - r.was) > 1e-9) { r.held = false; if (this.win.__numberBox) this.win.__numberBox.tell(''); }   // (Reset, a drag, saved work: the bench has a new number)
+      if (!r.typing && !r.held) { const t = TaskKnob.show(g.v); if (r.inp.value !== t) r.inp.value = t; } }
     const t = this.target(), txt = t ? t.textContent.trim() : ''; if (this.go.textContent !== txt) this.go.textContent = txt; this.go.hidden = !txt;
     if (this.bar.hidden === any) this.bar.hidden = !any; }
 

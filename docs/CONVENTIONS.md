@@ -166,7 +166,8 @@ recorded here.
   to 4 and "40" down to 22). While the box has focus, a text that parses to a
   number inside the range may be followed live; anything else ("1" on the way
   to "10", "-", "1.", empty, too big) stays exactly as typed and the sim keeps
-  its last good value. Only Enter or leaving the box clamps to the range
+  its last good value. (In a graded task's yellow bar it stays even after the
+  box is left: `tools/task-knob.js`.) Only Enter or leaving the box clamps to the range
   and writes the tidy number back. Rounding stays whatever the sim's own
   setter did before (most keep the exact typed value, e.g. λ = 3.2 in a
   0.5-step box; a few round), because Preps and Kickoffs ask for specific

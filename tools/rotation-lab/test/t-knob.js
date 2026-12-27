@@ -22,5 +22,13 @@ ok(TaskKnob.next(9.95, 1, 0.1, 0, 10) === 10 && TaskKnob.next(0, -1, 0.1, 0, 10)
   const src = TaskKnob.boxes({ querySelectorAll: () => [own, locked, good] }, { HTMLInputElement, Event: class { constructor(t) { this.type = t; } } });
   const g = src.get('speed'); ok(g && g.v === 3 && g.max === 9 && g.step === 0.1 && src.get('mass') === null, 'the box that can be changed, by name');
   src.put('speed', 4.5); src.end('speed'); ok(good.typed === '4.5' && good.log.join() === 'input,focusout', 'driven as a hand would'); }
+// what cannot be used stays in the box as it was typed; the bench keeps its last good number
+{ const told = [], put = []; let v = 5; class El { constructor(t) { this.tag = t; this.style = {}; this.kids = []; this.on = {}; this.value = ''; this.textContent = ''; this.id = ''; } appendChild(k) { this.kids.push(k); return k; } append(...k) { this.kids.push(...k); } setAttribute() {} addEventListener(t, h) { this.on[t] = h; } select() {} contains() { return true; } blur() { this.on.blur(); } get firstChild() { return this.kids[0]; } }
+  const doc = { createElement: (t) => new El(t), createTextNode: (t) => t, getElementById: () => null, querySelector: () => null, head: new El('head') }, host = new El('div'); host.ownerDocument = doc;
+  const k = new TaskKnob(host, R('?task=1&knob=F'), { get: () => ({ v, min: 0, max: 35, step: 1 }), put: (w, n) => { v = n; put.push(n); } }, { addEventListener() {}, setTimeout, clearTimeout, __numberBox: { tell: (t) => told.push(t) } }), i = k.rows[0].inp;
+  const type = (t) => { i.on.focus(); i.value = t; i.on.input(); i.blur(); k.sync(); };
+  type('999'); ok(i.value === '999' && v === 5 && !put.length, 'past the range: the box keeps it, the bench keeps its number');
+  type(''); ok(i.value === '' && v === 5, 'emptied: it stays empty'); type('12'); ok(i.value === '12' && v === 12, 'a good number is taken');
+  type('999'); k.step(k.rows[0], 1); ok(i.value === '13' && v === 13 && told.join() === '', '+ goes on from the number of the bench'); type('-4'); v = 7; k.sync(); ok(i.value === '7' && told.length === 2, 'Reset shows the number of the bench again'); }
 if (bad) { console.log('t-knob: ' + bad + ' of ' + n + ' checks FAILED'); process.exit(1); }
 console.log('t-knob: all ' + n + ' checks passed');

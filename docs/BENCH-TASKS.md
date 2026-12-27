@@ -53,8 +53,9 @@ From the bench to `window.parent` (only when it is inside a frame), always with 
   second; also once right after `ready`, and when a run starts, stops or ends).
   `setup` is the bench as it is now, in its setup format, for the page to save and send back after a reload
   (the summary is for goal tests, not for restoring).
-- `{ type: 'number', text }` when a number box could not use what was typed ("0.0.4544" is not a number, or the largest
-  allowed is 16). The page shows the text at the next Check and uses no try (`tools/number-box.js`).
+- `{ type: 'number', text, stays: true }` when a number box could not use what was typed ("0.0.4544" is not a number, the
+  largest allowed is 16, or the box was left empty). The page shows the text at every Check and uses no try, until the same
+  message comes with an empty text: a usable number was typed (`tools/number-box.js`). The yellow bar keeps what was typed.
 - `{ type: 'event', name, data }` for moments worth knowing about (for example `run-start`, `run-end`, `collision`,
   `left-the-track`), where the bench has them.
 

@@ -4,7 +4,8 @@
 //     and 0.45 typed into 0.44 became 0.0.4544).
 //   - Nothing is changed while it is typed. When the box is left (or Enter is pressed) and what was typed cannot be used,
 //     a note under the box says so: not a number, or past the range ("The largest allowed here is 16.").
-//   - In a page's task the page hears it too (message `number`), so a Check pressed right then does not use a try.
+//   - In a page's task the page hears it too (message `number`), and no Check uses a try until a number that can be used is typed (then the message is
+//     sent again with an empty text). There an emptied box is told as well.
 // The bench's own handlers still do the reading and the limiting: this only selects, watches and speaks.
 // Master copy: tools/number-box.js. The benches carry it as src/08-number-box.js; keep every copy identical to this one.
 // =====================================================================
@@ -30,13 +31,18 @@ class NumberBox {
     on('focusin', (e) => this.enter(e.target)); on('mouseup', (e) => { if (this.fresh && e.target === this.fresh) { this.fresh = null; e.preventDefault(); } });
     on('input', (e) => { if (!NumberBox.is(e.target)) return; if (e.isTrusted === false && this.cur && this.cur.el !== e.target) return;   // (the yellow bar drives the panel's own box: that is not typing, and what was typed in the bar still counts)
       this.hide(); if (!this.cur || this.cur.el !== e.target) this.cur = { el: e.target }; this.cur.typed = e.target.value; this.cur.bad = !!(e.target.validity && e.target.validity.badInput); this.cur.dirty = true; });
-    on('keydown', (e) => { if (e.key === 'Enter' && NumberBox.is(e.target)) this.leave(e.target); }); on('focusout', (e) => this.leave(e.target)); }
+    on('keydown', (e) => { if (e.key === 'Enter' && NumberBox.is(e.target)) this.leave(e.target); }); on('focusout', (e) => this.leave(e.target));
+    // (a page's Check can come while a box is still being typed in, on a touch screen above all: leave the box first, so what is judged is what it says)
+    if (win.addEventListener) win.addEventListener('message', (e) => { const m = e.data, c = this.cur; if (m && m.source === 'task' && m.type === 'get' && c && c.dirty && doc.activeElement === c.el && c.el.blur) c.el.blur(); }, true); }
   enter(i) { if (!NumberBox.is(i)) return; this.cur = { el: i, dirty: false }; this.fresh = i; try { i.select(); } catch (e) {} }
+  // (an emptied box: only in a page's task, where the old number would be judged)
+  empty(c, now) { return this.task() && !c.bad && String(c.typed == null ? '' : c.typed).trim() === '' ? { kind: 'empty', text: 'The box was left empty.' + (isFinite(now) ? ' The bench still uses ' + NumberBox.show(now) + '.' : '') } : null; }
   leave(i) { const c = this.cur; if (!c || c.el !== i || !c.dirty) return; c.dirty = false; const at = i.getBoundingClientRect(), lim = (k) => (i.getAttribute(k) ? Number(i.getAttribute(k)) : NaN), min = lim('min'), max = lim('max');
     // (a number that cannot be used is known at once: the page may be asking for a Check in the same instant)
-    const first = NumberBox.verdict({ typed: c.typed, bad: c.bad, now: NaN, min, max }); if (first) this.tell(first.text);
-    this.win.setTimeout(() => { const now = i.isConnected ? NumberBox.num(i.value) : NaN, v = NumberBox.verdict({ typed: c.typed, bad: c.bad, now, min, max }); if (!v) return; if (!first) this.tell(v.text); this.note(v.text, i.isConnected ? i.getBoundingClientRect() : at); }, 80); }
-  tell(text) { let q; try { q = new URLSearchParams(this.win.location.search); } catch (e) { return; } if (!/^(1|true|yes)$/i.test(q.get('task') || '') || this.win.parent === this.win) return; try { this.win.parent.postMessage({ source: 'bench', v: 1, type: 'number', text }, '*'); } catch (e) {} }
+    const first = NumberBox.verdict({ typed: c.typed, bad: c.bad, now: NaN, min, max }) || this.empty(c, NaN); this.tell(first ? first.text : '');
+    this.win.setTimeout(() => { const now = i.isConnected ? NumberBox.num(i.value) : NaN, v = NumberBox.verdict({ typed: c.typed, bad: c.bad, now, min, max }) || this.empty(c, now); if (!v) return; if (!first) this.tell(v.text); this.note(v.text, i.isConnected ? i.getBoundingClientRect() : at); }, 80); }
+  task() { let q; try { q = new URLSearchParams(this.win.location.search); } catch (e) { return false; } return /^(1|true|yes)$/i.test(q.get('task') || '') && this.win.parent !== this.win; }
+  tell(text) { if (!this.task()) return; try { this.win.parent.postMessage({ source: 'bench', v: 1, type: 'number', text, stays: true }, '*'); } catch (e) {} }
   note(text, r) { const d = this.doc; let n = this.el; if (!n) { n = this.el = d.createElement('div'); n.setAttribute('role', 'alert'); d.body.appendChild(n); }
     n.style.cssText = "position:fixed;z-index:99999;max-width:min(260px,88vw);box-sizing:border-box;padding:7px 11px;border-radius:8px;background:#7a2e0b;color:#fff;font:600 13.5px/1.35 'Source Sans 3',sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.35);pointer-events:none";
     n.textContent = text; const w = n.offsetWidth, h = n.offsetHeight, W = d.documentElement.clientWidth, H = this.win.innerHeight; n.style.left = Math.max(6, Math.min(W - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; n.style.top = (r.bottom + 6 + h > H ? Math.max(4, r.top - h - 6) : r.bottom + 6) + 'px';

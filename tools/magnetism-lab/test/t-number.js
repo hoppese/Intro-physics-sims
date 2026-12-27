@@ -18,7 +18,11 @@ ok(V({ typed: '3.14159', now: 3.142 }) === null && V({ typed: '12', now: 12, min
   i.value = '17'; L.input({ target: i }); ok(!doc.shown && !sent.length, 'nothing is said while typing'); L.focusout({ target: i });
   ok(sent.length === 1 && sent[0].type === 'number' && /largest allowed here is 9/.test(sent[0].text), 'the page around a task hears it at once'); i.value = '9'; later.filter((x) => x[1] < 200).forEach((x) => x[0]());
   ok(doc.shown && doc.shown.textContent === 'The largest allowed here is 9.' && sent.length === 1, 'and a note stands by the box');
-  L.focusin({ target: i }); L.focusout({ target: i }); ok(sent.length === 1, 'looking into a box says nothing');
+  L.focusin({ target: i }); L.focusout({ target: i }); ok(sent.length === 1 && sent[0].stays === true, 'looking into a box says nothing; the message stays until it is taken back');
+  L.focusin({ target: i }); i.value = ''; L.input({ target: i }); L.focusout({ target: i }); ok(sent.length === 2 && /left empty/.test(sent[1].text), 'an emptied box is told');
+  L.focusin({ target: i }); i.value = '8'; L.input({ target: i }); L.focusout({ target: i }); ok(sent.length === 3 && sent[2].text === '', 'a number that can be used takes it back'); sent.length = 1;
+  { const W = {}, d2 = { ...doc, activeElement: null }, w2 = { ...win, addEventListener: (t, f) => { W[t] = f; } }; new NumberBox(d2, w2); const k = el({ blur() { this.gone = 1; L.focusout({ target: this }); } }), was = sent.length; d2.activeElement = k; L.focusin({ target: k });
+    W.message({ data: { source: 'task', v: 1, type: 'get' } }); ok(!k.gone, 'a Check leaves an untouched box alone'); k.value = '17'; L.input({ target: k }); W.message({ data: { source: 'task', v: 1, type: 'get' } }); ok(k.gone && sent.length === was + 1 && /largest allowed/.test(sent[was].text), 'a Check while a box is typed in: the box is left first'); sent.length = was; new NumberBox(doc, win); }
   // (the yellow bar sets the panel's own box while it is being left: the bar's own bad number must still be told)
   const j = el({}); L.focusin({ target: i }); i.value = '55'; L.input({ target: i, isTrusted: true }); L.input({ target: j, isTrusted: false }); L.focusout({ target: j }); L.focusout({ target: i }); ok(sent.length === 2, 'a box set by the bar does not hide what was typed in the bar'); }
 if (bad) { console.log('t-number: ' + bad + ' of ' + n + ' checks FAILED'); process.exit(1); }
