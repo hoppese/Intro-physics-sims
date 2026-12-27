@@ -142,7 +142,7 @@ function buildQuestion(rng, ids, prevKey) {
   solution[R] = 'res';
   const eq = `${numHtml(p.start, 3)} ${unitHtml(p.from)} × ${C.ones.map((f, j) => frac(slot(LETTERS[2 * j]), slot(LETTERS[2 * j + 1]))).join(' × ')} = ${slot(R)}`;
   return {
-    key: `${id}|${p.start}`, kind: 'build', conv: id, p, N, R,
+    key: `${id}|${p.start}`, subject: id, kind: 'build', conv: id, p, N, R,
     prompt: `Change ${numHtml(p.start, 3)} ${unitHtml(p.from)} to ${unitHtml(p.to)}. Make each fraction equal to 1 so the units cancel, then drag the answer after the = sign.`,
     input: { type: 'sort', cards: shuffle(rng, cards).map(({ id: cid, html, short }) => ({ id: cid, html, short })), equation: eq,
       targets: [...C.ones.flatMap((f, j) => [{ id: LETTERS[2 * j], html: `top of fraction ${j + 1}` }, { id: LETTERS[2 * j + 1], html: `bottom of fraction ${j + 1}` }]), { id: R, html: 'the answer' }],
@@ -178,7 +178,7 @@ function checkBuild(q, a) {
 const PREFIX = { k: 3, c: -2, m: -3, 'μ': -6, n: -9 };
 const BASES = { m: 'meter', g: 'gram', s: 'second' };
 const L1 = {
-  id: 'prefix', title: 'Prefixes: powers of ten',
+  recent: 6, id: 'prefix', title: 'Prefixes: powers of ten',
   intro: `A prefix is a power of ten: k (kilo) = 10${SUP(3)}, c (centi) = 10${SUP(-2)}, m (milli) = 10${SUP(-3)}, μ (micro) = 10${SUP(-6)}, n (nano) = 10${SUP(-9)}. So 1 mm = 10${SUP(-3)} m, and the other way round 1 m = 10${SUP(3)} mm.`,
   gen(rng, ctx) {
     if (ctx.n % 2 === 0) {
@@ -199,7 +199,7 @@ const L1 = {
     const others = shuffle(rng, [-9, -6, -3, -2, 2, 3, 6, 9].filter((k) => k !== e && k !== -e)).slice(0, 3);
     const cards = shuffle(rng, [e, -e, ...others].map((k) => ({ id: 'e' + k, html: `10${SUP(k)}`, short: `10 to the ${k}` })));
     return {
-      key: `conv|${from}|${to}|${val}`, kind: 'conv', pre, base, e, toBase, val, from, to,
+      key: `conv|${from}|${to}|${val}`, subject: pre + base, kind: 'conv', pre, base, e, toBase, val, from, to,
       prompt: `Fill in the power of ten.`,
       input: { type: 'sort', cards, equation: `${val} ${from} = ${val} × ${slot('A')} ${to}`, targets: [{ id: 'A', html: 'the power of ten' }], solution: { A: 'e' + e }, tray: 'Powers of ten' },
     };
@@ -251,7 +251,7 @@ const L5 = {
     // small box beside the fraction unintuitive)
     if (ctx.n % 2 === 0) {
       const bad = int(rng, 0, N - 1), chain = right.map((f, j) => (j === bad ? [f[1], f[0]] : f));
-      return { key: `spot|${id}|${p.start}|${bad}`, kind: 'spot', p, conv: id, bad, chain,
+      return { key: `spot|${id}|${p.start}|${bad}`, subject: id, kind: 'spot', p, conv: id, bad, chain,
         prompt: 'One fraction in this chain is upside down. Tap it.',
         input: { type: 'pick', html: `<p class="chainline">${chainHtml(p, chain, { result: false, strike: false, parts: true })}</p>`,
           label: 'The fractions of the chain', answer: String(bad),
@@ -267,7 +267,7 @@ const L5 = {
       else if (sameU(sp.u, b.u)) notOne = right.map((f, k) => (k === j ? [t, sp] : f));
     }
     const chains = shuffle(rng, [['ok', right], ['flip', flipped], ['one', notOne]]);
-    return { key: `pick|${id}|${p.start}|${chains.map((c) => c[0]).join('')}`, kind: 'pick', p, conv: id, chains,
+    return { key: `pick|${id}|${p.start}|${chains.map((c) => c[0]).join('')}`, subject: id, kind: 'pick', p, conv: id, chains,
       prompt: `Which chain changes ${numHtml(p.start, 3)} ${unitHtml(p.from)} to ${unitHtml(p.to)} correctly? Tap it.`,
       // one line per chain; the whole line is what is tapped
       input: { type: 'pick', rows: true, label: 'The three chains', answer: String(chains.findIndex((c) => c[0] === 'ok')),

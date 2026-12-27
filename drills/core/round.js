@@ -84,7 +84,7 @@ export function mixedLevel(round) {
       const sub = { n: subN, tryNo: ctx.tryNo || 0, prevKey: pk === String(k) ? rest.join(SEP) : '', best: ctx.best, prefer: round.prefer,
         deal: dealer(`${ctx.seed ?? round.id}|${S.key}`, subN), seed: `${ctx.seed ?? round.id}|${S.key}` };
       const q = genFrom(S, rng, sub);
-      return { ...q, key: `${k}${SEP}${q.key}`, ...(q.subject ? { subject: `${k}${SEP}${q.subject}` } : {}), src: k,
+      return { ...q, key: `${k}${SEP}${q.key}`, ...(q.subject ? { subject: `${S.game}${SEP}${q.subject}` } : {}), src: k,
         core: { game: S.gameName, title: S.level.title, intro: S.level.intro || '' } };
     },
     check(q, a) { return srcs[q.src].level.check(q, a); },

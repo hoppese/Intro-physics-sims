@@ -134,7 +134,7 @@ function markGraph(rng, feature) {
   return null;
 }
 const L1 = {
-  id: 'story', title: 'Story to graph',
+  recent: 6, id: 'story', title: 'Story to graph',
   intro: `${X} is the position along a straight line, and an ${XT} graph shows it against time. Standing still: a flat line. Moving at a steady pace: a straight line that goes up (moving in +${X}) or down (moving in −${X}). Faster means steeper. Some questions ask you to draw the graph, some to put a dot on it.`,
   gen(rng, ctx) {
     if (ctx.n % 2 === 0) {
@@ -406,7 +406,7 @@ const L3 = {
     do { cs = pick(rng, SIGN_CASES); who = pick(rng, SIGN_WHO); key = `sign|${cs.dir}|${cs.ch}|${who}`; } while (key === ctx.prevKey);
     const ans = cs.ch.startsWith('keeps') ? 2 : (cs.ch === 'speeds up' ? cs.dir : -cs.dir) > 0 ? 0 : 1;
     return {
-      key, kind: 'sign', dir: cs.dir, ch: cs.ch, answer: ans,
+      key, subject: who, kind: 'sign', dir: cs.dir, ch: cs.ch, answer: ans,
       prompt: `${who} moves in the ${cs.dir > 0 ? '+' : '−'}${X} direction and ${cs.ch}. What is the sign of its acceleration ${AX}?`,
       input: { type: 'choice', options: SIGN_OPTS },
     };
@@ -480,7 +480,7 @@ export function lineEnd(x0, v) {
 function meetMade(rng) {
   for (let tries = 0; tries < 4000; tries++) {
     const tc = int(rng, 2, 8), xc = int(rng, 2, 7), vA = pick(rng, V4), vB = pick(rng, V4.concat([0]));
-    if (vA === vB || Math.abs(vA - vB) < 0.75) continue;
+    if (tc === xc || vA === vB || Math.abs(vA - vB) < 0.75) continue;
     const xA = r6(xc - vA * tc), xB = r6(xc - vB * tc);
     if (xA < 0 || xA > 8 || xB < 0 || xB > 8 || Math.abs(xA - xB) < 1.5) continue;
     if (!near(xA * 2, Math.round(xA * 2)) || !near(xB * 2, Math.round(xB * 2))) continue;
@@ -519,7 +519,7 @@ const L4 = {
     const g = frame('x8');
     if (kind === 'line') {
       let v, x0, key;
-      do { v = pick(rng, V4); x0 = v > 0 ? int(rng, 0, 3) : int(rng, 5, 8); key = `line|${v}|${x0}`; } while (key === ctx.prevKey);
+      do { v = pick(rng, V4); x0 = v > 0 ? int(rng, 0, 3) : int(rng, 5, 8); key = `line|${v}|${x0}`; } while (key === ctx.prevKey || [2, 3, 4, 5, 6].includes(x0) && x0 === Math.abs(v));
       return {
         key, kind, v, x0, geo: g, view: viewOf(g, g), scene: [...frameShapes(g), { t: 'circle', at: [0, Y(g, x0)], r: 0.16, c: 'dot' }],
         prompt: `A cart starts at ${X} = ${x0} m and moves at a steady ${VX} = ${fmt(v)} m/s. Draw its ${XT} graph: the line starts at the dot on the ${X} axis; drag from that dot to set its slope.`,

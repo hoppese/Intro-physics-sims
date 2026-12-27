@@ -157,7 +157,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       h('div', { class: 'sp-actions' }, start, noClock(), h('a', { href: board.base + '/', target: '_blank', rel: 'noopener' }, 'See the board')),
       h('p', { class: 'sp-small' }, S.practice
         ? 'This sprint is closed, so nothing is sent. The Weekly Sprint is open Monday to Friday 5 p.m.'
-        : 'Questions come from every level. A sprint never changes your progress or your grade.'),
+        : 'Questions come from every level. A sprint can earn points, never lose any.'),
       msg);
     function paint() {
       len.textContent = lengthWords(mySeconds());
@@ -167,7 +167,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
         goal.hidden = !ev.threshold;
         return;
       }
-      bestTxt.textContent = S.me && S.me.runs > 0 ? `Your best this week: ${S.me.best}.` : 'Your best this week: not played yet.';
+      bestTxt.textContent = S.me && S.me.runs > 0 ? `Your best this week: ${S.me.best}.` : 'Your best this week: no finished sprint yet.';
       if (S.me) nickRow.replaceChildren(...[face(S.me), h('span', {}, S.me.avatar ? 'On the board you are the ' : 'On the board you are ', h('b', { class: 'sp-nickname' }, S.me.nick),
         S.me.avatar ? '.' : S.me.linked ? ' until the class has chosen avatars.' : ', because this page does not know who you are. Open the sprint from Moodle to play as your avatar.',
         S.me.linked ? h('span', { class: 'sp-small' }, ' Linked to My grade.') : null)]);
@@ -202,14 +202,14 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       h('p', { class: 'sp-title' }, h('b', {}, 'Skill badge'), ' ', len, ', longest run of right answers. Any day of the term.'),
       goal, bestTxt, who,
       h('div', { class: 'sp-actions' }, start, noClock()),
-      h('p', { class: 'sp-small' }, 'Questions come from every level. A run never changes your progress or your grade.'),
+      h('p', { class: 'sp-small' }, 'Questions come from every level. A run can earn the badge, never lose anything.'),
       msg);
     function paint() {
       len.textContent = lengthWords(mySeconds());
       const got = !!(S.me && S.me.earned);
       goal.classList.toggle('got', got);
       goal.textContent = got ? `Badge earned (${std()}). More runs only raise your best.` : `Reach ${std()} in one run to earn this badge: 1 point of extra credit.`;
-      bestTxt.textContent = S.me && S.me.runs > 0 ? `Your best: ${S.me.best}.` : 'Your best: not played yet.';
+      bestTxt.textContent = S.me && S.me.runs > 0 ? `Your best: ${S.me.best}.` : 'Your best: no finished run yet.';
       who.textContent = S.me && S.me.linked ? 'Linked to My grade.' : 'Not linked to My grade, so a badge cannot be earned here. Open this game from Moodle or from My grade to earn it.';
     }
     async function doStart() {

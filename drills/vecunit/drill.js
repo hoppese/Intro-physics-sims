@@ -98,7 +98,7 @@ const L2 = {
     }
     return { ...base, key: `draw|${x}|${y}`,
       prompt: `Draw the unit vector ${hat('A')} along ${v('A')}, from the dot. (${v('A')} is drawn shorter than its real magnitude, ${m} ${unit}.)`,
-      given: [...base.given, { note: true, html: `Length 1 is ${U2} squares (marked on the axes).` }],
+      given: [...base.given, { note: true, html: 'The marks on the axes are at length 1.' }],
       input: { type: 'arrows', slots: [{ id: 'u', at: [0, 0], step: 0.1, minLen: 0.5, maxLen: 7, keyLen: 2, name: '{h:A}', aria: 'The unit vector' }], hint: 'Drag from the dot to draw the arrow; directions snap to 5°. Drag the tip to change it.' } };
   },
   check(q, a) {
@@ -122,7 +122,7 @@ const L2 = {
     if (!a?.u) return { incomplete: 'Draw the unit vector first: drag from the dot.' };
     const len = a.u.len / U2, dd = angleDiff(a.u.dir, phi);
     const okDir = dd <= 4, okLen = Math.abs(len - 1) <= 0.1;
-    const sayD = `${hat('A')} points along ${v('A')} with length 1 (${U2} squares): it ends on the dashed circle.`;
+    const sayD = `${hat('A')} points along ${v('A')} with length 1: it ends on the dashed circle.`;
     if (okDir && okLen) return { right: true, reason: sayD, after };
     let lead = '';
     if (angleDiff(a.u.dir, phi + 180) <= 4) lead = `That points the opposite way: ${hat('A')} points the same way as ${v('A')}. `;

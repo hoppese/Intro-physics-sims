@@ -64,7 +64,7 @@ export function restore(saved, drill) {
     const r = saved.lv[i];
     if (!Array.isArray(r)) return fresh;
     const n = (x) => (Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
-    return [n(r[0]), n(r[1]), r[2] ? 1 : 0, n(r[3]), typeof r[4] === 'string' ? r[4].slice(0, 80) : '', ...(typeof r[5] === 'string' && /^([0-9a-z]{6}){1,4}$/.test(r[5]) ? [r[5]] : [])];
+    return [n(r[0]), n(r[1]), r[2] ? 1 : 0, n(r[3]), typeof r[4] === 'string' ? r[4].slice(0, 80) : '', ...(typeof r[5] === 'string' && /^([0-9a-z]{6}){1,6}$/.test(r[5]) ? [r[5]] : [])];
   });
   const t = boardToken(saved.bd);
   if (t) st.bd = { t };
@@ -110,7 +110,7 @@ export function record(st, drill, i, right, key, subject) {
   const r = st.lv[i];
   r[3] += 1;
   r[4] = key ?? r[4];
-  if (key != null) r[5] = ((typeof r[5] === 'string' ? r[5] : '') + mark(key, subject)).slice(-6 * RECENT);
+  if (key != null) r[5] = ((typeof r[5] === 'string' ? r[5] : '') + mark(key, subject)).slice(-6 * keepOf(drill.levels[i]));
   const before = medal(st, drill, i), hadHelp = helped(st, drill, i);
   r[0] = right ? r[0] + 1 : 0;
   r[1] = Math.max(r[1], r[0]);
@@ -132,6 +132,7 @@ export function record(st, drill, i, right, key, subject) {
 // crate and the same shopper twice in five). Each is six characters: three for the question's key, three for its subject (q.subject,
 // if the level names one: the situation or the person it is about). Saved after the key, as r[5]; kept short because SCORM is small.
 export const RECENT = 4;
+const keepOf = (level) => Math.min(6, level?.recent || RECENT);   // (a level that takes turns between two kinds asks for a longer memory: recent: 6)
 const h3 = (s) => { let a = 0x811c9dc5; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, 0x01000193); } return ((a >>> 0) % 46656).toString(36).padStart(3, '0'); };
 const mark = (key, subject) => h3(String(key ?? '')) + h3(String(subject || key || ''));
 /** How long ago this question, or one on its subject, was asked: 1 for the last one, 0 for not lately. */

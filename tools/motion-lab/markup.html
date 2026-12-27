@@ -325,7 +325,7 @@
                 <input type="number" step="any" data-ln-guess="1" aria-label="Your answer: the launch speed, in meters per second" value="{{ lnGuess }}" sc-camel-on-input="{{ onLnGuess }}" placeholder="?" title="Type the launch speed, then press Launch (or Enter)" style="width:80px;height:26px;box-sizing:border-box;border:1px solid #bf8a1e;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
                 <span style="font-size:10.5px;color:#80661f;font-family:'JetBrains Mono',monospace;">m/s</span>
                 <span style="flex:1;"></span>
-                <button sc-camel-on-click="{{ onLnGo }}" style="{{ lnBtnStyle }}">{{ lnBtn }}</button>
+                <button data-knob-go="1" sc-camel-on-click="{{ onLnGo }}" style="{{ lnBtnStyle }}">{{ lnBtn }}</button>
               </div>
             </sc-if>
             <sc-if value="{{ lnIsRace }}" hint-placeholder-val="{{ false }}">
