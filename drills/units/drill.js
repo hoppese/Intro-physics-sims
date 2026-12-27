@@ -67,7 +67,7 @@ export const CONVERSIONS = {
   // two factors: rates
   kmh_ms: { level: 3, from: { km: 1, h: -1 }, to: { m: 1, s: -1 }, ones: [KM, HR], spares: [Q(60, 's'), Q(100, 'm')], start: (r) => int(r, 3, 30) * 5 + pick(r, [0, 2]) },
   ms_kmh: { level: 3, from: { m: 1, s: -1 }, to: { km: 1, h: -1 }, ones: [[Q(1, 'km'), Q(1000, 'm')], [Q(3600, 's'), Q(1, 'h')]], spares: [Q(60, 's'), Q(100, 'm')], start: (r) => int(r, 22, 95) / 10 },
-  mih_ms: { level: 3, from: { mi: 1, h: -1 }, to: { m: 1, s: -1 }, ones: [[Q(1609, 'm'), Q(1, 'mi')], HR], spares: [Q(60, 's'), Q(1000, 'm')], start: (r) => int(r, 5, 15) * 5 },
+  kmmin_ms: { level: 3, from: { km: 1, min: -1 }, to: { m: 1, s: -1 }, ones: [KM, [Q(1, 'min'), Q(60, 's')]], spares: [Q(3600, 's'), Q(100, 'm')], start: (r) => int(r, 12, 95) / 10 },   // (metric: no miles in this course)
   cms_mmin: { level: 3, from: { cm: 1, s: -1 }, to: { m: 1, min: -1 }, ones: [CM, [Q(60, 's'), Q(1, 'min')]], spares: [Q(3600, 's'), Q(1000, 'cm')], start: (r) => int(r, 12, 95) / 10 },
   gs_kgmin: { level: 3, from: { g: 1, s: -1 }, to: { kg: 1, min: -1 }, ones: [[Q(1, 'kg'), Q(1000, 'g')], [Q(60, 's'), Q(1, 'min')]], spares: [Q(100, 'g'), Q(3600, 's')], start: (r) => int(r, 12, 95) / 10 },
   // areas and volumes (the same "1" used two or three times)

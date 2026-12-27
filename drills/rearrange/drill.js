@@ -432,13 +432,15 @@ const deckMemo = new Map();
 function deck(seed, use, b) {
   const key = `${seed}|${use.map((p) => p.id).join(',')}|${b}`;
   if (deckMemo.has(key)) return deckMemo.get(key);
-  const prev = b > 0 ? deck(seed, use, b - 1).at(-1) : null;
+  const before = b > 0 ? deck(seed, use, b - 1).slice(-4) : [], prev = before.at(-1) || null;
   const left = shuffle(seeded(`rearrange-deck|${seed}|${use.length}|${b}`), use), out = [];
   let last = prev;
   while (left.length) {
     const count = (e) => left.filter((p) => p.e === e).length;
     const ok = left.filter((p) => !last || p.e !== last.e);
-    const pool = ok.length ? ok : left;
+    // where two decks meet, not one of the last four asked, when there is another (Seth, 2026-12-27: no repeat within five)
+    const far = ok.filter((p) => !before.slice(out.length).includes(p));
+    const pool = far.length ? far : ok.length ? ok : left;
     const most = Math.max(...pool.map((p) => count(p.e)));   // the equation with the most pairs left goes first: no dead end
     const cands = pool.filter((p) => count(p.e) === most);
     const pick = cands.find((p) => !last || p.t !== last.t) || cands[0];
@@ -457,8 +459,9 @@ function level(id, title, intro, list) {
     gen(rng, ctx = {}) {
       const ok = ctx.where ? list.filter((p) => ctx.where({ id: p.id, key: p.id, topic: p.topic, eqId: p.e })) : list;
       const use = ok.length ? ok : list;
+      // (ctx.tryNo: streak.js asks again when a pair came up in the last four questions: the next one in the deck)
       const deal = ctx.deal || dealer(`rearrange|${id}|${ctx.seed ?? ''}`, ctx.n || 0);
-      let pair = ctx.seed != null && use.length > 2 ? dealPair(`${ctx.seed}|${id}`, use, ctx.n || 0) : deal(use);
+      let pair = ctx.seed != null && use.length > 2 ? dealPair(`${ctx.seed}|${id}`, use, (ctx.n || 0) + (ctx.tryNo || 0)) : deal(use);
       if (pair.id === ctx.prevKey && use.length > 1) pair = use[(use.indexOf(pair) + 1) % use.length];
       return makeQuestion(pair);
     },

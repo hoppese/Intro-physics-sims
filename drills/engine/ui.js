@@ -135,7 +135,7 @@ export function mountDrill(drill, opts = {}) {
     if (res.incomplete) { fb.className = 'fb'; fb.innerHTML = res.incomplete; return; }
     phase = 'done';
     input.lock();
-    const rec = S.record(st, drill, i, res.right, q.key);
+    const rec = S.record(st, drill, i, res.right, q.key, q.subject);
     save();
     markAnswer(view, q, res, a); // the picked option / typed boxes, and the right answer on the picture
     const streakRow = $('#card').querySelector('.streak');

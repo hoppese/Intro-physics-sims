@@ -303,7 +303,7 @@ const L3 = {
       prompt: id === 'hubble'
         ? `Draw Hubble's law for a universe where the galaxies' speed grows by <b>${fmt(S3)} ${c.slopeUnit}</b> (that is ${i('H')}<sub>0</sub>, the slope). The line starts at 0: drag the dot to set it.`
         : `A space probe leaves Earth and moves away at a steady <b>${fmt(S3)} ${c.slopeUnit}</b> (the slope). Draw its graph: the line starts at 0; drag the dot to set it.`,
-      input: { ...DOT3, step: 1, from: [0, 0], aria: 'Dot that sets the line', hint: 'Drag the dot: the line runs from 0 through it. Grid crossings are easiest to read.' } };
+      input: { ...DOT3, step: 1, from: [0, 0], aria: 'Dot that sets the line', hint: 'Drag from the starting dot: the line runs from 0 through it. Grid crossings are easiest to read.' } };
   },
   check(q, a) {
     const c = CTX3[q.ctx], at = [q.px, q.py];

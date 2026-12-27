@@ -143,7 +143,7 @@ const L1 = {
       const g = frame('x'), parts = made.pieces.map((p) => `${pieceWords(p.w, P)} for ${p.b - p.a} s`);
       const list = parts.length === 2 ? `${parts[0]}, then ${parts[1]}` : `${parts[0]}, then ${parts[1]}, then ${parts[2]}`;
       return {
-        key, kind: 'story', who: WHO.indexOf(P), tpl, pieces: made.pieces, x0: made.x0, geo: g, view: viewOf(g, g), scene: frameShapes(g),
+        key, subject: P.who, kind: 'story', who: WHO.indexOf(P), tpl, pieces: made.pieces, x0: made.x0, geo: g, view: viewOf(g, g), scene: frameShapes(g),
         prompt: `${X} is the distance from ${P.ref}. At ${TT} = 0, ${P.who} is at ${X} = ${made.x0} m. Then ${THE(P.who)} ${list}. Draw the ${XT} graph.`,
         alt: `An empty graph of x in meters against t in seconds, with the first dot at ${made.x0} m.`,
         input: plotSpec(g, 'line', { fixFirst: true, start: made.x0, aria: 'Position dot', hint: 'Drag across the graph from left to right: each dot follows your finger. The first dot is given.' }),
@@ -522,9 +522,9 @@ const L4 = {
       do { v = pick(rng, V4); x0 = v > 0 ? int(rng, 0, 3) : int(rng, 5, 8); key = `line|${v}|${x0}`; } while (key === ctx.prevKey);
       return {
         key, kind, v, x0, geo: g, view: viewOf(g, g), scene: [...frameShapes(g), { t: 'circle', at: [0, Y(g, x0)], r: 0.16, c: 'dot' }],
-        prompt: `A cart starts at ${X} = ${x0} m and moves at a steady ${VX} = ${fmt(v)} m/s. Draw its ${XT} graph: the line starts at the dot on the ${X} axis; drag to set its slope.`,
+        prompt: `A cart starts at ${X} = ${x0} m and moves at a steady ${VX} = ${fmt(v)} m/s. Draw its ${XT} graph: the line starts at the dot on the ${X} axis; drag from that dot to set its slope.`,
         alt: `An empty grid of x in meters against t in seconds, with a dot at x = ${x0} m.`,
-        input: { type: 'point', box: [0, g.yb, T, g.yt], step: 0.5, start: [4, Y(g, x0)], from: [0, Y(g, x0)], aria: 'Dot that sets the line', hint: 'Drag the dot: the line runs from the start through it. Grid crossings are easiest to read.' },
+        input: { type: 'point', box: [0, g.yb, T, g.yt], step: 0.5, start: [4, Y(g, x0)], from: [0, Y(g, x0)], aria: 'Dot that sets the line', hint: 'Drag from the starting dot: the line runs from the start through it. Grid crossings are easiest to read.' },
       };
     }
     if (kind === 'meet') {

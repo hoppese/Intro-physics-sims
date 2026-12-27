@@ -22,6 +22,8 @@
 // The games: components, vecmag, vecadd, vecunit, motiongraphs, forces, circular, torque, units, proportions, rearrange, separation (core/round.js).
 
 const unitIs = (u) => Object.assign((q) => (q.unit ?? q.K?.unit) === u, { note: u === 'm/s' ? 'velocities only' : u === 'N' ? 'forces only' : `in ${u} only` });
+// Bridges 5 and 6 come before class 11, where forces are taught: lengths and velocities only.
+const noForces = Object.assign((q) => !/\bforces?\b/i.test(q.prompt) && !/\|N(\||$)/.test(q.key) && (q.unit ?? q.u) !== 'N' && !/\bN\b/.test(JSON.stringify(q.given ?? '')), { note: 'no forces yet' });
 const idIn = (...ids) => (q) => ids.some((x) => (x.endsWith('*') ? String(q.id).startsWith(x.slice(0, -1)) : q.id === x));
 const kindIs = (...ks) => (q) => ks.includes(q.kind);
 // rearrange/: the motion equations (kinematics) or the energy equations only
@@ -42,10 +44,10 @@ export const ROUNDS = [
   // ------------------------------------------------------------------ vectors
   { id: 'vec-5', kind: 'first', title: 'Components, magnitude and direction',
     asks: 'Read and draw components; magnitude and direction from components; components from magnitude and angle',
-    levels: ['vecmag.read', 'vecmag.draw', 'vecmag.mag', 'vecmag.dir', 'vecmag.back', 'vecmag.vecnum'] },
+    levels: ['vecmag.read', 'vecmag.draw', 'vecmag.mag', 'vecmag.dir', 'vecmag.back', 'vecmag.vecnum'].map((src) => ({ src, where: noForces })) },
   { id: 'vec-6', kind: 'first', title: 'Unit vectors',
     asks: 'Unit vectors: which has magnitude 1, building and calculating one, magnitude times unit vector; adding by components',
-    levels: ['vecunit.which', 'vecunit.build', 'vecunit.calc', 'vecunit.times', 'vecadd.bycomp'] },
+    levels: ['vecunit.which', 'vecunit.build', 'vecunit.calc', 'vecunit.times', 'vecadd.bycomp'].map((src) => ({ src, where: noForces })) },
   { id: 'vec-7', kind: 'return', title: 'Components of a velocity, with signs',
     asks: 'Components of a launch velocity, with signs',
     intro: 'A launch velocity splits into a sideways part and an up-or-down part. Every question here is about their components: which way each piece points, sine or cosine, and the sign.',

@@ -6,7 +6,7 @@
 // A question has a `key` (two questions with the same key are the same question) and everything the page needs to show it.
 //
 // Progress, saved after every answer:
-//   { v: 1, cur: level index on screen, lv: [[streak, best, mastered 0/1, asked, lastKey], ...], bd?: { t: token } }
+//   { v: 1, cur: level index on screen, lv: [[streak, best, mastered 0/1, asked, lastKey, recent], ...], bd?: { t: token } }
 // bd (only once the student has played a weekly sprint): the player token the sprint board gave (sprintui.js). It is
 // not part of the score, and a fresh state has none, so progress of anyone who never plays is saved exactly as before.
 // A level is mastered by `need` right in a row; a miss sets the streak back to 0 and never takes mastery away.
@@ -64,7 +64,7 @@ export function restore(saved, drill) {
     const r = saved.lv[i];
     if (!Array.isArray(r)) return fresh;
     const n = (x) => (Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
-    return [n(r[0]), n(r[1]), r[2] ? 1 : 0, n(r[3]), typeof r[4] === 'string' ? r[4].slice(0, 80) : ''];
+    return [n(r[0]), n(r[1]), r[2] ? 1 : 0, n(r[3]), typeof r[4] === 'string' ? r[4].slice(0, 80) : '', ...(typeof r[5] === 'string' && /^([0-9a-z]{6}){1,4}$/.test(r[5]) ? [r[5]] : [])];
   });
   const t = boardToken(saved.bd);
   if (t) st.bd = { t };
@@ -106,10 +106,11 @@ export function score(st, drill) {
 /** Count one answer on level i. Returns { streak, masteredNow } (masteredNow is true only the moment mastery is reached);
  *  in a drill with the stuck rule also stuckNow (true only on the miss that reaches the count, once per level), and
  *  helpNow (true only on the miss that makes the level done with help). */
-export function record(st, drill, i, right, key) {
+export function record(st, drill, i, right, key, subject) {
   const r = st.lv[i];
   r[3] += 1;
   r[4] = key ?? r[4];
+  if (key != null) r[5] = ((typeof r[5] === 'string' ? r[5] : '') + mark(key, subject)).slice(-6 * RECENT);
   const before = medal(st, drill, i), hadHelp = helped(st, drill, i);
   r[0] = right ? r[0] + 1 : 0;
   r[1] = Math.max(r[1], r[0]);
@@ -127,17 +128,33 @@ export function record(st, drill, i, right, key) {
   return out;
 }
 
-/** The question on screen for level i: always the same for the same learner and count, never the same as the last one. */
+// The last few questions of a level, so that none of them comes back within five (Seth: "deal, not draw"; a tester met the same
+// crate and the same shopper twice in five). Each is six characters: three for the question's key, three for its subject (q.subject,
+// if the level names one: the situation or the person it is about). Saved after the key, as r[5]; kept short because SCORM is small.
+export const RECENT = 4;
+const h3 = (s) => { let a = 0x811c9dc5; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, 0x01000193); } return ((a >>> 0) % 46656).toString(36).padStart(3, '0'); };
+const mark = (key, subject) => h3(String(key ?? '')) + h3(String(subject || key || ''));
+/** How long ago this question, or one on its subject, was asked: 1 for the last one, 0 for not lately. */
+const ago = (recent, q) => { const m = mark(q.key, q.subject), L = Math.floor(recent.length / 6);
+  for (let j = 1; j <= L; j++) { const r = recent.slice(6 * (L - j), 6 * (L - j) + 6); if (r.slice(0, 3) === m.slice(0, 3) || r.slice(3) === m.slice(3)) return j; }
+  return 0; };
+
+/** The question on screen for level i: always the same for the same learner and count, never the same as the last one, and not
+ *  one of the last four (nor on the same subject) while the level has another; in a small level, the one asked longest ago. */
 export function questionFor(drill, st, i, learnerId) {
   const lv = drill.levels[i], [, , , asked, prevKey] = st.lv[i];
   const base = `${drill.id}|${learnerId}|${lv.id}|${asked}`;
-  let q;
+  const recent = typeof st.lv[i][5] === 'string' ? st.lv[i][5] : '';
+  let q, best = null, bestAgo = 0;
+  // (a level that deals its subjects from a deck gives the same one whatever the try: from the seventh try on, another deck)
   for (let tryNo = 0; tryNo < 50; tryNo++) {
     // seed: the same for every question of this learner's level (a level that deals from several sources keeps its own decks)
-    q = lv.gen(seeded(base + '|' + tryNo), { n: asked, prevKey, best: st.lv[i][1], deal: dealer(`${drill.id}|${learnerId}|${lv.id}`, asked), seed: `${drill.id}|${learnerId}|${lv.id}` });
-    if (q.key !== prevKey) return q;
+    q = lv.gen(seeded(base + '|' + tryNo), { n: asked, tryNo, prevKey, best: st.lv[i][1], deal: dealer(`${drill.id}|${learnerId}|${lv.id}${tryNo < 6 ? '' : `|again${tryNo}`}`, asked), seed: `${drill.id}|${learnerId}|${lv.id}` });
+    if (q.key === prevKey) continue;
+    const a = ago(recent, q); if (!a) return q;
+    if (a > bestAgo) { best = q; bestAgo = a; }
   }
-  return q;
+  return best || q;
 }
 
 export const needFor = needOf;

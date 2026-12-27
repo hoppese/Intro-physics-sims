@@ -122,7 +122,7 @@ function fromCase(cases, rng, ctx, extraKey = '') {
   const C = cases[id], s = C.sym ? 1 : pick(rng, [1, -1]);
   const b = C.build(rng, s);
   return {
-    key: `${id}|${s}|${b.k ?? ''}${extraKey}`, id, s,
+    key: `${id}|${s}|${b.k ?? ''}${extraKey}`, subject: id, id, s,
     want: b.want == null ? null : mdir(b.want, s),
     traps: (b.traps || []).map(([d, msg]) => [typeof d === 'string' ? d : mdir(d, s), msg]),
     moveDir: b.moveDir == null ? null : mdir(b.moveDir, s),
@@ -266,7 +266,9 @@ function caseLevel(cases, extra = {}) {
   return {
     ...extra,
     gen(rng, ctx) {
-      const q = fromCase(cases, rng, ctx);
+      // (balance: a level where many situations have the answer zero deals zero one time in three, not four in five)
+      const list = extra.balance ? extra.balance(ctx) : cases;
+      const q = fromCase(list, rng, ctx);
       if (typeof q.prompt === 'function') q.prompt = q.prompt(q.s);
       return q;
     },
@@ -451,7 +453,16 @@ export const LEVEL3 = {
       view: [-5.2, -5.2, 5.2, 5.2], scene };
   } },
 };
+// Two questions in every five come from the cases whose answer is always zero, three from the others (a tester met "zero" four
+// times in five and stopped thinking).
+const ZERO_CASES = ['car-steady', 'puck', 'crate-push', 'sky'];
+const netCases = (ctx) => {
+  if (!ctx?.deal || ctx.where) return LEVEL3;   // (a mixed level asks for the ones it wants itself)
+  const zero = ctx.deal(['z1', 'z2', 'n1', 'n2', 'n3'])[0] === 'z';
+  return Object.fromEntries(Object.entries(LEVEL3).filter(([k]) => ZERO_CASES.includes(k) === zero));
+};
 const L3 = caseLevel(LEVEL3, {
+  balance: netCases,
   id: 'net', title: 'The net force',
   intro: `The net force points the same way as the acceleration: the way the <b>velocity changes</b>, not the way the object moves. Steady speed in a straight line: zero. Speeding up: along the motion. Slowing down: against it. Turning: toward the inside of the turn. If it is zero, press the zero button instead of drawing.`,
 });
