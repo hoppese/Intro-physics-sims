@@ -141,6 +141,15 @@ class Lab {
     this.edit(() => S.bodies.push(b)); this.sel = b.id; return b.id; }
   remove(id) { const S = this.setup; if (!this.body(id) || S.bodies.length <= 1) return false; if (!this.canRemove(id)) return this.refuse(); this.sel = null; return this.edit(() => { S.bodies = S.bodies.filter((b) => b.id !== id); S.charges = S.charges.filter((c) => c.a !== id && c.b !== id); }); }
 
+  // ---- the task's knob (08-task-knob.js): "B.m", "B.vx", "B.vy", "B.x", "B.y" of a body, or "spring.E" ----
+  knob(refresh) { const at = (w) => { const [id, key] = String(w).split('.'); return { id, key, b: this.body(id) }; }, big = () => (this.mode === 'space' ? 1e13 : 10) / this.M.L;
+    return { get: (w) => { const { id, key, b } = at(w), L = this.M.L; if (id === 'spring') { const c = this.setup.charges[0]; return c && this.can(null, w) ? { v: c[key], min: key === 'E' ? 0.001 : 0, max: key === 'E' ? 50 : 30, step: 0.05 } : null; }
+        if (!b || !this.can(id, key)) return null; const f = this.fields(b).find((x) => x.key === key); if (f) return { v: (f.rk ? b.rocket[key] : b[key]) / f.k, min: f.min, max: f.max, step: 0.05 };
+        const lim = /^v/.test(key) ? Lab.VMAX(this.mode) / L : big(); return { v: b[key] / L, min: -lim, max: lim, step: 0.05 }; },
+      put: (w, n) => { const { id, key, b } = at(w); if (id === 'spring') this.setCharge(key, n); else if (b && /^v/.test(key)) this.setVec(id, 'v', key[1], n); else if (b && /^[xy]$/.test(key)) this.setVec(id, 'r', key, n); else this.setField(id, key, n); refresh(); },
+      // (with no body picked, the one the task is about is picked: its boxes are what the panel shows)
+      keep: (w) => { const { id, b } = at(w); if (!this.sel && b) { this.select(id); refresh(); } } }; }
+
   // ---- the clock ----
   get time() { return this.world.t; }
   get warp() { return this.setup.warp || 1; }

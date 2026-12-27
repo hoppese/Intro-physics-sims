@@ -129,6 +129,14 @@ class Lab {
       if (key === 'ramp.muK' && c > r.muK + 1e-12) this.say('Kinetic friction cannot be more than static friction, so μk was set to ' + Fmt.plain(r.muK) + ', the same as μs.');
       else if (key === 'ramp.muS' && done && kBefore > r.muK + 1e-12) this.say('Kinetic friction cannot be more than static friction, so μk was lowered to ' + Fmt.plain(r.muK) + ' with μs.'); }
     return done; }
+  // ---- the task's knob (08-task-knob.js): "w2.x" is setting x of part w2, "force.F" of the force the student added last,
+  // and a setting of the scene itself goes by its own name ("omega0", "ramp.angle") ----
+  knob(refresh) { const S = () => this.setup, at = (w) => { const i = String(w).indexOf('.'), id = w.slice(0, i), key = w.slice(i + 1); if (Setup.fields(this.scene).some((f) => f.key === w)) return { p: null, key: w, f: Setup.fields(this.scene).find((x) => x.key === w) };
+        const p = Setup.part(S(), id) || Setup.ofKind(S(), id).pop() || null; return p ? { p, key, f: Setup.fields(this.scene, p.kind).find((x) => x.key === key) } : null; };
+    return { get: (w) => { const a = at(w); if (!a || !a.f || !(a.p ? this.canEditField(a.p.id, a.key) : this.canEdit(a.key))) return null; return { v: Setup.get(a.p || S(), a.key), min: Setup.limit(a.f.min, S()), max: Setup.limit(a.f.max, S()), step: a.f.step }; },
+      put: (w, n) => { const a = at(w); if (a) { this.setField(a.p ? a.p.id : null, a.key, n); refresh(); } },
+      // (with nothing picked, the part the task is about is picked: its box is what the panel shows)
+      keep: (w) => { const a = at(w); if (!this.sel && a && a.p) { this.select(a.p.id); refresh(); } } }; }
   add(kind) { if (!this.canAdd(kind)) { this.say('That cannot be added here.'); return null; } let id = null;
     this.edit((s) => { const K = SCENES[s.scene].parts[kind], p = { kind, ...K.make(s) }; id = Setup.newId(s, kind); p.id = id; if (s.scene === 'beam' && kind === 'support') p.x = Setup.ofKind(s, 'support')[0].x <= s.beam.L / 2 ? s.beam.L * 0.9 : s.beam.L * 0.1;
       if (s.scene === 'turntable' && kind === 'weight') p.ang = [0, 180, 90, -90, 45, -135][Setup.ofKind(s, 'weight').length % 6]; s.parts.push(p); });

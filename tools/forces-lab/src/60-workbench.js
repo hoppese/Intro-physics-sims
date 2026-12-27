@@ -231,9 +231,15 @@ class Workbench {
   rotate(deg) { const el = this.selected; if (!el || !(el instanceof Surface || el instanceof Push)) return; if (!this.can(el, 'angle')) { this.say(TaskRules.NO); return; } this.edit(() => this.carry(el, () => el.set('angle', el.angle + deg)), 'turn' + el.id); }
   nudge(dx, dy) { const el = this.selected; if (!el || el.isLink) return; if (!this.canMove(el)) { this.say(TaskRules.NO); return; } this.edit(() => this.carry(el, () => { el.set('x', el.x + dx); el.set('y', el.y + dy); }), 'nudge' + el.id); }
   pick(item) { this.edit(() => item.pick()); }
-  type(key, v) { const el = this.selected; if (!el || !isFinite(v) || !el.spec(key)) return false; if (!this.can(el, key)) { this.say(TaskRules.NO); return false; }
-    if (!this.typing) this.typing = { id: el.id, before: this.scene.snapshot() };
+  type(key, v, el = this.selected) { if (!el || !isFinite(v) || !el.spec(key)) return false; if (!this.can(el, key)) { this.say(TaskRules.NO); return false; }
+    if (this.typing && this.typing.id !== el.id) this.endTyping(); if (!this.typing) this.typing = { id: el.id, before: this.scene.snapshot() };
     const from = el instanceof Block ? el.corners() : null; this.carry(el, () => el.set(key, v)); this.tidy(el instanceof Block ? el : null, from); this.touch(); return true; }
+  // ---- the task's knob (08-task-knob.js): "3.F" is setting F of part 3; "push.F" the last push the student added ----
+  part(what) { const [id, key] = String(what).split('.'), own = (e) => !this.task || !this.task.rules.own(e); return { key, el: /^\d+$/.test(id) ? this.scene.get(+id) : this.scene.els.filter((e) => e.type === id && own(e)).pop() || null }; }
+  knob(refresh) { return { get: (w) => { const { el, key } = this.part(w), s = el && el.spec(key); return s && this.can(el, key) ? { v: el[key], min: s.min, max: s.max, step: s.step } : null; },
+    put: (w, n) => { const { el, key } = this.part(w); if (el && this.type(key, n, el)) refresh(); }, end: () => { this.endTyping(); refresh(); },
+    // (with nothing picked, the part the task is about is picked: its box, and nothing locked, is what the panel shows)
+    keep: (w) => { if (this.selected || this.link) return; const { el } = this.part(w); if (el) { this.selId = el.id; this.dirty = true; this.rev++; refresh(); } } }; }
   endTyping(cancel) { const t = this.typing; if (!t) return; this.typing = null;
     if (cancel) { this.scene = Scene.restore(t.before); this.touch(); return; }
     if (this.scene.snapshot() !== t.before) this.history.record(t.before); this.dirty = true; }

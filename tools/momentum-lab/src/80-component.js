@@ -22,7 +22,7 @@ class Component extends DCLogic {
   renderVals() { return this.panel.all(); }
   componentDidMount() { window.__momentum = this; if (!document.title) document.title = 'Momentum Bench'; Link.apply(this.lab);
     // task mode (?task=1, docs/BENCH-TASKS.md): only then is anything below set up; without it the bench is as it always was
-    const tp = TaskParams.read(); if (tp.on) { this.lab.startTask(tp); this.taskLink(); }
+    const tp = TaskParams.read(); if (tp.on) { TaskKnob.source = this.lab.knob(() => this.refresh()); this.lab.startTask(tp); this.taskLink(); }
     this.lab.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     this.a11y = A11y.start({ canvas: () => this.canvas, scene: () => this.panel.scene(), busy: () => this.lab.playing || !!this.drag });
     this.publish(); this.refresh(); }

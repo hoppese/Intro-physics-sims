@@ -35,7 +35,7 @@ class Component extends DCLogic {
     // that hid only the graphs used to open with its forces hidden too.)
     const tp = TaskParams.read();
     if (link.hide && !tp.on) b.hide(true); if (link.values === false) b.showValues(false);
-    if (tp.on) { b.startTask(tp); this.taskLink(); }
+    if (tp.on) { TaskKnob.source = b.knob(() => this.refresh()); b.startTask(tp); this.taskLink(); }
     b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     b.history.clear(); this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); this.drawText(); if (this.access) { this.access.keep(); this.hear(); } this.openDialog(); }
