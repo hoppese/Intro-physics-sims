@@ -203,7 +203,8 @@ const BenchSummary = {
       for (const p of S) { if (p.t < q.t - 1e-9 || p.t > t1 + 1e-9 || (i < T.motion.knots.length - 1 && p.t >= t1 - 1e-9)) continue; const e = p.val - T.motion.at(Math.min(p.t, T.T - 1e-9))[k]; s2 += e * e; s1 += e; c++; }
       return { n: i + 1, t0: n(q.t), t1: n(t1), rms: c ? n(Math.sqrt(s2 / c)) : null, bias: c ? n(s1 / c) : null, samples: c }; }); },
   game(G, n) { const pick = (r) => (r ? { hit: !!r.hit, pct: n(r.pct), err: n(r.err), seen: !!r.seen, v0: n(r.v0 != null ? r.v0 : r.v), guess: n(r.guess), pick: r.pick || null } : null);
-    return { scored: pick(G.scored), last: pick(G.last), tries: G.tally.n, hits: G.tally.hits }; },
+    return { scored: pick(G.scored), last: pick(G.last), tries: G.tally.n, hits: G.tally.hits,
+      typed: n(parseFloat(String(G.guess == null ? '' : G.guess).replace('\u2212', '-'))) }; },   // typed: the number in the box now, launched or not (so the page can tell an old throw from a new number)
   derived(sim) { const n = BenchSummary.n, d = { now: BenchSummary.now(sim) };
     if (sim.mode === 'cars') { const m = sim.meeting, A = sim.cars.A, B = sim.cars.B, st = (c) => { const t = Car.stop(c); return isFinite(t) ? n(t) : null; };
       d.meet = { times: m.times.map(n), xs: m.xs.map(n), inside: m.inside, tangent: !!m.tangent, always: !!m.always, closest: m.closest ? { t: n(m.closest.t), gap: n(m.closest.gap) } : null };

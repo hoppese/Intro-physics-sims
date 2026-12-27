@@ -45,8 +45,8 @@ class TaskKnob {
     + ".kb input{width:84px;height:34px;box-sizing:border-box;border:2px solid #a8760f;border-radius:8px;background:#fff;color:#23262b;text-align:center;font:700 16px 'JetBrains Mono',monospace;appearance:textfield;-moz-appearance:textfield}"
     + '.kb input::-webkit-inner-spin-button,.kb input::-webkit-outer-spin-button{appearance:none;margin:0}'
     + '.kb button{width:38px;height:34px;padding:0;border:1px solid #c9a552;border-radius:8px;background:#fff;color:#5b430a;font-size:20px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}'
-    + '.kb button:active{background:#f3e2ae}.kb button:focus-visible,.kb input:focus-visible{outline:3px solid #2a6bab;outline-offset:1px}.kb[hidden]{display:none}'
-    + '@media (max-width:400px){.kb .kb-l{flex-basis:100%}}@media (max-width:640px){.kb{padding:8px 12px}.kb-r{flex-wrap:wrap}.kb-long .kb-l{flex-basis:100%}.kb input{height:44px;width:92px;font-size:18px}.kb button{width:48px;height:44px;font-size:24px}}';
+    + '.kb .kb-go{width:auto;padding:0 16px;background:#1f7a44;border-color:#1f7a44;color:#fff;font-size:15px}.kb .kb-go[hidden]{display:none}.kb .kb-go:active{background:#17603a}.kb button:active{background:#f3e2ae}.kb button:focus-visible,.kb input:focus-visible{outline:3px solid #2a6bab;outline-offset:1px}.kb[hidden]{display:none}'
+    + '@media (max-width:400px){.kb .kb-l{flex-basis:100%}}@media (max-width:640px){.kb{padding:8px 12px}.kb-r{flex-wrap:wrap}.kb-long .kb-l{flex-basis:100%}.kb input{height:44px;width:92px;font-size:18px}.kb button{width:48px;height:44px;font-size:24px}.kb .kb-go{font-size:17px}}';
   build(specs) { const d = this.doc, el = (t, c, x) => { const e = d.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
     if (!d.getElementById('kb-css')) { const s = el('style', '', TaskKnob.CSS); s.id = 'kb-css'; d.head.appendChild(s); }
     const bar = this.bar = el('div', 'kb'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'What this task lets you change');
@@ -61,7 +61,10 @@ class TaskKnob {
         if (r.dirty && g && isFinite(n)) { this.src.put(r.what, Math.min(isFinite(g.max) ? g.max : n, Math.max(isFinite(g.min) ? g.min : n, n))); if (this.src.end) this.src.end(r.what); } r.dirty = false; this.sync(); };
       inp.addEventListener('blur', done); inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
       r.row = row; r.inp = inp; row.append(lab, btn(-1), inp, btn(1)); if (s.unit) row.append(el('span', '', s.unit)); bar.appendChild(row); this.rows.push(r); }
+    // (a bench whose task is a toss or a launch marks that button data-knob-go: the bar gets one that presses it, so on a phone it is not a screen away)
+    const go = this.go = el('button', 'kb-go'); go.type = 'button'; go.hidden = true; go.addEventListener('click', () => { const a = d.activeElement; if (a && a !== go && a.blur && bar.contains(a)) a.blur(); const t = this.target(); if (t) t.click(); }); bar.appendChild(go);
     this.host.textContent = ''; this.host.appendChild(bar); }
+  target() { return this.doc.querySelector('[data-knob-go]'); }
   step(r, dir) { const g = this.src.get(r.what); if (!g) return false; const from = isFinite(g.v) ? g.v : isFinite(g.min) && g.min > 0 ? g.min : 0;   // (an empty box counts from zero)
     const x = TaskKnob.next(from, dir, r.step || g.step || 1, g.min, g.max); if (Math.abs(x - g.v) < 1e-12) return false;
     this.src.put(r.what, x); if (this.src.end) this.src.end(r.what); this.sync(); return true; }
@@ -74,6 +77,7 @@ class TaskKnob {
   // follow the bench: a drag, the panel's box, Reset and saved work all show here (and the part stays picked)
   sync() { let any = false; for (const r of this.rows) { if (this.src.keep) this.src.keep(r.what); const g = this.src.get(r.what); r.row.style.display = g ? '' : 'none'; if (!g) continue; any = true;
       if (!r.typing) { const t = TaskKnob.show(g.v); if (r.inp.value !== t) r.inp.value = t; } }
+    const t = this.target(), txt = t ? t.textContent.trim() : ''; if (this.go.textContent !== txt) this.go.textContent = txt; this.go.hidden = !txt;
     if (this.bar.hidden === any) this.bar.hidden = !any; }
 
   static install(doc, win) { const specs = TaskKnob.read(win.location.search); if (!specs.length) return; let knob = null;

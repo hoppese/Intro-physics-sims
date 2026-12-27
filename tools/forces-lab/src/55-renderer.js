@@ -9,6 +9,7 @@
 // converts from the bench (metres, y up).
 // =====================================================================
 class Renderer {
+  static get touch() { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; }   // (a phone has no Esc key)
   memory = new Map();                     // where each label went last frame
   static C = { bg: '#0f1722', off: '#0a1018', grid: 'rgba(255,255,255,0.045)', major: 'rgba(255,255,255,0.095)', axis: 'rgba(255,255,255,0.2)', tick: '#6c7f93',
     text: '#cdd8e3', dim: '#8496a8', gold: '#f0c860', halo: 'rgba(9,14,21,0.92)', surface: '#c9d3dd', hatch: 'rgba(201,211,221,0.35)', wedge: 'rgba(150,170,190,0.13)',
@@ -403,7 +404,7 @@ class Renderer {
   hud(bench, tool, crowded) { const g = this.g, C = Renderer.C, mv = tool.moving, p = mv ? mv.pos : tool.pointer, small = { font: '500 12px ' + Renderer.MONO, color: C.dim, align: 'left', halo: 3.5 }; let live = false;
     if (p) this.mark((mv ? 'at ' : '') + '(' + Fmt.fix(p.x, 2) + ', ' + Fmt.fix(p.y, 2) + ') m', 10, 14, { ...small, color: mv ? C.gold : C.dim });
     if (bench.hidden) this.mark(bench.canShow ? 'Forces hidden: predict, then press Show forces' : 'Forces hidden for this task', this.w - 10, 14, { ...small, align: 'right', color: C.gold });
-    if (bench.link) this.mark(bench.linkHint + '   (Esc to stop)', this.w / 2, 34, { font: '600 13px ' + Renderer.SANS, color: '#7fe0ff' });
+    if (bench.link) this.mark(bench.linkHint + (Renderer.touch ? '   (tap empty space to stop)' : '   (Esc to stop)'), this.w / 2, 34, { font: '600 13px ' + Renderer.SANS, color: '#7fe0ff' });
     const m = bench.measure;
     if (m.angleOn) { const A = m.angle, k = m.fresh().length;
       this.mark(A ? (A.at ? 'Angle between the lines: ' + Fmt.deg(A.deg) + ' (' + Fmt.deg(A.other) + ' on the other side)' : 'The lines are parallel') : 'Angle: click a surface, rope or spring (' + k + ' of 2)', 10, 34, { ...small, color: '#7fe0ff' }); }

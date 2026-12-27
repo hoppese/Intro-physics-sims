@@ -28,7 +28,8 @@ class NumberBox {
   constructor(doc, win) { this.doc = doc; this.win = win; this.cur = null; this.timer = null;
     const on = (t, f) => doc.addEventListener(t, f, true);
     on('focusin', (e) => this.enter(e.target)); on('mouseup', (e) => { if (this.fresh && e.target === this.fresh) { this.fresh = null; e.preventDefault(); } });
-    on('input', (e) => { if (!NumberBox.is(e.target)) return; this.hide(); if (!this.cur || this.cur.el !== e.target) this.cur = { el: e.target }; this.cur.typed = e.target.value; this.cur.bad = !!(e.target.validity && e.target.validity.badInput); this.cur.dirty = true; });
+    on('input', (e) => { if (!NumberBox.is(e.target)) return; if (e.isTrusted === false && this.cur && this.cur.el !== e.target) return;   // (the yellow bar drives the panel's own box: that is not typing, and what was typed in the bar still counts)
+      this.hide(); if (!this.cur || this.cur.el !== e.target) this.cur = { el: e.target }; this.cur.typed = e.target.value; this.cur.bad = !!(e.target.validity && e.target.validity.badInput); this.cur.dirty = true; });
     on('keydown', (e) => { if (e.key === 'Enter' && NumberBox.is(e.target)) this.leave(e.target); }); on('focusout', (e) => this.leave(e.target)); }
   enter(i) { if (!NumberBox.is(i)) return; this.cur = { el: i, dirty: false }; this.fresh = i; try { i.select(); } catch (e) {} }
   leave(i) { const c = this.cur; if (!c || c.el !== i || !c.dirty) return; c.dirty = false; const at = i.getBoundingClientRect(), lim = (k) => (i.getAttribute(k) ? Number(i.getAttribute(k)) : NaN), min = lim('min'), max = lim('max');

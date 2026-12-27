@@ -202,7 +202,8 @@ for (const [act, setup, bad, good, name] of [['toss', { game: 'shelf', g: 9.8, s
   const go = (v) => { if (act === 'toss') { s.setGuess(v); s.tossIt(); } else { s.lnGuess(v); s.lnGo(); } t.guard(); };
   const all = () => { const p = panel(t); return [p[k + 'ScoreName'], p[k + 'Score'], p[k + 'Verdict'], p[k + 'Detail'], p[k + 'Practice'], p[k + 'Tally'], Renderer.statusText(s).t].join(' | '); };
   const at = act + ' ' + setup.game; let a = all(); ok(/^Last (toss|launch) \|  \| none yet/.test(a) && !/scored|Score|%|Practice/.test(a), at + ': before a try: ' + a);
-  go(bad); s.seek(s.T); a = all(); ok(/Miss/.test(a) && !/scored|Score|%|Practice|of 1/.test(a), at + ': a miss: ' + a);
+  go(bad); s.seek(s.T); { const g = sum(t).derived.game; if (act === 'toss') s.setGuess(good); else s.lnGuess(good); const h = sum(t).derived.game; ok(g.typed === Number(bad) && g.typed === g.scored.v0 && h.typed === Number(Number(good).toPrecision(6)) && h.scored.v0 === g.typed && h.tries === g.tries, at + ': a new number not launched yet is told apart from the throw'); }
+  a = all(); ok(/Miss/.test(a) && !/scored|Score|%|Practice|of 1/.test(a), at + ': a miss: ' + a);
   go(good); a = all(); ok(/Watch/.test(a) && !/Hit|Miss/.test(a), at + ': in the air: ' + a); s.seek(s.T); a = all(); ok(/Hit!/.test(a) && !/Miss|scored|Score|%|Practice|of 1/.test(a), at + ': then a hit is the result shown: ' + a);
   ok(sum(t).derived.game.last.hit === true, at + ': and what the page checks'); }
 // the open bench keeps its scored first try; launching again before it lands no longer leaves "Watch..." for good

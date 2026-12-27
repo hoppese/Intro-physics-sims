@@ -18,6 +18,8 @@ ok(V({ typed: '3.14159', now: 3.142 }) === null && V({ typed: '12', now: 12, min
   i.value = '17'; L.input({ target: i }); ok(!doc.shown && !sent.length, 'nothing is said while typing'); L.focusout({ target: i });
   ok(sent.length === 1 && sent[0].type === 'number' && /largest allowed here is 9/.test(sent[0].text), 'the page around a task hears it at once'); i.value = '9'; later.filter((x) => x[1] < 200).forEach((x) => x[0]());
   ok(doc.shown && doc.shown.textContent === 'The largest allowed here is 9.' && sent.length === 1, 'and a note stands by the box');
-  L.focusin({ target: i }); L.focusout({ target: i }); ok(sent.length === 1, 'looking into a box says nothing'); }
+  L.focusin({ target: i }); L.focusout({ target: i }); ok(sent.length === 1, 'looking into a box says nothing');
+  // (the yellow bar sets the panel's own box while it is being left: the bar's own bad number must still be told)
+  const j = el({}); L.focusin({ target: i }); i.value = '55'; L.input({ target: i, isTrusted: true }); L.input({ target: j, isTrusted: false }); L.focusout({ target: j }); L.focusout({ target: i }); ok(sent.length === 2, 'a box set by the bar does not hide what was typed in the bar'); }
 if (bad) { console.log('t-number: ' + bad + ' of ' + n + ' checks FAILED'); process.exit(1); }
 console.log('t-number: all ' + n + ' checks passed');

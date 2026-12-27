@@ -377,10 +377,10 @@ class Renderer {
 
   // ---- the status line along the bottom of the strip ----
   status(sim) { const text = Renderer.statusText(sim); if (!text) return; const toss = sim.mode === 'toss', y = toss ? 15 : sim.mode === 'launch' ? 13 : (sim.mode === 'cars' ? Renderer.ROW2 : Renderer.ROW1).status, g = this.g, x = toss ? this.sw + 10 : 10;
-    g.font = '600 11.5px ' + Renderer.SANS; const room = this.W - x - 14, t0 = text.s && g.measureText(text.t).width > room ? text.s : text.t;      // (a narrow canvas: the shorter wording, if there is one)
+    g.font = '600 11.5px ' + Renderer.SANS; const room = this.W - x - 14, t0 = [text.t, text.s, text.xs].filter(Boolean).find((q, i, l) => i === l.length - 1 || g.measureText(q).width <= room);      // (a narrow canvas: the shorter wording, if there is one)
     let s = t0; while (g.measureText(s).width > room && s.length > 8) s = s.slice(0, -2); if (s !== t0) s = s.slice(0, -1) + '…';
     this.say([{ t: s, f: '600 11.5px ' + Renderer.SANS, col: text.col || '#cfd9e3' }], x, y, 'left'); }
-  // each line is { t, col }, with s: a shorter wording for a narrow canvas (a phone), used only when t does not fit
+  // each line is { t, col }, with s, xs: shorter and shortest wordings for a narrow canvas (a phone), used only when the one before does not fit
   static statusText(sim) { const T = sim.T;
     if (sim.mode === 'toss') return Renderer.tossText(sim);
     if (sim.mode === 'launch') return Renderer.lnText(sim);
@@ -429,8 +429,8 @@ class Renderer {
     const tag = r.scored || sim.rules ? '' : 'Practice: ';      // (in a graded task no toss is practice: the page checks the latest)
     if (r.never) return { t: tag + 'B never reaches A: A lands first. Toss B faster.', s: tag + 'B never reaches A: toss faster.', col: warn };
     const cm = Math.abs(r.err) < 0.995 ? Fmt.num(Math.abs(r.err) * 100, 1) + ' cm' : Fmt.m(Math.abs(r.err));
-    if (T.game === 'shelf') return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'its top is ' + cm + (r.err > 0 ? ' above' : ' below') + ' the shelf.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' above' : ' below') + ' the shelf.', col: r.hit ? good : warn };
-    return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'they meet ' + cm + (r.err > 0 ? ' above' : ' below') + ' the mark.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' above' : ' below') + ' the mark.', col: r.hit ? good : warn }; }
+    if (T.game === 'shelf') return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'its top is ' + cm + (r.err > 0 ? ' above' : ' below') + ' the shelf.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' above' : ' below') + ' the shelf.', xs: (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' high' : ' low'), col: r.hit ? good : warn };
+    return { t: tag + (r.hit ? 'Hit! ' : 'Miss: ') + 'they meet ' + cm + (r.err > 0 ? ' above' : ' below') + ' the mark.', s: tag + (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' above' : ' below') + ' the mark.', xs: (r.hit ? 'Hit! ' : 'Miss: ') + cm + (r.err > 0 ? ' high' : ' low'), col: r.hit ? good : warn }; }
 }
 
 // ---- colour helpers ----

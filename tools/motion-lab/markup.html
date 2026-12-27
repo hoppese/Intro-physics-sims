@@ -281,7 +281,7 @@
               <input type="number" step="any" data-toss-guess="1" aria-label="{{ tossAsk.aria }}" value="{{ tossGuess }}" sc-camel-on-input="{{ onGuess }}" placeholder="?" title="Type your answer, then press the button (or Enter)" style="width:80px;height:26px;box-sizing:border-box;border:1px solid #bf8a1e;border-radius:6px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#8a6310;background:#fff;outline:none;">
               <span style="font-size:10.5px;color:#80661f;font-family:'JetBrains Mono',monospace;">{{ tossAsk.unit }}</span>
               <span style="flex:1;"></span>
-              <button sc-camel-on-click="{{ onToss }}" style="{{ tossBtnStyle }}">{{ tossBtn }}</button>
+              <button data-knob-go="1" sc-camel-on-click="{{ onToss }}" style="{{ tossBtnStyle }}">{{ tossBtn }}</button>
             </div>
             <div style="font-size:11.5px;color:#93343c;">{{ tossMsg }}</div>
             <div style="display:flex;flex-direction:column;gap:3px;background:#f6f8fa;border:1px solid #e4e8ec;border-radius:9px;padding:6px 11px;">
@@ -313,7 +313,7 @@
               </sc-for>
             </div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;">
-              <button sc-camel-on-click="{{ onLnGo }}" style="{{ lnBtnStyle }}">{{ lnBtn }}</button>
+              <button data-knob-go="1" sc-camel-on-click="{{ onLnGo }}" style="{{ lnBtnStyle }}">{{ lnBtn }}</button>
               <sc-for list="{{ lnFacts }}" as="kv" hint-placeholder-count="3"><span data-say="" style="display:flex;align-items:baseline;gap:5px;"><x-formula data-tex="{{ kv.tex }}" style="font-size:12.5px;color:#3a414a;"></x-formula><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:#2a3038;">{{ kv.val }}</span></span></sc-for>
             </div>
           </sc-if>
