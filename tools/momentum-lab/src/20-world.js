@@ -25,6 +25,9 @@ const GRAV = 6.674e-11;
 class World {
   // s: how long a collision takes to squeeze to its tightest (sets the contact springs). Carts on the track have
   // spring bumpers that squash a centimetre or so; pucks are hard, so they squash only millimetres, and quickly.
+  // two bodies touch in space: something small hits a planet, or two bodies of a kind stick together
+  static crash(a, b) { const big = a.kind === 'planet' && b.kind !== 'planet' ? a : b.kind === 'planet' && a.kind !== 'planet' ? b : null, o = big === a ? b : a;
+    return big ? 'It hits the ground. ' + (o.name.length > 2 ? 'The ' + o.name.toLowerCase() : o.name) + ' has come down on ' + big.name + '.' : a.name + ' and ' + b.name + ' crash together and stay together: a perfectly inelastic collision.'; }
   static TC = { track: 0.03, table: 0.002, space: 0.002 };
   static TS = 0.05;          // s: how long a released spring takes to push its bodies apart
   static MAXREC = 24000;     // moments kept for the graphs (older ones are thinned out)
@@ -77,7 +80,7 @@ class World {
     const push = (a, b, F, kind) => { a.F = V.sub(a.F, F); b.F = V.add(b.F, F); this.pairs.push({ a, b, F, kind }); };     // F: the force on b from a
     for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i], b = bs[j], key = a.id + '|' + b.id, d = V.dist(a.p, b.p), squeeze = this.reach(a, b) - d;
       if (squeeze <= 0 || a.g === b.g) { const was = this.contacts.get(key); if (was) { this.contacts.delete(key); this.ended(a, b, was, a.g === b.g ? 'stick' : 'bounce'); } continue; }
-      if (this.mode === 'space') { const pre = this.pair(a, b); this.weld(a, b); this.ended(a, b, { t0: this.t, pre }, 'crash'); this.say(a.name + ' and ' + b.name + ' crash together and stay together: a perfectly inelastic collision.', Infinity); continue; }
+      if (this.mode === 'space') { const pre = this.pair(a, b); this.weld(a, b); this.ended(a, b, { t0: this.t, pre }, 'crash'); this.say(World.crash(a, b), Infinity); continue; }
       let s = this.contacts.get(key); const mu = a.m * b.m / (a.m + b.m);
       // (a fast hit meets stiffer bumpers: however fast they come together, they squash at most 30% of the way to their centres)
       if (!s) { const w = this.w1(a, b, w1); s = { dmax: 0, unl: false, k1: mu * w * w, w: w / (e >= 0.02 ? Math.min(1, e) : 1), U: 0, t0: this.t, pre: this.pair(a, b) }; this.contacts.set(key, s); this.hits++; }

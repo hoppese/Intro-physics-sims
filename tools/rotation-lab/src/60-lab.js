@@ -7,7 +7,7 @@
 // =====================================================================
 class Lab {
   static SPEEDS = [1, 0.5, 0.25];
-  static SHOW = [['cross', 'r × F', 'The cross product for the picked force (or the first): r, F, the parallelogram they span and τ = r × F with the right-hand rule'], ['forces', 'Forces', 'Forces and torques as arrows'], ['motion', 'Motion', 'Spin, angular momentum and velocity'], ['arms', 'Lever arms', 'The radius r and the lever arm r⊥ of each force (on the beam: its distance from P)'],
+  static SHOW = [['cross', 'r × F', 'The cross product for the picked force (or the first): r, F, the parallelogram they span and τ = r × F with the right-hand rule'], ['forces', 'Arrows', 'Forces and torques as arrows'], ['motion', 'Motion', 'Spin, angular momentum and velocity'], ['arms', 'Lever arms', 'The radius r and the lever arm r⊥ of each force (on the beam: its distance from P)'],
     ['values', 'Values', 'Numbers beside the arrows (off: just the symbols)']];
   constructor() { this.stage = 0; this.allControls = false; this.opened = null; this.view = new View(); this.show = { cross: false, forces: true, motion: true, arms: false, values: true }; this.is3d = false; this.cam = new Camera(); this.k3 = { w: 0.1, L: 0.1, a: 0.1, t: 0.1, F: 0.01 }; this.hidden = false; this.playing = false; this.speed = 1;
     this.graph = 'spin'; this.sel = null; this.rev = 0; this.dirty = true; this.history = new History(); this.task = null; this.locks = new Set(); this.allow = null; this.hideKeys = new Set(); this.showKeys = new Set();
@@ -48,10 +48,10 @@ class Lab {
     // (the beam: room under it for the support forces, drawn up to it, and above it for the loads and any force pointing up)
     const w = this.world, up = Math.max(0.55, ...w.loads.map((p) => 0.2 * Math.cbrt(p.m / 10) + 0.35), ...w.pushes.map((f) => Beam.push(f).y * this.k.F + 0.3)),
       down = Math.max(0, ...w.forces().filter((f) => f.kind === 'support').map((f) => Math.max(0, f.F.y) * this.k.F - s.beam.h + 0.15));
-    const tips = w.pushes.map((f) => f.x + Beam.push(f).x * this.k.F);
+    const tips = w.pushes.map((f) => f.x + Beam.push(f).x * this.k.F), hook = Math.max(0, ...s.parts.filter((p) => p.rope).map((p) => s.beam.h + p.x * Math.tan(Angle.rad(180 - p.dir)) + 0.3));
     // (a beam that tips: room for where it ends up, its high end and the load on it)
     const a = w.pivot ? this.ahead : null, ends = a ? [a.pos(0), a.pos(s.beam.L)] : [], top = Math.max(s.beam.h + up, ...ends.map((e) => e.y + up));
-    return { x0: Math.min(-0.45, ...tips.map((x) => x - 0.35), ...ends.map((e) => e.x - 0.45)), x1: Math.max(s.beam.L + 0.45, ...tips.map((x) => x + 0.35), ...ends.map((e) => e.x + 0.45)), y0: -0.12 - down, y1: top }; }
+    return { x0: Math.min(-0.45, ...tips.map((x) => x - 0.35), ...ends.map((e) => e.x - 0.45)), x1: Math.max(s.beam.L + 0.45, ...tips.map((x) => x + 0.35), ...ends.map((e) => e.x + 0.45)), y0: -0.12 - down, y1: Math.max(top, hook) }; }
   fit() { this.view.fit(this.box()); this.dirty = true; }
 
   // ---- the 3D view ----
@@ -131,12 +131,17 @@ class Lab {
     return done; }
   // ---- the task's knob (08-task-knob.js): "w2.x" is setting x of part w2, "force.F" of the force the student added last,
   // and a setting of the scene itself goes by its own name ("omega0", "ramp.angle") ----
-  knob(refresh) { const S = () => this.setup, at = (w) => { const i = String(w).indexOf('.'), id = w.slice(0, i), key = w.slice(i + 1); if (Setup.fields(this.scene).some((f) => f.key === w)) return { p: null, key: w, f: Setup.fields(this.scene).find((x) => x.key === w) };
+  // (what: 'w2.x', 'ramp.angle'; 'w1.to+w2.to' sets both; 'w2.d' is a load's distance to the right of the pivot, as the page counts it)
+  knob(refresh) { const one = this.knobs(refresh), first = (w) => String(w).split('+')[0], arm = (w) => (/^(\w+)\.d$/.test(w) ? w.replace(/d$/, 'x') : null);
+    return { get: (w) => { const a = arm(w), g = one.get(a || first(w)); return a && g ? { v: Math.round((g.v - this.setup.pivot) * 1e6) / 1e6, min: g.min - this.setup.pivot, max: g.max - this.setup.pivot, step: g.step } : g; },
+      put: (w, n) => { const a = arm(w); if (a) one.put(a, n + this.setup.pivot); else for (const k of String(w).split('+')) one.put(k, n); },
+      keep: (w) => one.keep(arm(w) || first(w)) }; }
+  knobs(refresh) { const S = () => this.setup, at = (w) => { const i = String(w).indexOf('.'), id = w.slice(0, i), key = w.slice(i + 1); if (Setup.fields(this.scene).some((f) => f.key === w)) return { p: null, key: w, f: Setup.fields(this.scene).find((x) => x.key === w) };
         const p = Setup.part(S(), id) || Setup.ofKind(S(), id).pop() || null; return p ? { p, key, f: Setup.fields(this.scene, p.kind).find((x) => x.key === key) } : null; };
     return { get: (w) => { const a = at(w); if (!a || !a.f || !(a.p ? this.canEditField(a.p.id, a.key) : this.canEdit(a.key))) return null; return { v: Setup.get(a.p || S(), a.key), min: Setup.limit(a.f.min, S()), max: Setup.limit(a.f.max, S()), step: a.f.step }; },
       put: (w, n) => { const a = at(w); if (a) { this.setField(a.p ? a.p.id : null, a.key, n); refresh(); } },
       // (with nothing picked, the part the task is about is picked: its box is what the panel shows)
-      keep: (w) => { const a = at(w); if (!this.sel && a && a.p) { this.select(a.p.id); refresh(); } } }; }
+      keep: (w) => { const a = at(w); if (!this.sel && a && (a.p || this.scene === 'ramp')) { this.select(a.p ? a.p.id : 'scene'); refresh(); } } }; }
   add(kind) { if (!this.canAdd(kind)) { this.say('That cannot be added here.'); return null; } let id = null;
     this.edit((s) => { const K = SCENES[s.scene].parts[kind], p = { kind, ...K.make(s) }; id = Setup.newId(s, kind); p.id = id; if (s.scene === 'beam' && kind === 'support') p.x = Setup.ofKind(s, 'support')[0].x <= s.beam.L / 2 ? s.beam.L * 0.9 : s.beam.L * 0.1;
       if (s.scene === 'turntable' && kind === 'weight') p.ang = [0, 180, 90, -90, 45, -135][Setup.ofKind(s, 'weight').length % 6]; s.parts.push(p); });
@@ -168,12 +173,12 @@ class Lab {
     if (!part || !this.canEditPart(id)) return false;
     if (s.scene === 'turntable') { const R = s.platform.R, r = Math.min(R, Lab.snap(V.len(p), 0.01)), ang = Angle.wrap(Lab.snap(Angle.of(p), 5));
       if (part.kind === 'weight') return this.edit((q) => { const w = Setup.part(q, id), still = Math.abs(w.to - w.r) < 1e-9; w.r = r; w.ang = ang; if (still) w.to = r; });
-      if (part.kind === 'force' && role === 'tail') return this.edit((q) => { const f = Setup.part(q, id); f.r = r; f.pos = ang; });
+      if (part.kind === 'force' && role === 'tail') return this.edit((q) => { const f = Setup.part(q, id); if (this.canEditField(id, 'r')) f.r = r; if (this.canEditField(id, 'pos')) f.pos = ang; });
       if (part.kind === 'force' && role === 'tip') { const A = V.polar(part.pos, part.r), d = V.sub(p, A), F = Math.min(200, Lab.snap(V.len(d) / this.k.F / Math.cos(Angle.rad(part.tilt || 0)), 0.5)), dir = Angle.wrap(Lab.snap(Angle.of(d) - part.pos, 5));
-        return this.edit((q) => { const f = Setup.part(q, id); f.F = F; f.dir = dir; }); }
+        return this.edit((q) => { const f = Setup.part(q, id); if (this.canEditField(id, 'F')) f.F = F; if (this.canEditField(id, 'dir')) f.dir = dir; }); }
       return false; }
     if (s.scene === 'beam') { const x = Math.max(0, Math.min(s.beam.L, Lab.snap(p.x, 0.05)));
-      if (part.kind === 'force' && role === 'tip') { const A = { x: part.x, y: s.beam.h }, d = V.sub(p, A), F = Math.min(2000, Lab.snap(V.len(d) / this.k.F, 1)), dir = Angle.wrap(Lab.snap(Angle.of(d), 5)); return this.edit((q) => { const f = Setup.part(q, id); f.F = F; f.dir = dir; }); }
+      if (part.kind === 'force' && role === 'tip') { const A = { x: part.x, y: s.beam.h }, d = V.sub(p, A), F = Math.min(2000, Lab.snap(V.len(d) / this.k.F, 1)), dir = Angle.wrap(Lab.snap(Angle.of(d), 5)); return this.edit((q) => { const f = Setup.part(q, id); if (this.canEditField(id, 'F')) f.F = F; if (this.canEditField(id, 'dir')) f.dir = dir; }); }
       return this.edit((q) => { Setup.part(q, id).x = x; }); }
     return false; }
 

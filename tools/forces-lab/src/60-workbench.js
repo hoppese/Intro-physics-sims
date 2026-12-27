@@ -24,6 +24,7 @@ class Workbench {
     this._world = null; this.playing = false; this.speed = 1; this.link = null; this.dirty = true; this.measure = new Measure(this);
     this.graph = 'motion'; this.axis = 'x';
     this.stage = 0; this.allControls = false; this.opened = null;   // staged controls (65-stage.js): 0 is the whole bench; how it opened, for Reset
+    this.wanted = [];   // the settings the task's yellow bar shows (08-task-knob.js), as '3.F'
     this.task = null; this.trusted = false; }   // task mode (66-task.js): { rules, setup, base }, or null for the open bench   // which graphs show under the bench (null: none), and the axis the motion graphs use
 
   // ---- the bench in motion ----
@@ -39,12 +40,18 @@ class Workbench {
   get started() { return this.time > 0; }
   // the set-up changed: the clock goes back to zero and stops
   touch() { this._world = null; this.playing = false; this.dirty = true; this.rev++; }
-  play() { if (this.scene.blocks.length === 0) { this.say('Add a block first: there is nothing to move.'); return; } if (this.world.stopped) this.reset(); this.playing = true; this.rev++; this.dirty = true; }
+  play() { if (this.scene.blocks.length === 0) { this.say('Add a block first: there is nothing to move.'); return; } if (this.world.stopped || this.liftDone) this.reset(); this.playing = true; this.rev++; this.dirty = true; }
   pause() { if (!this.playing) return; this.playing = false; this.rev++; this.dirty = true; }
+  // an elevator ride drawn around a block (66-task.js, setup's `lift`): the clock can stop at a moment the task names
+  get lift() { return (this.task && this.task.setup.lift) || null; }
+  get liftDone() { const l = this.lift; return !!(l && l.stop && this.time >= l.stop - 1e-6); }
+  // what the rider is doing: { v (up positive), word }
+  get ride() { const l = this.lift, b = l && this.world.body(l.person); if (!b || b.gone) return null; const v = b.v.y; return { v, word: Math.abs(v) < 0.02 ? 'at rest' : this.time > 0 && Math.abs(v) <= l.rest ? 'at rest, within rounding' : v > 0 ? 'moving up' : 'moving down' }; }
   toggle() { if (this.playing) this.pause(); else this.play(); }
   reset() { this._world = null; this.playing = false; this.rev++; this.dirty = true; }
   // run the clock on by `dt` seconds of wall time; true if anything moved
-  tick(dt) { if (!this.playing) return false; const w = this.world, before = w.events.length; w.advance(Math.min(dt, 0.1) * this.speed); this.tell();
+  tick(dt) { if (!this.playing) return false; const w = this.world, before = w.events.length; { const l = this.lift, d = Math.min(dt, 0.1) * this.speed; w.advance(l && l.stop ? Math.max(0, Math.min(d, l.stop - w.t)) : d); } this.tell();
+    if (this.liftDone && !w.stopped) { const r = this.ride; this.playing = false; if (r) this.say('The clock stopped at t = ' + Fmt.num(this.lift.stop, 2) + ' s. The person is ' + r.word + '.'); this.rev++; }
     for (const e of w.events.slice(before)) this.say(this.scene.label(this.scene.get(e.id)) + ' ' + e.text + '.');
     if (w.stopped) { this.playing = false; this.say(w.stopped.id ? this.scene.label(this.scene.get(w.stopped.id)) + ' ' + w.stopped.text + '. Press ↺ to start again.' : 'The clock stopped: ' + w.stopped.text + '.'); this.rev++; }
     this.dirty = true; return true; }

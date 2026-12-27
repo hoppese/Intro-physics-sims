@@ -14,8 +14,8 @@ class Renderer {
 
   draw(g, lab) { const v = lab.view, W = v.W, H = v.H, w = lab.world; this.g = g; this.W = W; this.H = H; this.P = v.P; this.lab = lab; this.boxes = []; this.labels = []; this.lines = []; this.handles = []; this.hits = []; this.rad = {};
     const bg = g.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.62); bg.addColorStop(0, Renderer.C.bg0); bg.addColorStop(1, Renderer.C.bg1); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    this[lab.mode](lab); this.paths(lab); this.exhaust(lab); this.springs(lab); for (const b of w.main) this.body(lab, b); this.vectors(lab); this.closeUp(lab);
-    const note = this.status(w, true); if (note) this.boxes.push(note); this.scaleBar(lab); this.placeLabels(); this.status(w); }
+    this[lab.mode](lab); if (lab.mode === 'table' && lab.shown('axes')) this.axes(lab); this.paths(lab); this.exhaust(lab); this.springs(lab); for (const b of w.main) this.body(lab, b); this.vectors(lab); this.closeUp(lab);
+    const note = this.status(w, true); if (note) this.boxes.push(note); this.scaleBar(lab); if (lab.shown('height')) this.height(lab, note); this.placeLabels(); this.status(w); }
 
   // where a body's arrows start: on the track they stand above the cart, one row each, so they never overlap
   base(lab, b, row) { if (!lab.oneD) return this.P(b.p); const n = lab.world.main.length, i = Math.max(0, lab.world.main.indexOf(b));
@@ -92,6 +92,24 @@ class Renderer {
     for (let y = B.y0 + 0.1; y < B.y1 - 1e-9; y += 0.1) { const q = P({ x: 0, y }); g.beginPath(); g.moveTo(a.x, q.y); g.lineTo(b.x, q.y); g.stroke(); }
     for (let x = B.x0 + 0.05; x < B.x1; x += 0.1) for (let y = B.y0 + 0.05; y < B.y1; y += 0.1) { const q = P({ x, y }); g.fillStyle = 'rgba(8,14,22,0.55)'; g.beginPath(); g.arc(q.x, q.y, 1.1, 0, 2 * Math.PI); g.fill(); g.fillStyle = 'rgba(230,240,250,0.12)'; g.beginPath(); g.arc(q.x + 0.5, q.y + 0.7, 0.6, 0, 2 * Math.PI); g.fill(); }
     g.strokeStyle = 'rgba(8,14,22,0.8)'; g.lineWidth = 1.2; g.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); g.restore(); }
+  // the table's axes, for a task about positions: x and y through the origin, a tick every half meter, a cross at (0, 0),
+  // and beside each puck where it is now
+  axes(lab) { const g = this.g, P = this.P, B = MODES.table.bounds, O = P({ x: 0, y: 0 }), a = P({ x: B.x0, y: B.y1 }), b = P({ x: B.x1, y: B.y0 }), col = 'rgba(225,235,245,0.75)';
+    g.save(); g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a.x, O.y); g.lineTo(b.x, O.y); g.moveTo(O.x, a.y); g.lineTo(O.x, b.y); g.stroke();
+    g.font = '600 11px ' + Renderer.MONO; g.fillStyle = '#dbe6ef'; g.lineJoin = 'round';
+    const say = (t, x, y, al, base) => { g.textAlign = al; g.textBaseline = base; g.lineWidth = 3; g.strokeStyle = 'rgba(20,34,48,0.85)'; g.strokeText(t, x, y); g.fillText(t, x, y); };
+    for (let i = Math.ceil(B.x0 * 2 + 1e-9); i <= B.x1 * 2 - 1e-9; i++) if (i) { const q = P({ x: i / 2, y: 0 }); g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q.x, O.y - 4); g.lineTo(q.x, O.y + 4); g.stroke(); say(Fmt.num(i / 2, 1), q.x, O.y + 6, 'center', 'top'); }
+    for (let i = Math.ceil(B.y0 * 2 + 1e-9); i <= B.y1 * 2 - 1e-9; i++) if (i) { const q = P({ x: 0, y: i / 2 }); g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(O.x - 4, q.y); g.lineTo(O.x + 4, q.y); g.stroke(); say(Fmt.num(i / 2, 1), O.x - 7, q.y, 'right', 'middle'); }
+    say('x (m)', b.x - 5, O.y - 6, 'right', 'bottom'); say('y (m)', O.x + 7, a.y + 4, 'left', 'top');
+    g.strokeStyle = Renderer.C.handle || '#f0c860'; g.lineWidth = 3; g.beginPath(); g.moveTo(O.x - 9, O.y); g.lineTo(O.x + 9, O.y); g.moveTo(O.x, O.y - 9); g.lineTo(O.x, O.y + 9); g.stroke(); g.restore();
+    this.boxes.push({ x0: O.x - 11, y0: O.y - 11, x1: O.x + 11, y1: O.y + 11 });
+    for (const m of lab.world.main) { const q = P(m.p); this.labels.push({ runs: [{ t: '(' + Fmt.num(m.p.x, 2) + ', ' + Fmt.num(m.p.y, 2) + ')', f: '600 12px ' + Renderer.MONO, col: G3.lite(m.col, 0.5) }], at: q, dir: { x: 0, y: -1 }, gap: m.R * lab.view.s }); } }
+  // an orbit's two numbers, live: the small body's speed, and its height above the big one's ground
+  static orbit(w) { const big = w.main.filter((b) => b.kind === 'planet').sort((a, b) => b.m - a.m)[0], b = big && w.main.find((x) => x !== big); return big && b ? { b, big, speed: V.len(V.sub(b.v, big.v)), h: Math.max(0, V.dist(b.p, big.p) - big.R) } : null; }
+  height(lab, note) { const o = Renderer.orbit(lab.world); if (!o) return; const g = this.g, x = 12, y = note ? note.y1 + 6 : 12, rows = [['speed', Fmt.fix(o.speed / 1000, 2) + ' km/s', Renderer.C.v], ['height above the ground', Math.round(o.h / 1000) + ' km', '#ffffff']];
+    g.save(); g.font = '600 13px ' + Renderer.SANS; const w = Math.max(...rows.map((r) => g.measureText(r[0]).width)) + 104; g.fillStyle = 'rgba(12,20,30,0.85)'; g.strokeStyle = 'rgba(200,215,230,0.35)'; g.lineWidth = 1; g.fillRect(x, y, w, 46); g.strokeRect(x, y, w, 46); g.textBaseline = 'middle';
+    rows.forEach((r, i) => { g.font = '600 13px ' + Renderer.SANS; g.fillStyle = '#cfd9e3'; g.textAlign = 'left'; g.fillText(r[0], x + 9, y + 13 + 20 * i); g.font = '700 13.5px ' + Renderer.MONO; g.fillStyle = r[2]; g.textAlign = 'right'; g.fillText(r[1], x + w - 9, y + 13 + 20 * i); });
+    g.restore(); this.boxes.push({ x0: x, y0: y, x1: x + w, y1: y + 46 }); }
   // space: a faint band of the galaxy, and stars of a few sizes and colours
   space(lab) { const g = this.g, W = this.W, H = this.H; this.dv = { x: 6, y: -5 }; g.save(); let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const band = g.createLinearGradient(0, H, W, 0); band.addColorStop(0, 'rgba(120,140,200,0)'); band.addColorStop(0.45, 'rgba(120,140,200,0.06)'); band.addColorStop(0.55, 'rgba(150,130,190,0.07)'); band.addColorStop(1, 'rgba(120,140,200,0)'); g.fillStyle = band; g.fillRect(0, 0, W, H);
@@ -209,6 +227,7 @@ class Renderer {
   // a vector of length len px from A along u (screen), capped so it stays on the canvas
   tip(A, vec, k, cap) { const L = Math.min(V.len(vec) * k, cap || this.W * 0.42), u = V.unit(vec); return { x: A.x + u.x * L, y: A.y - u.y * L }; }
   vectors(lab) { const w = lab.world, sh = lab.show, hide = lab.hidden && !lab.atStart, sp = lab.mode === 'space', L = lab.M.L, start = lab.atStart && !lab.playing;
+    const signed = lab.oneD && sh.nums !== false;   // (on the track the number is the part along x, with its sign, as in the table; the arrow over the symbol goes)
     const pu = 'kg·m/s', pv = (x) => Fmt.q(x, pu), vv = (x) => Fmt.q(x / L, lab.M.vu);
     // forces between the bodies: on each one of the pair, equal and opposite
     if (sh.forces && !hide) { const tag = Renderer.tag;
@@ -220,16 +239,16 @@ class Renderer {
     // each body's momentum (its tip is a handle before the start), and velocity
     for (const b of w.main) { const p = V.mul(b.v, b.m);
       if (sh.p && !hide) { const A0 = this.base(lab, b, 'p'), gap = lab.oneD ? 0 : (this.rad[b.id] || 0) + 1, u = V.unit(p), A = { x: A0.x + u.x * gap, y: A0.y - u.y * gap }, B = this.tip(A, p, this.kp); const drawn = this.fat(A, B, G3.lite(b.col, 0.22), { w: 2.6 });
-        if (drawn) this.labels.push({ runs: this.sym('p', Renderer.tag(b), G3.lite(b.col, 0.4), pv(V.len(p))), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
+        if (drawn) this.labels.push({ runs: this.sym('p', Renderer.tag(b), G3.lite(b.col, 0.4), pv(signed ? p.x : V.len(p)), !signed), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
         if (start) this.handle(b, A0, drawn ? B : null, this.kp * b.m, gap); }
       if (sh.v || (start && lab.sel === b.id && !sh.p)) { const A0 = this.base(lab, b, 'v'), gap = lab.oneD ? 0 : (this.rad[b.id] || 0) + 1, u = V.unit(b.v), A = { x: A0.x + u.x * gap, y: A0.y - u.y * gap }, B = this.tip(A, b.v, this.kv); const drawn = this.arrow(A, B, Renderer.C.v, { lw: 2, dash: start ? [5, 3] : null });
-        if (drawn) this.labels.push({ runs: this.sym('v', Renderer.tag(b), Renderer.C.v, hide ? '' : vv(V.len(b.v))), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
+        if (drawn) this.labels.push({ runs: this.sym('v', Renderer.tag(b), Renderer.C.v, hide ? '' : vv(signed ? b.v.x : V.len(b.v)), !signed || hide), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
         if (start) this.handle(b, A0, drawn ? B : null, this.kv, gap); } }
     // the center of mass, and the total momentum from it
     const cm = w.cm, Pt0 = w.P, pbig = Math.max(1e-30, ...w.main.map((b) => b.m * V.len(b.v)), V.len(w.Pex)), Pt = V.len(Pt0) < 1e-9 * pbig ? V.O : Pt0, C = lab.oneD ? { x: this.P({ x: cm.x, y: 0 }).x, y: this.P({ x: 0, y: 0 }).y + 0.03 * lab.view.s } : this.P(cm);
     // (values hidden: no total arrow even at the start; the total is kept, so it would give the outcome away)
     if (sh.P && !lab.hidden && w.main.length > 1) { const A = lab.oneD ? this.base(lab, { p: cm }, 'P') : C, B = this.tip(A, Pt, this.kp);
-      if (this.fat(A, B, Renderer.C.P, { w: 3.3 })) this.labels.push({ runs: this.sym('P', 'total', Renderer.C.P, pv(V.len(Pt))), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
+      if (this.fat(A, B, Renderer.C.P, { w: 3.3 })) this.labels.push({ runs: this.sym('P', 'total', Renderer.C.P, pv(signed ? Pt.x : V.len(Pt)), !signed), at: B, dir: { x: B.x - A.x, y: B.y - A.y }, line: [A.x, A.y, B.x, B.y] });
       else this.labels.push({ runs: this.sym('P', 'total', Renderer.C.P, '0'), at: A, dir: { x: 0, y: -1 } }); }
     if (sh.cm && (w.main.length > 1 || w.exhaust.length)) { const r = 6.5; this.mark(C, r);
       this.boxes.push({ x0: C.x - r - 2, y0: C.y - r - 2, x1: C.x + r + 2, y1: C.y + r + 2 }); this.labels.push({ runs: [{ t: 'center of mass', f: '600 11px ' + Renderer.SANS, col: '#e8dcbc' }], at: C, dir: { x: 0.8, y: 0.6 }, gap: r }); } }

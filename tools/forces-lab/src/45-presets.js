@@ -25,7 +25,7 @@ const PRESETS = (() => {
   const out = [];
   { const r = { t: 'surface', id: 1, x: -2, y: 0, angle: 30, length: 3.4, muS: 0.4, muK: 0.3 };
     out.push({ key: 'incline', label: 'Block on a ramp', note: 'Static friction cannot hold it at 30°: it slides, against kinetic friction', els: [r, floor(2, 0.944, 3), Build.on(r, 2.6, { id: 3, mass: 2 }), floor(4, -5.5, 3.5, [0.4, 0.3])], graph: 'motion', axis: 's' }); }
-  { const f = floor(1, -3, 6, [0.4, 0.3]);
+  { const f = floor(1, -3, 9.6, [0.4, 0.3]);      // (past the right side of the bench: the crate never drops off its floor, so W_ext = K + E_th to the end of the run)
     out.push({ key: 'push', label: 'Pushing a crate', note: 'A 10 N push is less than the most static friction can give (15.7 N): nothing moves. Push harder', els: [f, Build.on(f, 2.5, { id: 2, mass: 4, w: 0.6, h: 0.5 }), { t: 'push', id: 3, on: 2, F: 10, angle: 0 }], graph: 'forces' }); }
   { const p = { t: 'pulley', id: 1, x: 0, y: 3.2, r: 0.35 };
     out.push({ key: 'atwood', label: "Atwood's machine", note: 'a = (m₂ − m₁) g / (m₁ + m₂) = 1.96 m/s²', els: [p, Build.hangFrom(p, 1.6, { id: 2, mass: 2 }, -1), Build.hangFrom(p, 1.9, { id: 3, mass: 3 }, 1), { t: 'rope', id: 4, from: 2, to: 3, via: [1] }, floor(5, -1.5, 3)], graph: 'motion', axis: 'y' }); }

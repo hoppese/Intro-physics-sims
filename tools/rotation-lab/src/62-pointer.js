@@ -22,6 +22,8 @@ class Pointer {
   // what dragging a thing (not by a handle) does
   roleOf(id) { const p = Setup.part(this.lab.setup, id); if (id === 'pivot') return 'pivot'; if (!p) return null;
     if (p.kind === 'weight' || p.kind === 'support') return 'move'; if (p.kind === 'force') return 'tail'; return null; }
+  // is there something here that a drag moves? (08-touch-scroll.js: a finger anywhere else scrolls the page; in 3D it turns the view)
+  grabs(p) { const lab = this.lab; if (lab.is3d) return lab.locks.has('view') ? false : lab.task ? 'side' : true; const f = this.find(p, true); return !!f && (!!f.handle || (!!this.roleOf(f.id) && lab.canDrag(f.id))); }
   // on a narrow canvas (a phone) labels show in full only for what is picked: a second tap on the picked thing puts them away again
   down(p, coarse) { const lab = this.lab, f = this.find(p, coarse), again = !!(f && !f.handle && this.r.compact && lab.sel && (f.id === lab.sel));
     if (lab.is3d) { if (again) lab.select(null); else if (f && f.id !== 'scene' && f.id !== 'pivot') lab.select(f.id); else if (f && f.id === 'scene') lab.select('scene'); else lab.select(null); this.drag = { orbit: true, start: p, last: p, moved: false }; return; }

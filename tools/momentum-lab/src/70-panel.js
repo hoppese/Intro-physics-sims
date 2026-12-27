@@ -56,8 +56,9 @@ class Panel {
     const what = e >= 0.995 ? 'Elastic: all the kinetic energy comes back.' : e <= 0.005 ? 'Perfectly inelastic: they stick together.' : 'Inelastic: they separate at ' + Math.round(e * 100) + '% of the speed they came together at.';
     const free = s.can(null, 'e');
     // (before e itself: only the bumpers to choose from, and nothing at all when the task fixes them)
-    const num = s.has('e'); return { hasE: !sp && (num || free), eNum: num, eFree: free && num, eFixed: !free, eChips: free ? chips : [], eValue: String(e), eText: Fmt.fix(e, 2), onE: (ev) => { s.setE(ev.target.value); app.refresh(); }, eNote: what,
-      hasSpaceNote: sp, spaceNote: sp ? (s.setup.gravity ? 'Gravity acts between every pair of bodies. If two bodies touch, they stick.' : 'Far from everything: no gravity worth counting.') : '' }; }
+    const num = s.has('e'); // (a spring that pushes carts apart is no collision: in a task that fixes the bumpers, nothing is said about bouncing)
+    const apart = !!s.task && !free && s.setup.charges.length > 0; return { hasE: !sp && !apart && s.looks('elastic') && (num || free), eNum: num, eFree: free && num, eFixed: !free, eChips: free ? chips : [], eValue: String(e), eText: Fmt.fix(e, 2), onE: (ev) => { s.setE(ev.target.value); app.refresh(); }, eNote: what,
+      hasSpaceNote: sp, spaceNote: sp ? (s.shown('height') ? 'Speed and height are at the top of the picture, live. On a circle the height stays the same.' : s.setup.gravity ? 'Gravity acts between every pair of bodies. If two bodies touch, they stick.' : 'Far from everything: no gravity worth counting.') : '' }; }
 
   charge() { const app = this.app, s = this.lab, c = s.setup.charges[0], d = this.ui.draft; if (!c) return { hasCharge: false, chargeFields: [] };
     const f = (key, label, tex, unit, v) => ({ label, aria: A11y.name(label, unit), tex, unit, isInput: s.can(null, 'spring.' + key), isFixed: !s.can(null, 'spring.' + key), fixedText: Fmt.plain(v), text: d && d.key === 'charge.' + key ? d.text : Fmt.plain(v), onType: (e) => app.setState({ draft: { key: 'charge.' + key, text: e.target.value } }), onCommit: (e) => { const dr = app.state.draft; if (!dr || dr.key !== 'charge.' + key) return; s.setCharge(key, e.target.value); app.setState({ draft: null }); app.refresh(); } });
@@ -197,7 +198,7 @@ const Link = {
     if (s.edited) { q.set('restitution', Link.num(s.e)); q.set('bodies', s.bodies.map((b) => [b.id, b.m, b.x, b.y, b.vx, b.vy, b.R].map((x, i) => (i ? Link.num(x) : x)).join(',')).join(';'));
       const c = s.charges[0]; if (c) q.set('spring', [c.E, c.at].map(Link.num).join(',')); const r = s.bodies.find((b) => b.rocket); if (r) q.set('rocket', [r.rocket.fuel, r.rocket.rate, r.rocket.u, r.rocket.ang, r.rocket.start].map(Link.num).join(',')); }
     if (hide) q.set('hide', '1'); if (!lab.show.nums) q.set('values', '0'); let base = ''; try { base = location.origin + location.pathname; } catch (e) {} return base + '?' + q.toString(); },
-  apply(lab, search) { let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } const mode = q.get('mode'); if (q.get('values') === '0') lab.show.nums = false;
+  apply(lab, search) { let q; try { q = new URLSearchParams(search == null ? location.search : search); } catch (e) { return false; } const mode = q.get('mode'); if (q.get('values') === '0') lab.show.nums = false; lab.extra = (q.get('show') || '').toLowerCase().split(',');
     for (const w of (q.get('hide') || '').toLowerCase().split(',')) { const k = TaskRules.SWITCH[w.trim()]; if (k) lab.show[k] = false; }
     if (!mode || !MODES[mode]) { if (q.get('hide') === '1') lab.hide(true); return false; } lab.load(mode, PRESET(mode, q.get('preset')) ? q.get('preset') : PRESETS[mode][0].key);
     const bodies = q.get('bodies'), S = lab.setup, fin = (x, lo, hi) => { x = Number(x); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : null; };

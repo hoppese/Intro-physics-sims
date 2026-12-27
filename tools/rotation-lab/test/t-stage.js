@@ -23,7 +23,7 @@ for (const sc of SCENE_KEYS) for (const { key } of PRESETS[sc]) { const q = 'pre
   ok(v.ttRows.map((r) => r.tex).join() === '\\omega' && v.ttLine.map((r) => r.tex).join() === '\\alpha,\\theta' && v.infoFormulas.length === 1, 'stage 1: reads ω, α and θ; one formula'); l.play(); for (let i = 0; i < 60; i++) l.tick(1 / 60);
   ok(!/τ|L =|kg·m²\/s/.test(words(l)) && /ω/.test(words(l)), 'stage 1: neither torque nor L is written on the picture'); ok(/ L|kg·m²\/s/.test(words((l.setAll(true), l))), '(All controls: L is)'); }
 // ---- stages 2 and 3 ----
-{ const v = all(open('preset=combo', 2)); ok(names(v.showChips) === 'r × F|Forces|Motion|Lever arms|Values' && v.ttRows.map((r) => r.tex).join() === 'I,\\omega,K' && !v.cardBoxes.some((b) => /slide|Delta/.test(b.tex)) && !v.canAddAny, 'stage 2: torque, I and K, no L, no sliding weights, no Add');
+{ const v = all(open('preset=combo', 2)); ok(names(v.showChips) === 'r × F|Arrows|Motion|Lever arms|Values' && v.ttRows.map((r) => r.tex).join() === 'I,\\omega,K' && !v.cardBoxes.some((b) => /slide|Delta/.test(b.tex)) && !v.canAddAny, 'stage 2: torque, I and K, no L, no sliding weights, no Add');
   const w = all(open('preset=chair', 2)); ok(w.cardBoxes.some((b) => /slide/.test(b.tex)), 'stage 2: weights that do slide keep their time box'); const u = all(open('preset=chair', 3)); ok(u.canAddAny && u.ttRows.some((r) => r.tex === 'L') && names(u.graphTabs) === 'θ, ω, α|I, L, K|Off' && !u.dimBtns.length, 'stage 3: L, its graph, Add; no 3D switch yet');
   ok(all(open('preset=whichWay', 2)).camBtns.length > 0, 'a link that opens in 3D keeps the camera buttons'); }
 // ---- in a task ----

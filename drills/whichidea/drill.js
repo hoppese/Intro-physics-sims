@@ -114,7 +114,7 @@ export const MOMENTUM = [
   { id: 'bullet-block', make(rng) {
     const v = int(rng, 200, 500), thing = pick(rng, ['wooden block', 'sandbag', 'clay brick']);
     return { v: `${v}${thing}`, text: `In a lab test, a small steel ball going ${v} m/s lodges in a ${thing} resting on a smooth table. How fast does the ${thing.split(' ').pop()} move just after?`,
-      why: `A short, violent collision: momentum is the same just before and just after.` };
+      why: `A short, hard collision: momentum is the same just before and just after.` };
   } },
   { id: 'astronaut-throw', make(rng) {
     const thing = pick(rng, ['wrench', 'camera', 'oxygen tank']), m = int(rng, 1, 8);
@@ -263,7 +263,7 @@ function choiceLevel(bank, ids, opts) {
 
 const L1 = choiceLevel(LEVEL1, ['F', 'E', 'P'], {
   id: 'fep', title: 'Force, energy or momentum?',
-  intro: `<b>Force</b> (Newton's second law): you need an acceleration, or a force at one moment, or things are balanced. <b>Energy</b>: you want a speed or a height at one place, given another, and the path and the time do not matter. <b>Momentum</b>: a short, violent interaction (a collision, explosion or catch) whose forces you cannot know. Nothing to calculate: just pick the idea.`,
+  intro: `<b>Force</b> (Newton's second law): you need an acceleration, or a force at one moment, or things are balanced. <b>Energy</b>: you want a speed or a height at one place, given another, and the path and the time do not matter. <b>Momentum</b>: a short, hard interaction (a collision, a burst or a catch) whose forces you cannot know. Nothing to calculate: just pick the idea.`,
 });
 const L2 = choiceLevel(LEVEL2, ['F', 'E', 'P', 'T', 'L'], {
   id: 'turning', title: 'Add torque and angular momentum',

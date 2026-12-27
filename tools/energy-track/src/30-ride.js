@@ -113,7 +113,7 @@ class Ride {
         this.note('land', { v: Math.hypot(vh.x, vh.y), vt: Math.abs(vt), vn: Math.abs(vn), jolt: R.jolt, roll: R.roll, soft: this.soft, after: Math.abs(vr), y: q.p.y, slope: Math.atan2(Math.abs(q.T.y), Math.abs(q.T.x)) * 180 / Math.PI, again: !this.locked && this.forces(hit.u, vr / q.sp).n < 0 });
         if (!this.locked && this.forces(hit.u, vr / q.sp).n < 0) this.st = { mode: 'air', p: q.p, v: { x: q.T.x * vr, y: q.T.y * vr }, th: s.th + loss, tair: 0, nrm: q.N, w: -vr, ang: s.ang || 0 }; return; }
       this.done = 'It struck the underside of the track.'; s.p = { x: hit.x, y: hit.y }; return; } }
-    s.p = p1; s.v = v1; if (p1.x < W.x0 - 1 || p1.x > W.x1 + 1) this.done = 'It flew off the side of the picture.'; }
+    s.p = p1; s.v = v1; if (p1.x < W.x0 - 1 || p1.x > W.x1 + 1) this.done = 'It left the side of the picture.'; }
   // where the segment a-b crosses the track (the first crossing), and from which side
   cross(a, b) { const S = this.track.S; let best = null;
     for (let j = 0; j + 1 < S.length; j++) { const c = S[j], d = S[j + 1]; if (Math.max(c.x, d.x) < Math.min(a.x, b.x) - 0.01 || Math.min(c.x, d.x) > Math.max(a.x, b.x) + 0.01 || Math.max(c.y, d.y) < Math.min(a.y, b.y) - 0.01 || Math.min(c.y, d.y) > Math.max(a.y, b.y) + 0.01) continue;
@@ -125,7 +125,7 @@ class Ride {
   // ---- on the ground ----
   stepGround(h) { const s = this.st, W = Track.WORLD, sp = Math.abs(s.vx);
     if (this.mu > 0) { const dv = Math.min(sp, this.mu * G * h); s.th += this.m * (sp * sp - (sp - dv) * (sp - dv)) / 2; s.vx = Math.sign(s.vx) * (sp - dv); }
-    s.x += s.vx * h; if (s.x < W.x0 - 0.5 || s.x > W.x1 + 0.5) this.done = 'It rolled off the side of the picture.'; else if (s.vx === 0) this.done = 'Friction has stopped it on the ground.'; }
+    s.x += s.vx * h; if (s.x < W.x0 - 0.5 || s.x > W.x1 + 0.5) this.done = 'It went out of the side of the picture.'; else if (s.vx === 0) this.done = 'Friction has stopped it on the ground.'; }
 
   // ---- the clock ----
   step(h) { const m = this.st.mode; if (m === 'track') this.stepTrack(h); else if (m === 'air') this.stepAir(h); else this.stepGround(h); if (this.beta > 0) this.st.ang = (this.st.ang || 0) + this.spin() / Ride.RDRAW * h; }

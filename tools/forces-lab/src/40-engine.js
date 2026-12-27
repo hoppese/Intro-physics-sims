@@ -363,6 +363,8 @@ class World {
   check() { for (const r of this.ropes) { const g = r.geo; if (!g || g.direct) continue;
       for (const [end, leg] of [[r.from, g.legA], [r.to, g.legB]]) { const b = this.byId.get(end); if (!b || b.gone) continue; if (leg < Math.min(b.w, b.h) / 2 + 0.01) { this.stopped = { why: 'pulley', id: b.id, text: 'reached the pulley' }; return; } } }
     for (const b of this.bodies) { if (b.gone) continue; const text = b.p.y < World.FALL ? 'fell off the bench' : b.p.x < BOARD.x0 - World.SIDE || b.p.x > BOARD.x1 + World.SIDE ? 'went off the side of the bench' : null; if (!text) continue;
+      // (the last one to go off the side, still on its floor, ends the run with its last numbers standing, so that the energies still add up)
+      if (this.contacts().some((c) => (c.i === b || c.j === b) && c.gap <= World.TOL) && this.bodies.every((x) => x === b || x.gone)) { this.events.push({ t: this.t, id: b.id, text }); this.stopped = { why: 'gone', text: 'it ' + text }; return; }
       // (what it carries away leaves the energy books with it: it does not turn into heat)
       this.E0 -= b.m * V.dot(b.v, b.v) / 2 + b.m * this.g * b.p.y; b.gone = true; b.v = { x: 0, y: 0 }; this.events.push({ t: this.t, id: b.id, text });
       if (this.bodies.every((x) => x.gone)) this.stopped = { why: 'gone', text: 'everything has left the bench' }; } }

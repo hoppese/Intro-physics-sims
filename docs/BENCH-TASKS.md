@@ -33,6 +33,7 @@ and lets one bench serve any number of tasks.
 | `allow=a,b,c` | the only kinds of part the student may add (the palette shows these and no others); absent = everything; present but empty (`allow=`) or `allow=none` = nothing |
 | `lock=a,b,c` | things the student may not change: ids of parts in the setup (`3`), one setting of one part (`3.angle`), or bench-specific words such as `gravity`, `mass`, `friction`, `view` (documented per bench) |
 | `show=a,b,c` / `hide=a,b,c` | readouts, graphs and switches to show or hide (a prediction task hides the values it asks about) |
+| `knob=<what>\|<label>\|<unit>\|<step>` | the task's one editable thing, repeated in a yellow bar above the picture, already open and with + and − (`tools/task-knob.js`; several, separated by `;`). `<what>` names it as the bench does: `f1.F` (one setting of one part), `w1.to+w2.to` (one box for two settings that must be equal), `w2.d` (Rotation Bench: the distance from the pivot), or the accessible name of a panel box |
 | `stage=N` | only the controls of stage N, with an All controls button for the rest; not only for tasks. Which stages each bench has: see `STAGED-CONTROLS.md` |
 
 Locks bind only the parts the task's setup starts with: a part the student adds (as `allow=` lets them) is theirs to
@@ -52,6 +53,8 @@ From the bench to `window.parent` (only when it is inside a frame), always with 
   second; also once right after `ready`, and when a run starts, stops or ends).
   `setup` is the bench as it is now, in its setup format, for the page to save and send back after a reload
   (the summary is for goal tests, not for restoring).
+- `{ type: 'number', text }` when a number box could not use what was typed ("0.0.4544" is not a number, or the largest
+  allowed is 16). The page shows the text at the next Check and uses no try (`tools/number-box.js`).
 - `{ type: 'event', name, data }` for moments worth knowing about (for example `run-start`, `run-end`, `collision`,
   `left-the-track`), where the bench has them.
 
@@ -67,6 +70,14 @@ From the parent to the bench, with `{ source: 'task', v: 1 }`:
 The bench takes messages only from `window.parent` (`event.source`), and posts with target `*` (nothing it sends is
 secret). The page takes messages only from its frame's own window (`event.source === frame.contentWindow`) and from
 the origin it opened the frame at (`null` or `file://` when the page is opened from disk).
+
+### Looks a task can ask for
+
+- Forces Bench, setup `lift: { person, floor, stop, rest }`: the block `person` is drawn as a person on a scale in an
+  elevator car, with its velocity beside it; the clock stops at `stop` seconds and the last picture stays.
+- Rotation Bench, a force with `rope: 1`: drawn as a rope to a hook above the pin, with the angle marked.
+- Momentum Bench, `show=axes` (axes, a cross at the origin, live coordinates) and `show=height` (a satellite's speed and
+  height; also without `task=1`); `hide=elastic` and `hide=clock`.
 
 ### The state summary
 

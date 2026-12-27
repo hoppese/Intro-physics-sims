@@ -42,7 +42,7 @@ class Component extends DCLogic {
   get stamp() { const s = this.lab; return s.rev + '|' + (s.playing ? Math.floor(Date.now() / 100) : 0) + '|' + (s.world.ended ? 1 : 0); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
-    el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('pointermove', this.onHover);
+    el.addEventListener('pointerdown', this.onDown); TouchScroll.use(el, (e) => this.pointer.grabs(this.at(e))); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('pointermove', this.onHover);
     if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); }
     this.lab.dirty = true; this.frame(); };
   setGraph = (el) => { if (el === this.gcanvas) return; this.gcanvas = el; this.gctx = el ? el.getContext('2d') : null; if (!el) return; el.dataset.obResponsive = '1'; if (el.style.maxWidth) el.style.removeProperty('max-width');

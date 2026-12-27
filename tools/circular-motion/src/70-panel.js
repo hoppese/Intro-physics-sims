@@ -71,7 +71,7 @@ class Panel {
     const task = s.task, fixedVariant = (!!task && !s.can('variant')) || !s.has('variant'), fixedRoad = (!!task && !s.can('road')) || !s.has('road'), free = !task && s.has('situations'), vName = C.VARIANTS ? (C.VARIANTS.find((x) => x[0] === sit.variant) || [])[1] : '';
     return { ...sitMenu, sitItems, sitFree: free, sitFixed: !free, hasVariants: variantChips.length > 0 && !fixedVariant, variantChips, hasRoads: usesRoad && !fixedRoad, roadChips,
       fixedNote: [fixedVariant && vName, fixedRoad && usesRoad && sit.mu.name].filter(Boolean).join(' · '), roadNote: usesRoad ? 'μs = ' + sit.mu.s + ', μk = ' + sit.mu.k : '',
-      sitNote: task && task.rules.hides('note') ? '' : s.hasShow('forces') ? Panel.NOTES[s.key] : Stage.NOTES[s.key] || '',
+      sitNote: task && (task.rules.hides('note') || task.rules.hides('forces')) ? '' : s.hasShow('forces') ? Panel.NOTES[s.key] : Stage.NOTES[s.key] || '',
       hasSnip: s.key === 'puck' || (s.key === 'orbit' && s.has('circular') && s.can('v') && !(task && task.rules.hides('keys'))), ...(s.key === 'orbit'
         ? { snipLabel: '◯ Circular speed', snipTitle: 'Set the speed to √(GM/r) for this height: just right to go around in a circle', snipStyle: Panel.ACT(sit.circular), onSnip: app.run(() => s.circular()) }
         : { snipLabel: sit.cut ? '↺ Tie it back on' : '✂ Cut the string', snipTitle: '', snipStyle: Panel.ACT(false, true), onSnip: app.run(() => { s.snip(); if (s.sit.cut && !s.playing) s.play(); }) }) }; }

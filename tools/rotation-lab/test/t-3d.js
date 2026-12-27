@@ -104,7 +104,7 @@ for (const [sc, key] of presets) { const lab = new Lab(); lab.load(sc, key); lab
     ({ r } = make('turntable', 'whichWay', v, 360, 257, 'scene')); ok(has(r, /L = /) && (v === '2d' || has(r, /α = /)), v + ': the picked platform shows L (and α in 3D)');
     ({ r } = make('turntable', 'whichWay', v, 560, 400)); ok(!r.compact && has(r, /F = /) && has(r, /L = /), v + ': at 560 px everything shows, as before'); }
   { let { r } = make('beam', 'plank', '2d', 360, 257); ok(!r.labels.some((l) => / = /.test(text(l))), 'beam on a phone: the forces by their symbols only');
-    ({ r } = make('beam', 'plank', '2d', 360, 257, 's2')); ok(r.labels.some((l) => /FN,2 = 633/.test(text(l))), 'a picked roller shows its force'); ({ r } = make('beam', 'plank', '2d', 360, 257, 'scene')); ok(r.labels.filter((l) => / N$/.test(text(l))).length >= 5, 'the picked beam shows every force'); }
+    ({ r } = make('beam', 'plank', '2d', 360, 257, 's2')); ok(r.labels.some((l) => /FN = 633/.test(text(l))), 'a picked roller shows its force'); ({ r } = make('beam', 'plank', '2d', 360, 257, 'scene')); ok(r.labels.filter((l) => / N$/.test(text(l))).length >= 5, 'the picked beam shows every force'); }
   // a second tap on the picked thing puts its labels away (phone only); a tap on empty bench too; at 560 px a second click keeps it picked, as before
   for (const v of ['2d', 'tilt']) for (const [W, H, keeps] of [[360, 257, false], [560, 400, true]]) { const { lab, r } = make('turntable', 'whichWay', v, W, H), ptr = new Pointer(lab, v === '2d' ? r : new Renderer(), v === '2d' ? undefined : r);
     const h = r.hits.find((q) => q.id === 'f1'), at = h.seg ? { x: (h.seg[0].x + h.seg[1].x) / 2, y: (h.seg[0].y + h.seg[1].y) / 2 } : h;

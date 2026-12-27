@@ -44,7 +44,7 @@ class Component extends DCLogic {
   get stamp() { const b = this.bench; return b.rev + '|' + b.selId + '|' + Math.floor(b.time * (b.scene === 'gas' ? 1e12 : 10)) + '|' + (b.playing ? 1 : 0); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
-    el.addEventListener('pointerdown', this.onDown); el.addEventListener('pointermove', this.onHover); el.addEventListener('pointerleave', this.onLeave); this.start(); };
+    el.addEventListener('pointerdown', this.onDown); TouchScroll.use(el, (e) => !!this.tool.pick(this.at(e))); el.addEventListener('pointermove', this.onHover); el.addEventListener('pointerleave', this.onLeave); this.start(); };
   setGraphCanvas = (el) => { if (el === this.gcanvas) return; this.gcanvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.gctx = el.getContext('2d'); this.start(); };
   start() { if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); } this.bench.dirty = true; this.frame(); }
   size(c, key) { if (c.style.maxWidth) c.style.removeProperty('max-width'); const dpr = window.devicePixelRatio || 1, w = Math.round(c.clientWidth) || 560, h = Math.round(c.clientHeight) || 400, was = this[key];

@@ -31,7 +31,9 @@ const TaskSetup = {
     const scene = Scene.from({ els, opts: o.o || o.opts }); if (scene.isEmpty) return null;
     const v = o.view, box = v && ['x0', 'y0', 'x1', 'y1'].every((k) => isFinite(Number(v[k]))) && v.x1 > v.x0 && v.y1 > v.y0 ? { x0: +v.x0, y0: +v.y0, x1: +v.x1, y1: +v.y1 } : null;
     const graph = o.graph === null || o.graph === 'off' ? null : TaskSetup.GRAPHS.includes(o.graph) ? o.graph : undefined;
-    return { scene, view: box, graph, axis: ['x', 'y', 's'].includes(o.axis) ? o.axis : undefined }; },
+    // (lift: the block `person` rides in an elevator, drawn around it; the clock stops at `stop` s; |v| under `rest` counts as at rest)
+    const l = o.lift, id = (k) => (l && scene.els.some((e) => e.id === Number(l[k]) && e instanceof Block) ? Number(l[k]) : 0), lift = id('person') ? { person: id('person'), floor: id('floor'), stop: Number(l.stop) > 0 ? Number(l.stop) : 0, rest: Number(l.rest) > 0 ? Number(l.rest) : 0.02 } : null;
+    return { scene, view: box, lift, graph, axis: ['x', 'y', 's'].includes(o.axis) ? o.axis : undefined }; },
   // the plain form, packed for a URL (what a page does to make setup=)
   encode(o) { const txt = JSON.stringify(o); return Scene.b64(unescape(encodeURIComponent(txt))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
 };

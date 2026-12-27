@@ -48,8 +48,9 @@ class Renderer {
     for (const el of sc.els) if (el instanceof Anchor) this.anchor(el);
     if (opts.trails) this.trail(w);
     if (hov) this.glow(hov, 0.18); if (sel) this.glow(sel, 0.38);
+    const lift = bench.lift; if (lift) this.car(lift, w);
     // (every block's sides first, then every front: a front is nearer than any side)
-    for (const b of w.bodies) if (!b.gone) this.solid(b.el.corners(b.p, b.ang).map((p) => this.P(p)), Renderer.rgb(b.el.colour), { sides: true });
+    for (const b of w.bodies) if (!b.gone && !(lift && lift.person === b.id)) this.solid(b.el.corners(b.p, b.ang).map((p) => this.P(p)), Renderer.rgb(b.el.colour), { sides: true });
     for (const b of w.bodies) this.block(b);
     for (const s of w.surfaces) if (hides(s)) this.surface(s);
     for (const p of w.pushes) this.push(p, w);
@@ -62,8 +63,8 @@ class Renderer {
     this.tape(bench.measure); this.angle(bench.measure);
     for (const lab of this.fbdLabels) this.put(lab.str, lab.at, { color: lab.col, halo: 3.5, anchor: lab.tip, key: lab.key });
     const L = sc.labels();
-    for (const b of w.bodies) if (!b.gone) this.blockName(b, L.get(b.id), sel && sel.id === b.id);
-    for (const s of w.surfaces) this.surfaceName(s, L.get(s.id), sel && sel.id === s.id);
+    for (const b of w.bodies) if (!b.gone) this.blockName(b, lift ? (b.id === lift.person ? 'Person' : b.id === lift.floor ? 'Elevator' : L.get(b.id)) : L.get(b.id), sel && sel.id === b.id);
+    if (!lift) for (const s of w.surfaces) this.surfaceName(s, L.get(s.id), sel && sel.id === s.id);
     if (!hidden && !opts.fbd) for (const r of w.sol.ropes) this.ropeName(r, L.get(r.rope.id));       // (with the arrows on, the tension is on the arrows)
     if (opts.grid) this.ticks();
     for (const k of this.memory.keys()) if (!this.seen.has(k)) this.memory.delete(k);
@@ -235,6 +236,7 @@ class Renderer {
 
   // A block where the world has it, tilted to whatever it rests on.
   block(b) { if (b.gone) return; const g = this.g, pts = b.el.corners(b.p, b.ang).map((p) => this.P(p));
+    if (this.bench.lift && this.bench.lift.person === b.id) { this.person(b); this.massOut.add(b.id); for (let i = 0; i < 4; i++) this.lines.push([pts[i].x, pts[i].y, pts[(i + 1) % 4].x, pts[(i + 1) % 4].y]); return; }
     this.solid(pts, Renderer.rgb(b.el.colour), { shadow: true });
     // (its mass is written on it if it fits, clear of everything else, and neither its own arrows start there nor another's cross it;
     // otherwise the mass goes with its name)
@@ -245,9 +247,32 @@ class Renderer {
     const clear = !this.boxes.some((q) => Math.min(box.x1, q.x1) > Math.max(box.x0, q.x0) && Math.min(box.y1, q.y1) > Math.max(box.y0, q.y0));
     if (!fits || !clear || crossed || this.shownFbd.has(b.id)) this.massOut.add(b.id); else this.mark(str, c.x, c.y, { font, color: '#fff', halo: 2.5, th: px + 2 });
     for (let i = 0; i < 4; i++) this.lines.push([pts[i].x, pts[i].y, pts[(i + 1) % 4].x, pts[(i + 1) % 4].y]); }
+  // An elevator around its rider: the shaft, the cable, the car, and the rider's velocity on a side of its own.
+  car(l, w) { const b = w.body(l.person); if (!b || b.gone) return; const g = this.g, f = l.floor ? w.body(l.floor) : null, hw = Math.max(b.w * 1.6, f ? f.w / 2 : 0), y0 = b.p.y - b.h / 2, y1 = y0 + b.h * 1.75;
+    const a = this.P({ x: b.p.x - hw, y: y1 }), c = this.P({ x: b.p.x + hw, y: y0 }), m = (a.x + c.x) / 2, W = c.x - a.x, H = c.y - a.y, t = Math.max(4, Math.min(9, 0.12 * this.s));
+    g.save(); g.setLineDash([]); g.strokeStyle = 'rgba(160,180,200,0.22)'; g.lineWidth = 2; for (const x of [a.x - t * 1.6, c.x + t * 1.6]) this.line({ x, y: 0 }, { x, y: this.h });
+    g.strokeStyle = '#8b9bab'; g.lineWidth = 3; this.line({ x: m, y: 0 }, { x: m, y: a.y });
+    const gr = g.createLinearGradient(a.x, 0, c.x, 0); gr.addColorStop(0, 'rgba(120,142,164,0.34)'); gr.addColorStop(0.5, 'rgba(150,172,194,0.2)'); gr.addColorStop(1, 'rgba(120,142,164,0.34)'); g.fillStyle = gr; g.fillRect(a.x, a.y, W, H);
+    g.fillStyle = '#7d8fa1'; g.fillRect(a.x - t, a.y - t, W + 2 * t, t); g.fillRect(a.x - t, a.y, t, H); g.fillRect(c.x, a.y, t, H);
+    if (!f) { g.fillStyle = '#93a5b6'; g.fillRect(a.x - t, c.y, W + 2 * t, t); g.fillStyle = '#f0c860'; const sw = Math.max(16, b.w * this.s); g.fillRect(m - sw / 2, c.y - 3, sw, 4); }   // (the scale under the feet)
+    g.restore();
+    // its velocity, beside the car: the length follows the speed, the number is the one the task starts from
+    const r = this.bench.ride; if (!r) return; const x = c.x + Math.max(26, t * 4), y = (a.y + c.y) / 2, v0 = Math.max(1, Math.abs((b.el.vy || 0))), L = Math.min(1.6, Math.abs(r.v) / v0) * Math.min(64, H * 0.5), up = r.v > 0 ? -1 : 1, col = '#7fe3a0';
+    const st = this.bench.started, big = { font: '700 14px ' + Renderer.MONO, color: col, align: 'left', halo: 4 }, moving = Math.abs(r.v) >= 0.02;
+    if (!st && !b.el.vy) return;
+    if (moving && L > 3) { g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3.4; this.arrow({ x, y: y - up * L / 2 }, { x, y: y + up * L / 2 }, Math.min(12, L)); g.restore(); this.lines.push([x, y - L / 2, x, y + L / 2]); this.keep({ x, y }, 10); }
+    this.mark(st ? r.word : 'v = ' + Fmt.num(Math.abs(r.v), 2) + ' m/s, ' + (r.v > 0 ? 'up' : 'down'), Math.min(x + 13, this.w - 150), x + 13 > this.w - 150 ? Math.min(a.y, c.y) - 14 : y, big); }   // (no room beside the car on a phone: above it)
+  // a person standing: head, body, legs, inside the block the physics uses
+  person(b) { const g = this.g, w = b.w * this.s, h = b.h * this.s, o = this.P({ x: b.p.x, y: b.p.y - b.h / 2 }), Y = (k) => o.y - h * k, X = (k) => o.x + w * k, r = h * 0.105, sh = Renderer.rgb(b.el.colour);
+    g.save(); g.setLineDash([]); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = '#33465a'; g.lineWidth = Math.max(4, w * 0.2); this.line({ x: X(-0.13), y: Y(0.46) }, { x: X(-0.15), y: Y(0.05) }); this.line({ x: X(0.13), y: Y(0.46) }, { x: X(0.15), y: Y(0.05) });
+    g.strokeStyle = Renderer.tone(sh, 0.8); g.lineWidth = Math.max(3, w * 0.13); this.line({ x: X(-0.25), y: Y(0.73) }, { x: X(-0.33), y: Y(0.45) }); this.line({ x: X(0.25), y: Y(0.73) }, { x: X(0.33), y: Y(0.45) });
+    g.fillStyle = Renderer.tone(sh, 1.05); g.beginPath(); if (g.roundRect) g.roundRect(X(-0.27), Y(0.79), w * 0.54, h * 0.37, w * 0.12); else g.rect(X(-0.27), Y(0.79), w * 0.54, h * 0.37); g.fill();
+    this.dot({ x: o.x, y: Y(0.89) }, r, '#e9b98f', 'rgba(60,35,15,0.6)'); g.restore(); }
   // an applied force: a fat arrow pushing (or pulling) on the block
-  push(p, w) { const b = w.body(p.on); if (!b || b.gone) return; const g = this.g, [tail, tip] = p.el.arrowAt(b.p, b.ang, b.w, b.h, p.el.at(w.t)), a = this.P(tail), c = this.P(tip);
-    const l = Math.hypot(c.x - a.x, c.y - a.y); if (l < 4) return; const ux = (c.x - a.x) / l, uy = (c.y - a.y) / l, nx = -uy, ny = ux, hw = 3.4, hh = 8.5, hl = Math.min(15, l * 0.6), bx = c.x - ux * hl, by = c.y - uy * hl;
+  push(p, w) { const b = w.body(p.on); if (!b || b.gone) return; const g = this.g, [tail, tip] = p.el.arrowAt(b.p, b.ang, b.w, b.h, p.el.at(w.t)), c = this.P(tip); let a = this.P(tail), l = Math.hypot(c.x - a.x, c.y - a.y); if (l < 4) return;
+    if (l < 38) { const k = 38 / l; a = { x: c.x + (a.x - c.x) * k, y: c.y + (a.y - c.y) * k }; l = 38; }   // (never too short to see, and to touch)
+    const ux = (c.x - a.x) / l, uy = (c.y - a.y) / l, nx = -uy, ny = ux, hw = 3.4, hh = 8.5, hl = Math.min(15, l * 0.6), bx = c.x - ux * hl, by = c.y - uy * hl;
     const pts = [[a.x + nx * hw, a.y + ny * hw], [bx + nx * hw, by + ny * hw], [bx + nx * hh, by + ny * hh], [c.x, c.y], [bx - nx * hh, by - ny * hh], [bx - nx * hw, by - ny * hw], [a.x - nx * hw, a.y - ny * hw]];
     g.save(); g.setLineDash([]); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
     const gr = g.createLinearGradient(a.x + nx * hh, a.y + ny * hh, a.x - nx * hh, a.y - ny * hh); gr.addColorStop(0, '#ffc98a'); gr.addColorStop(0.5, '#ff9f43'); gr.addColorStop(1, '#c86a14');
@@ -393,6 +418,6 @@ class Renderer {
         g.fillStyle = 'rgba(15,23,34,0.94)'; g.strokeStyle = 'rgba(240,200,96,0.7)'; g.lineWidth = 1; g.setLineDash([]); g.beginPath(); if (g.roundRect) g.roundRect(x, y, tw, ht, 8); else g.rect(x, y, tw, ht); g.fill(); g.stroke();
         g.fillStyle = '#f3e3b3'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, this.w / 2, y + 15.5 + 17 * i, tw - 16)); g.restore(); this.boxes.push({ x0: x, y0: y, x1: x + tw, y1: y + ht }); } }
     // (with no notice showing, a word on why some blocks have no arrows)
-    if (crowded && !bench.notice) this.mark('Blocks touching: click one to see the forces on it', this.w / 2, this.h - 66, { ...small, align: 'center', color: C.gold });
+    if (crowded && !bench.notice && !bench.task) this.mark('Blocks touching: click one to see the forces on it', this.w / 2, this.h - 66, { ...small, align: 'center', color: C.gold });
     return live; }
 }

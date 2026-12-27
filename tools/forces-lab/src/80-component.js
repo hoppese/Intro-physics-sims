@@ -35,7 +35,7 @@ class Component extends DCLogic {
     // that hid only the graphs used to open with its forces hidden too.)
     const tp = TaskParams.read();
     if (link.hide && !tp.on) b.hide(true); if (link.values === false) b.showValues(false);
-    if (tp.on) { TaskKnob.source = b.knob(() => this.refresh()); b.startTask(tp); this.taskLink(); }
+    if (tp.on) { TaskKnob.source = b.knob(() => this.refresh()); b.wanted = TaskKnob.read().map((k) => k.what); b.startTask(tp); this.taskLink(); }
     b.setStage(Stage.read());   // (last, so that it knows what the page or the task opened)
     b.history.clear(); this.publish(); this.refresh(); }
   componentDidUpdate() { this.publish(); this.taskSend(); this.drawText(); if (this.access) { this.access.keep(); this.hear(); } this.openDialog(); }
@@ -71,7 +71,7 @@ class Component extends DCLogic {
   // ---- canvas ----
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return;
     el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
-    el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('mousedown', this.onMouseDown);
+    el.addEventListener('pointerdown', this.onDown); TouchScroll.use(el, (e) => this.tool.grabs(this.at(e))); el.addEventListener('wheel', this.onWheel, { passive: false }); el.addEventListener('mousedown', this.onMouseDown);
     el.addEventListener('pointerleave', this.onLeave);
     if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); }
     this.bench.dirty = true; this.frame(); };

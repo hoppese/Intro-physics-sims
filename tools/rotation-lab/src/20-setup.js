@@ -21,7 +21,7 @@ const SHAPES = {
   hoop: { c: 1, name: 'Hoop', short: 'hoop' },
   rod: { c: 1 / 3, name: 'Rod', short: 'rod' },
   sphere: { c: 2 / 5, name: 'Solid sphere', short: 'sphere' },
-  shell: { c: 2 / 3, name: 'Hollow sphere', short: 'shell' },
+  shell: { c: 2 / 3, name: 'Hollow sphere', short: 'hollow' },
   block: { c: 0, name: 'Ice block', short: 'block' },
 };
 // how I depends on the shape, as written in a book
@@ -35,22 +35,22 @@ const F = (key, label, tex, unit, min, max, step, more) => ({ key, label, tex, u
 
 const SCENES = {
   turntable: {
-    label: 'Turntable', icon: '◎', what: 'A platform spinning on an axle, seen from above: torque, moment of inertia, and angular momentum',
-    settings: [F('platform.shape', 'Platform', '', '', 0, 0, 0, { opts: [['disk', 'Disk'], ['ring', 'Ring'], ['rod', 'Rod']] }),
-      F('platform.M', 'Mass of the platform', 'M', 'kg', 0.1, 50, 0.1), F('platform.R', 'Radius (a rod: half its length)', 'R', 'm', 0.1, 1.2, 0.01),
+    label: 'Turntable', icon: '◎', what: 'A turntable spinning on an axle, seen from above: torque, moment of inertia, and angular momentum',
+    settings: [F('platform.shape', 'Turntable', '', '', 0, 0, 0, { opts: [['disk', 'Disk'], ['ring', 'Ring'], ['rod', 'Rod']] }),
+      F('platform.M', 'Mass of the turntable', 'M', 'kg', 0.1, 50, 0.1), F('platform.R', 'Radius (a rod: half its length)', 'R', 'm', 0.1, 1.2, 0.01),
       F('omega0', 'Starting angular velocity (+ is counterclockwise)', '\\omega_0', 'rad/s', -30, 30, 0.1), F('fric', 'Friction torque at the axle', '\\tau_{\\text{fr}}', 'N·m', 0, 20, 0.05),
       F('slide.at', 'Weights slide at this time', 't_{\\text{slide}}', 's', 0, 30, 0.1), F('slide.dur', 'Time the slide takes', '\\Delta t', 's', 0.1, 3, 0.05)],
     parts: {
       weight: { name: 'Weight', max: 6, fields: [F('m', 'Mass', 'm', 'kg', 0.05, 20, 0.05), F('r', 'Distance from the axle', 'r', 'm', 0, (s) => s.platform.R, 0.01),
-        F('ang', 'Where around the platform', '\\phi', '°', -180, 180, 1), F('to', 'Slides to this distance (same as r: it stays put)', 'r_{\\text{to}}', 'm', 0, (s) => s.platform.R, 0.01)],
+        F('ang', 'Where around the turntable', '\\text{around}', '°', -180, 180, 1), F('to', 'Slides to this distance (same as r: it stays put)', 'r_{\\text{to}}', 'm', 0, (s) => s.platform.R, 0.01)],
         make: (s) => ({ m: 1, r: Math.round(s.platform.R * 60) / 100, ang: 0 }) },
       drop: { name: 'Dropped ring', max: 1, fields: [F('shape', 'Shape', '', '', 0, 0, 0, { opts: [['ring', 'Ring'], ['disk', 'Disk']] }), F('m', 'Mass', 'm', 'kg', 0.05, 20, 0.05),
         F('R', 'Radius', 'R', 'm', 0.05, 1.2, 0.01), F('at', 'Dropped at this time', 't_{\\text{drop}}', 's', 0, 30, 0.1)],
         make: (s) => ({ shape: 'ring', m: 1, R: Math.round(s.platform.R * 80) / 100, at: 2 }) },
       force: { name: 'Force', max: 3, fields: [F('F', 'Magnitude of the force', 'F', 'N', 0, 200, 0.5), F('r', 'Distance from the axle to where it pushes', 'r', 'm', 0, (s) => s.platform.R, 0.01),
-        F('dir', 'Angle from the radius to the force (90° pushes straight across)', '\\theta', '°', -180, 180, 1), F('pos', 'Where around the axle it pushes', '\\phi', '°', -180, 180, 1),
+        F('dir', 'Angle between r and F (90° pushes straight across)', '\\phi', '°', -180, 180, 1), F('pos', 'Where around the axle it pushes', '\\text{around}', '°', -180, 180, 1),
         F('at', 'Starts pushing at', 't_{\\text{on}}', 's', 0, 30, 0.1), F('dur', 'Pushes for', '\\Delta t', 's', 0.05, 60, 0.05),
-        F('tilt', 'Tilt out of the platform’s plane (+ is up, along +z); only the part in the plane turns it', '\\beta', '°', -80, 80, 1)],
+        F('tilt', 'Tilt out of the turntable’s plane (+ is up, along +z); only the part in the plane turns it', '\\beta', '°', -80, 80, 1)],
         make: (s) => ({ F: 5, r: s.platform.R, dir: 90, pos: -90, at: 0, dur: 2, tilt: 0 }) },
     },
   },
@@ -110,6 +110,8 @@ const Setup = {
       const lane = !!K.lane, n = lane ? s.parts.length : (count[p.kind] || 0); if (n >= (lane ? S.lanes : K.max)) continue; count[p.kind] = (count[p.kind] || 0) + 1;
       const q = { kind: p.kind, id: '', ...K.make(s) }; for (const f of K.fields) { const v = p[f.key]; if (v === undefined) continue; const c = Setup.clean(f, v, s); if (c !== undefined) q[f.key] = c; }
       for (const f of K.fields) if (!f.opts) q[f.key] = Setup.clean(f, q[f.key], s);
+      // (rope: 1 on a beam's force draws the rope it is, from where it pulls to a hook above the beam's left end)
+      if (scene === 'beam' && p.kind === 'force' && p.rope) q.rope = 1;
       let id = typeof p.id === 'string' || typeof p.id === 'number' ? String(p.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 12) : '';
       if (!id || seen.has(id)) id = Setup.newId(s, p.kind, new Set([...seen, ...given])); seen.add(id); q.id = id;
       if (p.kind === 'weight' && scene === 'turntable' && q.to === undefined) q.to = q.r;
@@ -123,13 +125,13 @@ const Setup = {
   ofKind(s, kind) { return s.parts.filter((p) => p.kind === kind); },
 
   // what each part is called on the bench and in the panel: { name, sub } (sub: its symbol's subscript)
-  labels(s) { const out = new Map(), n = {}; const many = (k) => s.parts.filter((p) => p.kind === k).length > 1;
+  labels(s) { const out = new Map(), n = {}; const pin = Setup.ofKind(s, 'support').slice().sort((a, b) => a.x - b.x)[0], many = (k) => s.parts.filter((p) => p.kind === k).length > 1;
     for (const p of s.parts) { const i = (n[p.kind] = (n[p.kind] || 0) + 1);
       if (s.scene === 'turntable') { if (p.kind === 'weight') out.set(p.id, { name: 'Weight ' + i, sub: String(i) }); else if (p.kind === 'drop') out.set(p.id, { name: p.shape === 'disk' ? 'Dropped disk' : 'Dropped ring', sub: p.shape === 'disk' ? 'disk' : 'ring' });
         else out.set(p.id, { name: many('force') ? 'Force ' + i : 'Force', sub: many('force') ? String(i) : '' }); }
       else if (s.scene === 'ramp') { const same = s.parts.filter((q) => q.kind === p.kind).length > 1; out.set(p.id, { name: SHAPES[p.kind].name + (same ? ' ' + i : ''), sub: SHAPES[p.kind].short + (same ? ' ' + i : '') }); }
-      else { if (p.kind === 'weight') { const L = String.fromCharCode(64 + i); out.set(p.id, { name: 'Load ' + L, sub: L }); } else if (p.kind === 'support') out.set(p.id, { name: many('support') ? 'Support ' + i : 'Pivot', sub: many('support') ? String(i) : 'pivot' });
-        else out.set(p.id, { name: many('force') ? 'Force ' + i : 'Force', sub: many('force') ? String(i) : '' }); } }
+      else { if (p.kind === 'weight') { const L = String.fromCharCode(64 + i); out.set(p.id, { name: 'Load ' + L, sub: L }); } else if (p.kind === 'support') out.set(p.id, { name: many('support') ? (p === pin ? 'Pin' : 'Roller') : 'Pivot', sub: many('support') ? (p === pin ? 'pin' : 'roller') : 'pivot' });
+        else if (p.rope) out.set(p.id, { name: 'Rope', sub: 'T' }); else out.set(p.id, { name: many('force') ? 'Force ' + i : 'Force', sub: many('force') ? String(i) : '' }); } }
     return out; },
 
   // ---- share links and tasks: the same JSON, base64url ----

@@ -51,7 +51,7 @@ class Component extends DCLogic {
   get stamp() { const s = this.sim; return s.rev + '|' + (s.notice ? 1 : 0) + '|' + Math.floor(s.time * 10) + '|' + (s.ride.done ? 1 : 0) + '|' + (s.ride.event || '').length + '|' + s.ride.events.length; }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
-    el.addEventListener('pointerdown', this.onDown); el.addEventListener('dblclick', this.onDouble); el.addEventListener('pointermove', this.onHover); this.start(); };
+    el.addEventListener('pointerdown', this.onDown); TouchScroll.use(el, (e) => { const h = this.pick(this.local(e, el)); return !!h && ['point', 'rider', 'zero'].includes(h.kind); }); el.addEventListener('dblclick', this.onDouble); el.addEventListener('pointermove', this.onHover); this.start(); };
   setGraphCanvas = (el) => { if (el === this.gcanvas) return; this.gcanvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.gctx = el.getContext('2d'); el.addEventListener('pointerdown', this.onGraphDown); this.start(); };
   start() { if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); } this.sim.dirty = true; this.frame(); }
   size(c, key) { if (c.style.maxWidth) c.style.removeProperty('max-width'); const dpr = window.devicePixelRatio || 1, w = Math.round(c.clientWidth) || 600, h = Math.round(c.clientHeight) || 440, was = this[key];

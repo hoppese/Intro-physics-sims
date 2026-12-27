@@ -64,7 +64,8 @@ const drag = (lab, ptr, r, from, to) => { r.draw(g, lab); ptr.down(at(lab, from)
   ok(/^Not balanced: it tips clockwise/.test(new Panel(fakeApp(open)).readouts().beamState), 'without hide=balance the line says which way it tips');
   for (const x of [3.5, 3.2]) { hid.setField('w2', 'x', x); ok(new Panel(fakeApp(hid)).readouts().beamState === 'Will it balance? Press ▶ Run.', 'hide=balance: the same line whether it balances or not (x = ' + x + ')'); }
   ok(hid.world.statics.balanced && hid.summary().derived.balanced === true, 'the summary still says it balances');
-  hid.play(); for (let i = 0; i < 80; i++) hid.tick(0.05); ok(hid.world.ended && new Panel(fakeApp(hid)).readouts().beamState === 'Will it balance? Press ▶ Run.', 'and after a run'); }
+  hid.play(); for (let i = 0; i < 80; i++) hid.tick(0.05); ok(hid.world.ended && new Panel(fakeApp(hid)).readouts().beamState === 'It stayed level.', 'after a run: only what the run showed');
+  hid.setField('w2', 'x', 3.5); hid.play(); for (let i = 0; i < 80; i++) hid.tick(0.05); ok(new Panel(fakeApp(hid)).readouts().beamState === 'It tipped: the right side went down.' && hid.world.pos(4).y < hid.world.pos(0).y, 'which side went down'); }
 // ---- a task that hides the values hides the graphs too (they carry numbers and the faint rest of the run), unless it shows them (2026-12-07) ----
 { const texts = []; const gt = new Proxy({}, { get: (t, k) => k === 'measureText' ? () => ({ width: 30 }) : k === 'fillText' ? (x) => texts.push(String(x)) : (k === 'createRadialGradient' || k === 'createLinearGradient') ? () => grad : (typeof k === 'string' && /^[a-z]/.test(k) && !(k in t) ? () => {} : t[k]), set: (t, k, v) => { t[k] = v; return true; } });
   const code = Setup.encode(Setup.normalize({ scene: 'turntable', platform: { shape: 'disk', M: 4, R: 0.5 }, omega0: 2.5, parts: [{ kind: 'drop', id: 'drop', shape: 'ring', m: 1.5, R: 0.4, at: 1 }] }));
@@ -84,7 +85,7 @@ const drag = (lab, ptr, r, from, to) => { r.draw(g, lab); ptr.down(at(lab, from)
     const d = sum(lab), pins = d.supports.filter((q) => q.type === 'pin'), pushes = Math.hypot(pins[0].Fx, pins[0].Fy) > 1e-6;
     ok(pins.length === 1 && pins[0].sym === 'F_pin', key + ': the summary calls the pin\'s force F_pin (' + JSON.stringify(d.supports.map((q) => q.sym)) + ')');
     ok(d.forces.filter((f) => f.kind === 'support').every((f) => f.sym === d.supports.find((q) => q.id === f.id).sym), key + ': and its forces list agrees (kind stays "support")');
-    ok(d.supports.filter((q) => q.type === 'roller').every((q) => /^F_N,/.test(q.sym) && Math.abs(q.Fx) < 1e-12), key + ': a roller pushes straight up, F_N');
+    ok(d.supports.filter((q) => q.type === 'roller').every((q) => q.sym === 'F_N' && Math.abs(q.Fx) < 1e-12), key + ': a roller pushes straight up, F_N');
     texts.length = 0; new Renderer().draw(gt, lab); const t2 = texts.join(' '); ok((!pushes || /\bpin\b/.test(t2)) && !/N,pivot|N,1/.test(t2), key + ': the 2D picture labels F_pin (' + texts.filter((x) => /pin|N,/.test(x)).join(' / ') + ')');
     lab.setDim(true); lab.cam.resize(900, 520); texts.length = 0; new R3().draw(gt, lab); ok(!/N,pivot|N,1/.test(texts.join(' ')), key + ': 3D: no torque of the pin called τ_N');
     texts.length = 0; lab.graph = 'torques'; new Graphs().draw(gt, lab, 560, Graphs.H); ok((!pushes || texts.includes('pin')) && !texts.some((x) => /N,pivot|N,1$/.test(x)), key + ': the torque bars say F_pin');
@@ -103,4 +104,18 @@ const drag = (lab, ptr, r, from, to) => { r.draw(g, lab); ptr.down(at(lab, from)
   const lab = new Lab(); lab.view.resize(560, 400); lab.load('ramp', 'race'); lab.select('r1'); const pan = new Panel(fakeApp(lab)); lab.play(); for (let i = 0; i < 2000 && lab.playing; i++) lab.tick(1 / 30);
   const line = pan.all().rampLine, e = lab.world.energy(lab.world.bodies[0]); ok(/heat in the sand 5\.93 J/.test(line) && !/skidding/.test(line), 'a rolling disk: all its energy ends as heat in the sand (' + line + ')');
   near(e.S, lab.world.E0[0], 1e-9, 'and that is all the height energy it started with'); }
+// ---- the bar above the picture (08-task-knob.js) in this bench's own words; a rope; the page's angle phi (2026-12-27) ----
+{ const lab = new Lab(); lab.load('beam', 'seesaw'); lab.locks = new Set(['w1', 'w2.m', 'pivot']); lab.task = { setup: Setup.clone(lab.setup) }; let n = 0; const k = lab.knob(() => n++);
+  k.put('w2.d', 0.75); ok(Math.abs(Setup.part(lab.setup, 'w2').x - lab.setup.pivot - 0.75) < 1e-9 && k.get('w2.d').v === 0.75 && k.get('w2.x').v === lab.setup.pivot + 0.75 && k.get('w1.d') === null && n === 1, 'w2.d: a load\u2019s distance from the pivot, as the page counts it');
+  k.keep('w2.d'); ok(lab.sel === 'w2', 'and the load is picked'); }
+{ const lab = new Lab(); lab.load('turntable', 'pullIn') || lab.load('turntable'); const ws = Setup.ofKind(lab.setup, 'weight'); ok(ws.length === 2, 'two weights that slide'); const k = lab.knob(() => {}); k.put('w1.to+w2.to', 0.22);
+  ok(Setup.ofKind(lab.setup, 'weight').every((w) => w.to === 0.22) && k.get('w1.to+w2.to').v === 0.22, 'one box for both weights'); }
+{ const lab = new Lab(); lab.load('ramp', 'race'); lab.task = { setup: Setup.clone(lab.setup) }; lab.knob(() => {}).keep('ramp.angle'); lab.view.resize(560, 400); lab.fit(); const R = new Renderer(); R.draw(g, lab);
+  ok(lab.sel === 'scene' && R.handles.some((h) => h.role === 'rampTop'), 'a ramp task opens with the gold dot on the ramp'); ok(!/tan/.test(new Panel(fakeApp(lab)).cardNote(null)), 'and without the condition for rolling'); }
+{ const s = Setup.normalize({ scene: 'beam', beam: { L: 3.2, M: 12, h: 0.8 }, pivot: 0, parts: [{ kind: 'support', id: 's1', x: 0 }, { kind: 'force', id: 'f1', F: 60, x: 3.2, dir: 150, rope: 1 }] }), lab = new Lab(); lab.use(s, true); lab.view.resize(560, 400); lab.fit();
+  ok(Setup.decode(Setup.encode(s)).parts[1].rope === 1 && lab.labels.get('f1').name === 'Rope', 'a force can be a rope'); const hook = lab.view.toCanvas({ x: 0, y: 0.8 + 3.2 * Math.tan(Math.PI / 6) }); ok(hook.y > 10 && hook.x > 0, 'its hook is in the picture');
+  const said = []; new Renderer().draw(new Proxy({}, { get: (t, k) => (k === 'fillText' ? (x) => said.push(String(x)) : g[k]), set: () => true }), lab); ok(said.includes('rope') && said.includes('hook') && said.includes('30°'), 'drawn with its hook and its angle (' + said.join('|') + ')');
+  lab.locks = new Set(['f1.x', 'f1.dir']); lab.task = { setup: Setup.clone(s) }; lab.beginDrag(); lab.dragTo('f1', 'tip', { x: 2.5, y: 2.5 }); lab.endDrag(); const f = Setup.part(lab.setup, 'f1'); ok(f.dir === 150 && f.F !== 60, 'dragging its tip changes only how hard it pulls');
+  ok(/30° above the beam/.test(new Panel(fakeApp(lab)).cardNote(f)), 'and its card says which way it pulls'); }
+{ const lab = new Lab(); lab.load('turntable', 'angled'); const p = Setup.ofKind(lab.setup, 'force')[0], F = Setup.fields('turntable', 'force'); ok(F.find((f) => f.key === 'dir').tex === '\\phi' && F.filter((f) => f.tex === '\\phi').length === 1 && /r F sin φ/.test(new Panel(fakeApp(lab)).cardNote(p)), 'φ is the angle between r and F, and only that'); }
 done('bench');

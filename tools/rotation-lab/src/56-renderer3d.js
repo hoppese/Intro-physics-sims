@@ -129,7 +129,7 @@ class Renderer3D extends Renderer {
       // θ between r⃗ and F⃗, at the point where it pushes
       const ur = V3.unit(r), uF = V3.unit(F), ang = Math.acos(Math.max(-1, Math.min(1, V3.dot(ur, uF)))); if (ang > 0.05 && ang < Math.PI - 0.05) { const n = V3.unit(V3.cross(ur, uF)), m = V3.cross(n, ur), rad = 0.16 * lab.setup.platform.R, arc = [];
         for (let i = 0; i <= 16; i++) { const t = ang * i / 16; arc.push(this.P3(V3.add(A, V3.add(V3.mul(ur, rad * Math.cos(t)), V3.mul(m, rad * Math.sin(t)))))); }
-        this.tube(arc, 1.6, C.plane, { plain: true }); const mid = this.P3(V3.add(A, V3.add(V3.mul(ur, rad * 1.5 * Math.cos(ang / 2)), V3.mul(m, rad * 1.5 * Math.sin(ang / 2))))); this.vlabel('th' + f.id, mid, [...Renderer.sym('θ', '')], C.plane, { of: f.id, lite: null }); }
+        this.tube(arc, 1.6, C.plane, { plain: true }); const mid = this.P3(V3.add(A, V3.add(V3.mul(ur, rad * 1.5 * Math.cos(ang / 2)), V3.mul(m, rad * 1.5 * Math.sin(ang / 2))))); this.vlabel('th' + f.id, mid, [...Renderer.sym('φ', '')], C.plane, { of: f.id, lite: null }); }
       // τ⃗ = r⃗ × F⃗ from the axle, with a curl round it from r⃗ toward F⃗ (the fingers) and τ⃗ the thumb
       const tv = Turntable.tauVec(f), tl = V3.len(tv); if (tl > 1e-9) { const ut = V3.unit(tv), base = { x: 0, y: 0, z: zt + 0.16 * lab.setup.platform.R }, end = V3.at(base, tv, k.t);
         const e1 = V3.unit(V3.sub(ur, V3.mul(ut, V3.dot(ur, ut)))), e2 = V3.cross(ut, e1), cr = 0.13 * lab.setup.platform.R, c0 = V3.at(base, ut, tl * k.t * 0.35), curl = [];

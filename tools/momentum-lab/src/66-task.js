@@ -11,7 +11,8 @@
 //   &lock=a,b               words (mass, velocity, position, size, restitution, spring, rocket, remove, view, all),
 //                           body ids (b: that body not at all) or one setting of one body (b.vx)
 //   &show=a,b / &hide=a,b   momentum, total, cm, forces, velocity, paths, numbers, graphs, table, bars, values,
-//                           clock, zoom
+//                           clock, zoom, elastic (the line about bouncing); shown only when asked for: axes (the table's
+//                           x and y axes, a cross at the origin, each puck's position), height (an orbit's speed and height)
 //
 // TaskParams reads the address, TaskSetup reads a setup code, TaskRules says what may change,
 // BenchSummary writes the state summary the page's goal tests read.
@@ -68,7 +69,7 @@ const TaskSetup = {
 class TaskRules {
   // what each lock word fixes (the keys are a body's settings, as in the setup's JSON; 'e' and 'spring.*' are the bench's)
   static WORDS = { mass: ['m', 'fuel'], velocity: ['vx', 'vy'], position: ['x', 'y'], layout: ['x', 'y'], size: ['r'], rocket: ['fuel', 'rate', 'u', 'ang', 'start'] };
-  static LOOKS = ['momentum', 'total', 'cm', 'forces', 'velocity', 'paths', 'numbers', 'graphs', 'table', 'bars', 'values', 'clock', 'zoom'];
+  static LOOKS = ['momentum', 'total', 'cm', 'forces', 'velocity', 'paths', 'numbers', 'graphs', 'table', 'bars', 'values', 'clock', 'zoom', 'elastic', 'axes', 'height'];
   // the canvas switches each look word stands for (Lab.show keys)
   static SWITCH = { momentum: 'p', total: 'P', cm: 'cm', forces: 'forces', velocity: 'v', paths: 'trails', numbers: 'nums' };
   static NO = 'That is fixed for this task.';
@@ -92,7 +93,7 @@ class TaskRules {
     for (const w of this.words) { const list = TaskRules.WORDS[w]; if (list && list.includes(k)) return false; }
     return true; }
   canMove(id) { return this.canEdit(id, 'x') && this.canEdit(id, 'y'); }
-  canV(id) { return this.canEdit(id, 'vx') && this.canEdit(id, 'vy'); }
+  canV(id) { return this.canEdit(id, 'vx') || this.canEdit(id, 'vy'); }   // (with one part locked, the arrow moves only the other)
   canRemove(id) { return !this.whole(id) && !(this.words.has('remove') && this.setupIds.has(id)); }
   canAdd() { return !this.allow || this.allow.has('body'); }
   // Is the change from setup `a` to setup `b` allowed? The catch-all behind every edit, whatever made it.

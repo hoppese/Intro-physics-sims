@@ -191,4 +191,24 @@ const body = (s, id) => s.derived.bodies.find((x) => x.id === id);
 // ---- a set-up that moves only up and down opens its graphs along y ----
 { const one = (els) => { const b = new Workbench(); b.replace(Scene.from({ els })); return b.bestAxis(); }; ok(one([{ t: 'block', id: 1, x: 0, y: 2, mass: 2 }]) === 'y' && one([{ t: 'block', id: 1, x: 0, y: 2, mass: 2, vx: 1 }]) === 'x', 'bestAxis: y for a straight fall, x otherwise'); }
 
+// ---- the task's one setting, for the yellow bar above the picture (08-task-knob.js) ----
+{ const S = { els: [{ t: 'surface', id: 1, x: -5, y: 0, angle: 0, length: 10, muS: 0.4, muK: 0.3 }, { t: 'block', id: 2, x: 0, y: 0.25, mass: 3, w: 0.6, h: 0.5 }, { t: 'push', id: 3, on: 2, F: 12, angle: 0 }] };
+  const b = new Workbench(); b.view.resize(326, 270); b.startTask(TaskParams.read('?task=1&allow=&lock=mass,friction,layout,size,remove,3.angle,3.rate&setup=' + TaskSetup.encode(S)));
+  const k = b.knob(() => {}); ok(k.get('3.F').v === 12 && k.get('3.F').max === 2000 && k.get('2.mass') === null && k.get('9.F') === null, 'the push can be read; a locked mass and a part that is not there cannot');
+  k.put('3.F', 17.5); k.end('3.F'); ok(b.scene.get(3).F === 17.5 && b.history, 'and set'); b.select(null); k.keep('3.F'); ok(b.selId === 3, 'it stays picked');
+  b.wanted = ['3.F']; ok(/yellow bar/.test(L.Panel.taskHint(b)), 'the hint points at the bar'); b.wanted = []; ok(!/change/.test(L.Panel.taskHint(b)), 'and never promises something to change');
+  b.wanted = ['3.F']; const [t, c] = b.scene.get(3).path().map((q) => b.view.toCanvas(q)), at = (sx, sy, coarse) => { const w = b.view.toWorld(sx, sy); return b2(w, sx, sy, coarse); }, tool = new PointerTool(b), b2 = (w, sx, sy, coarse) => { const e = tool.pick({ x: w.x, y: w.y, sx, sy, coarse }); return e && e.id; };
+  ok(at((t.x + c.x) / 2, t.y - 20, true) === 3 && at((t.x + c.x) / 2, t.y - 20, false) !== 3, 'a finger 20 px off the arrow still gets it, a mouse does not');
+  const m = b.view.toCanvas({ x: 0.2, y: 0.25 }); ok(at(m.x, m.y, true) === 2, 'the crate itself is still the crate'); }
+
+// ---- an elevator ride: drawn around the rider, the clock stops where the task says ----
+{ const S = (F) => ({ els: [{ t: 'block', id: 2, x: 0, y: 2, mass: 80, w: 0.7, h: 1.2, vy: 3 }, { t: 'push', id: 3, on: 2, F, angle: 90 }], lift: { person: 2, stop: 2, rest: 0.2 } });
+  const ride = (F) => { const b = new Workbench(); b.startTask(TaskParams.read('?task=1&setup=' + TaskSetup.encode(S(F)))); return b; };
+  let b = ride(80 * (9.8 - 1.5)); ok(b.lift && b.lift.person === 2 && b.ride.word === 'moving up' && b.ride.v === 3, 'the rider and the velocity at the start');
+  b.play(); for (let i = 0; i < 400 && b.playing; i++) b.tick(1 / 60); near(b.time, 2, 1e-6, 'the clock stops at 2 s'); ok(!b.playing && /^at rest/.test(b.ride.word) && /t = 2 s\. The person is at rest/.test(b.notice.text), 'at rest, and says so');
+  b.play(); ok(b.playing && b.time === 0, 'Run again starts over');
+  b = ride(80 * 9.8); b.play(); for (let i = 0; i < 400 && b.playing; i++) b.tick(1 / 60); ok(b.ride.word === 'moving up', 'a steady ride is still moving up');
+  b = ride(80 * 6); b.play(); for (let i = 0; i < 400 && b.playing; i++) b.tick(1 / 60); ok(b.ride.word === 'moving down', 'too small a reading: already falling');
+  ok(TaskSetup.read(TaskSetup.encode({ ...S(1), lift: { person: 9 } })).lift === null && TaskSetup.read(TaskSetup.encode({ els: S(1).els })).lift === null, 'no such block, or no lift: none'); }
+
 done('task');

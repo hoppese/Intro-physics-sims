@@ -41,7 +41,7 @@ class Component extends DCLogic {
   get stamp() { const p = this.sprint; return this.sim.shownStamp + '|' + (this.bench ? this.bench.notice : '') + (p ? '|' + [p.state, p.busy, p.msg, p.me && p.me.nick, p.live ? Math.ceil(p.left) + ',' + p.i + ',' + p.points + ',' + p.phase : '', p.state === 'ready' ? Math.floor(p.clock() / 60000) : '', p.me && p.me.linked, p.me && p.me.bronze].join(',') : ''); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; if (el.style.maxWidth) el.style.removeProperty('max-width'); this.ctx = el.getContext('2d');
-    el.addEventListener('pointerdown', this.onDown); el.addEventListener('pointermove', this.onHover);
+    el.addEventListener('pointerdown', this.onDown); TouchScroll.use(el, (e) => { const w = this.what(this.local(e)); return !w ? false : w === 'pen' || (w === 'cart' && this.sim.mode === 'toss') ? true : 'side'; }); el.addEventListener('pointermove', this.onHover);
     if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); }
     this.sim.dirty = true; this.frame(); };
   // The canvas (the track and three graphs) is as tall as the window allows: the whole column, with the clock and

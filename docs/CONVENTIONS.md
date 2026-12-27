@@ -184,6 +184,11 @@ recorded here.
   panning applies to empty background only. Two-finger drag pans on touch.
 - **An inset picture (a cross-section, a mini-map) can be dragged** to another place on the canvas by pressing on
   it; it stays inside the canvas, labels avoid it wherever it is, and it returns to its home on reset.
+- **One click in a number box selects the whole number** (2026-12-27), so typing replaces it. Something that is not a
+  number, or is out of range, is never used in silence: the box says so ("The largest allowed here is 16."). Shared code:
+  `tools/number-box.js`, copied into every bench.
+- **On a phone, one finger on an empty part of a bench picture scrolls the page** (2026-12-27); a part that can be dragged
+  is dragged, and two fingers move the picture. Shared code: `tools/touch-scroll.js`.
 - **Holding a stepper keeps it going** (Seth, 2026-12-07). Press and hold a ± / ▲▼ button (mouse, touch or
   keyboard): it steps once at once, then after about 0.4 s repeats (about 8 steps a second, speeding up a little
   after a second or two), and stops on release, on leaving the button, on losing focus, or at the end of the range.

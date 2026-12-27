@@ -100,7 +100,8 @@ const body = (st, id) => st.derived.bodies.find((b) => b.id === id);
 
 // ---- one setting of one body; whole bodies; all; remove; allow=body ----
 { const s = open(ZERO, '&lock=b.vy,a&allow=body');
-  ok(s.can('B', 'vx') && !s.can('B', 'vy') && !s.canV('B') && s.canMove('B') && !s.canMove('A'), 'lock=b.vy: only that setting of B (so no arrow tip; drags still move B)');
+  ok(s.can('B', 'vx') && !s.can('B', 'vy') && s.canV('B') && s.canMove('B') && !s.canMove('A'), 'lock=b.vy: only that setting of B (its arrow and its place can still be dragged)');
+  { const y = s.body('B').vy; ok(s.setV0('B', { x: 0.7, y: 0.9 }) === true && Math.abs(s.body('B').vx - 0.7) < 0.06 && s.body('B').vy === y, 'and dragging the arrow moves only v₀x'); }
   ok(s.setVec('B', 'v', 'y', '1') === false && s.setVec('B', 'v', 'x', '1') === true && s.place('B', { x: 0.3, y: 0.1 }) === true, 'typing v₀y refused, v₀x and dragging allowed');
   const id = s.add(); ok(id === 'C' && s.setup.bodies.length === 3 && s.remove('C') && s.remove('A') === false, 'allow=body: + Add works; the added body can go, a locked one cannot');
   const t = open(STOP, '&lock=all'); ok(['m', 'x', 'vx', 'R'].every((k) => !t.can('A', k) && !t.can('B', k)) && !t.can(null, 'e') && !t.canRemove('A'), 'lock=all: nothing in the set-up');
@@ -141,5 +142,24 @@ for (const [name, setup, extra] of [['stop', STOP, '&lock=' + LOCK_STOP], ['targ
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j]; if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.5 && !worst) worst = what + ' ' + W; } } };
   look('start'); s.play(); for (let i = 0; i < 360 && s.playing; i++) { s.tick(1 / 60); if (i % 30 === 0) look('t' + i); } look('end');
   ok(!worst, name + ': no label covers another (' + worst + ')'); }
+
+// ---- the task's one setting, for the yellow bar above the picture (08-task-knob.js) ----
+{ const s = new Lab(); s.load('track', 'pool'); s.startTask(TaskParams.read('?task=1&lock=mass,a&setup=' + TaskSetup.encode({ mode: 'track', bodies: [{ id: 'A', m: 0.5, x: -0.5, vx: 0.4 }, { id: 'B', m: 0.7, x: 0.3, vx: -0.2 }] })));
+  const k = s.knob(() => {}); near(k.get('B.vx').v, -0.2, 1e-9, 'B’s velocity'); ok(k.get('B.m') === null && k.get('A.vx') === null && k.get('Z.m') === null, 'nothing that is locked or not there');
+  k.put('B.vx', -0.35); if (k.end) k.end('B.vx'); near(s.body('B').vx, -0.35, 1e-9, 'set through the bench'); }
+
+// ---- axes on the table, an orbit's speed and height, nothing about bouncing for a spring (2026-12-27) ----
+{ const texts = (lab, W = 560) => { const out = [], gg = new Proxy({}, { get: (t, k) => (k === 'fillText' ? (x) => out.push(String(x)) : g[k]), set: () => true }); lab.view.resize(W, 373); r.draw(gg, lab); return out; };
+  const three = { mode: 'table', e: 1, bodies: [{ id: 'A', m: 0.3, x: -0.9, y: 0.3 }, { id: 'B', m: 0.4, x: 0.6, y: 0.4 }, { id: 'C', m: 0.5, x: 0.7, y: -0.55 }], graph: 'off' };
+  const s = new Lab(); s.startTask(TaskParams.read('?task=1&lock=mass,velocity,restitution,a,b&hide=elastic,clock&show=axes&setup=' + TaskSetup.encode(three))); const t = texts(s);
+  ok(['x (m)', 'y (m)', '0.5', '(' + '\u2212' + '0.9, 0.3)', '(0.7, \u22120.55)'].every((x) => t.includes(x)), 'axes: named, with ticks, and each puck\u2019s position (' + t.join('|') + ')'); ok(!new Panel(app(s)).all().hasE, 'hide=elastic: nothing about bouncing');
+  s.place('C', { x: 0.1, y: -0.2 }); ok(texts(s).includes('(0.1, \u22120.2)'), 'and it follows a drag');
+  const o = new Lab(); o.startTask(TaskParams.read('?task=1&setup=' + TaskSetup.encode(three))); ok(!texts(o).includes('x (m)'), 'no axes unless the task asks');
+  const sp = { mode: 'track', e: 1, bodies: [{ id: 'A', m: 0.6, x: -0.1 }, { id: 'B', m: 0.4, x: 0.1 }], charges: [{ a: 'A', b: 'B', E: 0.1, at: 0.4 }] };
+  const x = new Lab(); x.startTask(TaskParams.read('?task=1&lock=restitution&setup=' + TaskSetup.encode(sp))); ok(!new Panel(app(x)).all().hasE, 'a spring that lets go: nothing about bouncing');
+  x.play(); for (let i = 0; i < 120; i++) x.tick(1 / 60); ok(texts(x).some((q) => /= \u2212/.test(q)), 'on the track, a momentum to the left has its minus sign'); }
+{ const R = 6.37e6, orb = (v) => ({ mode: 'space', gravity: true, bodies: [{ id: 'A', name: 'Earth', kind: 'planet', m: 5.97e24, R, x: 0, y: 0 }, { id: 'B', name: 'Satellite', kind: 'craft', m: 500, R: 0, x: 0, y: R + 6.5e5, vx: v }] });
+  const s = new Lab(); s.startTask(TaskParams.read('?task=1&show=height&setup=' + TaskSetup.encode(orb(7530)))); const o = Renderer.orbit(s.world); ok(o && Math.abs(o.h - 6.5e5) < 1 && Math.abs(o.speed - 7530) < 1, 'an orbit: speed and height above the ground');
+  ok(World.crash(s.world.main[1], s.world.main[0]) === 'It hits the ground. The satellite has come down on Earth.', 'a satellite that comes down is not called a collision of two bodies'); }
 
 done('task');

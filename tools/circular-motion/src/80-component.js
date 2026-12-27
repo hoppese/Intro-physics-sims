@@ -33,7 +33,7 @@ class Component extends DCLogic {
   get stamp() { const s = this.sim; return s.rev + '|' + s.cam.view + '|' + Math.floor(s.time * 20) + '|' + ((this._cw || 600) < Renderer.NARROW); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
-    el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false });
+    el.addEventListener('pointerdown', this.onDown); TouchScroll.use(el, (e) => (this.onInset(this.at(e)) ? true : this.viewLocked ? false : this.sim.task ? 'side' : true)); el.addEventListener('wheel', this.onWheel, { passive: false });
     if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); }
     this.sim.dirty = true; this.frame(); };
   // in a page's frame of a fixed height, with the panel beside it, the picture takes the height that is there: FrameFit

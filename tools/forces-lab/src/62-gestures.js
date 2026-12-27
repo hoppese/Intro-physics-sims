@@ -30,10 +30,16 @@ class PointerTool {
     if (el instanceof Surface && el.wedge && V.inside(p, el.solid())) return 0;
     const s = this.shown(el); if (!s) return el.near(p); const pts = el.corners(s.c, s.ang); return V.inside(p, pts) ? 0 : Math.min(...pts.map((q, i) => V.toSeg(p, q, pts[(i + 1) % 4]))); }
   // The element under the pointer: blocks, fixings and links before the surfaces they sit on.
-  pick(p) { const tol = (p.coarse ? 15 : 7) / this.b.view.scale; let best = null, bd = Infinity, br = 9;
+  // (in a task, the part it lets you change wins under a finger: a 44 px target around the arrow, spring or ramp)
+  pick(p) { const s = this.b.view.scale; for (const w of this.b.wanted) { const { el, key } = this.b.part(w); if (!el || el instanceof Block || !this.b.can(el, key)) continue; const on = this.b.scene.blocks.some((x) => this.near(x, p) === 0);
+      if (this.near(el, p) <= (on ? 0 : p.coarse ? 22 : 10) / s) return el; }
+    const tol = (p.coarse ? 15 : 7) / s; let best = null, bd = Infinity, br = 9;
     const rank = (el) => (el instanceof Block ? 0 : el instanceof Pulley || el instanceof Anchor ? 1 : el.isLink ? 2 : 3);
     for (const el of this.b.scene.els) { const d = this.near(el, p); if (d > tol) continue; const r = rank(el); if (r < br || (r === br && d <= bd)) { best = el; bd = d; br = r; } }
     return best; }
+
+  // is there something here that a drag moves? (08-touch-scroll.js: a finger anywhere else scrolls the page)
+  grabs(p) { const b = this.b; if (b.measure.grab(p) || b.link || this.onHandle(p)) return true; const el = this.pick(p); return !!el && !el.isLink && b.canMove(el); }
 
   down(p) { const b = this.b; this.start = p; this.last = p; this.moved = false; this.pointer = p; this.selBefore = b.selId;
     const part = b.measure.grab(p); if (part) { this.mode = 'tape'; this.part = part; this.was = { a: { ...b.measure.tape.a }, b: { ...b.measure.tape.b } }; return; }

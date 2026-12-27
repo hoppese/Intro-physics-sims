@@ -57,7 +57,7 @@ class Panel {
   // a magnitude written as the plain letter (F_G = 29.4 N), no arrow and no bars; the net force's as F_net, since
   // ΣF could be misread as a sum of magnitudes.
   static tex(letter, sub, pre, arrow) { const s = sub ? '_{' + (/^\d+$/.test(sub) ? sub : '\\text{' + sub + '}') + '}' : '';
-    return (pre === 'Σ' ? '\\Sigma ' : '') + (arrow === false ? letter : '\\vec{' + letter + '}') + s; }
+    return (arrow === false ? letter : '\\vec{' + letter + '}') + s; }
   static vec(letter, sub, value, unit, o) { o = o || {}; if (value === Fmt.HIDDEN) o = { ...o, mag: '' }; const col = o.col || '#3a414a', key = o.key || letter + sub + (o.pre || '');
     const tipOn = !!o.tip && o.tip === key, has = !!(o.what || o.mag);
     return { key, tex: Panel.tex(letter, sub, o.pre), val: value, unit, what: o.what || '', mag: o.mag || '', magTex: Panel.tex(o.magL || letter, o.magS != null ? o.magS : sub, '', false), hasMag: !!o.mag,
@@ -68,6 +68,11 @@ class Panel {
   static speak(letter, sub, value, unit, o) { const name = o.what ? o.what.replace(/:.*/, '') : letter === 'a' ? 'Acceleration' : letter === 'v' ? 'Velocity' : letter + (sub ? '_' + sub : ''); if (value === Fmt.HIDDEN) return name + ': hidden';
     const [x, y] = value.replace(/[⟨⟩]/g, '').split(','); return name + ': x component ' + x.trim() + ', y component ' + y.trim() + ', in ' + unit.replace(/ · .*/, '') + (o.mag ? '; magnitude ' + o.mag : ''); }
   static WHAT = { weight: 'force of gravity', normal: 'normal force', static: 'static friction', kinetic: 'kinetic friction', tension: 'tension', spring: 'spring force', applied: 'applied force' };
+
+  // with nothing picked in a task: never a promise of something to change where a click leads to locked boxes
+  static taskHint(b) { const more = b.hidden ? '' : ' Click a block to see every force on it.'; const R = b.task.rules;
+    return b.wanted.length && b.wanted.some((w) => { const { el, key } = b.part(w); return el && b.can(el, key); }) ? 'What you change is in the yellow bar above the picture.' + more
+      : ADD_MENU.some((m) => b.canAdd(m.key)) ? 'Press + Add to put in what the task asks for.' + more : more.trim() || 'Press ▶ Run to watch.'; }
 
   constructor(app) { this.app = app; }
   get bench() { return this.app.bench; }
@@ -157,7 +162,7 @@ class Panel {
   // ---- the selected element ----
   inspector() { const app = this.app, b = this.bench, el = b.selected, st = this.ui, hide = b.hidden, w = b.world;
     const none = { hasSel: false, noSel: true, selKind: '', selLabel: '', selFields: [], vecFields: [], hasVecs: false, muRows: [], hasMu: false, selChips: [], hasChips: false, selNote: '', hasForces: false, forceRows: [], forceHead: '', netText: '', motionRows: [], canTurn: false, canCopy: false, canDelete: false,
-      noSelText: b.task ? 'Click a block to see every force on it, and anything you may change.' : b.staged ? 'Click a block to see every force on it. Click a push (orange arrow) to change it.' : b.scene.isEmpty ? 'Use + Add to put a floor or ramp on the bench and a block on it, then press Run. Or start from a preset.' : 'Click a block to see every force on it. Drag things to move them; a block settles onto whatever it is dropped on.',
+      noSelText: b.task ? Panel.taskHint(b) : b.staged ? 'Click a block to see every force on it. Click a push (orange arrow) to change it.' : b.scene.isEmpty ? 'Use + Add to put a floor or ramp on the bench and a block on it, then press Run. Or start from a preset.' : 'Click a block to see every force on it. Drag things to move them; a block settles onto whatever it is dropped on.',
       onRotL: () => {}, onRotR: () => {}, onDup: () => {}, onDelete: () => {} };
     if (!el) return none;
     const d = st.draft, text = (k) => (d && d.id === el.id && d.field === k ? d.text : String(Math.round(el[k] * 1000) / 1000));      // (three decimals in the box; the value itself keeps its precision)
@@ -184,7 +189,7 @@ class Panel {
       const noMotion = !!(b.task && b.task.rules.hides('motion'));
       if (body && !body.gone) { const a = w.accel(el.id), net = V.mul(a, body.m);
         if (hide) netText = b.canShow ? 'Forces hidden: draw the free-body diagram, then press Show forces.' : 'Forces hidden for this task: draw the free-body diagram yourself.';
-        else if (!noMotion) motionRows.push(Panel.vec('F', '', b.noValues ? Fmt.HIDDEN : Fmt.vec(net), 'N', { pre: 'Σ', what: 'Net force: the vector sum of the forces above', mag: Fmt.N(V.len(net)), magL: 'F', magS: 'net', tip, setTip }), Panel.vec('a', '', Fmt.vec(a, 5e-5), 'm/s²', { what: 'Acceleration: the net force divided by the mass', mag: Fmt.acc(V.len(a)), tip, setTip }));
+        else if (!noMotion) motionRows.push(Panel.vec('F', 'net', b.noValues ? Fmt.HIDDEN : Fmt.vec(net), 'N', { what: 'Net force: the vector sum of the forces above', mag: Fmt.N(V.len(net)), magL: 'F', magS: 'net', tip, setTip }), Panel.vec('a', '', Fmt.vec(a, 5e-5), 'm/s²', { what: 'Acceleration: the net force divided by the mass', mag: Fmt.acc(V.len(a)), tip, setTip }));
         if (!noMotion) motionRows.push(Panel.vec('v', '', Fmt.vec(body.v, 5e-5), 'm/s', { what: 'Velocity', mag: Fmt.vel(V.len(body.v)), magL: 'v', tip, setTip }), Panel.vec('r', '', Fmt.vec(body.p, 5e-4), 'm', { what: 'Position of its center, from the origin', tip, setTip })); }
       else if (body && body.gone) netText = 'It has left the bench. Press ↺ to start again.'; }
     if (el instanceof Rope) { const r = w.sol.ropes.find((x) => x.rope.id === el.id); note += hide || b.noValues ? '' : r ? '  Tension now: ' + Fmt.N(r.T) + (r.taut ? '' : ' (slack)') + '.' : ''; }

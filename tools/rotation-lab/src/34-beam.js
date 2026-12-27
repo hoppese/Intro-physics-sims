@@ -107,7 +107,7 @@ class Beam {
   // (a pin can push sideways as well as up, so it is not a normal force); a roller's and the floor's are normal forces, F_N
   sub(f, labels) { const lb = (id) => (labels && labels.get(id) || { sub: '' }).sub;
     if (f.id === 'beam') return 'G,beam'; if (f.kind === 'floor') return 'N,floor'; if (f.kind === 'gravity') return 'G,' + lb(f.id);
-    if (f.kind === 'support') { if (!this.isPin(f.id)) return 'N,' + lb(f.id); return this.supports.filter((q) => this.isPin(q.id)).length > 1 ? 'pin,' + lb(f.id) : 'pin'; }
+    if (f.kind === 'support') { if (!this.isPin(f.id)) return 'N'; return this.supports.filter((q) => this.isPin(q.id)).length > 1 ? 'pin,' + lb(f.id) : 'pin'; }
     return lb(f.id); }
   // torque of each force about a point x_p on the beam (now), and their sum: [{ id, kind, x, F, r, tau }]
   torques(xp) { const c = Math.cos(this.phi), s = Math.sin(this.phi);

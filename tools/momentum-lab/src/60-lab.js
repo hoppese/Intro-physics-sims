@@ -67,6 +67,8 @@ class Lab {
   canV(id) { return !this.task || this.task.rules.canV(id); }
   canRemove(id) { return !this.task || this.task.rules.canRemove(id); }
   canAdd() { return !this.task || this.task.rules.canAdd(); }
+  // what a task, or the address (&show=height), asks for on top of the usual picture (axes, height)
+  shown(look) { const R = this.task && this.task.rules; return R ? R.shows(look) : !!this.extra && this.extra.includes(look); }
   looks(look) { const R = this.task && this.task.rules; return !R || !R.hides(look); }
   // open set up for a task (p: TaskParams.read()); with no usable setup= the bench as it opened is the task's set-up
   startTask(p) { const s = TaskSetup.read(p.setup) || { setup: JSON.parse(JSON.stringify(this.setup)), view: null, graph: this.graph, axis: this.axis };
@@ -102,7 +104,7 @@ class Lab {
   // drag a body (and anything latched to it) to p; it is set down clear of the others
   place(id, p) { const b = this.body(id); if (!b) return false; if (!this.canMove(id)) return this.refuse(); const sn = this.snap, q = { x: sn ? Math.round(p.x / sn) * sn : p.x, y: this.oneD ? 0 : sn ? Math.round(p.y / sn) * sn : p.y };
     return this.edit(() => { this.moveWith(b, V.sub(q, b)); Lab.keepIn(this.setup, b); this.unstick(b); Lab.keepIn(this.setup, b); }); }
-  setV0(id, v) { const b = this.body(id); if (!b) return false; if (!this.canV(id)) return this.refuse(); const k = this.vsnap; return this.edit(() => { b.vx = Math.round(v.x / k) * k; b.vy = this.oneD ? 0 : Math.round(v.y / k) * k; }); }
+  setV0(id, v) { const b = this.body(id); if (!b) return false; if (!this.canV(id)) return this.refuse(); const k = this.vsnap; return this.edit(() => { if (this.can(id, 'vx')) b.vx = Math.round(v.x / k) * k; if (this.can(id, 'vy')) b.vy = this.oneD ? 0 : Math.round(v.y / k) * k; }); }
   get snap() { return this.M.snap || Lab.nice(this.view.width / 300); }
   get vsnap() { return this.mode === 'space' ? Lab.nice(this.ref.v / 200) : 0.01; }
   static nice(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m < 2 ? 1 : m < 5 ? 2 : 5) * p; }

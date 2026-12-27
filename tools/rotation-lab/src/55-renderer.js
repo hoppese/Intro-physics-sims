@@ -263,6 +263,13 @@ class Renderer {
       if (roller) for (const k of [-0.5, 0.5]) this.circle({ x: bot.x + k * hw, y: bot.y - 4.5 }, 4.5, '#9fb3c6', 'rgba(5,9,14,0.7)'); g.restore();
       this.body({ x0: bot.x - hw, y0: top.y, x1: bot.x + hw, y1: bot.y }); this.hit(q.id, { seg: [top, bot], r: hw }); if (lab.sel === q.id) this.circle(top, 7, null, C.gold, 2);
       this.label(L.get(q.id).name, [{ x: bot.x, y: bot.y + 14 }, { x: bot.x + hw + 6, y: (top.y + bot.y) / 2, align: 'left' }, { x: bot.x - hw - 6, y: (top.y + bot.y) / 2, align: 'right' }], { key: 'sn' + q.id, color: '#b9cde0', font: '500 12px ' + Renderer.SANS, anchor: bot, of: q.id, lite: null }); });
+    // a rope that a force stands for: from the end of the beam to a hook on the wall above the pin, with its angle to the beam
+    for (const f of s.parts.filter((p) => p.kind === 'force' && p.rope)) { const A = this.P(w.pos(f.x)), up = Angle.rad(180 - f.dir), H = this.P({ x: 0, y: w.h + f.x * Math.tan(up) }), wall = { x: H.x - 9, y: H.y - 16 };
+      g.save(); g.fillStyle = '#33475a'; g.fillRect(wall.x - 8, wall.y, 8, fy - wall.y); g.restore(); this.line(A, H, '#e0c48e', 2.2, [7, 5]);
+      this.line({ x: wall.x, y: H.y }, H, '#c9d3dd', 3); this.circle(H, 4.5, '#0f1722', '#c9d3dd', 2.4); this.label('hook', [{ x: H.x + 10, y: H.y - 4, align: 'left' }], { key: 'hook', color: '#c9d3dd', font: '500 12px ' + Renderer.SANS, anchor: H, lite: null });
+      this.label('rope', [{ x: H.x + (A.x - H.x) * 0.3 + 12, y: H.y + (A.y - H.y) * 0.3 - 10, align: 'left' }], { key: 'rope', color: '#e0c48e', font: '500 12px ' + Renderer.SANS, anchor: H, lite: null });
+      if (Math.abs(w.phi) < 0.02) { const r = 46; g.save(); g.strokeStyle = C.gold; g.lineWidth = 1.5; g.beginPath(); g.arc(A.x, A.y, r, Math.PI, Math.PI + up); g.stroke(); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(A.x, A.y); g.lineTo(A.x - r - 14, A.y); g.stroke(); g.restore();
+        this.label(Fmt.deg(180 - f.dir), [{ x: A.x - r - 8, y: A.y - r * 0.27, align: 'right' }], { key: 'ropeAng', color: C.gold, font: '700 13px ' + Renderer.MONO, anchor: { x: A.x - r, y: A.y - 10 }, lite: Fmt.deg(180 - f.dir) }); } }
     // the beam
     const A = w.pos(0), Bp = w.pos(w.L), u = V.unit(V.sub(Bp, A)), nU = V.left(u), corner = (p, k) => this.P(V.add(p, V.mul(nU, k * T / 2)));
     const beamPts = [corner(A, -1), corner(Bp, -1), corner(Bp, 1), corner(A, 1)]; g.save(); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 8; g.shadowOffsetY = 4;

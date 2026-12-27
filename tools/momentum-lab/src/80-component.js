@@ -36,7 +36,7 @@ class Component extends DCLogic {
   get stamp() { const s = this.lab; return s.rev + '|' + (s.playing ? Math.floor(Date.now() / 100) : 0) + '|' + (s.world.done ? 1 : 0); }
 
   setCanvas = (el) => { if (el === this.canvas) return; this.canvas = el; if (!el) return; el.dataset.obResponsive = '1'; this.ctx = el.getContext('2d');
-    el.addEventListener('pointerdown', this.onDown); el.addEventListener('wheel', this.onWheel, { passive: false });
+    el.addEventListener('pointerdown', this.onDown); TouchScroll.use(el, (e) => this.grabs(e)); el.addEventListener('wheel', this.onWheel, { passive: false });
     if (!this.started) { this.started = true; for (const [type, fn] of this.windowEvents()) window.addEventListener(type, fn); this.timer = setInterval(() => this.frame(), 1000 / 60); }
     this.lab.dirty = true; this.frame(); };
   setGraph = (el) => { if (el === this.gcanvas) return; this.gcanvas = el; this.gctx = el ? el.getContext('2d') : null; if (!el) return; el.dataset.obResponsive = '1'; if (el.style.maxWidth) el.style.removeProperty('max-width'); this.lab.dirty = true; };
@@ -64,6 +64,9 @@ class Component extends DCLogic {
 
   // ---- pointer: drag an arrow's tip (v⃗₀), drag a body (r⃗₀), or drag empty space to pan ----
   at(e) { const r = this.canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (this._cw / (r.width || this._cw)), y: (e.clientY - r.top) * (this._ch / (r.height || this._ch)) }; }
+  // is there an arrow or a body here that a drag moves? (08-touch-scroll.js: a finger anywhere else scrolls the page)
+  grabs(e) { const p = this.at(e), R = this.renderer, s = this.lab, near = (q, r) => Math.hypot(q.x - p.x, q.y - p.y) <= r;
+    if (s.atStart && !s.playing && R.handles.some((q) => near(q, 16) && s.canV(q.id))) return true; const under = R.hits.slice().reverse(), b = under.find((q) => near(q, q.r)) || under.find((q) => near(q, 24)); return !!b && s.canMove(b.id); }
   onDown = (e) => { if (e.button !== 0) return; e.preventDefault(); const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); try { this.canvas.setPointerCapture(e.pointerId); } catch (err) {}
     const p = this.at(e), R = this.renderer, s = this.lab, near = (q, r) => Math.hypot(q.x - p.x, q.y - p.y) <= r, finger = e.pointerType === 'touch';   // (a finger is about 40 px across)
     const h = s.atStart && !s.playing ? R.handles.slice().reverse().find((q) => near(q, finger ? 16 : 10)) : null;

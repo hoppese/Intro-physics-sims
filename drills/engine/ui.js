@@ -19,6 +19,12 @@ export function onlyLevels(drill, search = globalThis.location?.search || '') {
   return levels.length && levels.length < drill.levels.length ? { ...drill, id: `${drill.id}-${levels.map((l) => l.id).join('-')}`, levels } : drill;
 }
 
+/** The level a practice page opens on, counted from 1, in the address: forces/?level=4 (the page asks about that level). */
+export function openLevel(drill, search = globalThis.location?.search || '') {
+  const n = Math.round(+new URLSearchParams(search).get('level'));
+  return n >= 1 && n <= drill.levels.length ? n - 1 : null;
+}
+
 // opts.lms: a store of the page's own in place of Moodle (core/embed.js: a round inside a Bridge, whose page saves
 // it), and opts.onVideo: ask that page to show its video on the skill. With a store, this page never looks for Moodle's API and never touches localStorage.
 // A "Weekly Sprint N" package (<html data-sprint-week=...>, weekly.js): the levels are practice and the activity's grade
@@ -32,6 +38,7 @@ export function mountDrill(drill, opts = {}) {
   const free = !opts.lms && !wk && !lms.inLMS;
   if (free) drill = { ...onlyLevels(drill), open: true };
   const st = S.restore(lms.load(), drill);
+  if (free && openLevel(drill) !== null) st.cur = openLevel(drill);
   const $ = (s) => document.querySelector(s);
   document.title = drill.title;
   $('#title').textContent = drill.title;
@@ -113,7 +120,7 @@ export function mountDrill(drill, opts = {}) {
     view = mountQuestion(q, lv, { onSubmit: () => { if (phase === 'ask') check(); else next(true); } });
     view.nextBtn.onclick = (e) => next(e?.detail === 0);   // (0: pressed with the keyboard or a screen reader)
     // a question dealt from another game's level (a mixed level, core/) names where it comes from and shows that level's intro
-    const from = q.core ? h('p', { class: 'from' }, `From ${q.core.game} · ${q.core.title}`) : null;
+    const from = null;   // (which drill a mixed question came from means nothing to a student: 'FROM MOTION GRAPHS · WITH NUMBERS', 2026-12-27)
     $('#card').replaceChildren(...[
       h('h2', {}, h('span', { class: 'n' }, String(num(i))), lv.title),
       from, h('p', { class: 'intro', html: q.core?.intro ?? lv.intro }), dots(i), view.form].filter(Boolean));
