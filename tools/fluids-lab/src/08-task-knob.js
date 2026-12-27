@@ -46,7 +46,7 @@ class TaskKnob {
     + '.kb input::-webkit-inner-spin-button,.kb input::-webkit-outer-spin-button{appearance:none;margin:0}'
     + '.kb button{width:38px;height:34px;padding:0;border:1px solid #c9a552;border-radius:8px;background:#fff;color:#5b430a;font-size:20px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}'
     + '.kb button:active{background:#f3e2ae}.kb button:focus-visible,.kb input:focus-visible{outline:3px solid #2a6bab;outline-offset:1px}.kb[hidden]{display:none}'
-    + '@media (max-width:640px){.kb{padding:8px 12px}.kb-r{flex-wrap:wrap}.kb-long .kb-l{flex-basis:100%}.kb input{height:44px;width:92px;font-size:18px}.kb button{width:48px;height:44px;font-size:24px}}';
+    + '@media (max-width:400px){.kb .kb-l{flex-basis:100%}}@media (max-width:640px){.kb{padding:8px 12px}.kb-r{flex-wrap:wrap}.kb-long .kb-l{flex-basis:100%}.kb input{height:44px;width:92px;font-size:18px}.kb button{width:48px;height:44px;font-size:24px}}';
   build(specs) { const d = this.doc, el = (t, c, x) => { const e = d.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
     if (!d.getElementById('kb-css')) { const s = el('style', '', TaskKnob.CSS); s.id = 'kb-css'; d.head.appendChild(s); }
     const bar = this.bar = el('div', 'kb'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'What this task lets you change');
