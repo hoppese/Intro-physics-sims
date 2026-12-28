@@ -6,6 +6,7 @@
 //   const n = mountSaveNotice({ retry: async () => savedResult, what: 'homework' })
 //   n.saved(result, fromRetry)   result = { ok } from a save; a failure shows the red bar with the retry button
 //   n.locked()                   this copy is open in another tab and has stopped saving
+//   n.stale()                    this copy is older than what Moodle has: it has stopped, with a Reload button; n.here() the same words for beside a Check
 //   n.closed()                   the due time came while the page was open: it has stopped taking answers
 //   n.offline(html)              not opened from Moodle (or Moodle could not be reached at the start)
 //   n.unreadable()               saved work is there but cannot be read
@@ -22,18 +23,25 @@ export const MESSAGES = {
   closed: (what) => `<b>This ${what} has closed: its due time has come.</b> Everything you answered before then is saved in Moodle and counts. Nothing more can be answered here.`,
   unreadable: '<b>Your saved work could not be read back from Moodle.</b> Your grade so far is still in Moodle. Please tell your instructor before you answer anything here.',
   noConnection: (what) => `<b>Not connected to Moodle.</b> This ${what} could not start saving to Moodle, so nothing you do here is in the grade book. Reload the page (log in again if Moodle asks). Tell your instructor if it keeps happening.`,
+  // an old copy of a page (scorm12.js): the browser's Back button, another tab or another device. Said at the top and where the student pressed.
+  stale: (what) => `<b>This ${what} is open in another tab or on another device, or this is an old copy: reload to continue.</b> Everything you did in the newer copy is safe in Moodle. This copy has stopped, so it cannot change it.`,
+  reload: 'Reload',
   retry: 'Try saving again',
 };
 
-export function mountSaveNotice({ retry, what = 'homework', doc = globalThis.document } = {}) {
+export function mountSaveNotice({ retry, reload = null, what = 'homework', doc = globalThis.document } = {}) {
   const el = (tag, cls) => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
   const box = el('div', 'ac-alert'); box.setAttribute('role', 'alert'); box.hidden = true;
   const text = el('p');
   const btn = el('button', 'btn primary'); btn.type = 'button'; btn.textContent = MESSAGES.retry; btn.hidden = true;
-  box.append(text, btn);
+  const again = el('button', 'btn primary'); again.type = 'button'; again.textContent = MESSAGES.reload; again.hidden = true;
+  const goAgain = () => { if (reload) reload(); else globalThis.location?.reload(); };
+  again.addEventListener('click', goAgain);
+  box.append(text, btn, again);
   doc.body.prepend(box);
   let state = '', timer = null;
-  const show = (kind, msg, canRetry = false) => { clearTimeout(timer); state = kind; box.hidden = false; box.className = 'ac-alert ' + kind; text.innerHTML = msg; btn.hidden = !canRetry; };
+  const show = (kind, msg, canRetry = false) => { clearTimeout(timer); state = kind; box.hidden = false; box.className = 'ac-alert ' + kind; text.innerHTML = msg; btn.hidden = !canRetry; again.hidden = true; };
+  const fixed = () => ['locked', 'stale', 'closed'].includes(why); let why = '';
   const hide = () => { state = ''; box.hidden = true; };
   btn.addEventListener('click', async () => {
     if (!retry) return;
@@ -43,16 +51,25 @@ export function mountSaveNotice({ retry, what = 'homework', doc = globalThis.doc
   const api = {
     box,
     saved(r, fromRetry = false) {
-      if (!r || state === 'locked' || state === 'offline') return;
+      if (!r || fixed() || state === 'offline') return;
       if (!r.ok) show('bad', MESSAGES.bad, !!retry);
       else if (state === 'bad') {
         show('good', fromRetry ? MESSAGES.savedRetry : MESSAGES.savedAgain);
         timer = setTimeout(() => { if (state === 'good') hide(); }, 6000); timer?.unref?.();
       }
     },
-    locked() { show('locked', MESSAGES.locked(what)); },
+    locked() { if (fixed()) return; why = 'locked'; show('locked', MESSAGES.locked(what)); again.hidden = false; },
+    /** This copy is behind what Moodle has (or was replaced by another tab): it has stopped. */
+    stale() { if (fixed()) return; why = 'stale'; show('locked', MESSAGES.stale(what)); again.hidden = false; },
+    /** Why this copy has stopped ('locked', 'stale', 'closed' or ''), in words for the place where the student pressed a button. */
+    get why() { return why; },
+    here() {
+      const p = el('p', 'ac-stopped'); p.innerHTML = why === 'closed' ? MESSAGES.closed(what) : MESSAGES.stale(what);
+      if (why !== 'closed') { const b = el('button', 'btn'); b.type = 'button'; b.textContent = MESSAGES.reload; b.addEventListener('click', goAgain); p.append(' ', b); }
+      return p;
+    },
     /** The due time came while the page was open: the same quiet bar, and nothing after it changes it. */
-    closed() { show('locked', MESSAGES.closed(what)); },
+    closed() { why = 'closed'; show('locked', MESSAGES.closed(what)); },
     offline(msg) { show('offline', msg); },
     unreadable() { show('bad', MESSAGES.unreadable); },
     get state() { return state; },

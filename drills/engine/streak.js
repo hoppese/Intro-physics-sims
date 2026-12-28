@@ -20,6 +20,8 @@ import { seeded, dealer } from './rand.js';
 
 export const NEED = 5;
 export const MEDALS = [{ id: 'bronze', name: 'Bronze', streak: 3, credit: 0.8 }, { id: 'silver', name: 'Silver', streak: 4, credit: 0.9 }, { id: 'gold', name: 'Gold', streak: 5, credit: 1 }];
+/** The same marks in words, for the practice levels of a Weekly Sprint's page: there bronze, silver and gold are the week's medals. */
+export const WORD_MEDALS = MEDALS.map((m, i) => ({ ...m, name: ['Good start', 'Strong', 'Mastered'][i] }));
 export const medalsOf = (drill) => (drill && drill.medals) || MEDALS;
 /** The best medal reached on level i, or null. */
 export const medal = (st, drill, i) => { const best = st.lv[i][1]; return [...medalsOf(drill)].reverse().find((m) => best >= m.streak) || null; };
@@ -74,6 +76,17 @@ export function restore(saved, drill) {
   });
   st.cur = Number.isInteger(saved.cur) && saved.cur >= 0 && saved.cur < st.lv.length && isUnlocked(st, saved.cur, drill) ? saved.cur : firstOpen(st);
   return st;
+}
+
+/** Two copies of the same saved progress put together (two tabs or devices, or an old copy the browser's Back button put up): every level keeps
+ *  its best run, its mastery and its counts; the run going on is that of the copy that has answered more there. b: the newer one (`n`). */
+export function mergeSaved(one, two) {
+  if (!one || !Array.isArray(one.lv)) return two; if (!two || !Array.isArray(two.lv)) return one;
+  const [a, b] = (one.n || 0) > (two.n || 0) ? [two, one] : [one, two], top = (x, y) => Math.max(x || 0, y || 0);
+  const each = (p, q, f) => Array.from({ length: Math.max(p.length, q.length) }, (_, i) => (!Array.isArray(p[i]) ? q[i] : !Array.isArray(q[i]) ? p[i] : f(p[i], q[i])));
+  const out = { ...a, ...b, lv: each(a.lv, b.lv, (x, y) => { const r = [...((x[3] || 0) > (y[3] || 0) ? x : y)]; r[1] = top(x[1], y[1]); r[2] = x[2] || y[2] ? 1 : 0; return r; }) };
+  if (Array.isArray(a.sk) && Array.isArray(b.sk)) out.sk = each(a.sk, b.sk, (x, y) => [top(x[0], y[0]), x[1] || y[1] ? 1 : 0]);
+  return out;
 }
 
 export const level = (st, i) => { const [streak, best, mastered, asked, lastKey] = st.lv[i]; return { streak, best, mastered: !!mastered, asked, lastKey }; };

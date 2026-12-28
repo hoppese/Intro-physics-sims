@@ -4,7 +4,7 @@
 // axis (typed), so level 5 here only does the other convention: the angle counterclockwise from +x, with cards.
 import { int, pick, shuffle, rad, deg, dirOf, angleDiff, norm360, offAxis, parseNumber } from '../engine/rand.js';
 import { v, c, i, frac, hat, plain, MINUS } from '../engine/math.js';
-import { KINDS, wholeComps, tenthComps, n, sf, lc, gridScene, legs, near } from '../engine/vecs.js';
+import { KINDS, dealQuad, wholeComps, tenthComps, n, sf, lc, gridScene, legs, near } from '../engine/vecs.js';
 import { dealOne, GIVEN_FORMS, SYMBOL_FORMS, ANSWER_FORMS, MAG_FORMS, givenLines, vecText, slotEquation, cardText, magSym, magLbl } from '../engine/vform.js';
 
 export const TITLE = 'Vectors: magnitude and direction';
@@ -28,7 +28,7 @@ const L1 = {
     const K = pick(rng, KINDS), L = K.letter, ans = dealOne(ctx, 'read-ans', ANSWER_FORMS);
     let cx, cy, tx, ty, tipVal;
     for (;;) {
-      [cx, cy] = wholeComps(rng, { lo: 2, hi: 6 });
+      [cx, cy] = wholeComps(rng, { lo: 2, hi: 6, quad: dealQuad(ctx, 'read') });
       tx = int(rng, -4, 4); ty = int(rng, -4, 4);
       if (!tx || !ty || Math.abs(tx + cx) > 6 || Math.abs(ty + cy) > 6) continue;
       if ([tx, ty].some((t) => Math.abs(t) === Math.abs(cx) || Math.abs(t) === Math.abs(cy))) continue; // no tail number equal to a component
@@ -42,7 +42,7 @@ const L1 = {
     const cv = (x) => cardText(n(x), K.unit, ans);
     const cards = shuffle(rng, [card('x', cv(cx)), card('y', cv(cy)), card('nx', cv(-cx)), card('ny', cv(-cy)), card('tip', cv(tipVal))]);
     return {
-      key: `${tx},${ty},${cx},${cy}`, K, cx, cy, tail: [tx, ty], form: 'pic', ans,
+      key: `${tx},${ty},${cx},${cy}`, subject: `${cx},${cy}`, K, cx, cy, tail: [tx, ty], form: 'pic', ans,
       prompt: `Drag the components of the ${K.what} ${v(L)} into the boxes.`,
       given: [{ note: true, html: `Read ${v(L)} from the picture: count squares from its tail to its tip.` }, scaleLine(K)],
       view: [-7.6, -7.6, 7.6, 7.6],
@@ -71,10 +71,10 @@ const L2 = {
   gen(rng, ctx = {}) {
     const K = pick(rng, KINDS), L = K.letter, form = dealOne(ctx, 'draw-giv', SYMBOL_FORMS);
     let cx, cy, tx, ty;
-    do { [cx, cy] = wholeComps(rng, { lo: 2, hi: 6 }); tx = int(rng, -4, 4); ty = int(rng, -4, 4); }
+    do { [cx, cy] = wholeComps(rng, { lo: 2, hi: 6, quad: dealQuad(ctx, 'draw') }); tx = int(rng, -4, 4); ty = int(rng, -4, 4); }
     while ((!tx && !ty) || Math.abs(tx + cx) > 6 || Math.abs(ty + cy) > 6 || [tx, ty].some((t) => Math.abs(t) === Math.abs(cx) || Math.abs(t) === Math.abs(cy)));
     return {
-      key: `${tx},${ty},${cx},${cy}`, K, cx, cy, tail: [tx, ty], form,
+      key: `${tx},${ty},${cx},${cy}`, subject: `${cx},${cy}`, K, cx, cy, tail: [tx, ty], form,
       prompt: `Draw the ${K.what} ${v(L)}, starting at the dot.`,
       given: [...givenLines(L, n(cx), n(cy), K.unit, form), scaleLine(K)],
       view: [-7.6, -7.6, 7.6, 7.6],
@@ -140,7 +140,7 @@ const L3 = {
     const K = pick(rng, KINDS), L = K.letter, MS = magSym(L, ms);
     let x, y, M;
     // (picture only: whole squares on a grid, so the components can be counted)
-    do { [x, y] = pic ? wholeComps(rng, { lo: 2, hi: 8, maxMag: kind === 'ruler' ? 11.3 : 12 }) : tenthComps(rng, { lo: 1.5, hi: 8.5, maxMag: kind === 'ruler' ? 11.3 : 12, maxRatio: 3.2 }); M = Math.hypot(x, y); }
+    do { [x, y] = pic ? wholeComps(rng, { lo: 2, hi: 8, maxMag: kind === 'ruler' ? 11.3 : 12, quad: dealQuad(ctx, 'mag') }) : tenthComps(rng, { lo: 1.5, hi: 8.5, maxMag: kind === 'ruler' ? 11.3 : 12, quad: dealQuad(ctx, 'mag'), maxRatio: 3.2 }); M = Math.hypot(x, y); }
     // a whole-number magnitude would look like a trick; the larger component alone must be clearly wrong
     while (Math.abs(M - Math.round(M)) < 0.05 || M - Math.max(Math.abs(x), Math.abs(y)) < 0.6 || Math.max(Math.abs(x), Math.abs(y)) / Math.min(Math.abs(x), Math.abs(y)) > 3.2);
     const P = vecPicture(K, x, y, kind === 'ruler' ? 3.6 : 4.6, kind === 'ruler' ? 4.4 : 5.6, false, pic);

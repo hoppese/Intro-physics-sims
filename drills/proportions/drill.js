@@ -79,7 +79,7 @@ export const LEVEL1 = [
   { id: 'Wd', p: 1, eq: EQ.W, sym: 'W', vName: 'distance', qty: 'work', word: 'big', ks: K1,
     prompt: (k) => `The same steady push moves a crate ${change(k, 'the distance')}. By what factor does the work done by the push change?` },
   { id: 'vt', p: 1, eq: EQ.v, sym: 'v', vName: 'time', qty: 'speed', word: 'fast', ks: K1,
-    prompt: (k) => `A cart starts from rest with a steady acceleration. By what factor is its speed after ${change(k, 'the time')} different?` },
+    prompt: (k) => `A cart starts from rest with a steady acceleration. Its speed is ${i('v')}<sub>1</sub> after some time, and ${i('v')}<sub>2</sub> after ${change(k, 'that time')}: by what factor do you multiply ${i('v')}<sub>1</sub> to get ${i('v')}<sub>2</sub>?` },
 ];
 export const LEVEL2 = [
   { id: 'stopv', p: 2, eq: EQ.stop, sym: 'd', vName: 'speed', qty: 'stopping distance', word: 'far', ks: [2, 3, 1 / 2, 3 / 2, 1 / 3],
@@ -89,7 +89,7 @@ export const LEVEL2 = [
   { id: 'Kv', p: 2, eq: EQ.K, sym: 'K', vName: 'speed', qty: 'kinetic energy', word: 'big', ks: [2, 3, 1 / 2, 3 / 2, 1 / 3],
     prompt: (k) => `A runner's speed changes to ${change(k, 'its old value')}. By what factor does her kinetic energy change?` },
   { id: 'fall', p: 2, eq: EQ.fall, sym: 'd', vName: 'time', qty: 'distance fallen', word: 'far', ks: [2, 3, 1 / 2, 3 / 2, 1 / 3],
-    prompt: (k) => `A stone is dropped from rest (air resistance small enough to ignore). By what factor is the distance it has fallen after ${change(k, 'the time')} different?` },
+    prompt: (k) => `A stone is dropped from rest (air resistance small enough to ignore). It falls ${i('d')}<sub>1</sub> in some time, and ${i('d')}<sub>2</sub> in ${change(k, 'that time')}: by what factor do you multiply ${i('d')}<sub>1</sub> to get ${i('d')}<sub>2</sub>?` },
   { id: 'acv', p: 2, eq: EQ.ac, sym: 'a', vName: 'speed', qty: 'centripetal acceleration', word: 'big', ks: [2, 3, 1 / 2, 3 / 2],
     prompt: (k) => `A car takes the same curve at ${change(k, 'the speed')}. By what factor does the magnitude of its centripetal acceleration change?` },
   { id: 'acr', p: -1, eq: EQ.ac, sym: 'a', vName: 'radius', qty: 'centripetal acceleration', word: 'big', ks: [2, 3, 4, 1 / 2, 1 / 3, 1 / 4],

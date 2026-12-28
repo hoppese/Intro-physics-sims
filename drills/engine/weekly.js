@@ -7,7 +7,8 @@
 //     become this activity's grade);
 //   - the activity's grade is the week's BRONZE: as soon as the board says this player reached the week's goal in a
 //     sprint of THIS week (the board's own answer, `bronze: true`, to join or finish), the page reports 100 to Moodle,
-//     completed. Moodle's gradebook turns 100 into the bronze point (category "Weekly Sprint bronze", weight = points);
+//     completed. It is also reported the moment the run reaches the goal (`reached`), so stopping the sprint early keeps it.
+//     Moodle's gradebook turns 100 into the bronze point (category "Weekly Sprint bronze", weight = points);
 //   - the player's CLAIM CODE (the board's, the same code the student sees on the sprint screen) is written into the
 //     student's own Moodle record as an interaction (cmi.interactions.0, id "claim-code-<week>", response "<code> <week>",
 //     e.g. "K7Q-2MX 2027-W06"),
@@ -71,13 +72,13 @@ export function keepKey(learnerId) {
 export function weeklyStore(base, cfg, { api = null, ls = globalThis.localStorage, uid } = {}) {
   if (uid === undefined) { try { uid = moodleUserId(); } catch { uid = 0; } }
   const get = (k) => { try { return api ? String(api.LMSGetValue(k) ?? '') : ''; } catch { return ''; } };
-  let hasBronze = base.inLMS && Number(get('cmi.core.score.raw')) >= 100;
+  let hasBronze = base.inLMS && Number(base.storedScore ?? get('cmi.core.score.raw')) >= 100;   // (what the server has: the player's own copy can be old, scorm12.js)
   let claimed = '';
   const store = Object.create(base);
   Object.assign(store, {
     // the levels' own score never reaches Moodle: progress only (the score already there, if any, stays)
     saveAndReport(state) { return base.save(state); },
-    save(state) { return base.save(state); },
+    save(state, force) { return base.save(state, force); },
     report() { return { ok: true }; },
     bronze(state) {
       if (hasBronze || !base.inLMS) return { ok: true, already: hasBronze };
@@ -93,7 +94,7 @@ export function weeklyStore(base, cfg, { api = null, ls = globalThis.localStorag
           .every((x) => x === true || x === 'true');
         if (!ok) return { ok: false, why: 'Moodle refused the claim code' };
       } catch { return { ok: false, why: 'Moodle refused the claim code' }; }
-      const r = base.save(state);   // (one commit carries it)
+      const r = base.save(state, true);   // (one commit carries it; true: even if the progress is the same as before)
       if (r && r.ok) claimed = code;
       return r;
     },
@@ -124,6 +125,9 @@ export function weeklyHooks(store, cfg, st) {
       const [url, grades] = String(cfg.signin || '').split(' ');
       return store.inLMS && url && grades ? signIn({ signin: url, grades }, () => store.learnerId).link() : '';
     },
+    /** The run has reached the week's goal: the bronze goes to Moodle now. True when Moodle has it. */
+    reached: (ev) => mine(ev) && !!store.inLMS && !!store.bronze(st)?.ok,
+    hasBronze: () => !!store.hasBronze,
     seen(d, ev) {
       if (!mine(ev) || !d) return;
       if (typeof d.token === 'string') store.keepToken(d.token);
@@ -146,6 +150,7 @@ export function weeklyHeader(doc, cfg, store) {
   const pts = cfg.points === 1 ? '1 extra-credit point' : `${cfg.points} extra-credit points`;
   if (note) note.textContent = `Reach this week's bronze goal in one sprint (open Monday to Friday 5 p.m.) and ${pts} goes into Moodle by itself. `
     + 'Top score and Most improved medals (2 or 1 points) are added by Seth after the week closes. The levels below are practice: they are not graded here.';
+  for (const x of doc.querySelectorAll?.('.top .note:not(#lmsnote)') || []) if (x !== note) x.remove();   // (a game's own words on practice medals: not here)
   const ln = $('#lmsnote');
   if (ln) ln.textContent = !store.inLMS ? 'Not opened from Moodle: nothing is recorded.' : store.hasBronze ? 'Bronze is in Moodle for this week.' : 'Your bronze is recorded in Moodle as soon as you reach the goal.';
   return { paint() { if (ln && store.inLMS) ln.textContent = store.hasBronze ? 'Bronze is in Moodle for this week.' : 'Your bronze is recorded in Moodle as soon as you reach the goal.'; } };

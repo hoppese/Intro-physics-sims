@@ -31,12 +31,15 @@ export function openLevel(drill, search = globalThis.location?.search || '') {
 // is the week's bronze, reported when the board says it was reached.
 export function mountDrill(drill, opts = {}) {
   const wk = opts.lms ? null : weeklyConfig(document);
-  const base = opts.lms || connect(wk ? 'sprint-' + wk.week : 'drill-' + drill.id, { what: 'drill' });
+  const base = opts.lms || connect(wk ? 'sprint-' + wk.week : 'drill-' + drill.id, { what: 'drill', merge: S.mergeSaved, ...(wk ? {} : { grade: (s) => S.score(S.restore(s, drill), drill) }) });
   const lms = wk ? weeklyStore(base, wk, { api: base.inLMS ? findAPI(window) : null }) : base;
   // Ungraded practice: not opened from Moodle, not a streak inside a Bridge. No credit, so no lock either, and nothing on
   // the page speaks of credit (audit of 2026-12-22: "0% of the credit" inside a Bridge read as a grade).
   const free = !opts.lms && !wk && !lms.inLMS;
   if (free) drill = { ...onlyLevels(drill), open: true };
+  // a Weekly Sprint's levels are practice, not graded: their marks are words (bronze is the week's medal there), and no credit is named
+  if (wk) drill = { ...drill, medals: S.WORD_MEDALS };
+  const quiet = free || !!wk;
   const st = S.restore(lms.load(), drill);
   if (free && openLevel(drill) !== null) st.cur = openLevel(drill);
   const $ = (s) => document.querySelector(s);
@@ -89,7 +92,7 @@ export function mountDrill(drill, opts = {}) {
     const nav = $('#levels');
     const btns = drill.levels.map((lv, i) => {
       const L = S.level(st, i), open = S.isUnlocked(st, i, drill), cur = i === st.cur, md = S.medal(st, drill, i), extra = i >= R;
-      const state = extra && L.mastered ? 'Extra credit earned' : md ? free ? md.name : `${md.name} (${Math.round(md.credit * 100)}%)` : S.helped(st, drill, i) ? `Done with help (${Math.round(drill.help.credit * 100)}%)` : open ? (cur ? 'Working on it' : extra ? 'Extra credit: open' : 'Open') : `Locked: earn a medal on level ${num(i - 1)} first`;
+      const state = extra && L.mastered ? 'Extra credit earned' : md ? quiet ? md.name : `${md.name} (${Math.round(md.credit * 100)}%)` : S.helped(st, drill, i) ? `Done with help (${Math.round(drill.help.credit * 100)}%)` : open ? (cur ? 'Working on it' : extra ? 'Extra credit: open' : 'Open') : `Locked: ${wk ? 'get 3 in a row' : 'earn a medal'} on level ${num(i - 1)} first`;
       return h('button', { type: 'button', class: `lvbtn${cur ? ' cur' : ''}${S.helped(st, drill, i) ? ' helped' : ''}${md ? ' done medal-' + md.id : ''}${extra ? ' extra' : ''}`, disabled: !open, 'aria-current': cur ? 'step' : null,
         onclick: () => { if (i !== st.cur) { st.cur = i; lms.save(st); show(); } } },
         h('span', { class: 'lvn' }, String(num(i))), h('span', { class: 'lvt' }, h('b', {}, lv.title), h('small', {}, state)));
@@ -146,7 +149,7 @@ export function mountDrill(drill, opts = {}) {
     if (res.right && rec.medalNow && !rec.masteredNow) {
       const nx = S.nextMedal(st, drill, i), nextLevel = i + 1 < drill.levels.length && !S.medal(st, drill, i + 1) ? i + 1 : null;
       fb.append(h('b', {}, 'Right. '), h('span', { html: res.reason || '' }),
-        h('p', { class: 'win' }, h('b', {}, `${rec.streak} in a row: ${rec.medalNow.name.toLowerCase()}!`), (free ? ' It is yours to keep.' : ` That is ${Math.round(rec.medalNow.credit * 100)}% of this level's credit, and it is yours to keep.`) + (nx ? ` Keep the streak going for ${nx.name.toLowerCase()} (${nx.streak} in a row).` : '')));
+        h('p', { class: 'win' }, h('b', {}, `${rec.streak} in a row: ${rec.medalNow.name.toLowerCase()}!`), (quiet ? ' It is yours to keep.' : ` That is ${Math.round(rec.medalNow.credit * 100)}% of this level's credit, and it is yours to keep.`) + (nx ? ` Keep the streak going for ${nx.name.toLowerCase()} (${nx.streak} in a row).` : '')));
       view.checkBtn.hidden = true; const btn = view.nextBtn; btn.hidden = false; btn.textContent = nx ? `Keep going for ${nx.name.toLowerCase()}` : 'Next question'; btn.focus({ preventScroll: true });
       if (i < R && R < N && rec.medalNow === S.medalsOf(drill)[0] && S.score(st, drill).done) fb.append(h('p', { class: 'win' }, h('b', {}, 'Streak done: every required level has a medal. '), 'Keep going for gold for full points.'));
       if (nextLevel != null) fb.append(h('p', {}, h('button', { type: 'button', class: 'btn', onclick: () => { st.cur = nextLevel; lms.save(st); show(); focusFirst(); } }, nextLevel >= R ? `Or try extra credit: level ${num(nextLevel)}` : `Or go on to level ${num(nextLevel)}`)));
@@ -155,10 +158,10 @@ export function mountDrill(drill, opts = {}) {
       if (rec.masteredNow) {
         const last = i === drill.levels.length - 1 || S.allMastered(st);
         const full = R < N && i < R && S.score(st, drill).raw >= MAXRAW;
-        fb.append(h('p', { class: 'win' }, h('b', {}, `${need} in a row: gold on level ${num(i)}!`),
+        fb.append(h('p', { class: 'win' }, h('b', {}, wk ? `${need} in a row: level ${num(i)} mastered!` : `${need} in a row: gold on level ${num(i)}!`),
           i >= R ? ` Extra credit earned: level ${num(i)}. It is saved with your streak.`
             : full ? ' Streak complete: full points. Levels after this one are extra credit, if you want more.'
-              : last && S.allMastered(st) ? ' You have gold on every level. You can keep practicing any level.' : free ? '' : ' Full credit for this level.'));
+              : last && S.allMastered(st) ? (wk ? ' You have mastered every level. You can keep practicing any level.' : ' You have gold on every level. You can keep practicing any level.') : quiet ? '' : ' Full credit for this level.'));
         // the next level without gold after this one; only when there is none, an earlier one
         const later = st.lv.findIndex((r, k) => k > i && !r[2]), nextLevel = S.allMastered(st) ? null : later >= 0 ? later : S.firstOpen(st);
         const btn = view.nextBtn;
@@ -176,7 +179,7 @@ export function mountDrill(drill, opts = {}) {
         if (res.stay === false) timer = setTimeout(() => { next(); if (hadFocus) focusFirst(); }, NEXT_DELAY); else btn.focus({ preventScroll: true });
       }
     } else {
-      fb.append(h('b', {}, 'Not this time: your streak starts again' + (S.medal(st, drill, i) ? ' (you keep your medal). ' : '. ')), h('span', { html: res.reason || '' }));
+      fb.append(h('b', {}, 'Not this time: your streak starts again' + (S.medal(st, drill, i) ? (wk ? ' (you keep what you earned). ' : ' (you keep your medal). ') : '. ')), h('span', { html: res.reason || '' }));
       const key = revealKey(q, res); if (key) fb.append(key);
       if (rec.stuckNow) fb.append(stuckPanel(i, q));
       if (rec.helpNow) fb.append(helpPanel(i));

@@ -203,6 +203,9 @@ main[inert] { opacity: .6; }
 .sp-stats { display: flex; gap: 8px 20px; flex-wrap: wrap; font-size: 17px; color: var(--mute); }
 .sp-stat b { color: var(--ink); font-size: 26px; font-variant-numeric: tabular-nums; margin-left: 4px; display: inline-block; min-width: 1.2ch; }
 .sp-now b { color: var(--good); }
+.sp-goal { flex-basis: 100%; margin: 0; font-weight: 650; font-size: 15px; }
+.sp-goal.got { color: #fff; background: var(--good); border-radius: 8px; padding: 6px 12px; }
+.sp-stopnote { margin: 0 0 6px; }
 .sp-stat.bump b { animation: sp-bump .35s ease-out; }
 @keyframes sp-bump { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
 .sp-bar .btn { margin-left: auto; }
@@ -233,7 +236,7 @@ main[inert] { opacity: .6; }
 .sp-totalbar { width: 100%; max-width: 420px; height: 10px; margin: 2px 0 4px; }
 .sp-code { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--soft); }
 .sp-code b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; letter-spacing: .06em; }
-@media (max-width: 560px) { .sp-clock { font-size: 38px; } .sp-bar .btn { margin-left: 0; } }
+@media (max-width: 560px) { .sp-clock { font-size: 38px; } .sp-bar .btn { margin-left: 0; } .sp-goal { flex: 1 1 150px; } .sp-goal.got { flex-basis: 100%; font-size: 14px; padding: 4px 10px; } }
 @media (prefers-reduced-motion: reduce) { .sp-stat.bump b { animation: none; } .sp-totalbar i { transition: none; } }
 
 /* acting on the picture (engine/shape.js): sketching a graph, placing a dot, sliding a marker */

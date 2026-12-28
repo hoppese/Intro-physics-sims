@@ -181,7 +181,7 @@ const L1 = {
   recent: 6, id: 'prefix', title: 'Prefixes: powers of ten',
   intro: `A prefix is a power of ten: k (kilo) = 10${SUP(3)}, c (centi) = 10${SUP(-2)}, m (milli) = 10${SUP(-3)}, μ (micro) = 10${SUP(-6)}, n (nano) = 10${SUP(-9)}. So 1 mm = 10${SUP(-3)} m, and the other way round 1 m = 10${SUP(3)} mm.`,
   gen(rng, ctx) {
-    if (ctx.n % 2 === 0) {
+    if (ctx.n % 5 === 0) {   // (the sorting question once in five: it asks the same thing each time)
       const ks = Object.keys(PREFIX), useP = shuffle(rng, ks).slice(0, 4);
       return {
         key: `match|${useP.join('')}`, kind: 'match',

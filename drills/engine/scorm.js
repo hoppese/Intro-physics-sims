@@ -9,6 +9,8 @@
 //   - saved progress that cannot be read is not overwritten with a fresh start; progress the OLD code cut off at 4096
 //     characters is repaired as far as it can be (readState);
 //   - a second tab of the same activity: the older one stops saving and says so;
+//   - an old copy of the page (the browser's Back button, another device) never writes over newer work (scorm12.js saveSafe): with `merge` (the
+//     streak drills) both are put together, without it (the pre-labs) the old copy writes nothing; either way it stops, with a Reload button;
 //   - on leaving: the time spent, a last commit, LMSFinish; closing the tab while a save has failed asks first.
 // The stored format is unchanged (the page's own JSON in cmi.suspend_data), so progress saved by the old code loads.
 // Outside Moodle (no SCORM API anywhere: a plain page, the public practice copy) progress is kept in localStorage
@@ -64,13 +66,13 @@ export function repairJSON(s) {
   return null;
 }
 
-export function connect(storeKey, { win = globalThis.window, ls = globalThis.localStorage, doc = globalThis.document, fit = null, what = 'drill', notice = true, probe } = {}) {
+export function connect(storeKey, { win = globalThis.window, ls = globalThis.localStorage, doc = globalThis.document, fit = null, what = 'drill', notice = true, probe, merge = null, grade = null } = {}) {
   const lms12 = connect12(win, probe ? { probe } : {});
   const apiThere = !!(win && findAPI(win));
   let n = null;
   let quiet = false;   // (the bar's own retry button reports its result itself)
   const fromBar = () => { quiet = true; try { return lms.retry(); } finally { quiet = false; } };
-  const note = () => n || (n = notice && doc && doc.body ? mountSaveNotice({ retry: fromBar, what, doc }) : null);
+  const note = () => n || (n = notice && doc && doc.body ? mountSaveNotice({ retry: fromBar, reload: () => lms12.reload(), what, doc }) : null);
 
   if (!lms12.inLMS) {
     // not in Moodle: this browser only (the format the old code used: { learnerId, state: JSON string })
@@ -94,20 +96,26 @@ export function connect(storeKey, { win = globalThis.window, ls = globalThis.loc
 
   const l = lms12.load();
   const read = l.unreadable ? readState(l.raw) : { state: l.state, unreadable: false, repaired: false };
+  // work that never reached Moodle (offline, or the page closed in the middle of a save): with it, or, if nothing was saved since, instead
+  const un = lms12.canAsk && !read.unreadable ? lms12.unsent() : null;
+  if (un) { if (merge && read.state) read.state = merge(read.state, un); else if (!read.state || lms12.unsentIsNext()) read.state = un; else lms12.forgetUnsent(); }
+  let rev = (read.state && read.state.n) || 0;
   let last = null;            // what the page last asked to save and report, for retry()
-  let lastSaved = OK, locked = false;
+  let lastSaved = OK, locked = false, first = true;
   const lms = {
     inLMS: true, learnerId: lms12.learnerId, learnerName: lms12.learnerName, unreadable: read.unreadable, repaired: read.repaired,
     get locked() { return locked; },
     get saved() { return lastSaved; },
+    /** The score Moodle's server holds (null: none, or not known). */
+    storedScore: l.score ?? null,
     load: () => read.state,
-    save(state) { return lms.saveAndReport(state); },
+    save(state, force) { return lms.saveAndReport(state, undefined, undefined, undefined, force); },
     report(score, max, done) { last = { ...(last || {}), score, max, done }; return send(last); },
     /** Progress and score in one commit. Without a score (e.g. the student only moved to another level) the last score
      *  goes again, so a retry always carries both. */
-    saveAndReport(state, score, max, done) {
+    saveAndReport(state, score, max, done, force = false) {
       const p = last || {};
-      last = { raw: stringify(state), score: score ?? p.score, max: max ?? p.max, done: done ?? p.done };
+      last = { state, force, raw: stringify(state), score: score ?? p.score, max: max ?? p.max, done: done ?? p.done };
       return send(last);
     },
     retry() { return last ? send(last) : track(lms12.retry()); },
@@ -118,9 +126,20 @@ export function connect(storeKey, { win = globalThis.window, ls = globalThis.loc
     if (raw.length > SUSPEND_MAX - 1 && fit) raw = JSON.stringify(fit(state, SUSPEND_MAX - 1));
     return raw;
   }
-  function send({ raw, score, max, done }) {
+  const pack = (s) => stringify(s);
+  const mine = () => ({ ...(last && last.state ? JSON.parse(JSON.stringify(last.state)) : read.state || {}), ...(rev ? { n: rev } : {}) });
+  /** This copy cannot be used any more (its work would not be saved): it stays visible, its controls do not work, and the bar says why. */
+  function stop(how) { if (locked) return; locked = true; note()?.[how](); for (const m of doc?.querySelectorAll?.('main') || []) m.inert = true; }
+  function send({ raw, score, max, done, force }) {
     if (locked) return lastSaved;
     let r = OK;
+    // (the page saves once as it opens: not when the server did not say what it holds, which may be more than this copy was given)
+    if (first) { first = false; if (l.sure === false) return lastSaved; }
+    if (lms12.canAsk && raw != null) {
+      const g = (s) => { if (score == null) return null; const w = 100 * score / (max || 100), x = grade ? grade(s) : null; return { score: x ? Math.max(w, 100 * x.raw / x.max) : w, done: !!done || !!(x && x.done) }; };
+      r = lms12.saveSafe({ mine: mine(), merge, pack, grade: g, force }); if (r.n > rev) rev = r.n;
+      track(r); if (r.behind) stop('stale'); return lastSaved;
+    }
     if (raw != null && score != null) r = lms12.saveAndReport(raw, score, max, !!done);
     else if (raw != null) r = lms12.save(raw);
     else if (score != null) r = lms12.report(score, max, !!done);
@@ -130,10 +149,17 @@ export function connect(storeKey, { win = globalThis.window, ls = globalThis.loc
 
   if (read.unreadable) note()?.unreadable();
   oneTab(`scorm:${storeKey}:${lms.learnerId}`, () => {
-    locked = true; note()?.locked();
-    // the older copy cannot be used any more (its work would not be saved): it stays visible, its controls do not work
-    for (const m of doc?.querySelectorAll?.('main') || []) m.inert = true;
+    stop('locked');
   });
+  // looked at again, back on the network, or put back by the browser's Back button (`persisted`): is it still the newest copy?
+  let at = 0;
+  const look = (back = false) => {
+    if (locked || !lms12.canAsk || !last || doc?.visibilityState === 'hidden') return; at = Date.now();
+    const c = lms12.compare({ mine: mine(), merge, pack }); if (c.away) return;
+    if (c.behind && back) lms12.reload(); else if (c.behind && !c.lacks) stop('stale'); else if (c.lacks || !lastSaved.ok) send(last); else if (back && c.r.state === 'unknown') lms12.reload();
+  };
+  win?.addEventListener?.('pageshow', (e) => { if (e.persisted) look(true); });
+  win?.addEventListener?.('online', () => look()); win?.addEventListener?.('focus', () => { if (Date.now() - at > 20000) look(); }); doc?.addEventListener?.('visibilitychange', () => look());
   win?.addEventListener?.('pagehide', () => lms.finish());
   win?.addEventListener?.('beforeunload', (e) => { if (!lastSaved.ok && !locked) { e.preventDefault(); e.returnValue = ''; } });
   return lms;

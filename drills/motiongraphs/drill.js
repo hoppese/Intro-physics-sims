@@ -86,6 +86,10 @@ export const WHO = [
   { who: 'a dog', ref: 'its kennel', short: 'the kennel', away: 'trots away from the kennel', back: 'trots toward the kennel', still: 'sits still' },
   { who: 'a robot vacuum', ref: 'its charging dock', short: 'the dock', away: 'rolls away from the dock', back: 'rolls toward the dock', still: 'stops' },
   { who: 'a shopper', ref: 'the store entrance', short: 'the entrance', away: 'walks away from the entrance', back: 'walks toward the entrance', still: 'stops at a shelf' },
+  { who: 'a mail carrier', ref: 'the mail truck', short: 'the truck', away: 'walks away from the truck', back: 'walks toward the truck', still: 'stops at a mailbox' },
+  { who: 'a tortoise', ref: 'its pond', short: 'the pond', away: 'plods away from the pond', back: 'plods toward the pond', still: 'stops for a leaf' },
+  { who: 'a skater', ref: 'the rink gate', short: 'the gate', away: 'glides away from the gate', back: 'glides toward the gate', still: 'stands still' },
+  { who: 'a toy train', ref: 'its station', short: 'the station', away: 'rolls away from the station', back: 'rolls toward the station', still: 'stops' },
 ];
 // s still, a away, b back; S slowly, F quickly (the only stories where one moving piece is steeper than another)
 export const STORIES = ['s a s', 'a s b', 's b s', 'a b', 'b a', 'aS aF', 'aF aS s', 'bF s aS', 's aF bS', 'a s a', 'b s b'].map((s) => s.split(' '));
@@ -500,7 +504,7 @@ function areaMade(rng) {
     if (pieces.some((p, j) => j > 0 && p.y0 === pieces[j - 1].y0 && p.y1 === pieces[j - 1].y1 && p.y0 === p.y1)) continue;
     const areas = pieces.map((p) => r6(((p.y0 + p.y1) / 2) * (p.b - p.a)));
     const D = r6(areas.reduce((s, x) => s + x, 0));
-    if (!Number.isInteger(D) || Math.abs(D) === 1 || D === 0 || Math.abs(D) > 14) continue;
+    if (!Number.isInteger(D) || Math.abs(D) === 1 || D === 0 || Math.abs(D) > 10) continue;
     if (areas.some((x) => !Number.isInteger(x * 2))) continue;
     return { pieces, areas, D };
   }
@@ -544,19 +548,18 @@ const L4 = {
       let m, key;
       do { m = areaMade(rng); key = `area|${m.pieces.map((p) => `${p.b}:${p.y0},${p.y1}`).join(';')}`; } while (key === ctx.prevKey);
       const v = frame('v'), rulerY = v.yb - 2.5;
-      const lo = Math.max(-16, Math.min(0, 2 * Math.floor((m.D - int(rng, 3, 12)) / 2)));
-      const ruler = Array.from({ length: 17 }, (_, k) => lo + k);
-      const xs = (d) => r6((d - lo) * (T / 16));
+      const lo = -12, ruler = Array.from({ length: 25 }, (_, k) => lo + k);   // both signs, always: the line must not give the sign away
+      const xs = (d) => r6((d - lo) * (T / 24));
       const sc = [...frameShapes(v), curveOf(m.pieces, v, 'gplot'),
         { t: 'line', from: [0, rulerY], to: [T, rulerY], c: 'track' },
         ...ruler.map((d) => ({ t: 'line', from: [xs(d), rulerY - (d % 2 === 0 ? 0.22 : 0.12)], to: [xs(d), rulerY + (d % 2 === 0 ? 0.22 : 0.12)], c: 'tick' })),
-        ...ruler.filter((d) => d % 2 === 0).map((d) => ({ t: 'label', at: [xs(d), rulerY - 0.75], s: fmt(d), c: 'tickl' })),
+        ...ruler.filter((d) => d % 4 === 0).map((d) => ({ t: 'label', at: [xs(d), rulerY - 0.75], s: fmt(d), c: 'tickl' })),
         { t: 'label', at: [T + 0.4, rulerY - 0.1], s: 'Δ{i:x} (m)', c: 'axt', anchor: 'start' }];
       return {
         key, kind, pieces: m.pieces, areas: m.areas, answer: m.D, geo: v, ruler: [lo, rulerY], view: [-1.5, r6(rulerY - 1.3), T + 2.6, r6(v.yt + 1.25)], scene: sc,
         prompt: `The graph shows a cart's velocity ${VX}. What is its change in position Δ${X} from ${TT} = 0 to ${TT} = 10 s? Slide the marker to it.`,
         alt: 'A graph of v x against t, and below it a number line of change in position in meters with a marker.',
-        input: { type: 'track', stops: ruler.map((d) => ({ at: [xs(d), rulerY], v: d, say: `Δ${X} = ${fmt(d)} m` })), start: ruler.indexOf(0) >= 0 ? ruler.indexOf(0) : 0, aria: 'Change in position marker', idle: 'Slide the marker to Δ<i>x</i>.', hint: 'Drag the marker along the number line.' },
+        input: { type: 'track', stops: ruler.map((d) => ({ at: [xs(d), rulerY], v: d, say: `Δ${X} = ${fmt(d)} m` })), start: ruler.indexOf(0), aria: 'Change in position marker', idle: 'Slide the marker to Δ<i>x</i>.', hint: 'Drag the marker along the number line.' },
       };
     }
     let m, key;
@@ -602,7 +605,7 @@ const L4 = {
       if (right) return { right, reason: `${fmt(q.answer)} m. ${why}` };
       const distance = r6(q.areas.reduce((s, x) => s + Math.abs(x), 0));
       const lead = q.areas.some((x) => x < 0) && q.areas.some((x) => x > 0) && a === distance ? `That adds the part below the axis as if the cart went forward; below the axis it moves in −${X}, so that area counts as negative. ` : '';
-      const [lo, ry] = q.ruler, xr = r6((q.answer - lo) * (T / 16));
+      const [lo, ry] = q.ruler, xr = r6((q.answer - lo) * (T / 24));
       const reveal = [...q.pieces.filter((p) => p.y0 || p.y1).map((p) => ({ t: 'poly', pts: [[p.a, Y(g, 0)], [p.a, Y(g, p.y0)], [p.b, Y(g, p.y1)], [p.b, Y(g, 0)]], c: 'area' })),
         { t: 'line', from: [xr, ry - 0.45], to: [xr, ry + 0.45], c: 'ans thick' }];
       return { right, reveal, reason: lead + why };

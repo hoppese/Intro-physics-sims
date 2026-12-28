@@ -25,7 +25,7 @@
 // token kept for the next week's activity, each join and finish answer of THIS week goes to weekly.seen (bronze to
 // Moodle, the claim code into the record), and when the board does not have this game as this week's sprint the page
 // says so instead of showing nothing.
-import { h, mountQuestion, markAnswer, revealKey } from './question.js';
+import { h, mountQuestion, markAnswer, revealKey, showAnswered } from './question.js';
 import { boardClient, isLocal, linkFromUrl, listenForLink } from './board.js';
 import { makeSprint, lengthWords, clockText, ANNOUNCE, closeWords, goalWords } from './sprint.js';
 import { boardToken } from './streak.js';
@@ -173,8 +173,9 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
         S.me.linked ? h('span', { class: 'sp-small' }, ' Linked to My grade.') : null)]);
       else nickRow.replaceChildren('You play as the avatar you chose in class. No names are shown.');
       goal.hidden = !ev.threshold;
-      goal.classList.toggle('got', !!(S.me && S.me.bronze));
-      goal.textContent = !ev.threshold ? '' : S.me && S.me.bronze ? 'Bronze earned this week (1 point).' : `Bronze: ${goalWords(ev.threshold)} in one sprint earns 1 point.`;
+      const has = !!(S.me && S.me.bronze) || !!weekly?.hasBronze?.();
+      goal.classList.toggle('got', has);
+      goal.textContent = !ev.threshold ? '' : has ? 'Bronze earned this week (1 point).' : `Bronze: ${goalWords(ev.threshold)} in one sprint earns 1 point.`;
     }
     async function doStart() {
       start.disabled = true; msg.textContent = S.practice ? '' : 'Starting…';
@@ -254,14 +255,21 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
     const say = h('p', { class: 'sr', 'aria-live': 'assertive' });
     const stop = h('button', { type: 'button', class: 'btn', onclick: () => { end(false); } }, untimed ? 'Finish' : 'Stop the sprint');
     const area = h('div', { class: 'sp-q' });
+    // the goal, in sight all the time, and what it says once the run has reached it
+    const goalN = S.event?.threshold, had = !!(S.me?.bronze || S.me?.earned || weekly?.hasBronze?.());
+    const goal = goalN && !untimed ? h('p', { class: 'sp-goal' }) : null;
+    const wants = S.skill ? 'Badge' : 'Bronze';
+    let reached = false;
+    if (goal) goal.textContent = `${wants} goal: ${goalWords(goalN)}` + (practice ? '.' : had ? ' (you already have it).' : '.');
+    const stopNote = practice ? null : h('p', { class: 'sp-small sp-stopnote' }, S.skill ? 'Only a run played until the clock ends counts.' : 'If you stop early, this sprint stays off the board. A bronze you have reached is kept.');
     const sec = h('section', { class: 'sp-run', 'aria-label': untimed ? 'Practice without a clock' : S.skill ? 'Skill badge' : practice ? 'Weekly Sprint, practice' : 'Weekly Sprint' },
       h('div', { class: 'sp-bar' }, clock,
         h('div', { class: 'sp-stats' }, practice ? h('span', { class: 'sp-stat' }, 'Practice') : null, h('span', { class: 'sp-stat sp-now' }, 'Run now ', runNow), h('span', { class: 'sp-stat' }, 'Best run ', runBest)),
-        stop),
-      say, area);
+        stop, goal),
+      stopNote, say, area);
     levelsEl.before(sec);
     const announced = new Set(ANNOUNCE.filter((s) => s >= seconds));
-    let q = null, lv = null, li = 0, view = null, phase = 'ask', wait = 0, done = false;
+    let q = null, lv = null, li = 0, view = null, phase = 'ask', wait = 0, done = false, bronze = false;
 
     function tick() {
       if (done || untimed) return;
@@ -299,6 +307,12 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       view.input.lock();
       sp.answer(res.right);
       runNow.textContent = String(sp.run); runBest.textContent = String(sp.longest);
+      // a Weekly Sprint's activity: the bronze is the student's as soon as the run reaches the goal, whatever happens to the rest of the sprint
+      if (!bronze && !practice && !S.skill && S.event.threshold && sp.longest >= S.event.threshold && weekly?.reached?.(S.event)) { bronze = true; say.textContent = 'Bronze reached. It is in Moodle.'; }
+      if (goal && !reached && sp.longest >= goalN) {
+        reached = true; goal.classList.add('got');
+        goal.textContent = `★ ${wants} goal reached: ${goalWords(goalN)}!` + (practice ? '' : bronze || (had && !S.skill) ? ' Your bronze is in Moodle.' : ' Play until the clock ends to have it counted.');
+      }
       if (res.right) { runNow.parentElement.classList.remove('bump'); void runNow.offsetWidth; runNow.parentElement.classList.add('bump'); }
       markAnswer(view, q, res, a);
       fb.className = 'fb ' + (res.right ? 'good' : 'bad');
@@ -320,7 +334,7 @@ export function mountSprint({ drill, lms, st, levelsEl, hide = [], loc = globalT
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('focus', onVis);
       if (untimed) sp.stop();
-      if (untimed ? sp.asked === 0 : !timeUp) { sp.stop(); leave(practice ? 'Practice stopped.' : S.skill ? 'Run stopped. Nothing was sent; start again whenever you like.' : 'Sprint stopped. Nothing was sent; start again whenever you like.'); return; }
+      if (untimed ? sp.asked === 0 : !timeUp) { sp.stop(); leave(practice ? 'Practice stopped.' : S.skill ? 'Run stopped. Nothing was sent; start again whenever you like.' : bronze ? 'Sprint stopped. Your bronze is in Moodle. This run is not on the board: only a sprint played to the end is.' : 'Sprint stopped. Nothing was sent; start again whenever you like.'); return; }
       if (!untimed) clock.textContent = clockText(0);
       phase = 'over';
       view?.input?.lock?.();

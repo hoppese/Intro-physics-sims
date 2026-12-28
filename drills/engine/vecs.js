@@ -1,6 +1,6 @@
 // drills/engine/vecs.js: helpers shared by the vector drills (vecmag, vecadd, vecunit): picking component values that
 // make a fair question, the grid picture, and numbers in sentences. No page code here, so the tests run it in Node.
-import { int, pick, dirOf, offAxis } from './rand.js';
+import { int, pick, seeded, dirOf, offAxis } from './rand.js';
 import { MINUS } from './math.js';
 
 /** What a vector stands for: its letter, unit and a word. */
@@ -12,6 +12,13 @@ export const KINDS = [
 
 /** A fair pair of whole-number components: each lo..hi in magnitude, never equal in magnitude, never within `minOff`
  *  degrees of an axis, magnitude at most `maxMag`. */
+/** The quadrant for question n: in every two questions one points left and one right, one up and one down, in an order of the
+ *  learner's own, so a run of five never points mostly one way (deal, not draw). null (any) without a count. */
+export function dealQuad(ctx, tag) {
+  if (!Number.isInteger(ctx?.n)) return null;
+  const r = seeded(`${ctx.seed ?? ''}|quad|${tag}|${Math.floor(ctx.n / 2)}`), first = 1 + Math.floor(r() * 4);
+  return ctx.n % 2 === 0 ? first : (first + 1) % 4 + 1;
+}
 export function wholeComps(rng, { lo = 2, hi = 6, maxMag = 99, minOff = 10, quad = null } = {}) {
   for (;;) {
     const x = int(rng, lo, hi) * (quad ? (quad === 2 || quad === 3 ? -1 : 1) : pick(rng, [1, -1]));
