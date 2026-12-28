@@ -1,0 +1,144 @@
+% fluids-heat.tex -- Physics 1, Spring 2027. Same preamble and macros as circuits.tex (Physics 2).
+% The fundamental bands follow the shared fundamental/derived list of 2026-12-27; they are
+% meant to match the "Memorize me!" items on the slides and in the book exactly.
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+
+\definecolor{accent}{HTML}{0F6CBF}
+\definecolor{band}{HTML}{6B5BD0}
+\definecolor{bonus}{HTML}{B2731B}
+
+\titleformat{\section}{\normalfont\large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.4em}{0.2em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\footnotesize\color{gray} Physics 1 \textbullet\ Fluids \& Heat \textbullet\ page \thepage\ of \pageref{LastPage}}
+
+\setlength{\parindent}{0pt}
+\raggedbottom
+\setlength{\extrarowheight}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\aboverulesep}{1pt}\setlength{\belowrulesep}{1pt}
+
+% two-column equation table: left = description, right = formula
+\newcolumntype{L}{>{\raggedright\arraybackslash}p{0.40\linewidth}}
+\newcolumntype{F}{>{\raggedright\arraybackslash}p{0.555\linewidth}}
+\newcommand{\eqtab}[1]{%
+  \par\vspace{0.15em}
+  \noindent
+  \begin{tabular}{@{}L F@{}}
+  \toprule
+  #1
+  \bottomrule
+  \end{tabular}
+  \par\vspace{0.1em}}
+\newcommand{\R}[2]{#1 & $\displaystyle #2$ \\[2pt]}
+% sub-band label spanning both columns
+\newcommand{\band}[1]{%
+  \addlinespace[1.5pt]%
+  \multicolumn{2}{@{}l@{}}{\rule{0pt}{1.0em}\footnotesize\bfseries\color{band}\textsc{#1}}\\[2pt]}
+% optional-band label: amber, never the color of fundamental/derived. The calculus
+% rows are optional for everyone (Physics 1 is algebra-based).
+\newcommand{\bonusband}[1]{%
+  \addlinespace[1.5pt]%
+  \multicolumn{2}{@{}l@{}}{\rule{0pt}{1.0em}\footnotesize\bfseries\color{bonus}\textsc{#1}}\\[2pt]}
+% small bulleted note under a row's label -- chain multiple \bul calls for
+% multiple notes, e.g. \R{Label\bul{first note}\bul{second note}}{...}
+\newcommand{\bul}[1]{\par\vspace{1pt}\footnotesize$\bullet$~#1}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Equation Sheet: Fluids \& Heat}\\[2pt]
+  {\large Physics 1 \quad\textbullet\quad Classes 39--41 \quad\textbullet\quad after Test 4}
+\end{center}
+\vspace{0.25em}
+
+\hrule
+\vspace{0.4em}
+{\small \textbf{\textsc{\textcolor{band}{fundamental}}} = know cold (your starting points); \textbf{\textsc{\textcolor{band}{derived}}} = a line or two from the fundamentals.}
+\vspace{0.25em}
+\hrule
+\vspace{0.25em}
+{\small\bfseries\color{band}\textsc{Symbols and constants}}\\[2pt]
+\begingroup
+\footnotesize
+\setlength{\extrarowheight}{0pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{}}
+$\rho$ & density (kg/m$^3$)        & $F_B$ & buoyant force (N)                & $T$ & temperature (K; $T = T_\text{C} + 273$) \\
+$p$ & pressure (Pa $=$ N/m$^2$)    & $V$ & volume (m$^3$)                     & $Q$ & heat (J) \\
+$p_0$ & pressure at the top surface (Pa) & $A$ & area (m$^2$)                 & $c$ & specific heat (J/(kg$\cdot$K)) \\
+$h$ & depth below the surface (m)  & $v$ & speed of the flow (m/s)            & $W$ & work done \emph{on} the system (J) \\
+$g$ & $9.8$ m/s$^2$                & $y$ & height above your zero (m)         & $E_\text{th}$ & thermal energy (J) \\
+ & \multicolumn{5}{@{}l@{}}{Water: $\rho = 1000$ kg/m$^3$, $c = 4186$ J/(kg$\cdot$K). \ Air pressure at sea level: $1.01\times10^{5}$ Pa.} \\
+ & \multicolumn{5}{@{}l@{}}{$k_B = 1.38\times10^{-23}$ J/K, \ $R = 8.31$ J/(mol$\cdot$K). \ On this sheet $p$ is pressure, not momentum.} \\
+\end{tabular}
+\endgroup
+\vspace{0.1em}
+\hrule
+
+%========================================================
+\section{Pressure and depth \quad {\normalfont\small (Bridges 38--39)}}
+\eqtab{
+  \band{fundamental}
+  \R{Density}{\rho = \dfrac{m}{V}}
+  \R{Pressure\bul{a fluid pushes straight out on every surface}}{p = \dfrac{F}{A}}
+  \R{Pressure at a depth $h$, fluid at rest\bul{only the depth counts, not the shape of the container}}{p = p_0 + \rho g h}
+  \band{derived}
+  \R{Extra pressure (gauge pressure)\bul{when $p_0$ is the pressure of the air}}{p - p_0 = \rho g h}
+  \R{Hydraulic lift, pistons at the same height\bul{Pascal: a squeeze reaches all of a closed fluid}}{\dfrac{F_1}{A_1} = \dfrac{F_2}{A_2}}
+}
+
+%========================================================
+\section{Buoyancy \quad {\normalfont\small (Bridges 38--39)}}
+\eqtab{
+  \band{fundamental}
+  \R{Buoyant force, up\bul{the weight of the fluid pushed aside}}{F_B = \rho_\text{fluid}\,V_\text{displaced}\,g}
+  \band{derived}
+  \R{Floating: the fraction under the surface\bul{solid or hollow; $\rho_\text{object}$ is its whole mass over its whole volume}}{\dfrac{V_\text{under}}{V_\text{object}} = \dfrac{\rho_\text{object}}{\rho_\text{fluid}}}
+  \R{Hanging from a rope under the surface\bul{at rest, not touching the bottom}}{F_\text{T} = mg - F_B}
+}
+
+%========================================================
+\section{Fluids in motion \quad {\normalfont\small (Bridges 39--40)}}
+\eqtab{
+  \band{fundamental}
+  \R{Continuity\bul{what flows in flows out; narrower means faster}}{A_1 v_1 = A_2 v_2}
+  \R{Bernoulli's equation\bul{smooth flow, no friction; energy for each cubic meter}}{p_1 + \tfrac12\rho v_1^2 + \rho g y_1 = p_2 + \tfrac12\rho v_2^2 + \rho g y_2}
+  \band{derived}
+  \R{Volume flowing past each second}{\text{flow rate} = A v \quad (\text{m}^3/\text{s})}
+  \R{All at one height\bul{faster flow, lower pressure}}{p_1 - p_2 = \tfrac12\rho\,(v_2^2 - v_1^2)}
+  \R{Small hole a depth $h$ below the surface of a wide, open tank}{v = \sqrt{2gh}}
+}
+
+%========================================================
+\section{Temperature and heat \quad {\normalfont\small (Bridge 40)}}
+\eqtab{
+  \band{fundamental}
+  \R{Heat to change a temperature\bul{a change of $1\ ^\circ$C is a change of 1 K; no melting or boiling}\bul{heat flows on its own only from hot to cold}}{Q = m c\,\Delta T}
+  \R{First law of thermodynamics}{\Delta E_\text{th} = Q + W}
+  \band{derived}
+  \R{Two things mixed, none of the heat lost\bul{each $\Delta T$ is final minus initial}}{m_1 c_1\,\Delta T_1 + m_2 c_2\,\Delta T_2 = 0}
+  \band{derived --- given results, use these directly}
+  \R{What temperature measures\bul{average kinetic energy of one molecule of a gas; $T$ in kelvin}}{\overline{K} = \tfrac32 k_B T}
+  \R{Typical (rms) speed of a gas molecule\bul{$M$ is the molar mass in kg/mol}}{v_\text{rms} = \sqrt{\dfrac{3RT}{M}}}
+}
+
+\vfill
+{\footnotesize\color{gray}\raggedright
+Companion simulations at \texttt{hoppese.github.io/Intro-physics-sims/}\,:
+\texttt{fluids-lab}, \texttt{kinetic-theory-speeds}.\par}
+
+\end{document}

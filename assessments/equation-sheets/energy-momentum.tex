@@ -1,0 +1,175 @@
+% energy-momentum.tex -- Physics 1, Spring 2027. Same preamble and macros as circuits.tex (Physics 2).
+% The fundamental bands follow the shared fundamental/derived list of 2026-12-27; they are
+% meant to match the "Memorize me!" items on the slides and in the book exactly.
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+
+\definecolor{accent}{HTML}{0F6CBF}
+\definecolor{band}{HTML}{6B5BD0}
+\definecolor{bonus}{HTML}{B2731B}
+
+\titleformat{\section}{\normalfont\large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.4em}{0.2em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\footnotesize\color{gray} Physics 1 \textbullet\ Energy \& Momentum \textbullet\ page \thepage\ of \pageref{LastPage}}
+
+\setlength{\parindent}{0pt}
+\raggedbottom
+\setlength{\extrarowheight}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\aboverulesep}{1pt}\setlength{\belowrulesep}{1pt}
+
+% two-column equation table: left = description, right = formula
+\newcolumntype{L}{>{\raggedright\arraybackslash}p{0.40\linewidth}}
+\newcolumntype{F}{>{\raggedright\arraybackslash}p{0.555\linewidth}}
+\newcommand{\eqtab}[1]{%
+  \par\vspace{0.15em}
+  \noindent
+  \begin{tabular}{@{}L F@{}}
+  \toprule
+  #1
+  \bottomrule
+  \end{tabular}
+  \par\vspace{0.1em}}
+\newcommand{\R}[2]{#1 & $\displaystyle #2$ \\[2pt]}
+% sub-band label spanning both columns
+\newcommand{\band}[1]{%
+  \addlinespace[1.5pt]%
+  \multicolumn{2}{@{}l@{}}{\rule{0pt}{1.0em}\footnotesize\bfseries\color{band}\textsc{#1}}\\[2pt]}
+% optional-band label: amber, never the color of fundamental/derived. The calculus
+% rows are optional for everyone (Physics 1 is algebra-based).
+\newcommand{\bonusband}[1]{%
+  \addlinespace[1.5pt]%
+  \multicolumn{2}{@{}l@{}}{\rule{0pt}{1.0em}\footnotesize\bfseries\color{bonus}\textsc{#1}}\\[2pt]}
+% small bulleted note under a row's label -- chain multiple \bul calls for
+% multiple notes, e.g. \R{Label\bul{first note}\bul{second note}}{...}
+\newcommand{\bul}[1]{\par\vspace{1pt}\footnotesize$\bullet$~#1}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Equation Sheet: Energy \& Momentum}\\[2pt]
+  {\large Physics 1 \quad\textbullet\quad Classes 22--29 \quad\textbullet\quad Test 3}
+\end{center}
+\vspace{0.25em}
+
+\hrule
+\vspace{0.4em}
+{\small \textbf{\textsc{\textcolor{band}{fundamental}}} = know cold (your starting points); \textbf{\textsc{\textcolor{band}{derived}}} = a line or two from the fundamentals.}
+\vspace{0.25em}
+\hrule
+\vspace{0.25em}
+{\small\bfseries\color{band}\textsc{Symbols and constants}}\\[2pt]
+\begingroup
+\footnotesize
+\setlength{\extrarowheight}{0pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{}}
+$W$ & work (J $=$ N$\cdot$m)          & $P$ & power (W $=$ J/s)                & $\vec p$ & momentum (kg$\cdot$m/s) \\
+$K$ & kinetic energy (J)              & $k$ & spring constant (N/m)            & $\vec P$ & total momentum (kg$\cdot$m/s) \\
+$U_g, U_s$ & potential energy: gravity, spring (J) & $\Delta x$ & stretch or squeeze (m) & $\vec J$ & impulse (N$\cdot$s $=$ kg$\cdot$m/s) \\
+$E_\text{th}$ & thermal energy (J)    & $y$ & height above your zero (m)       & $M$ & total mass (kg) \\
+$g$ & $9.8$ m/s$^2$                   & $d$ & distance moved (m)               & CoM & center of mass \\
+ & \multicolumn{5}{@{}l@{}}{Energy is a number, not a vector. $W$ and $\Delta U$ can be negative; $K$ cannot.} \\
+\end{tabular}
+\endgroup
+\vspace{0.1em}
+\hrule
+
+%========================================================
+\section{Work and kinetic energy \quad {\normalfont\small (Bridges 21--22)}}
+\eqtab{
+  \band{fundamental}
+  \R{Work by a constant force\bul{$\theta$ is the angle between the force and the motion}}{W = F d\cos\theta}
+  \R{Kinetic energy}{K = \tfrac12 m v^2}
+  \R{Work--energy theorem\bul{the work of \emph{all} the forces, added up}}{W_\text{net} = \Delta K}
+  \band{derived}
+  \R{Force along, across or against the motion}{W = Fd\,,\qquad W = 0\,,\qquad W = -Fd}
+  \R{Work when the force changes}{W = \text{area under the force--position graph}}
+  \R{Skid to a stop on level ground\bul{only friction does work; twice the speed, four times $d$}}{d = \dfrac{v^2}{2\mu_k g}}
+}
+
+%========================================================
+\section{Potential energy \quad {\normalfont\small (Bridges 22--25)}}
+\eqtab{
+  \band{fundamental}
+  \R{Gravity, near the ground\bul{the zero is \emph{your choice}: say where $y = 0$ is; only $\Delta U_g$ matters}}{U_g = m g y}
+  \R{Spring force (Hooke's law)\bul{back toward the natural length}}{F_\text{sp} = k\,\Delta x}
+  \R{Spring\bul{$\Delta x$ from the natural length, where $U_s = 0$; stretched or squeezed}}{U_s = \tfrac12 k\,(\Delta x)^2}
+  \band{derived}
+  \R{Work by gravity\bul{depends only on the two heights, not on the path}}{W_g = -\Delta U_g = -mg\,\Delta y}
+  \R{A mass hanging at rest from a spring}{\Delta x = \dfrac{mg}{k}}
+}
+
+%========================================================
+\section{Conservation of energy, and power \quad {\normalfont\small (Bridges 23--25)}}
+\eqtab{
+  \band{fundamental}
+  \R{Conservation of energy\bul{$U = U_g + U_s$; no work from outside the system}\bul{no friction or drag: $\Delta E_\text{th} = 0$}}{K_\text{i} + U_\text{i} = K_\text{f} + U_\text{f} + \Delta E_\text{th}}
+  \R{Power}{P = \dfrac{\Delta E}{\Delta t}}
+  \band{derived}
+  \R{Thermal energy from sliding a distance $d$}{\Delta E_\text{th} = f_k\, d}
+  \R{From rest, down a height $h$, no friction\bul{any path that only gravity does work on}}{v = \sqrt{2gh}}
+  \R{Launched from rest by a spring\bul{level, no friction; $v$ as it leaves}}{v = \Delta x\,\sqrt{\dfrac{k}{m}}}
+  \R{Power of a force along the motion}{P = F v}
+}
+
+%========================================================
+\section{Impulse and momentum \quad {\normalfont\small (Bridges 25--26)}}
+\eqtab{
+  \band{fundamental}
+  \R{Momentum}{\vec p = m\vec v}
+  \R{Impulse is the change in momentum\bul{$\vec F_\text{avg}$ is the average \emph{net} force}}{\vec J = \vec F_\text{avg}\,\Delta t = \Delta\vec p}
+  \band{derived}
+  \R{Impulse from a graph}{J_x = \text{area under the force--time graph}}
+  \R{Bouncing straight back\bul{$v_\text{i}$ and $v_\text{f}$ are speeds; stopping dead gives only $m v_\text{i}$}}{|\Delta\vec p| = m\,(v_\text{i} + v_\text{f})}
+}
+
+%========================================================
+\section{Conservation of momentum \quad {\normalfont\small (Bridges 26--28)}}
+\eqtab{
+  \band{fundamental}
+  \R{No net impulse from outside: the total is kept\bul{true in every collision and explosion, whatever happens to $K$}}{\vec P_\text{i} = \vec P_\text{f}\,,\qquad \vec P = \vec p_A + \vec p_B + \cdots}
+  \R{What happens to the kinetic energy}{\begin{array}{@{}l@{}} \text{elastic: all kept;\ \ inelastic: some lost;} \\[2pt] \text{stuck together: the most lost} \end{array}}
+  \band{derived}
+  \R{Each component is kept on its own}{P_{x,\text{i}} = P_{x,\text{f}}\,,\qquad P_{y,\text{i}} = P_{y,\text{f}}}
+  \R{Stuck together, along a line}{v_{x,\text{f}} = \dfrac{m_A v_{Ax,\text{i}} + m_B v_{Bx,\text{i}}}{m_A + m_B}}
+  \R{Two pieces pushed apart, starting at rest}{m_A \vec v_A = -m_B \vec v_B}
+  \R{Elastic, along a line, $B$ at rest at first\bul{equal masses: $A$ stops and $B$ takes its velocity}}{v_{Ax,\text{f}} = \dfrac{m_A - m_B}{m_A + m_B}\,v_{Ax,\text{i}}\,,\quad v_{Bx,\text{f}} = \dfrac{2m_A}{m_A + m_B}\,v_{Ax,\text{i}}}
+}
+
+%========================================================
+\section{Center of mass \quad {\normalfont\small (Bridge 28)}}
+\eqtab{
+  \band{fundamental}
+  \R{Position of the center of mass\bul{the same for $y$}}{x_\text{CoM} = \dfrac{m_A x_A + m_B x_B + \cdots}{m_A + m_B + \cdots}}
+  \band{derived}
+  \R{Total momentum\bul{so $\vec v_\text{CoM}$ stays constant with no net force from outside}}{\vec P = M\,\vec v_\text{CoM}}
+}
+
+%========================================================
+\section{Optional: with calculus \quad {\normalfont\small (never required)}}
+\eqtab{
+  \bonusband{optional}
+  \R{Work and impulse, when the force changes}{W = \displaystyle\int_{x_\text{i}}^{x_\text{f}} F_x\,dx\,,\qquad \vec J = \displaystyle\int_{t_\text{i}}^{t_\text{f}} \vec F_\text{net}\,dt}
+  \R{Newton's second law, in terms of momentum}{\vec F_\text{net} = \dfrac{d\vec p}{dt}}
+}
+
+\vfill
+{\footnotesize\color{gray}\raggedright
+Companion simulations at \texttt{hoppese.github.io/Intro-physics-sims/}\,:
+\texttt{energy-track}, \texttt{momentum-lab}, \texttt{center-of-mass}.\par}
+
+\end{document}

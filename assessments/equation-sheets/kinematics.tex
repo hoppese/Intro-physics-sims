@@ -1,0 +1,160 @@
+% kinematics.tex -- Physics 1, Spring 2027. Same preamble and macros as circuits.tex (Physics 2).
+% The fundamental bands follow the shared fundamental/derived list of 2026-12-27; they are
+% meant to match the "Memorize me!" items on the slides and in the book exactly.
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+
+\definecolor{accent}{HTML}{0F6CBF}
+\definecolor{band}{HTML}{6B5BD0}
+\definecolor{bonus}{HTML}{B2731B}
+
+\titleformat{\section}{\normalfont\large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.4em}{0.2em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\footnotesize\color{gray} Physics 1 \textbullet\ Kinematics \textbullet\ page \thepage\ of \pageref{LastPage}}
+
+\setlength{\parindent}{0pt}
+\raggedbottom
+\setlength{\extrarowheight}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\aboverulesep}{1pt}\setlength{\belowrulesep}{1pt}
+
+% two-column equation table: left = description, right = formula
+\newcolumntype{L}{>{\raggedright\arraybackslash}p{0.40\linewidth}}
+\newcolumntype{F}{>{\raggedright\arraybackslash}p{0.555\linewidth}}
+\newcommand{\eqtab}[1]{%
+  \par\vspace{0.15em}
+  \noindent
+  \begin{tabular}{@{}L F@{}}
+  \toprule
+  #1
+  \bottomrule
+  \end{tabular}
+  \par\vspace{0.1em}}
+\newcommand{\R}[2]{#1 & $\displaystyle #2$ \\[2pt]}
+% sub-band label spanning both columns
+\newcommand{\band}[1]{%
+  \addlinespace[1.5pt]%
+  \multicolumn{2}{@{}l@{}}{\rule{0pt}{1.0em}\footnotesize\bfseries\color{band}\textsc{#1}}\\[2pt]}
+% optional-band label: amber, never the color of fundamental/derived. The calculus
+% rows are optional for everyone (Physics 1 is algebra-based).
+\newcommand{\bonusband}[1]{%
+  \addlinespace[1.5pt]%
+  \multicolumn{2}{@{}l@{}}{\rule{0pt}{1.0em}\footnotesize\bfseries\color{bonus}\textsc{#1}}\\[2pt]}
+% small bulleted note under a row's label -- chain multiple \bul calls for
+% multiple notes, e.g. \R{Label\bul{first note}\bul{second note}}{...}
+\newcommand{\bul}[1]{\par\vspace{1pt}\footnotesize$\bullet$~#1}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Equation Sheet: Kinematics}\\[2pt]
+  {\large Physics 1 \quad\textbullet\quad Classes 1--9 \quad\textbullet\quad Test 1}
+\end{center}
+\vspace{0.25em}
+
+\hrule
+\vspace{0.4em}
+{\small \textbf{\textsc{\textcolor{band}{fundamental}}} = know cold (your starting points); \textbf{\textsc{\textcolor{band}{derived}}} = a line or two from the fundamentals.}
+\vspace{0.25em}
+\hrule
+\vspace{0.25em}
+{\small\bfseries\color{band}\textsc{Symbols and constants}}\\[2pt]
+\begingroup
+\footnotesize
+\setlength{\extrarowheight}{0pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{}}
+$x,y$ & position (m)            & $t$ & time (s)                     & $\vec r$ & position vector, $\langle x, y\rangle$ (m) \\
+$\Delta x$ & displacement, $x_\text{f}-x_\text{i}$ (m) & $v_x, v_y$ & velocity components (m/s) & $v$ & speed, the magnitude $|\vec v|$ (m/s) \\
+$g$ & $9.8$ m/s$^2$ & $a_x, a_y$ & acceleration components (m/s$^2$) & $a$ & magnitude $|\vec a|$ (m/s$^2$) \\
+$r$ & radius of a circle (m) & $T$ & time for one trip around (s) & $\hat x,\hat y$ & unit vectors: length 1, no unit \\
+ & \multicolumn{5}{@{}l@{}}{A subscript 0 means ``at $t=0$''. A component can be negative; a magnitude ($A$, the same as $|\vec A|$) cannot.} \\
+\end{tabular}
+\endgroup
+\vspace{0.1em}
+\hrule
+
+%========================================================
+\section{Motion along a line \quad {\normalfont\small (Bridges 1--2)}}
+\eqtab{
+  \band{fundamental}
+  \R{Velocity\bul{the slope of the position--time graph}\bul{speed is its magnitude; average speed is the whole distance over the time}}{v_x = \dfrac{\Delta x}{\Delta t}}
+  \R{Acceleration\bul{the slope of the velocity--time graph}}{a_x = \dfrac{\Delta v_x}{\Delta t}}
+  \R{Displacement from a velocity--time graph\bul{area below the axis counts as negative}}{\Delta x = \text{area under the graph}}
+}
+
+%========================================================
+\section{Constant acceleration and free fall \quad {\normalfont\small (Bridges 3--4)}}
+\eqtab{
+  \band{fundamental}
+  \R{Velocity after a time $t$\bul{all three: only while $a_x$ is constant}}{v_x = v_{0x} + a_x t}
+  \R{Position after a time $t$}{x = x_0 + v_{0x}t + \tfrac12 a_x t^2}
+  \R{Velocity and position, without the time}{v_x^2 = v_{0x}^2 + 2a_x\,(x - x_0)}
+  \R{Free fall: only gravity acts\bul{the same for every mass, going up or down}}{a = g = 9.8\ \text{m/s}^2,\ \text{straight down}}
+  \band{derived}
+  \R{Free fall with $\hat y$ pointing up\bul{with $\hat y$ pointing down, $a_y = +g$}}{a_y = -g}
+  \R{Dropped from rest, down a height $h$}{v = \sqrt{2gh}\,,\qquad t = \sqrt{\dfrac{2h}{g}}}
+  \R{Thrown straight up at speed $v_0$\bul{at the top $v_y = 0$, but $a_y$ is still $-g$}}{t_\text{up} = \dfrac{v_0}{g}\,,\qquad h_\text{max} = \dfrac{v_0^2}{2g}}
+}
+
+%========================================================
+\section{Vectors and components \quad {\normalfont\small (Bridges 4--5)}}
+\eqtab{
+  \band{fundamental}
+  \R{Sides of a right triangle}{\sin\theta = \tfrac{\text{opposite}}{\text{hypotenuse}},\ \ \cos\theta = \tfrac{\text{adjacent}}{\text{hypotenuse}},\ \ \tan\theta = \tfrac{\text{opposite}}{\text{adjacent}}}
+  \R{Magnitude, from Pythagoras}{A = \sqrt{A_x^2 + A_y^2}}
+  \R{Adding vectors: $x$ with $x$, $y$ with $y$}{\vec R = \vec A + \vec B:\quad R_x = A_x + B_x\,,\ \ R_y = A_y + B_y}
+  \band{derived}
+  \R{Components, \emph{if} $\theta$ is from the $+x$ axis\bul{from the $y$ axis, sine and cosine trade places}\bul{draw the triangle, then put in the signs}}{A_x = A\cos\theta\,,\qquad A_y = A\sin\theta}
+  \R{Direction, $\theta$ from the $x$ axis\bul{check with a sketch which way it points}}{\tan\theta = \dfrac{A_y}{A_x}}
+}
+
+%========================================================
+\section{Motion in two dimensions and projectiles \quad {\normalfont\small (Bridges 5--7)}}
+\eqtab{
+  \band{fundamental}
+  \R{The $x$ and $y$ motions are independent\bul{they share only the time $t$}}{\text{one set of equations for } x\text{, one for } y}
+  \band{derived}
+  \R{The definitions, for both axes at once}{\vec v_\text{avg} = \dfrac{\Delta\vec r}{\Delta t}\,,\qquad \vec a_\text{avg} = \dfrac{\Delta\vec v}{\Delta t}}
+  \R{Projectile: $\hat y$ up, no air resistance}{a_x = 0\,,\qquad a_y = -g}
+  \R{Launch at $v_0$, $\theta$ above the horizontal}{v_{0x} = v_0\cos\theta\,,\qquad v_{0y} = v_0\sin\theta}
+  \R{Position after a time $t$ (projectile)}{x = x_0 + v_{0x}t\,,\qquad y = y_0 + v_{0y}t - \tfrac12 g t^2}
+  \R{Time in the air and range\bul{\emph{only} if it lands at the height it left}}{t = \dfrac{2v_{0y}}{g}\,,\qquad \Delta x = \dfrac{2\,v_{0x}v_{0y}}{g}}
+}
+
+%========================================================
+\section{Relative motion and circular motion \quad {\normalfont\small (Bridges 7--8)}}
+\eqtab{
+  \band{fundamental}
+  \R{Relative velocity\bul{$\vec v_{AB}$ is $A$ relative to $B$; inner letters match}}{\vec v_{AC} = \vec v_{AB} + \vec v_{BC}}
+  \R{Circular motion at a steady speed}{a = \dfrac{v^2}{r},\ \text{toward the center}}
+  \band{derived}
+  \R{Speed around a circle: distance over time}{v = \dfrac{2\pi r}{T}}
+}
+
+%========================================================
+\section{Optional: with calculus \quad {\normalfont\small (never required)}}
+\eqtab{
+  \bonusband{optional}
+  \R{Slopes at an instant, and the area}{v_x = \dfrac{dx}{dt}\,,\qquad a_x = \dfrac{dv_x}{dt}\,,\qquad \Delta x = \displaystyle\int_{t_\text{i}}^{t_\text{f}} v_x\,dt}
+}
+
+\vfill
+{\footnotesize\color{gray}\raggedright
+Companion simulations at \texttt{hoppese.github.io/Intro-physics-sims/}\,:
+\texttt{motion-lab}, \texttt{motion-diagram}, \texttt{drop-and-toss}, \texttt{relative-velocity}, \texttt{circular-motion}.\par}
+
+\end{document}

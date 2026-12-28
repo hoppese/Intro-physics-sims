@@ -1,0 +1,179 @@
+% forces.tex -- Physics 1, Spring 2027. Same preamble and macros as circuits.tex (Physics 2).
+% The fundamental bands follow the shared fundamental/derived list of 2026-12-27; they are
+% meant to match the "Memorize me!" items on the slides and in the book exactly.
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+
+\definecolor{accent}{HTML}{0F6CBF}
+\definecolor{band}{HTML}{6B5BD0}
+\definecolor{bonus}{HTML}{B2731B}
+
+\titleformat{\section}{\normalfont\large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.4em}{0.2em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\footnotesize\color{gray} Physics 1 \textbullet\ Forces \textbullet\ page \thepage\ of \pageref{LastPage}}
+
+\setlength{\parindent}{0pt}
+\raggedbottom
+\setlength{\extrarowheight}{2pt}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\aboverulesep}{1pt}\setlength{\belowrulesep}{1pt}
+
+% two-column equation table: left = description, right = formula
+\newcolumntype{L}{>{\raggedright\arraybackslash}p{0.40\linewidth}}
+\newcolumntype{F}{>{\raggedright\arraybackslash}p{0.555\linewidth}}
+\newcommand{\eqtab}[1]{%
+  \par\vspace{0.15em}
+  \noindent
+  \begin{tabular}{@{}L F@{}}
+  \toprule
+  #1
+  \bottomrule
+  \end{tabular}
+  \par\vspace{0.1em}}
+\newcommand{\R}[2]{#1 & $\displaystyle #2$ \\[2pt]}
+% sub-band label spanning both columns
+\newcommand{\band}[1]{%
+  \addlinespace[1.5pt]%
+  \multicolumn{2}{@{}l@{}}{\rule{0pt}{1.0em}\footnotesize\bfseries\color{band}\textsc{#1}}\\[2pt]}
+% optional-band label: amber, never the color of fundamental/derived. The calculus
+% rows are optional for everyone (Physics 1 is algebra-based).
+\newcommand{\bonusband}[1]{%
+  \addlinespace[1.5pt]%
+  \multicolumn{2}{@{}l@{}}{\rule{0pt}{1.0em}\footnotesize\bfseries\color{bonus}\textsc{#1}}\\[2pt]}
+% small bulleted note under a row's label -- chain multiple \bul calls for
+% multiple notes, e.g. \R{Label\bul{first note}\bul{second note}}{...}
+\newcommand{\bul}[1]{\par\vspace{1pt}\footnotesize$\bullet$~#1}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Equation Sheet: Forces \& Newton's Laws}\\[2pt]
+  {\large Physics 1 \quad\textbullet\quad Classes 11--20 \quad\textbullet\quad Test 2}
+\end{center}
+\vspace{0.25em}
+
+\hrule
+\vspace{0.4em}
+{\small \textbf{\textsc{\textcolor{band}{fundamental}}} = know cold (your starting points); \textbf{\textsc{\textcolor{band}{derived}}} = a line or two from the fundamentals.}
+\vspace{0.25em}
+\hrule
+\vspace{0.25em}
+{\small\bfseries\color{band}\textsc{Symbols and constants}}\\[2pt]
+\begingroup
+\footnotesize
+\setlength{\extrarowheight}{0pt}\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{}}
+$\vec F_\text{net}$ & net force, $\sum\vec F$ (N) & $f_s, f_k$ & static, kinetic friction (N) & $m$ & mass (kg) \\
+$F_\text{G}$ & gravity: the weight (N)     & $\mu_s, \mu_k$ & friction coefficients (no unit) & $a$ & acceleration (m/s$^2$) \\
+$F_\text{N}$ & normal force (N)            & $D$ & drag (N)                           & $v$ & speed (m/s) \\
+$F_\text{T}$ & tension (N)                 & $\rho$ & density of the air (kg/m$^3$)  & $r$ & radius of the circle (m) \\
+$g$ & $9.8$ m/s$^2$                        & $C$ & drag coefficient (no unit)         & $A$ & area facing the wind (m$^2$) \\
+ & \multicolumn{5}{@{}l@{}}{$1$ N $= 1$ kg$\cdot$m/s$^2$. \ $F$ without an arrow is a magnitude; components such as $F_x$ and $a_y$ carry signs.} \\
+\end{tabular}
+\endgroup
+\vspace{0.1em}
+\hrule
+
+%========================================================
+\section{Newton's laws \quad {\normalfont\small (Bridges 10--12, 15--16)}}
+\eqtab{
+  \band{fundamental}
+  \R{Newton's second law\bul{$\vec F_\text{net}$ adds every force on \emph{one} object}\bul{first law: $\vec F_\text{net} = 0$ exactly when $\vec v$ is constant (rest included)}}{\vec F_\text{net} = \textstyle\sum\vec F = m\vec a}
+  \R{Newton's third law\bul{same magnitude, opposite direction, on two different objects}}{\vec F_{A\text{ on }B} = -\vec F_{B\text{ on }A}}
+  \band{derived}
+  \R{The second law, one axis at a time}{\textstyle\sum F_x = m a_x\,,\qquad \sum F_y = m a_y}
+}
+
+%========================================================
+\section{Weight and the normal force \quad {\normalfont\small (Bridges 10, 12--13)}}
+\eqtab{
+  \band{fundamental}
+  \R{Weight\bul{always straight down; the mass is the same everywhere}}{F_\text{G} = mg}
+  \band{derived}
+  \R{Normal force: no formula of its own\bul{perpendicular to the surface; find it from the second law}\bul{a scale reads $F_\text{N}$, the apparent weight}}{F_\text{N} = mg\ \ \text{\emph{only} if level, } a_y = 0\text{, no other vertical force}}
+  \R{Standing in an elevator, $\hat y$ up\bul{free fall, $a_y = -g$: $F_\text{N} = 0$, ``weightless''}}{F_\text{N} = m\,(g + a_y)}
+}
+
+%========================================================
+\section{Friction \quad {\normalfont\small (Bridges 13--14)}}
+\eqtab{
+  \band{fundamental}
+  \R{Kinetic friction: surfaces sliding\bul{points against the sliding}}{f_k = \mu_k F_\text{N}}
+  \R{Static friction: surfaces not sliding\bul{only as much as needed, up to the limit}}{f_s \le \mu_s F_\text{N}}
+  \band{derived}
+  \R{Skidding to a stop on level ground\bul{friction is the only horizontal force; any mass}}{a = \mu_k g}
+}
+
+%========================================================
+\section{Ramps \quad {\normalfont\small (Bridges 14, 20)}}
+\eqtab{
+  \band{derived --- all of it: draw the diagram, take $x$ along the slope}
+  \R{Normal force\bul{$\theta$ = ramp angle above the horizontal; no other push or pull into the ramp}}{F_\text{N} = mg\cos\theta}
+  \R{Part of the weight along the slope\bul{also equals $f_s$ on an object at rest there}}{mg\sin\theta\,,\ \text{down the slope}}
+  \R{Sliding with no friction}{a = g\sin\theta\,,\ \text{down the slope}}
+  \R{Sliding \emph{down}, with friction}{a = g\,(\sin\theta - \mu_k\cos\theta)\,,\ \text{down the slope}}
+  \R{Steepest ramp on which it stays put}{\tan\theta_\text{max} = \mu_s}
+}
+
+%========================================================
+\section{Drag and terminal speed \quad {\normalfont\small (Bridges 14--15)}}
+\eqtab{
+  \band{derived --- given result, use it directly}
+  \R{Drag on something fast in air\bul{opposite the velocity}}{D = \tfrac12\,C\rho A v^2}
+  \band{derived}
+  \R{Terminal speed, falling straight down\bul{the speed stops changing when $D = mg$}}{v_\text{t} = \sqrt{\dfrac{2mg}{C\rho A}}}
+}
+
+%========================================================
+\section{Ropes and pulleys \quad {\normalfont\small (Bridges 16--17)}}
+\eqtab{
+  \band{fundamental}
+  \R{A light rope has one tension\bul{it can only pull; a light, frictionless pulley just turns it}}{\text{same } F_\text{T} \text{ all along the rope}}
+  \band{derived}
+  \R{Objects tied by a taut rope}{\text{same magnitude of acceleration, } a}
+  \R{One object hanging from a rope, $\hat y$ up\bul{$F_\text{T} = mg$ only if $a_y = 0$}}{F_\text{T} = m\,(g + a_y)}
+  \R{Two hanging masses, $m_2 > m_1$ (Atwood)\bul{light rope, light pulley without friction}}{a = \dfrac{(m_2 - m_1)\,g}{m_1 + m_2}}
+  \R{Hanging $m_2$ pulls $m_1$ on a level, frictionless table}{a = \dfrac{m_2\,g}{m_1 + m_2}}
+}
+
+%========================================================
+\section{Circular motion \quad {\normalfont\small (Bridges 17--19)}}
+\eqtab{
+  \band{fundamental}
+  \R{Acceleration toward the center}{a = \dfrac{v^2}{r}}
+  \band{derived}
+  \R{Second law, toward the center\bul{``centripetal'' is not a new force: it is the net of the real ones}}{\textstyle\sum F_\text{toward center} = \dfrac{mv^2}{r}}
+  \R{Fastest speed on a flat curve}{v_\text{max} = \sqrt{\mu_s\, g\, r}}
+  \R{Banked curve with no friction needed\bul{bank angle $\theta$ above the horizontal}}{\tan\theta = \dfrac{v^2}{g r}}
+  \R{Over the top of a hill, or on top of a Ferris wheel}{F_\text{N} = m\left(g - \dfrac{v^2}{r}\right)}
+  \R{At the bottom of a dip, a loop or a Ferris wheel}{F_\text{N} = m\left(g + \dfrac{v^2}{r}\right)}
+  \R{Top of a loop, on the inside\bul{slowest speed that keeps contact: $F_\text{N} = 0$}}{F_\text{N} = m\left(\dfrac{v^2}{r} - g\right),\qquad v_\text{min} = \sqrt{g r}}
+}
+
+%========================================================
+\section{Optional: with calculus \quad {\normalfont\small (never required)}}
+\eqtab{
+  \bonusband{optional}
+  \R{The second law as a differential equation}{F_{\text{net},x} = m\,\dfrac{dv_x}{dt} = m\,\dfrac{d^2x}{dt^2}}
+}
+
+\vfill
+{\footnotesize\color{gray}\raggedright
+Companion simulations at \texttt{hoppese.github.io/Intro-physics-sims/}\,:
+\texttt{forces-lab}, \texttt{circular-motion}.\par}
+
+\end{document}
