@@ -62,7 +62,7 @@
 
 \begin{center}
   {\LARGE\bfseries Equation Sheet: Rotation \& Gravity}\\[2pt]
-  {\large Physics 1 \quad\textbullet\quad Classes 31--37 \quad\textbullet\quad Test 4}
+  {\large Physics 1 \quad\textbullet\quad Classes 31--37 \quad\textbullet\quad Test 4: rotation; gravity is on the final}
 \end{center}
 \vspace{0.25em}
 
@@ -112,12 +112,13 @@ $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg
   \R{Newton's second law for rotation}{\tau_\text{net} = I\alpha}
   \R{Rotational kinetic energy}{K_\text{rot} = \tfrac12 I\omega^2}
   \band{derived}
+  \R{Several things on one axis: just add}{I = I_1 + I_2 + \cdots}
   \R{Torque with the lever arm $r_\perp$\bul{$r_\perp$: straight from the axis to the force's line}}{\tau = r_\perp F}
   \R{Falling block $m$ unwinds a pulley $I$, $R$\bul{the rope does not slip; no friction in the axle}}{a = \dfrac{mg}{m + I/R^2}}
 }
 
 %========================================================
-\section{Moments of inertia to look up \quad {\normalfont\small (Bridge 31)}}
+\section{Moments of inertia to look up \quad {\normalfont\small (Bridges 32--32b)}}
 \eqtab{
   \band{derived --- given results, use these directly}
   \R{One small mass at $r$; hoop or ring}{I = mr^2\,;\qquad I = MR^2}
@@ -126,7 +127,7 @@ $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg
 }
 
 %========================================================
-\section{Rolling \quad {\normalfont\small (Bridges 32--33)}}
+\section{Rolling \quad {\normalfont\small (Bridges 32b--33)}}
 \eqtab{
   \band{derived --- all of it, for rolling \emph{without slipping}}
   \R{Speed and acceleration of the center}{v = R\omega\,,\qquad a = R\alpha}
@@ -136,19 +137,21 @@ $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg
 }
 
 %========================================================
-\section{Angular momentum \quad {\normalfont\small (Bridges 33--34)}}
+\section{Angular momentum \quad {\normalfont\small (Bridges 33--34b)}}
 \eqtab{
   \band{fundamental}
   \R{Angular momentum}{L = I\omega}
   \R{No net torque from outside: $L$ is kept\bul{$I$ can change; then $\omega$ changes too}}{L_\text{i} = L_\text{f}}
+  \R{A net torque from outside changes $L$}{\tau_\text{net} = \dfrac{\Delta L}{\Delta t}}
   \band{derived}
   \R{The same, when the shape changes}{I_\text{i}\,\omega_\text{i} = I_\text{f}\,\omega_\text{f}}
-  \R{A small mass moving \emph{across} the line from the axis}{L = m v r}
-  \R{A net torque changes $L$}{\tau_\text{net} = \dfrac{\Delta L}{\Delta t}}
+  \R{A small mass moving in a line\bul{$r_\perp$: straight from the axis to the line it moves along}}{L = m v r_\perp}
+  \R{Something lands on a turning disk and sticks\bul{signs: counterclockwise $+$; $K$ is not kept}}{I\omega_\text{i} \pm m v r_\perp = (I + m r^2)\,\omega_\text{f}}
+  \R{Kinetic energy from $L$\bul{same $L$, smaller $I$: more energy}}{K_\text{rot} = \dfrac{L^2}{2I}}
 }
 
 %========================================================
-\section{Static equilibrium \quad {\normalfont\small (Bridges 34--35)}}
+\section{Static equilibrium \quad {\normalfont\small (Bridge 34b)}}
 \eqtab{
   \band{fundamental}
   \R{At rest and staying at rest\bul{torques about \emph{any} axis; pick one that a force you do not know passes through}}{\textstyle\sum\vec F = 0 \quad\text{and}\quad \sum\tau = 0}
@@ -158,7 +161,7 @@ $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg
 }
 
 %========================================================
-\section{Universal gravitation and orbits \quad {\normalfont\small (Bridges 35--37)}}
+\section{Universal gravitation and orbits: on the final, not on Test 4 \quad {\normalfont\small (Bridges 35b--36)}}
 \eqtab{
   \band{fundamental}
   \R{Newton's law of gravity\bul{attracts; $r$ is center to center}}{F = \dfrac{G m_1 m_2}{r^2}}
