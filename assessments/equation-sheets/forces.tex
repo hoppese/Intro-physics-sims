@@ -79,9 +79,8 @@
 \begin{tabular}{@{}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{}}
 $\vec F_\text{net}$ & net force, $\sum\vec F$ (N) & $f_s, f_k$ & static, kinetic friction (N) & $m$ & mass (kg) \\
 $F_\text{G}$ & gravity: the weight (N)     & $\mu_s, \mu_k$ & friction coefficients (no unit) & $a$ & acceleration (m/s$^2$) \\
-$F_\text{N}$ & normal force (N)            & $D$ & drag (N)                           & $v$ & speed (m/s) \\
-$F_\text{T}$ & tension (N)                 & $\rho$ & density of the air (kg/m$^3$)  & $r$ & radius of the circle (m) \\
-$g$ & $9.8$ m/s$^2$                        & $C$ & drag coefficient (no unit)         & $A$ & area facing the wind (m$^2$) \\
+$F_\text{N}$ & normal force (N)            & $g$ & $9.8$ m/s$^2$                      & $v$ & speed (m/s) \\
+$F_\text{T}$ & tension (N)                 & $\theta$ & angle of a ramp or bank        & $r$ & radius of the circle (m) \\
  & \multicolumn{5}{@{}l@{}}{$1$ N $= 1$ kg$\cdot$m/s$^2$. \ $F$ without an arrow is a magnitude; components such as $F_x$ and $a_y$ carry signs.} \\
 \end{tabular}
 \endgroup
@@ -116,6 +115,7 @@ $g$ & $9.8$ m/s$^2$                        & $C$ & drag coefficient (no unit)   
   \R{Static friction: surfaces not sliding\bul{only as much as needed, up to the limit}}{f_s \le \mu_s F_\text{N}}
   \band{derived}
   \R{Skidding to a stop on level ground\bul{friction is the only horizontal force; any mass}}{a = \mu_k g}
+  \R{Terminal speed (\emph{may be removed})\bul{air pushes back harder the faster you fall}}{\text{air's push up} = \text{weight, so the speed stops changing}}
 }
 
 %========================================================
@@ -127,15 +127,6 @@ $g$ & $9.8$ m/s$^2$                        & $C$ & drag coefficient (no unit)   
   \R{Sliding with no friction}{a = g\sin\theta\,,\ \text{down the slope}}
   \R{Sliding \emph{down}, with friction}{a = g\,(\sin\theta - \mu_k\cos\theta)\,,\ \text{down the slope}}
   \R{Steepest ramp on which it stays put}{\tan\theta_\text{max} = \mu_s}
-}
-
-%========================================================
-\section{Drag and terminal speed \quad {\normalfont\small (Bridges 14--15)}}
-\eqtab{
-  \band{derived --- given result, use it directly}
-  \R{Drag on something fast in air\bul{opposite the velocity}}{D = \tfrac12\,C\rho A v^2}
-  \band{derived}
-  \R{Terminal speed, falling straight down\bul{the speed stops changing when $D = mg$}}{v_\text{t} = \sqrt{\dfrac{2mg}{C\rho A}}}
 }
 
 %========================================================
@@ -156,7 +147,7 @@ $g$ & $9.8$ m/s$^2$                        & $C$ & drag coefficient (no unit)   
   \band{fundamental}
   \R{Acceleration toward the center}{a = \dfrac{v^2}{r}}
   \band{derived}
-  \R{Second law, toward the center\bul{``centripetal'' is not a new force: it is the net of the real ones}}{\textstyle\sum F_\text{toward center} = \dfrac{mv^2}{r}}
+  \R{So, from the second law\bul{``centripetal'' is not a new force: it is the net of the real ones}}{F_\text{net} = \dfrac{mv^2}{r},\ \text{toward the center}}
   \R{Fastest speed on a flat curve}{v_\text{max} = \sqrt{\mu_s\, g\, r}}
   \R{Banked curve with no friction needed\bul{bank angle $\theta$ above the horizontal}}{\tan\theta = \dfrac{v^2}{g r}}
   \R{Over the top of a hill, or on top of a Ferris wheel}{F_\text{N} = m\left(g - \dfrac{v^2}{r}\right)}
