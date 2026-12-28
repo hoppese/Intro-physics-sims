@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<!-- Built by tools/microstates/build.sh. Edit the files there, never this one. -->
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Microstates</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#eef1f4;font-family:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;color:#23262b;font-size:14px;line-height:1.35}
+body.task{background:#fff}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #f2b632;outline-offset:1px}
+.card{width:918px;max-width:100%;margin:12px auto;background:#fff;border:1px solid #dde1e5;border-radius:14px;overflow:hidden;position:relative}
+body.big .card{width:min(1500px,96vw)}body.task .card{margin:0 auto}
+.head{background:#15212e;color:#fff;display:flex;align-items:center;gap:10px;padding:9px 14px;flex-wrap:wrap}
+.head .dot{width:11px;height:11px;border-radius:3px;background:#c9702e}
+.head h1{font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:16px;margin:0;flex:1 1 auto}
+.tabs{display:flex;border:1px solid #4a5b6d;border-radius:9px;overflow:hidden}
+.tabs button{border:0;background:none;color:#d6e0ea;padding:8px 12px;font-weight:600;cursor:pointer;min-height:38px}
+.tabs button[aria-pressed=true]{background:#a8541a;color:#fff}
+.hb{border:1px solid #4a5b6d;background:none;color:#fff;border-radius:9px;min-width:40px;min-height:38px;cursor:pointer;font-weight:600;padding:0 11px}
+.menu{position:absolute;right:12px;top:52px;z-index:20;background:#1b2734;border:1px solid #40505f;border-radius:11px;padding:6px;min-width:190px;box-shadow:0 14px 34px #0007}
+.menu a,.menu button{display:block;width:100%;text-align:left;color:#eef3f8;background:none;border:0;border-radius:7px;padding:10px;font-weight:600;text-decoration:none;cursor:pointer}
+.menu a:hover,.menu button:hover{background:#ffffff18}
+.body{display:flex;align-items:stretch}
+.left{flex:1 1 0;min-width:0;padding:10px;display:flex;flex-direction:column;gap:8px}
+.right{flex:0 0 286px;min-width:0;border-left:1px solid #e4e8ec;background:#fbfcfd;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.stage{background:#0f1a25;border-radius:10px;color:#e9f0f6;padding:10px;position:relative}
+.pair{display:flex;gap:10px}.blk{flex:1 1 0;min-width:0;border:1.5px solid #46586a;border-radius:10px;padding:7px 8px 8px}
+.blk h2{margin:0 0 5px;font-size:14px;display:flex;justify-content:space-between;gap:8px;font-weight:700}.blk h2 span{font-weight:600;color:#ffcf86}
+.blk.A{border-color:#d98a52}.blk.B{border-color:#5e9fd6}
+.oscs{display:flex;gap:5px;justify-content:center}
+.osc{flex:1 1 0;max-width:84px;min-width:0;height:150px;border:0;border-bottom:3px solid #8fa3b6;border-radius:7px 7px 0 0;background:#ffffff0d;padding:0 2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;cursor:grab;color:#e9f0f6;user-select:none;-webkit-user-select:none}
+.osc.has{touch-action:none}.osc .n{margin-bottom:auto;padding-top:4px;font-weight:700;font-size:15px}
+.osc i{display:block;width:min(76%,40px);background:radial-gradient(circle at 35% 30%,#ffe3a8,#f0a52c 70%);border-radius:7px;flex:none}
+.osc.picked{outline:3px solid #f2b632;outline-offset:-3px;background:#ffffff22}.osc.over{background:#6cc08a55}.osc.hit{background:#f2b63233}
+.osc[disabled]{cursor:default}
+.ghost{position:fixed;z-index:50;width:40px;height:22px;margin:-24px 0 0 -20px;border-radius:9px;background:radial-gradient(circle at 35% 30%,#ffe3a8,#f0a52c 70%);box-shadow:0 5px 14px #0009;pointer-events:none}
+canvas{display:block;width:100%}#chart{height:210px}#trace{height:84px}#gA,#gB{height:132px}
+.coins{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;min-height:150px;align-content:center}
+.coin{width:56px;height:56px;border-radius:50%;border:3px solid #b98a2d;background:#f3cf77;color:#4b3506;font-weight:800;font-size:20px;cursor:pointer;padding:0}
+.coin.t{background:#8f9ba8;border-color:#66727e;color:#17202a}.coins.many{gap:4px}.coins.many .coin{width:31px;height:31px;font-size:13px;border-width:2px}
+.coins.crowd .coin{width:24px;height:24px;font-size:11px}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.b{border:1px solid #cfd6dd;background:#fff;border-radius:9px;min-height:38px;padding:6px 10px;font-weight:600;cursor:pointer;max-width:100%}
+select.b{width:100%;min-width:0}.b:hover{background:#f2f5f8}.b[disabled]{opacity:.45;cursor:default}
+.b.on{background:#ffe2b8;border-color:#d99a4a}
+.b.go{background:#a8541a;border-color:#a8541a;color:#fff;min-width:96px}
+.set{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center}
+.step{display:flex;border:1px solid #cfd6dd;border-radius:9px;overflow:hidden;background:#fff}
+.step button{border:0;background:#f2f5f8;min-width:36px;min-height:34px;font-size:18px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.step input{width:52px;border:0;text-align:center;font-weight:700;min-height:34px;appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{display:none}
+.err{color:#a53a30;font-weight:600;font-size:13px;margin:0}
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:baseline}dt{color:#4d5761}dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.main{background:#fff4e6;border:1px solid #f0d3ac;border-radius:9px;padding:6px 10px;font-size:14px}.main b{font-size:19px;font-variant-numeric:tabular-nums}
+.layer{background:#eef4fa;outline:1px solid #cfdeec;border-radius:9px;border-collapse:collapse;width:100%;font-size:13px}.layer th,.layer td{padding:3px 7px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.layer th[scope=row]{text-align:left;font-weight:400;color:#3f4953}
+.hint{color:#56616b;font-size:13px;margin:0}.log{display:flex;flex-wrap:wrap;gap:5px;max-height:190px;overflow:auto;overscroll-behavior:contain}
+.log span{border:1px solid #cfd6dd;border-radius:7px;padding:2px 7px;font-weight:600;font-variant-numeric:tabular-nums;background:#fff}.log span.now{background:#ffe2b8;border-color:#d99a4a}
+.dlg{position:fixed;inset:0;background:#0c1620cc;z-index:60;display:flex;align-items:center;justify-content:center;padding:14px}
+.dlg>div{background:#fff;border-radius:14px;max-width:620px;max-height:90vh;overflow:auto;padding:18px 20px;font-size:15px;line-height:1.45}
+.dlg h2{margin:0 0 8px;font-family:'Source Serif 4',Georgia,serif;font-size:20px}.dlg h3{margin:14px 0 4px;font-size:15px}.dlg p{margin:4px 0 8px}.dlg textarea,.dlg input{width:100%;border:1px solid #cfd6dd;border-radius:8px;padding:8px;margin:4px 0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-style:italic;font-family:Georgia,serif}.fr>span:first-child{border-bottom:1.5px solid;padding:0 5px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:720px){.card{margin:0;border-radius:0;border-width:0}.body{flex-direction:column}.right{flex:none;border-left:0;border-top:1px solid #e4e8ec}.pair{flex-direction:column}.osc{height:112px}.left{padding:8px}.head h1{flex-basis:50%}.tabs{order:5;flex:1 1 100%}.tabs button{flex:1;padding:8px 4px;min-height:44px}.hb{min-height:44px;min-width:44px}.b{min-height:44px}.step button{min-width:46px;min-height:44px}.step input{min-height:44px;font-size:16px}#gA,#gB{height:112px}}
+@media(min-width:721px) and (max-height:780px){.osc{height:128px}.coins{min-height:128px}}
+</style></head>
+<body>
+<div class="card" data-bench-card>
+  <div class="head"><span class="dot"></span><h1>Microstates</h1>
+    <div class="tabs" id="tabs" role="group" aria-label="Activity"><button data-mode="coins">Coins</button><button data-mode="block">One block</button><button data-mode="two">Two blocks</button></div>
+    <button class="hb" id="reset" title="Start over" aria-label="Start over">↺</button>
+    <button class="hb" id="menuB" aria-label="Menu" aria-expanded="false">☰</button></div>
+  <div class="menu" id="menu" hidden><a id="all" href="../" target="_blank" rel="noopener">← All sims</a><button data-dlg="info">Info</button><button data-dlg="example">Worked example</button><button data-dlg="bug">Submit bug</button></div>
+  <div class="body"><div class="left"><div class="stage" id="stage"></div><div class="row" id="play"></div><canvas id="chart" role="img"></canvas><canvas id="trace" role="img"></canvas></div>
+  <div class="right" id="panel"></div></div>
+  <div class="vh" id="say" aria-live="polite"></div>
+</div>
+<div class="dlg" id="info" role="dialog" aria-modal="true" aria-label="Info" hidden><div>
+  <h2>Info</h2>
+  <p>A <b>microstate</b> says exactly what every part is doing. A <b>macrostate</b> says only what you can see from outside: how many heads, or how many units are in each block.</p>
+  <p>The <b>multiplicity</b> Ω is the number of microstates in a macrostate: its “ways”.</p>
+  <h3>The one assumption</h3><p>In the long run, every microstate is equally likely. So a macrostate with more ways is seen more often.</p>
+  <h3>The blocks</h3><p>Each block is a solid made of oscillators. An oscillator holds a whole number of equal energy units: 0, 1, 2 and so on.</p>
+  <p>Units can hop from any oscillator to any other. Energy moves from one block to the other; the total is fixed.</p>
+  <h3>Formulas, for reference</h3>
+  <p><i>h</i> heads from <i>N</i> coins: &nbsp;Ω = <span class="fr"><span>N!</span><span>h! (N − h)!</span></span></p>
+  <p><i>q</i> units in <i>N</i> oscillators: &nbsp;Ω = <span class="fr"><span>(q + N − 1)!</span><span>q! (N − 1)!</span></span></p>
+  <p>Two blocks together: &nbsp;<i>Ω = Ω<sub>A</sub> × Ω<sub>B</sub></i>, because any arrangement of A can go with any arrangement of B.</p>
+  <div id="infoMore"><h3>Going further</h3>
+  <p><b>Entropy</b> is the natural log of the ways: <i>S = k<sub>B</sub> ln Ω</i>. This page shows <i>S / k<sub>B</sub></i>. The ways multiply, so the entropies add.</p>
+  <p><b>Temperature</b> tells how much the count grows when a block gets one more unit. A cold block’s count grows by a bigger factor, so units tend to go there.</p>
+  <p>With ε the energy of one unit, this page uses <i>T</i> = <span class="fr"><span>ε</span><span>k<sub>B</sub> ln(factor)</span></span>. It is a good temperature for blocks with many oscillators.</p></div>
+  <h3>How the hopping works</h3><p>At each step two oscillators are picked at random. If the first has a unit, it gives one to the second.</p>
+  <p>Counts are exact. A long one is shown rounded, as 1.23×10¹².</p>
+  <button class="b" data-close>Close</button></div></div>
+<div class="dlg" id="example" role="dialog" aria-modal="true" aria-label="Worked example" hidden><div>
+  <h2>Worked example</h2><p>Block A has 2 oscillators and block B has 3. They share 3 units. How many ways are there to have 1 unit in A and 2 in B?</p>
+  <p><b>Block A:</b> the unit is in the first oscillator or the second. Ω<sub>A</sub> = 2.</p>
+  <p><b>Block B:</b> write out the 2 units in 3 oscillators: 200, 020, 002, 110, 101, 011. Ω<sub>B</sub> = 6.</p>
+  <p><b>Together:</b> each of A’s 2 can go with each of B’s 6, so Ω = 2 × 6 = 12 ways.</p>
+  <button class="b" data-close>Close</button></div></div>
+<div class="dlg" id="bug" role="dialog" aria-modal="true" aria-label="Submit bug" hidden><div>
+  <h2>Submit bug</h2><label>What went wrong?<textarea id="bugText" rows="4"></textarea></label><label>Your email (optional)<input id="bugMail" type="email"></label><p id="bugSay" role="status"></p>
+  <button class="b go" id="bugSend">Send</button> <button class="b" data-close>Close</button></div></div>
+<script>
+// =====================================================================
+// StepHold -- holding a stepper keeps it going (docs/CONVENTIONS.md, "Holding a stepper keeps it going").
+// A button marked data-hold="1" (a ± or ▲▼ stepper) or data-hold="free" (one with no range end, such as a
+// zoom button) is handled here, once for the whole page rather than button by button. Press it (mouse,
+// touch, or Space/Enter on the focused button): it steps at once, then after 0.4 s keeps stepping, 8 steps
+// a second, a little faster once it has been held 2 s. It stops on release, when the pointer leaves the
+// button, when the button loses focus or the page is left, and at the end of the range (its number box's
+// min or max, or a step that changed nothing). Each step is the button's own click handler, so what one step
+// does is unchanged; a quick click is exactly one step (the browser's own click after the press is
+// swallowed). The page may redraw the button while it is held: the repeat carries on with the button that
+// replaced it in the same place.
+// Master copy: tools/step-hold.js. The benches carry it as src/05-step-hold.js and the older sims inline it
+// in their script; keep every copy identical to this one.
+// =====================================================================
+class StepHold {
+  static DELAY = 400;          // ms from the press to the first repeat
+  static EVERY = 125;          // ms between repeats (8 a second)
+  static FAST = 85;            // ms between repeats once held FAST_AFTER ms
+  static FAST_AFTER = 2000;
+  static PATIENCE = 3;         // repeats in a row with nothing changed before it gives up (the end of the range)
+  static SEL = '[data-hold="1"],[data-hold="free"]';
+
+  // env: { doc, now(), later(fn, ms) -> id, cancel(id) }
+  constructor(env) { this.env = env; this.h = null; this.eatUntil = 0; this.key = null; this.pid = null; }
+  static stepper(t) { const b = t && t.closest ? t.closest(StepHold.SEL) : null; return b && !b.disabled ? b : null; }
+  list() { return Array.from(this.env.doc.querySelectorAll(StepHold.SEL)); }
+  static label(b) { return String(b.textContent || '').trim(); }
+
+  // What a step can change: every input's value on the page, and the text of the stepper's own row
+  // (null for a "free" stepper, which is never treated as having reached an end).
+  // the stepper's row: the nearest box around it holding its partner (− with +) and what they change (a number box
+  // or a number shown as text); a ▲▼ pair stacked in its own little box reaches out to the row around it
+  static row(b) {
+    let row = b.parentElement;
+    const done = (r) => r.querySelectorAll(StepHold.SEL).length >= 2 && (r.querySelector('input') || /\d/.test(r.textContent));
+    for (let d = 0; d < 4 && row && row.parentElement && !done(row); d++) row = row.parentElement;
+    return row;
+  }
+  state(b) {
+    if (b.getAttribute('data-hold') === 'free') return null;
+    const row = StepHold.row(b);
+    return Array.from(this.env.doc.querySelectorAll('input')).map((i) => i.value).join('\u0001') + '\u0002' + (row ? row.textContent : '');
+  }
+  // already at the end its row's own number box (or slider) allows, in the direction this button steps
+  atEnd(b) {
+    if (b.getAttribute('data-hold') === 'free') return false;
+    const row = StepHold.row(b), box = row ? Array.from(row.querySelectorAll('input[type=number],input[type=range]')) : [];
+    if (box.length !== 1) return false;
+    const dir = /^[+＋▲▶›]$/.test(StepHold.label(b)) ? 1 : /^[−\-–▼◀‹]$/.test(StepHold.label(b)) ? -1 : 0;
+    const v = parseFloat(String(box[0].value).replace('−', '-')), end = parseFloat(box[0].getAttribute(dir > 0 ? 'max' : 'min'));
+    return !!dir && isFinite(v) && isFinite(end) && dir * (v - end) >= -1e-9 * Math.max(1, Math.abs(end));
+  }
+
+  // how: 'pointer' (x, y: where it was pressed) or 'key'
+  press(b, how, x, y) {
+    this.stop();
+    const h = this.h = { b, how, x, y, at: this.list().indexOf(b), label: StepHold.label(b), t0: this.env.now(), before: null, idle: 0, timer: null };
+    this.eatUntil = Infinity;
+    this.fire(b);
+    if (this.h === h) h.timer = this.env.later(() => this.tick(), StepHold.DELAY);
+  }
+  // the button now: the one pressed, or (after a redraw) the one that replaced it in the same place
+  current() {
+    const h = this.h; if (!h) return null;
+    if (h.b.isConnected) return h.b.disabled ? null : h.b;
+    const c = this.list()[h.at];
+    if (!c || c.disabled || StepHold.label(c) !== h.label) return null;
+    if (h.how === 'pointer' && StepHold.stepper(this.env.doc.elementFromPoint(h.x, h.y)) !== c) return null;
+    h.b = c; if (h.how === 'key' && c.focus) c.focus();
+    return c;
+  }
+  fire(b) { this.h.before = this.state(b); b.click(); }
+  tick() {
+    const h = this.h; if (!h) return;
+    h.timer = null;
+    const b = this.current(); if (!b) return this.stop();
+    if (h.before != null && this.state(b) === h.before) {       // the last step changed nothing (yet): the end of the range, or a slow redraw
+      if (++h.idle >= StepHold.PATIENCE) return this.stop();
+    } else if (this.atEnd(b)) return this.stop();
+    else { h.idle = 0; this.fire(b); if (this.h !== h) return; }
+    h.timer = this.env.later(() => this.tick(), this.env.now() - h.t0 >= StepHold.FAST_AFTER ? StepHold.FAST : StepHold.EVERY);
+  }
+  stop() { const h = this.h; this.h = null; if (h && h.timer != null) this.env.cancel(h.timer); }
+  // the press is over: the browser's own click, which follows within `ms`, is not another step
+  release(ms) { this.stop(); if (this.eatUntil === Infinity) this.eatUntil = this.env.now() + ms; }
+
+  wire(doc, win) {
+    const on = (t, type, fn) => t.addEventListener(type, fn, true);
+    on(doc, 'pointerdown', (e) => {
+      this.eatUntil = 0;
+      const b = e.button === 0 && e.isPrimary !== false ? StepHold.stepper(e.target) : null;
+      if (!b) return;
+      this.pid = e.pointerId; this.press(b, 'pointer', e.clientX, e.clientY);
+    });
+    on(doc, 'pointermove', (e) => {
+      const h = this.h; if (!h || h.how !== 'pointer' || e.pointerId !== this.pid) return;
+      h.x = e.clientX; h.y = e.clientY;
+      const under = StepHold.stepper(doc.elementFromPoint(h.x, h.y)), cur = h.b.isConnected ? h.b : this.current();
+      if (!cur || under !== cur) this.stop();
+    });
+    const up = (e) => { if (e.pointerId !== this.pid || (this.h && this.h.how === 'key')) return; this.pid = null; this.release(1000); };
+    on(doc, 'pointerup', up); on(doc, 'pointercancel', up);
+    on(win, 'click', (e) => { if (e.isTrusted && this.env.now() <= this.eatUntil) { this.eatUntil = 0; e.preventDefault(); e.stopImmediatePropagation(); } });
+    on(doc, 'keydown', (e) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      const b = StepHold.stepper(e.target);
+      if (!b) { this.eatUntil = 0; return; }
+      e.preventDefault();                                          // (the browser's own Enter/Space click, and its key repeat, are not steps)
+      if (e.repeat || (this.h && this.h.how === 'key')) return;
+      this.key = e.key; this.press(b, 'key');
+    });
+    on(doc, 'keyup', (e) => { if (e.key !== this.key) return; this.key = null; e.preventDefault(); if (!this.h || this.h.how === 'key') this.release(300); });
+    on(doc, 'focusout', (e) => { const h = this.h; if (!h || h.how !== 'key' || e.target !== h.b) return;
+      win.setTimeout(() => { if (this.h === h && h.b === e.target && e.target.isConnected) this.stop(); }, 0); });
+    on(doc, 'contextmenu', (e) => { if (this.h) e.preventDefault(); });   // (a long touch is a hold, not a menu)
+    win.addEventListener('blur', () => this.stop());
+    doc.addEventListener('visibilitychange', () => { if (doc.hidden) this.stop(); });
+  }
+  static install(doc, win) {
+    if (win.__stepHold) return win.__stepHold;
+    const S = new StepHold({ doc, now: () => (win.performance ? win.performance.now() : Date.now()), later: (fn, ms) => win.setTimeout(fn, ms), cancel: (id) => win.clearTimeout(id) });
+    win.__stepHold = S; S.wire(doc, win);
+    return S;
+  }
+}
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.addEventListener) StepHold.install(document, window);
+
+// =====================================================================
+// Count -- exact counting with BigInt. Nothing here is rounded.
+//   coins:       ways to get h heads from N coins            N! / (h! (N-h)!)
+//   oscillators: ways to put q units in N oscillators        (q+N-1)! / (q! (N-1)!)
+// =====================================================================
+const Count = {
+  choose(n, k) { if (k < 0 || k > n) return 0n; k = Math.min(k, n - k); let c = 1n; for (let i = 1; i <= k; i++) c = c * BigInt(n - k + i) / BigInt(i); return c; },
+  coins(N, h) { return Count.choose(N, h); },
+  units(N, q) { return N < 1 ? (q === 0 ? 1n : 0n) : Count.choose(q + N - 1, N - 1); },
+  // ways for q = 0..Q in N oscillators, each from the one before
+  row(N, Q) { const r = [1n]; for (let q = 0; q < Q; q++) r.push(r[q] * BigInt(q + N) / BigInt(q + 1)); return r; },
+  // ways for every split: index = units in A
+  splits(NA, NB, q) { const a = Count.row(NA, q), b = Count.row(NB, q); return a.map((w, i) => w * b[q - i]); },
+  // every arrangement of q units in N oscillators, as arrays (for small cases only)
+  list(N, q) { if (N === 1) return [[q]]; const out = []; for (let k = q; k >= 0; k--) for (const r of Count.list(N - 1, q - k)) out.push([k, ...r]); return out; },
+  // natural log of a count, however big (entropy, in units of k_B)
+  ln(b) { if (b <= 0n) return -Infinity; const s = b.toString(), k = Math.max(0, s.length - 16); return Math.log(Number(s.slice(0, s.length - k))) + k * Math.LN10; },
+  // the factor by which N oscillators' ways grow when they get one more unit: (q+N)/(q+1)
+  grow(N, q) { return (q + N) / (q + 1); },
+  // a / b as a number, when both may be far too big for one
+  ratio(a, b) { if (b === 0n) return 0; const n = 10n ** 15n; if (a <= b * 1000n) return Number(a * n / b) / 1e15; return Number(a / b); },
+};
+
+const Num = {
+  SUP: { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' },
+  // 1234567 -> "1,234,567"; from ten digits on, "1.23×10¹²" (rounded for reading; the count itself is exact)
+  big(b) { const s = b.toString(); if (s.length <= 9) return s.replace(/\B(?=(\d{3})+$)/g, ','); let e = s.length - 1, m = Math.round(Number(s.slice(0, 5)) / 100); if (m >= 1000) { m = 100; e++; }
+    return (m / 100).toFixed(2) + '×10' + String(e).replace(/\d/g, (d) => Num.SUP[d]); },
+  exact(b) { return b.toString().length <= 9; },
+  // a share as a percentage that never reads 0 or 100 unless it is
+  pct(a, b) { if (a === b) return '100 %'; const p = Count.ratio(a, b) * 100; if (a === 0n) return '0 %'; if (p < 0.01) return '< 0.01 %'; if (p > 99.99) return '> 99.99 %'; return (p >= 10 ? p.toFixed(1) : p.toFixed(2)) + ' %'; },
+  // a plain number to three figures
+  sig(x) { return x >= 999.5 ? Num.big(BigInt(Math.round(x))) : x === 0 ? '0' : x < 0.001 ? 'less than 0.001' : x.toPrecision(3); },
+};
+
+// =====================================================================
+// Model -- what is on the page. Three activities ("modes"):
+//   coins  N coins, each heads or tails
+//   block  one block of N oscillators holding q energy units, and a log of the microstates seen
+//   two    blocks A and B (NA and NB oscillators) sharing q units, which can hop
+// No drawing and no DOM here.
+//
+// The hop: pick two different oscillators at random, all pairs alike; if the first has a unit, one moves to the
+// second. Every step is as likely as its reverse, so in the long run every microstate is equally likely. (Picking
+// a random UNIT instead would favor some microstates over others.) An attempt with nothing to move counts as time.
+// =====================================================================
+const MODES = ['coins', 'block', 'two'];
+const LIMIT = { coins: { N: [1, 100] }, block: { N: [1, 8], q: [0, 12] }, two: { NA: [1, 500], NB: [1, 500], q: [0, 1000] } };
+const DEFAULT = { v: 1, mode: 'coins', coins: { N: 4 }, block: { N: 3, q: 3 }, two: { NA: 3, NB: 3, q: 6 } };
+const PRESETS = [
+  { key: 'small', label: '3 and 3 oscillators, 6 units', two: { NA: 3, NB: 3, q: 6 } },
+  { key: 'uneven', label: '3 and 6 oscillators, 12 units', two: { NA: 3, NB: 6, q: 12 } },
+  { key: 'medium', label: '30 and 30 oscillators, 60 units', two: { NA: 30, NB: 30, q: 60 } },
+  { key: 'mixed', label: '10 and 40 oscillators, 100 units', two: { NA: 10, NB: 40, q: 100 } },
+  { key: 'large', label: '300 and 300 oscillators, 600 units', two: { NA: 300, NB: 300, q: 600 } },
+];
+const whole = (x, lo, hi, d) => { const n = typeof x === 'number' ? x : parseInt(x, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : d; };
+const SEEN_MAX = 3000;
+
+class Model {
+  constructor(setup, rnd) { this.rnd = rnd || Math.random; this.rev = 0; this.events = []; this.load(setup || DEFAULT); this.base = this.setup; }
+
+  // ---- a setup in, a setup out (the same format as links and tasks)
+  static clean(o) { o = o && typeof o === 'object' ? o : {}; const D = DEFAULT, L = LIMIT, s = { v: 1, mode: MODES.includes(o.mode) ? o.mode : D.mode };
+    const c = o.coins || {}, N = whole(c.N, ...L.coins.N, Array.isArray(c.heads) && c.heads.length ? whole(c.heads.length, ...L.coins.N) : D.coins.N);
+    s.coins = { N, heads: Array.from({ length: N }, (_, i) => (Array.isArray(c.heads) && c.heads[i] ? 1 : 0)) };
+    const b = o.block || {}, bn = whole(b.N, ...L.block.N, D.block.N), bq = whole(b.q, ...L.block.q, D.block.q), fits = (u, n, q) => Array.isArray(u) && u.length === n && u.every((x) => Number.isInteger(x) && x >= 0) && u.reduce((a, x) => a + x, 0) === q;
+    s.block = { N: bn, q: bq, units: fits(b.units, bn, bq) ? b.units.slice() : Model.heap(bn, bq), seen: [] };
+    const seen = new Set(); for (const u of Array.isArray(b.seen) ? b.seen.slice(0, SEEN_MAX) : []) if (fits(u, bn, bq) && !seen.has(u.join())) { seen.add(u.join()); s.block.seen.push(u.slice()); }
+    if (!seen.has(s.block.units.join())) s.block.seen.push(s.block.units.slice());
+    const t = o.two || {}, NA = whole(t.NA, ...L.two.NA, D.two.NA), NB = whole(t.NB, ...L.two.NB, D.two.NB), q = whole(t.q, ...L.two.q, D.two.q);
+    let u = t.units; if (!fits(u, NA + NB, q)) { const qA = whole(t.qA, 0, q, q); u = [...Model.spread(NA, qA), ...Model.spread(NB, q - qA)]; }
+    s.two = { NA, NB, q, units: u.slice() }; return s; }
+  static heap(N, q) { const u = new Array(N).fill(0); u[0] = q; return u; }
+  static spread(N, q) { return Array.from({ length: N }, (_, i) => Math.floor(q / N) + (i < q % N ? 1 : 0)); }
+  load(o) { const s = Model.clean(o); this.mode = s.mode; this.coins = s.coins; this.block = s.block; this.two = s.two; this.running = false; this.clearRecord(); this.bump(); }
+  get setup() { return JSON.parse(JSON.stringify({ v: 1, mode: this.mode, coins: this.coins, block: this.block, two: this.two })); }
+  bump() { this.rev++; }
+  event(name) { this.events.push(name); }
+  clearRecord() { this.flips = new Array(this.coins.N + 1).fill(0); this.flipCount = 0; this.stay = new Array(this.two.q + 1).fill(0); this.stay[this.qA] = 0; this.hops = 0; this.trace = [this.qA]; this.last = null; this.bump(); }
+
+  // ---- coins
+  get heads() { return this.coins.heads.reduce((a, x) => a + x, 0); }
+  setCoins(N) { N = whole(N, ...LIMIT.coins.N, this.coins.N); if (N === this.coins.N) return; this.coins = { N, heads: Array.from({ length: N }, (_, i) => this.coins.heads[i] || 0) }; this.clearRecord(); }
+  turn(i) { this.coins.heads[i] = this.coins.heads[i] ? 0 : 1; this.bump(); }
+  flipAll(times = 1) { for (let k = 0; k < times; k++) { for (let i = 0; i < this.coins.N; i++) this.coins.heads[i] = this.rnd() < 0.5 ? 1 : 0; this.flips[this.heads]++; this.flipCount++; } this.bump(); }
+
+  // ---- one block
+  setBlock(k, v) { const n = whole(v, ...LIMIT.block[k], this.block[k]); if (n === this.block[k]) return; const o = { ...this.block, [k]: n }; this.block = { N: o.N, q: o.q, units: Model.heap(o.N, o.q), seen: [Model.heap(o.N, o.q)] }; this.last = null; this.bump(); }
+  note() { const k = this.block.units.join(); if (this.block.seen.length < SEEN_MAX && !this.block.seen.some((u) => u.join() === k)) this.block.seen.push(this.block.units.slice()); }
+
+  // ---- two blocks
+  get qA() { let s = 0; for (let i = 0; i < this.two.NA; i++) s += this.two.units[i]; return s; }
+  setTwo(o) { const was = this.two, L = LIMIT.two, t = { NA: whole(o.NA, ...L.NA, was.NA), NB: whole(o.NB, ...L.NB, was.NB), q: whole(o.q, ...L.q, was.q) };
+    if (t.NA === was.NA && t.NB === was.NB && t.q === was.q) return; const qA = o.qA == null ? (this.qA === was.q ? t.q : Math.min(t.q, this.qA)) : whole(o.qA, 0, t.q, t.q);
+    this.two = { ...t, units: [...Model.spread(t.NA, qA), ...Model.spread(t.NB, t.q - qA)] }; this.clearRecord(); }
+  // so many units in A, spread evenly inside each block: a fresh start
+  setSplit(qA) { const t = this.two; qA = whole(qA, 0, t.q, this.qA); t.units = [...Model.spread(t.NA, qA), ...Model.spread(t.NB, t.q - qA)]; this.clearRecord(); }
+  // one unit across: from the fullest oscillator of one block to the emptiest of the other
+  cross(toB) { const { NA, NB, units } = this.two, from = toB ? [0, NA] : [NA, NA + NB], to = toB ? [NA, NA + NB] : [0, NA]; let f = -1, g = -1;
+    for (let i = from[0]; i < from[1]; i++) if (units[i] > 0 && (f < 0 || units[i] > units[f])) f = i; for (let i = to[0]; i < to[1]; i++) if (g < 0 || units[i] < units[g]) g = i;
+    return f >= 0 && this.move(f, g); }
+  // one unit by hand, in the open activity (block or two)
+  move(i, j) { const u = this.mode === 'block' ? this.block.units : this.two.units; if (i === j || !(u[i] > 0) || !(j in u)) return false; u[i]--; u[j]++; this.last = j;
+    if (this.mode === 'block') this.note(); else { this.trace.push(this.qA); this.trim(); } this.bump(); return true; }
+  // n random hops (attempts); the time spent at each split is counted
+  hop(n = 1) { const blk = this.mode === 'block', u = blk ? this.block.units : this.two.units, N = u.length, NA = this.two.NA; if (N < 2) return; let qA = this.qA;
+    for (let k = 0; k < n; k++) { const i = Math.floor(this.rnd() * N); let j = Math.floor(this.rnd() * (N - 1)); if (j >= i) j++;
+      if (u[i] > 0) { u[i]--; u[j]++; this.last = j; if (blk) this.note(); else qA += (j < NA) - (i < NA); }
+      if (!blk) { this.stay[qA]++; this.hops++; } }
+    if (!blk) { this.trace.push(qA); this.trim(); } this.bump(); }
+  trim() { if (this.trace.length > 1200) this.trace = this.trace.filter((_, i) => i % 2 === 0); }
+
+  // ---- the numbers
+  splits() { const { NA, NB, q } = this.two, k = NA + '|' + NB + '|' + q; if (this._k !== k) { this._k = k; this._s = Count.splits(NA, NB, q); this._m = this._s.reduce((a, b) => (b > a ? b : a), 0n); this._t = Count.units(NA + NB, q); } return this._s; }
+  info() { if (this.mode === 'coins') { const N = this.coins.N, h = this.heads; return { N, heads: h, ways: Count.coins(N, h), total: 2n ** BigInt(N) }; }
+    if (this.mode === 'block') { const { N, q, units, seen } = this.block; return { N, q, units, ways: Count.units(N, q), found: seen.length }; }
+    const s = this.splits(), { NA, NB, q } = this.two, a = this.qA; return { NA, NB, q, qA: a, qB: q - a, waysA: Count.units(NA, a), waysB: Count.units(NB, q - a), ways: s[a], total: this._t, max: this._m, most: s.map((w, i) => (w === this._m ? i : -1)).filter((i) => i >= 0),
+      SA: Count.ln(Count.units(NA, a)), SB: Count.ln(Count.units(NB, q - a)), S: Count.ln(s[a]), growA: Count.grow(NA, a), growB: Count.grow(NB, q - a),
+      toB: a > 0 ? Count.ratio(s[a - 1], s[a]) : null, toA: a < q ? Count.ratio(s[a + 1], s[a]) : null }; }
+  // plain JSON for a page around it (counts beyond 2^53 go as text)
+  summary() { const plain = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'bigint' ? (v <= 9007199254740991n ? Number(v) : v.toString()) : v))), b = this.base, now = this.setup, m = this.mode;
+    const pick = (s) => { const o = { ...s[m] }; delete o.seen; return JSON.stringify(o); }; const diff = b && (b.mode !== m || pick(b) !== pick(now)) || (m === 'block' && this.block.seen.length > 1);
+    return { mode: m, parts: m === 'coins' ? [{ kind: 'coins', id: 'c', heads: this.coins.heads.slice() }] : m === 'block' ? [{ kind: 'block', id: 'A', N: this.block.N, units: this.block.units.slice() }]
+      : [{ kind: 'block', id: 'A', N: this.two.NA, units: this.two.units.slice(0, this.two.NA) }, { kind: 'block', id: 'B', N: this.two.NB, units: this.two.units.slice(this.two.NA) }],
+      derived: plain(this.info()), run: { running: this.running, t: this.hops, ended: false }, changed: { count: diff ? 1 : 0 } }; }
+}
+
+// =====================================================================
+// The address and the page around it (docs/BENCH-TASKS.md, protocol version 1).
+//   ?mode=coins|block|two  &N= &q= (coins, block)  &NA= &NB= &q= &qA= (two)  or  ?setup=<base64url of a setup>
+//   &hide=ways,chart,...   leaves read-outs out, for predicting first (with or without a task)
+//   &layers=entropy,temperature   opens the optional layers (off otherwise; in a task they are not offered unless named here)
+//   &task=1 &lock=...      a graded task: the activity tabs, presets and "All sims" go; ↺ returns to the task's setup
+// lock: mode is always locked in a task; N, q (sizes), move (dragging, coins), run, jump (all in A/B, tapping a bar)
+// hide: ways (every count), product (two blocks: A × B only), total, share, ratio, average, chart, trace, log (the list)
+// =====================================================================
+const B64 = {
+  enc(o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec(s) { try { let b = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; const o = JSON.parse(decodeURIComponent(escape(atob(b)))); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } },
+};
+class Task {
+  constructor(search) { let q; try { q = new URLSearchParams(search || ''); } catch (e) { q = new URLSearchParams(''); } const set = (k) => new Set(String(q.get(k) || '').split(',').map((s) => s.trim()).filter(Boolean));
+    this.on = q.get('task') === '1' || q.get('task') === 'true'; this.lock = this.on ? set('lock') : new Set(); this.hide = set('hide'); this.layers = set('layers'); this.big = q.get('big') === '1';
+    if (this.hide.has('ways')) for (const w of ['product', 'total', 'share', 'ratio', 'chart']) this.hide.add(w);
+    this.setup = q.get('setup') ? B64.dec(q.get('setup')) : null;
+    if (!this.setup && MODES.includes(q.get('mode'))) { const m = q.get('mode'), o = {}; for (const k of ['N', 'q', 'NA', 'NB', 'qA']) if (q.get(k) != null && /^\d+$/.test(q.get(k))) o[k] = +q.get(k); this.setup = { mode: m, [m]: o }; } }
+  locked(w) { return this.lock.has(w) || this.lock.has('all'); }
+  shows(w) { return !this.hide.has(w); }
+  // may a saved setup b replace the task's own setup a?
+  lawful(a, b) { if (a.mode !== b.mode) return false; const x = a[a.mode], y = b[b.mode]; if (this.locked('N') && ['N', 'NA', 'NB'].some((k) => x[k] !== y[k])) return false; if (this.locked('q') && x.q !== y.q) return false;
+    if (this.locked('move') && JSON.stringify(x.units || x.heads) !== JSON.stringify(y.units || y.heads)) return false; return true; }
+}
+class Protocol {
+  constructor(model, task, post, now) { this.m = model; this.task = task; this.post = post; this.now = now || (() => Date.now()); this.last = -1e9; this.sent = -1; this.was = false; }
+  send(type, extra) { if (this.post) this.post({ source: 'bench', v: 1, lab: 'microstates', type, ...extra }); }
+  ready() { this.send('ready'); this.state(); }
+  state() { this.last = this.now(); this.sent = this.m.rev; this.send('state', { state: this.m.summary(), setup: B64.enc(this.m.setup) }); }
+  pulse() { while (this.m.events.length) this.send('event', { name: this.m.events.shift(), data: {} }); if (this.m.rev !== this.sent && this.now() - this.last >= 200) this.state(); }
+  receive(d) { if (!d || d.source !== 'task' || d.v !== 1) return false; const m = this.m;
+    if (d.type === 'get') this.state(); else if (d.type === 'reset') { m.load(m.base); this.state(); } else if (d.type === 'run') { if (!this.task.locked('run')) m.running = true; } else if (d.type === 'pause') m.running = false;
+    else if (d.type === 'load') { const o = B64.dec(d.setup); if (!o) return false; const next = Model.clean(o); if (this.task.on && !this.task.lawful(m.base, next)) return false; m.load(next); this.state(); } else return false; return true; }
+}
+
+// =====================================================================
+// View -- the canvases: ways for every macrostate as bars (with what the run has actually done as an outline), the
+// entropies as curves (optional layer), the units in A as time passes, and a big block as a grid of oscillators.
+// =====================================================================
+const View = {
+  C: { bg: '#0f1a25', bar: '#4f8fce', now: '#f2b632', seen: '#8ee0a8', text: '#e9f0f6', dim: '#b4c1cd', grid: '#2b3b4a', A: '#f0a070', B: '#7fbdf0' },
+  size(c) { const d = window.devicePixelRatio || 1, w = Math.round(c.clientWidth), h = Math.round(c.clientHeight); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = View.C.bg; g.fillRect(0, 0, w, h); return { g, w, h }; },
+  step(n, room) { for (const s of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]) if (n / s <= room) return s; return 1000; },
+  font(g, bold, size) { g.font = (bold ? '600 ' : '') + size + 'px system-ui,sans-serif'; },
+  ticks(g, o, n, L, bw, y, w, h) { g.strokeStyle = View.C.dim; g.lineWidth = 1; g.beginPath(); g.moveTo(L, y + 0.5); g.lineTo(L + n * bw, y + 0.5); g.stroke(); View.font(g, 0, 12); g.fillStyle = View.C.dim; g.textAlign = 'center';
+    const st = View.step(n - 1, n * bw / 34); for (let i = 0; i < n; i += st) { const m = g.measureText(String(i)).width / 2 + 2; g.fillText(String(i), Math.min(w - m, Math.max(m, L + (i + 0.5) * bw)), y + 15); } g.fillText(o.xlab, w / 2, h - 8); },
+  // o: { ways: BigInt[], max, now, seen: number[] | null (counts), xlab, title }
+  bars(c, o) { const { g, w, h } = View.size(c), C = View.C, n = o.ways.length, L = 10, R = 10, T = 46, B = 38, W = w - L - R, H = h - T - B, bw = W / n, few = bw >= 26;
+    const tot = o.seen ? o.seen.reduce((a, b) => a + b, 0) : 0, by = Math.ceil(n / 75), seen = []; // with many bars the record is averaged over a few neighbors
+    if (tot) for (let i = 0; i < n; i += by) { const part = o.seen.slice(i, i + by), v = part.reduce((a, b) => a + b, 0) / part.length; for (const _ of part) seen.push(v); }
+    let sum = 0n; for (const x of o.ways) sum += x; const peak = Count.ratio(o.max, sum), top = Math.max(1, tot ? Math.max(...seen) / tot / peak : 0), y = (r) => H * r / top;
+    g.textBaseline = 'middle'; View.font(g, 1, 13); g.fillStyle = C.text; g.textAlign = 'left'; g.fillText(o.title, L, 13); const tw = g.measureText(o.title).width;
+    if (tot) { View.font(g, 0, 12); g.fillStyle = C.seen; const t = 'green: how often it has happened'; if (g.measureText(t).width + tw + 20 < W) { g.textAlign = 'right'; g.fillText(t, w - R, 13); } else g.fillText(t, L, 29); }
+    for (let i = 0; i < n; i++) { const x = L + i * bw, bh = Math.max(0.5, y(Count.ratio(o.ways[i], o.max))), gap = Math.min(4, bw * 0.16), bb = i === o.now ? Math.max(3, bw - 2 * gap) : bw - 2 * gap;
+      g.fillStyle = i === o.now ? C.now : C.bar; g.fillRect(x + bw / 2 - bb / 2, T + H - bh, bb, bh); const sh = tot && seen[i] ? y(seen[i] / tot / peak) : 0;
+      if (sh && by === 1 && bw > 6) { g.strokeStyle = C.seen; g.lineWidth = 2; g.strokeRect(x + gap + 1, T + H - sh, bw - 2 * gap - 2, sh); }
+      if (few) { const s = Num.big(o.ways[i]); View.font(g, 1, 12); if (g.measureText(s).width < bw + 2) { g.fillStyle = C.text; g.textAlign = 'center'; g.fillText(s, x + bw / 2, T + H - Math.max(bh, sh) - 8); } } }
+    if (tot && (by > 1 || bw <= 6)) { g.strokeStyle = C.seen; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < n; i++) { const yy = T + H - y(seen[i] / tot / peak); if (i) g.lineTo(L + i * bw, yy); else g.moveTo(L, yy); g.lineTo(L + (i + 1) * bw, yy); } g.stroke(); }
+    if (!few) { const x = L + (o.now + 0.5) * bw; g.fillStyle = C.now; g.beginPath(); g.moveTo(x, T + H + 1); g.lineTo(x - 5, T + H + 8); g.lineTo(x + 5, T + H + 8); g.fill(); }
+    View.ticks(g, o, n, L, bw, T + H, w, h); View.geo = { L, bw, n }; },
+  // the optional entropy picture: ln of the ways of A, of B and of both, for every split
+  curves(c, o) { const { g, w, h } = View.size(c), C = View.C, n = o.SA.length, L = 10, R = 10, T = 36, B = 38, W = w - L - R, H = h - T - B, bw = W / n, S = o.SA.map((x, i) => x + o.SB[i]), top = Math.max(1, ...S), X = (i) => L + (i + 0.5) * bw, Y = (v) => T + H * (1 - v / top);
+    g.textBaseline = 'middle'; View.font(g, 1, 13); g.textAlign = 'left'; let x = L; for (const [t, col] of [['Entropy:', C.text], ['A', C.A], ['B', C.B], ['A + B', C.now]]) { g.fillStyle = col; g.fillText(t, x, 13); x += g.measureText(t).width + 14; }
+    for (const [s, col] of [[o.SA, C.A], [o.SB, C.B], [S, C.now]]) { g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); s.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(X(o.now), Y(s[o.now]), 5, 0, 7); g.fill(); }
+    View.ticks(g, o, n, L, bw, T + H, w, h); View.geo = { L, bw, n }; },
+  hitBar(px) { const o = View.geo; if (!o) return -1; const i = Math.floor((px - o.L) / o.bw); return i >= 0 && i < o.n ? i : -1; },
+  trace(c, o) { const { g, w, h } = View.size(c), C = View.C, L = 40, R = 10, T = 24, B = 10, H = h - T - B, y = (v) => T + H * (1 - (o.q ? v / o.q : 0)); g.textBaseline = 'middle';
+    View.font(g, 1, 13); g.fillStyle = C.text; g.textAlign = 'left'; g.fillText('Units in A, as time passes →', L, 10);
+    View.font(g, 0, 12); g.fillStyle = C.dim; g.textAlign = 'right'; for (const v of [0, o.q]) { g.fillText(String(v), L - 5, y(v)); g.strokeStyle = C.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - R, y(v)); g.stroke(); }
+    if (o.best != null) { g.strokeStyle = C.bar; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(L, y(o.best)); g.lineTo(w - R, y(o.best)); g.stroke(); g.setLineDash([]); }
+    const n = o.t.length, X = (i) => L + (w - L - R - 5) * i / Math.max(60, n - 1); g.strokeStyle = C.now; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); o.t.forEach((v, i) => { if (i) g.lineTo(X(i), y(v)); else g.moveTo(X(i), y(v)); }); g.stroke();
+    g.fillStyle = C.now; g.beginPath(); g.arc(X(n - 1), y(o.t[n - 1]), 4, 0, 7); g.fill(); },
+  // one square for each oscillator, brighter with more units; `full` units is the brightest
+  grid(c, units, full) { const { g, w, h } = View.size(c), n = units.length; let col = 1; while (col * Math.floor(h / (w / col)) < n && col < 1000) col++; const s = Math.min(w / col, 34);
+    for (let i = 0; i < n; i++) { const k = Math.min(1, units[i] / full), x = (i % col) * s, y = Math.floor(i / col) * s; g.fillStyle = units[i] ? `rgb(${Math.round(80 + 175 * k)},${Math.round(66 + 141 * k)},${Math.round(50 + 70 * k)})` : '#223140'; g.fillRect(x + 0.5, y + 0.5, s - 1, s - 1);
+      if (s >= 17) { g.fillStyle = k > 0.45 ? '#1d1503' : '#f2e6cf'; View.font(g, 1, Math.max(11, Math.min(13, s * 0.6))); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(units[i]), x + s / 2, y + s / 2 + 0.5); } } },
+};
+
+// =====================================================================
+// App -- the page: builds the picture and the panel for the open activity, and turns clicks, drags and keys into
+// calls on the Model. Units are moved by dragging, or by picking an oscillator and then another (thumb, keyboard).
+// Two optional layers for a second day, off until asked for: entropy (ln of the ways) and temperature (how much the
+// count grows per unit added).
+// =====================================================================
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const App = {
+  SMALL: 10, SMALLQ: 30, picked: null, speed: 'slow', drag: null, shape: '', shown: -1,
+  start() { const task = this.task = new Task(location.search), m = this.m = new Model(task.setup || DEFAULT); m.base = m.setup; window.__micro = m; this.layer = { entropy: task.layers.has('entropy'), temperature: task.layers.has('temperature') };
+    if (task.on) { document.body.classList.add('task'); $('#tabs').hidden = true; $('#all').hidden = true; if (!task.layers.size) $('#infoMore').hidden = true; } if (task.big) document.body.classList.add('big');
+    const framed = (() => { try { return window.parent !== window; } catch (e) { return true; } })(); this.proto = new Protocol(m, task, framed && task.on ? (x) => window.parent.postMessage(x, '*') : null);
+    window.addEventListener('message', (e) => { if (framed && task.on && e.source === window.parent && this.proto.receive(e.data)) this.draw(); });
+    $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { m.running = false; m.mode = b.dataset.mode; this.picked = null; m.last = null; m.bump(); this.draw(); } };
+    $('#reset').onclick = () => { const mode = m.mode; m.load(m.base); if (!task.on) { m.mode = mode; m.bump(); } this.picked = null; this.shape = ''; this.draw(); };
+    const menu = $('#menu'), mb = $('#menuB'), shut = () => { menu.hidden = true; mb.setAttribute('aria-expanded', 'false'); }; mb.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; mb.setAttribute('aria-expanded', String(!menu.hidden)); }; document.addEventListener('click', (e) => { if (!menu.contains(e.target)) shut(); });
+    for (const b of $$('[data-dlg]')) b.onclick = () => { shut(); this.back = mb; const d = $('#' + b.dataset.dlg); d.hidden = false; $('[data-close]', d).focus({ preventScroll: true }); };
+    const close = () => { for (const d of $$('.dlg')) d.hidden = true; if (this.back) this.back.focus(); this.back = null; }; for (const b of $$('[data-close]')) b.onclick = close; for (const d of $$('.dlg')) d.onclick = (e) => { if (e.target === d) close(); };
+    document.addEventListener('keydown', (e) => { const dlg = $$('.dlg').find((d) => !d.hidden); if (dlg && e.key === 'Tab') { const f = $$('button,input,textarea', dlg), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+      if (e.key === 'Escape') { if (dlg) close(); else if (!menu.hidden) { shut(); mb.focus(); } else if (this.picked != null) { this.picked = null; this.draw(); } } });
+    $('#bugSend').onclick = () => this.bug(); $('#chart').onclick = (e) => this.tapBar(e);
+    this.dragging(); this.draw(); window.addEventListener('resize', () => this.draw());
+    if (framed && task.on) { this.proto.ready(); const card = $('[data-bench-card]'), size = () => { const r = card.getBoundingClientRect(); this.proto.send('size', { width: Math.ceil(r.right + scrollX), height: Math.ceil(r.bottom + scrollY) }); }; new ResizeObserver(size).observe(card); size(); }
+    let t0 = 0, owe = 0; const tick = (t) => { const dt = Math.min(0.1, (t - t0) / 1000); t0 = t; if (m.running && !this.drag) { const slow = this.speed === 'slow', N = m.mode === 'two' ? m.two.units.length : 8; owe += dt * (m.mode === 'coins' ? (slow ? 2 : 60) : slow ? 4 : Math.max(400, 8 * N)); const k = Math.floor(owe); if (k) { owe -= k; if (m.mode === 'coins') m.flipAll(k); else m.hop(k); } }
+      if (m.rev !== this.shown) this.draw(); this.proto.pulse(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); },
+
+  stepper(id, label, v, lim) { return `<label for="${id}">${label}</label><div class="step"><button data-hold="1" data-step="${id}" data-d="-1" aria-label="${label}: one fewer">−</button><input id="${id}" type="number" inputmode="numeric" min="${lim[0]}" max="${lim[1]}" value="${v}"><button data-hold="1" data-step="${id}" data-d="1" aria-label="${label}: one more">+</button></div>`; },
+  small() { const t = this.m.two; return t.NA <= this.SMALL && t.NB <= this.SMALL && t.q <= this.SMALLQ; },
+  // The stage is rebuilt when a size changes; the panel only with the activity or a layer, so a number being typed (or
+  // a stepper being held) is never replaced under the student. Read-outs are updated in place.
+  build(panel) { const m = this.m, T = this.task, lk = (w) => T.locked(w), st = $('#stage'), pl = $('#play'), pn = $('#panel'), k = m.mode, L = LIMIT[k], dl = (rows) => { const r = rows.filter(Boolean); return r.length ? '<dl>' + r.map(([t, id]) => `<dt>${t}</dt><dd data-r="${id}"></dd>`).join('') + '</dl>' : ''; }, err = '<p class="err" id="err" role="alert" hidden></p>';
+    const oscs = (from, n) => `<div class="oscs">${Array.from({ length: n }, (_, i) => `<button class="osc" data-i="${from + i}"></button>`).join('')}</div>`, run = lk('run') ? '' : '<button class="b go" id="run">▶ Run</button><button class="b" id="speed"></button>';
+    if (k === 'coins') { st.innerHTML = `<div class="coins${m.coins.N > 40 ? ' many crowd' : m.coins.N > 16 ? ' many' : ''}">${m.coins.heads.map((_, i) => `<button class="coin" data-c="${i}"${lk('move') ? ' disabled' : ''}></button>`).join('')}</div>`;
+      if (panel) pl.innerHTML = lk('run') ? '' : `${run}<button class="b" id="flip">Flip all once</button><button class="b" id="clear">Clear the record</button>`;
+      if (panel) pn.innerHTML = (lk('N') ? '' : `<div class="set">${this.stepper('N', 'Coins', m.coins.N, L.N)}</div>${err}`) + dl([['Macrostate', 'macro']]) + (T.shows('ways') ? '<div class="main">Ways to get it<br><b data-r="ways"></b></div>' : '') + dl([T.shows('total') && ['All the ways these coins can land', 'total'], T.shows('share') && ['Share of all the ways', 'share'], !lk('run') && ['Flips recorded', 'flips']])
+        + `<p class="hint">The exact row of heads and tails is the microstate. The number of heads is the macrostate.</p>${lk('move') ? '' : '<p class="hint">Tap a coin to turn it over.</p>'}`; }
+    else if (k === 'block') { st.innerHTML = `<div class="blk A"><h2>One block <span data-r="unitsA"></span></h2>${oscs(0, m.block.N)}</div>`; if (panel) pl.innerHTML = run;
+      if (panel) pn.innerHTML = (lk('N') && lk('q') ? '' : `<div class="set">${lk('N') ? '' : this.stepper('N', 'Oscillators', m.block.N, L.N)}${lk('q') ? '' : this.stepper('q', 'Energy units', m.block.q, L.q)}</div>${err}`) + dl([['This microstate', 'micro'], ['Different microstates found', 'found']]) + (T.shows('ways') ? '<div class="main">Ways in all<br><b data-r="ways"></b></div>' : '') + (T.shows('log') ? '<div class="log" id="log" role="group" aria-label="Microstates found" tabindex="0"></div>' : '') + (lk('move') ? '' : '<p class="hint">Drag a unit to another oscillator, or tap one oscillator and then another.</p>'); }
+    else { const s = this.small(), y = this.layer, offer = !T.on || T.layers.size; st.innerHTML = `<div class="pair">${['A', 'B'].map((x) => `<div class="blk ${x}"><h2>Block ${x} <span data-r="units${x}"></span></h2>${s ? oscs(x === 'A' ? 0 : m.two.NA, m.two['N' + x]) : `<canvas id="g${x}" role="img"></canvas>`}</div>`).join('')}</div>`;
+      if (panel) pl.innerHTML = run + (lk('move') ? '' : '<button class="b" data-hold="free" id="toB">1 unit A → B</button><button class="b" data-hold="free" id="toA">1 unit B → A</button>') + (lk('jump') || lk('move') ? '' : '<button class="b" id="allA">All in A</button>');
+      if (panel) pn.innerHTML = (T.on ? '' : `<select class="b" id="preset" aria-label="Ready-made sizes"><option value="">Ready-made sizes…</option>${PRESETS.map((p) => `<option value="${p.key}">${p.label}</option>`).join('')}</select>`)
+        + (lk('N') && lk('q') ? '' : `<div class="set">${lk('N') ? '' : this.stepper('NA', 'Oscillators in A', m.two.NA, L.NA) + this.stepper('NB', 'Oscillators in B', m.two.NB, L.NB)}${lk('q') ? '' : this.stepper('q', 'Energy units', m.two.q, L.q)}</div>${err}`)
+        + dl(T.shows('ways') ? [['Ways for A alone', 'waysA'], ['Ways for B alone', 'waysB']] : []) + (T.shows('product') ? '<div class="main">Ways for this split: A × B<br><b data-r="ways"></b></div>' : '')
+        + dl([T.shows('total') && ['All splits together', 'total'], T.shows('share') && ['This split’s share', 'share'], T.shows('average') && ['Units per oscillator, A', 'avA'], T.shows('average') && ['Units per oscillator, B', 'avB'], T.shows('ratio') && !y.temperature && ['One unit A → B: ways ×', 'toB'], T.shows('ratio') && !y.temperature && ['One unit B → A: ways ×', 'toA']])
+        + (y.entropy || y.temperature ? `<table class="layer"><tr><td></td><th scope="col">A</th><th scope="col">B</th></tr>${y.entropy ? '<tr><th scope="row">Entropy, ln(ways)</th><td data-r="SA"></td><td data-r="SB"></td></tr><tr><th scope="row">Both, A + B</th><td colspan="2" data-r="S"></td></tr>' : ''}${y.temperature ? '<tr><th scope="row">1 more unit: ×</th><td data-r="growA"></td><td data-r="growB"></td></tr><tr><th scope="row">Temperature, <i>k</i><sub>B</sub><i>T / ε</i></th><td data-r="TA"></td><td data-r="TB"></td></tr>' : ''}</table>` : '')
+        + (offer ? `<div class="row"><button class="b${y.entropy ? ' on' : ''}" id="entropy" aria-pressed="${y.entropy}">Entropy</button><button class="b${y.temperature ? ' on' : ''}" id="temperature" aria-pressed="${y.temperature}">Temperature</button></div>` : '')
+        + (y.entropy || y.temperature ? '' : '<p class="hint" id="squares">Each square is an oscillator: brighter means more units.</p>'); }
+    this.wire(panel); if (!panel) return; pl.hidden = !pl.innerHTML; $('#chart').hidden = k === 'block' || !T.shows('chart'); $('#trace').hidden = k !== 'two' || !T.shows('trace') || lk('run'); },
+  wire(panel) { const m = this.m; for (const c of $$('.coin')) c.onclick = () => m.turn(+c.dataset.c); if (!panel) return; const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
+    on('run', () => { m.running = !m.running; m.event(m.running ? 'run-start' : 'run-stop'); this.picked = null; m.bump(); }); on('speed', () => { this.speed = this.speed === 'slow' ? 'fast' : 'slow'; m.bump(); });
+    on('flip', () => m.flipAll()); on('clear', () => m.clearRecord()); on('toB', () => m.cross(true)); on('toA', () => m.cross(false)); on('allA', () => m.setSplit(m.two.q));
+    for (const y of ['entropy', 'temperature']) on(y, () => { this.layer[y] = !this.layer[y]; this.draw(); });
+    const pr = $('#preset'); if (pr) pr.onchange = () => { const p = PRESETS.find((x) => x.key === pr.value); if (p) { m.running = false; this.say(''); this.picked = null; m.setTwo({ ...p.two, qA: p.two.q }); m.setSplit(p.two.q); this.draw(); } };
+    for (const b of $$('[data-step]')) b.onclick = () => { this.say(''); this.put(b.dataset.step, this.val(b.dataset.step) + +b.dataset.d); };
+    for (const i of $$('.step input')) { const lo = +i.min, hi = +i.max; i.onfocus = () => { i._new = 1; i.select(); }; i.onpointerup = () => { if (i._new) { i._new = 0; i.select(); } };
+      i.oninput = () => { const v = i.value.trim(); this.say(''); if (/^\d+$/.test(v) && +v >= lo && +v <= hi) this.put(i.id, +v); };
+      i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
+      i.onblur = () => { const v = i.value.trim(); let t = ''; if (!/^\d+$/.test(v)) t = /^-\d+$/.test(v) ? `The smallest allowed here is ${lo}.` : 'Type a whole number.'; else if (+v > hi) { t = `The largest allowed here is ${hi}.`; this.put(i.id, hi); } else if (+v < lo) { t = `The smallest allowed here is ${lo}.`; this.put(i.id, lo); } this.say(t); i.value = this.val(i.id); }; } },
+  say(t) { const e = $('#err'); if (e) { e.textContent = t; e.hidden = !t; } },
+  val(id) { return this.m[this.m.mode][id]; },
+  put(id, v) { const m = this.m; if (m.mode === 'coins') m.setCoins(v); else if (m.mode === 'block') m.setBlock(id, v); else m.setTwo({ [id]: v }); this.picked = null; this.draw(); },
+
+  // the picture's kind (what build() depends on)
+  key() { const m = this.m; return m.mode + '|' + (m.mode === 'coins' ? m.coins.N : m.mode === 'block' ? m.block.N : (this.small() ? m.two.NA + '|' + m.two.NB : 'big')); },
+  panelKey() { return this.m.mode + this.layer.entropy + this.layer.temperature; },
+  draw() { const m = this.m, T = this.task, k = this.key(); this.shown = m.rev; const pk = this.panelKey(), fresh = !this.shape || pk !== this.pshape;
+    if (fresh || k !== this.shape) { const id = document.activeElement && document.activeElement.id; this.shape = k; this.pshape = pk; this.build(fresh); if (fresh && id && $('#' + id)) $('#' + id).focus({ preventScroll: true }); }
+    const d = m.info(), put = (r, t) => { for (const e of $$(`[data-r="${r}"]`)) if (e.textContent !== t) e.textContent = t; }, B = Num.big, un = (n) => n + (n === 1 ? ' unit' : ' units'), aria = (e, t) => { if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t); };
+    for (const b of $$('#tabs button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m.mode)); for (const i of $$('.step input')) if (i !== document.activeElement) i.value = this.val(i.id);
+    const run = $('#run'); if (run) { const t = m.running ? '❚❚ Pause' : '▶ Run'; if (run.textContent !== t) run.textContent = t; const s = this.speed === 'fast' ? 'Speed: fast' : 'Speed: slow'; if ($('#speed').textContent !== s) $('#speed').textContent = s; }
+    if (m.mode === 'coins') { $$('.coin').forEach((c, i) => { const h = m.coins.heads[i], t = h ? 'H' : 'T'; if (c.textContent !== t) c.textContent = t; c.classList.toggle('t', !h); aria(c, `Coin ${i + 1}: ${h ? 'heads' : 'tails'}`); });
+      put('macro', `${d.heads} head${d.heads === 1 ? '' : 's'}, ${d.N - d.heads} tail${d.N - d.heads === 1 ? '' : 's'}`); put('ways', B(d.ways)); put('total', B(d.total)); put('share', Num.pct(d.ways, d.total)); put('flips', B(BigInt(m.flipCount)));
+      if (!$('#chart').hidden) { const w = Array.from({ length: d.N + 1 }, (_, h) => Count.coins(d.N, h)); View.bars($('#chart'), { ways: w, max: w[Math.floor(d.N / 2)], now: d.heads, seen: m.flipCount ? m.flips : null, xlab: 'number of heads', title: 'Ways to get each number of heads' }); aria($('#chart'), `Bars: the ways to get each number of heads. Now ${d.heads}.`); } }
+    else { const units = m.mode === 'block' ? m.block.units : m.two.units, big = Math.max(1, ...units), room = innerWidth <= 720 ? 78 : innerHeight <= 780 ? 94 : 116, ht = Math.min(22, Math.max(2, Math.floor(room / big) - 2));
+      for (const o of $$('.osc')) { const i = +o.dataset.i, n = units[i], html = `<span class="n">${n}</span>` + `<i style="height:${ht}px"></i>`.repeat(n), free = !T.locked('move'); if (o._h !== html) { o._h = html; o.innerHTML = html; } o.disabled = !free; o.classList.toggle('has', n > 0 && free); o.classList.toggle('picked', this.picked === i); o.classList.toggle('hit', m.running && m.last === i);
+        const A = m.mode === 'block' || i < m.two.NA; aria(o, `${m.mode === 'block' ? '' : 'Block ' + (A ? 'A' : 'B') + ', '}oscillator ${(A ? i : i - m.two.NA) + 1}: ${un(n)}${this.picked === i ? ', picked: choose where the unit goes' : ''}`); }
+      if (m.mode === 'block') { put('unitsA', un(d.q)); put('micro', d.units.join(' ')); put('found', B(BigInt(d.found))); put('ways', B(d.ways)); const log = $('#log'); if (log) { const now = d.units.join(' '), h = m.block.seen.slice(-400).map((u) => { const t = u.join(' '); return `<span${t === now ? ' class="now"' : ''}>${t}</span>`; }).join(''); if (log._h !== h) { log._h = h; log.innerHTML = h; } } }
+      else { const full = Math.max(4, Math.ceil(4 * d.q / (d.NA + d.NB))), Tm = (f) => (f > 1 ? Num.sig(1 / Math.log(f)) : '–'); for (const [x, u] of [['A', d.qA], ['B', d.qB]]) { put('units' + x, un(u)); const c = $('#g' + x); if (c) { View.grid(c, x === 'A' ? units.slice(0, d.NA) : units.slice(d.NA), full); aria(c, `Block ${x}: ${d['N' + x]} oscillators, ${un(u)}`); } put('S' + x, d['S' + x].toFixed(2)); put('grow' + x, Num.sig(d['grow' + x])); put('T' + x, Tm(d['grow' + x])); }
+        put('S', d.S.toFixed(2)); put('waysA', B(d.waysA)); put('waysB', B(d.waysB)); put('ways', B(d.ways)); put('total', B(d.total)); put('share', Num.pct(d.ways, d.total)); put('avA', (d.qA / d.NA).toFixed(2)); put('avB', (d.qB / d.NB).toFixed(2)); put('toB', d.toB == null ? '–' : Num.sig(d.toB)); put('toA', d.toA == null ? '–' : Num.sig(d.toA));
+        const sq = $('#squares'), tb = $('#toB'), ch = $('#chart'), xlab = 'units in A (the rest are in B)'; if (sq) sq.hidden = this.small(); if (tb) { tb.disabled = !d.qA; $('#toA').disabled = !d.qB; }
+        if (!ch.hidden) { if (this.layer.entropy) { const kk = d.NA + '|' + d.NB + '|' + d.q; if (this._ek !== kk) { this._ek = kk; this._e = [Count.row(d.NA, d.q).map(Count.ln), Count.row(d.NB, d.q).map(Count.ln).reverse()]; } View.curves(ch, { SA: this._e[0], SB: this._e[1], now: d.qA, xlab }); aria(ch, `Curves: the entropy of A, of B and of both for every split. Now ${un(d.qA)} in A.`); }
+          else { View.bars(ch, { ways: m.splits(), max: d.max, now: d.qA, seen: m.hops ? m.stay : null, xlab, title: 'Ways for every split' }); aria(ch, `Bars: the ways for every split. Now ${un(d.qA)} in A.`); } }
+        if (!$('#trace').hidden) { View.trace($('#trace'), { t: m.trace, q: d.q, best: T.shows('chart') ? d.most[0] : null }); aria($('#trace'), `Units in A as time passes. Now ${d.qA} of ${d.q}.`); } } }
+    if (!m.running) { clearTimeout(this.sayT); this.sayT = setTimeout(() => { const w = $('#panel .main [data-r="ways"]'), t = w ? ', ' + w.textContent + ' ways' : '', e = m.info(); $('#say').textContent = m.mode === 'coins' ? `${e.heads} head${e.heads === 1 ? '' : 's'}${t}` : m.mode === 'block' ? `${e.units.join(' ')}, ${e.found} found` : `${e.qA} in A, ${e.qB} in B${t}`; }, 500); }
+    window.simState = { sim: 'microstates', ...m.summary() }; },
+
+  tapBar(e) { const m = this.m; if (m.mode !== 'two' || this.task.locked('move') || this.task.locked('jump')) return; const i = View.hitBar(e.clientX - $('#chart').getBoundingClientRect().left); if (i >= 0) m.setSplit(i); },
+  // drag a unit; a press without a drag picks the oscillator, and the next press drops the unit
+  dragging() { const st = $('#stage'), m = this.m, at = (e) => { const o = document.elementFromPoint(e.clientX, e.clientY); return o && o.closest ? o.closest('.osc') : null; };
+    st.addEventListener('pointerdown', (e) => { const o = e.target.closest('.osc.has'); if (!o || e.button !== 0 || this.picked != null || this.drag) return; this.drag = { i: +o.dataset.i, x: e.clientX, y: e.clientY, id: e.pointerId, g: null }; });
+    window.addEventListener('pointermove', (e) => { const d = this.drag; if (!d || e.pointerId !== d.id) return; if (!d.g) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return; d.g = document.createElement('div'); d.g.className = 'ghost'; document.body.append(d.g); } d.g.style.left = e.clientX + 'px'; d.g.style.top = e.clientY + 'px'; const o = at(e); for (const b of $$('.osc.over')) if (b !== o) b.classList.remove('over'); if (o && +o.dataset.i !== d.i) o.classList.add('over'); });
+    const end = (e) => { const d = this.drag; if (!d || e.pointerId !== d.id) return; this.drag = null; for (const b of $$('.osc.over')) b.classList.remove('over'); if (!d.g) return; d.g.remove(); this.eat = Date.now() + 80; const o = e.type === 'pointerup' && at(e); if (o) m.move(d.i, +o.dataset.i); };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    st.addEventListener('click', (e) => { const o = e.target.closest('.osc'); if (!o || Date.now() < (this.eat || 0)) return; const i = +o.dataset.i; if (this.picked == null) { if ((m.mode === 'block' ? m.block.units : m.two.units)[i] > 0) this.picked = i; } else { const f = this.picked; this.picked = null; m.move(f, i); } this.draw(); }); },
+
+  bug() { const t = $('#bugText').value.trim(), s = $('#bugSay'); if (t.length < 3) { s.textContent = 'Please describe the problem first.'; return; } s.textContent = 'Sending…';
+    fetch('https://sims-api.sethhopper.com/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sim: 'microstates', text: t.slice(0, 4000), email: $('#bugMail').value.trim().slice(0, 200), pageUrl: location.href, userAgent: navigator.userAgent, simState: window.simState, website: '' }) })
+      .then((r) => r.json().then((j) => r.ok && j.ok, () => false), () => false).then((ok) => { s.textContent = ok ? 'Thanks. Your report was sent.' : 'It could not be sent. Please try again later.'; if (ok) $('#bugText').value = ''; }); },
+};
+App.start();
+</script>
+</body></html>

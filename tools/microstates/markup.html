@@ -1,0 +1,37 @@
+<div class="card" data-bench-card>
+  <div class="head"><span class="dot"></span><h1>Microstates</h1>
+    <div class="tabs" id="tabs" role="group" aria-label="Activity"><button data-mode="coins">Coins</button><button data-mode="block">One block</button><button data-mode="two">Two blocks</button></div>
+    <button class="hb" id="reset" title="Start over" aria-label="Start over">↺</button>
+    <button class="hb" id="menuB" aria-label="Menu" aria-expanded="false">☰</button></div>
+  <div class="menu" id="menu" hidden><a id="all" href="../" target="_blank" rel="noopener">← All sims</a><button data-dlg="info">Info</button><button data-dlg="example">Worked example</button><button data-dlg="bug">Submit bug</button></div>
+  <div class="body"><div class="left"><div class="stage" id="stage"></div><div class="row" id="play"></div><canvas id="chart" role="img"></canvas><canvas id="trace" role="img"></canvas></div>
+  <div class="right" id="panel"></div></div>
+  <div class="vh" id="say" aria-live="polite"></div>
+</div>
+<div class="dlg" id="info" role="dialog" aria-modal="true" aria-label="Info" hidden><div>
+  <h2>Info</h2>
+  <p>A <b>microstate</b> says exactly what every part is doing. A <b>macrostate</b> says only what you can see from outside: how many heads, or how many units are in each block.</p>
+  <p>The <b>multiplicity</b> Ω is the number of microstates in a macrostate: its “ways”.</p>
+  <h3>The one assumption</h3><p>In the long run, every microstate is equally likely. So a macrostate with more ways is seen more often.</p>
+  <h3>The blocks</h3><p>Each block is a solid made of oscillators. An oscillator holds a whole number of equal energy units: 0, 1, 2 and so on.</p>
+  <p>Units can hop from any oscillator to any other. Energy moves from one block to the other; the total is fixed.</p>
+  <h3>Formulas, for reference</h3>
+  <p><i>h</i> heads from <i>N</i> coins: &nbsp;Ω = <span class="fr"><span>N!</span><span>h! (N − h)!</span></span></p>
+  <p><i>q</i> units in <i>N</i> oscillators: &nbsp;Ω = <span class="fr"><span>(q + N − 1)!</span><span>q! (N − 1)!</span></span></p>
+  <p>Two blocks together: &nbsp;<i>Ω = Ω<sub>A</sub> × Ω<sub>B</sub></i>, because any arrangement of A can go with any arrangement of B.</p>
+  <div id="infoMore"><h3>Going further</h3>
+  <p><b>Entropy</b> is the natural log of the ways: <i>S = k<sub>B</sub> ln Ω</i>. This page shows <i>S / k<sub>B</sub></i>. The ways multiply, so the entropies add.</p>
+  <p><b>Temperature</b> tells how much the count grows when a block gets one more unit. A cold block’s count grows by a bigger factor, so units tend to go there.</p>
+  <p>With ε the energy of one unit, this page uses <i>T</i> = <span class="fr"><span>ε</span><span>k<sub>B</sub> ln(factor)</span></span>. It is a good temperature for blocks with many oscillators.</p></div>
+  <h3>How the hopping works</h3><p>At each step two oscillators are picked at random. If the first has a unit, it gives one to the second.</p>
+  <p>Counts are exact. A long one is shown rounded, as 1.23×10¹².</p>
+  <button class="b" data-close>Close</button></div></div>
+<div class="dlg" id="example" role="dialog" aria-modal="true" aria-label="Worked example" hidden><div>
+  <h2>Worked example</h2><p>Block A has 2 oscillators and block B has 3. They share 3 units. How many ways are there to have 1 unit in A and 2 in B?</p>
+  <p><b>Block A:</b> the unit is in the first oscillator or the second. Ω<sub>A</sub> = 2.</p>
+  <p><b>Block B:</b> write out the 2 units in 3 oscillators: 200, 020, 002, 110, 101, 011. Ω<sub>B</sub> = 6.</p>
+  <p><b>Together:</b> each of A’s 2 can go with each of B’s 6, so Ω = 2 × 6 = 12 ways.</p>
+  <button class="b" data-close>Close</button></div></div>
+<div class="dlg" id="bug" role="dialog" aria-modal="true" aria-label="Submit bug" hidden><div>
+  <h2>Submit bug</h2><label>What went wrong?<textarea id="bugText" rows="4"></textarea></label><label>Your email (optional)<input id="bugMail" type="email"></label><p id="bugSay" role="status"></p>
+  <button class="b go" id="bugSend">Send</button> <button class="b" data-close>Close</button></div></div>
