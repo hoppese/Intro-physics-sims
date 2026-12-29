@@ -1,6 +1,7 @@
 % rotation-gravity.tex -- Physics 1, Spring 2027. Same preamble and macros as circuits.tex (Physics 2).
 % The fundamental bands follow the shared fundamental/derived list of 2026-12-27; they are
-% meant to match the "Memorize me!" items on the slides and in the book exactly.
+% meant to match the "Memorize me!" items on the slides and in the book exactly. The "Derive me!"
+% bands (Seth, 2026-12-29) hold what is built from a memorized line equation by swapping letters.
 \documentclass[11pt]{article}
 
 \usepackage[T1]{fontenc}
@@ -68,7 +69,7 @@
 
 \hrule
 \vspace{0.4em}
-{\small \textbf{\textsc{\textcolor{band}{fundamental}}} = know cold (your starting points); \textbf{\textsc{\textcolor{band}{derived}}} = a line or two from the fundamentals.}
+{\small \textbf{\textsc{\textcolor{band}{fundamental}}} = know cold (your starting points); \textbf{\textsc{\textcolor{band}{Derive me!}}} = a line equation you know, with each letter swapped for its partner; \textbf{\textsc{\textcolor{band}{derived}}} = a line or two from the fundamentals.}
 \vspace{0.25em}
 \hrule
 \vspace{0.25em}
@@ -91,16 +92,18 @@ $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg
 \section{Turning: angle, angular velocity, angular acceleration \quad {\normalfont\small (Bridges 30--31)}}
 \eqtab{
   \band{fundamental}
-  \R{Turning matches motion along a line\bul{each letter has a partner; the equations keep their form}}{\begin{array}{@{}lcccccc@{}} \text{along a line} & x & v & a & m & F & p \\[2pt] \text{turning} & \theta & \omega & \alpha & I & \tau & L \end{array}}
+  \R{Six pairs to memorize\bul{turning matches motion along a line: swap the letters, and the equations keep their form}}{\begin{array}{@{}lcccccc@{}} \text{along a line} & x & v & a & m & F & p \\[2pt] \text{turning} & \theta & \omega & \alpha & I & \tau & L \end{array}}
   \R{One full turn}{1\ \text{turn} = 2\pi\ \text{rad} = 360^\circ}
-  \R{Angular velocity}{\omega = \dfrac{\Delta\theta}{\Delta t}}
-  \R{Angular acceleration}{\alpha = \dfrac{\Delta\omega}{\Delta t}}
   \R{Speed at a distance $r$ from the axis\bul{$\omega$ in rad/s: an angle in radians is arc over radius}}{v = r\omega}
+  \band{Derive me!}
+  \R{Angular velocity; angular acceleration\bul{from $v_x = \Delta x/\Delta t$ and $a_x = \Delta v_x/\Delta t$}}{\omega = \dfrac{\Delta\theta}{\Delta t}\,,\qquad \alpha = \dfrac{\Delta\omega}{\Delta t}}
+  \R{Constant $\alpha$: $\omega$ after a time $t$\bul{from $v_x = v_{0x} + a_x t$}}{\omega = \omega_0 + \alpha t}
+  \R{Constant $\alpha$: $\theta$ after a time $t$\bul{from $x = x_0 + v_{0x}t + \tfrac12 a_x t^2$}}{\theta = \theta_0 + \omega_0 t + \tfrac12\alpha t^2}
+  \R{Constant $\alpha$, without the time\bul{from $v_x^2 = v_{0x}^2 + 2a_x\,(x - x_0)$}}{\omega^2 = \omega_0^2 + 2\alpha\,(\theta - \theta_0)}
   \band{derived}
   \R{Arc length; acceleration along the circle}{s = r\theta\,,\qquad a_\text{t} = r\alpha}
   \R{Acceleration toward the center}{a = \dfrac{v^2}{r} = \omega^2 r}
   \R{Steady turning, one turn in a time $T$}{\omega = \dfrac{2\pi}{T}}
-  \R{Constant $\alpha$, with $\theta = 0$ at $t = 0$\bul{swap the letters in the three constant-acceleration equations}}{\begin{array}{@{}l@{}} \omega = \omega_0 + \alpha t\,,\qquad \theta = \omega_0 t + \tfrac12\alpha t^2 \\[4pt] \omega^2 = \omega_0^2 + 2\alpha\theta \end{array}}
 }
 
 %========================================================
@@ -109,8 +112,9 @@ $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg
   \band{fundamental}
   \R{Torque\bul{$\phi$: angle between $\vec F$ and the line to the axis}}{\tau = r F\sin\phi}
   \R{Moment of inertia\bul{$r$: distance of each piece of mass from the axis}}{I = \textstyle\sum m r^2}
-  \R{Newton's second law for rotation}{\tau_\text{net} = I\alpha}
-  \R{Rotational kinetic energy}{K_\text{rot} = \tfrac12 I\omega^2}
+  \band{Derive me!}
+  \R{Newton's second law for rotation\bul{from $F_\text{net} = ma$}}{\tau_\text{net} = I\alpha}
+  \R{Rotational kinetic energy\bul{from $K = \tfrac12 mv^2$; the $\tfrac12$ stays}}{K_\text{rot} = \tfrac12 I\omega^2}
   \band{derived}
   \R{Several things on one axis: just add}{I = I_1 + I_2 + \cdots}
   \R{Torque with the lever arm $r_\perp$\bul{$r_\perp$: straight from the axis to the force's line}}{\tau = r_\perp F}
