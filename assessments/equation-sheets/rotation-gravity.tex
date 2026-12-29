@@ -79,7 +79,7 @@
 \setlength{\extrarowheight}{0pt}\renewcommand{\arraystretch}{1.05}
 \begin{tabular}{@{}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{\hspace{1.4em}}r@{\ \ }l@{}}
 $\theta$ & angle turned (rad)      & $\tau$ & torque (N$\cdot$m)                 & $M, R$ & mass (kg), radius (m) of the object \\
-$\omega$ & angular velocity (rad/s) & $I$ & moment of inertia (kg$\cdot$m$^2$)   & $r$ & distance from the axis, or center to center (m) \\
+$\omega$ & angular velocity (rad/s) & $I$ & moment of inertia (kg$\cdot$m$^2$)   & $r$ & distance from the axis or center (m) \\
 $\alpha$ & angular acceleration (rad/s$^2$) & $L$ & angular momentum (kg$\cdot$m$^2$/s) & $T$ & time for one turn or one orbit (s) \\
 $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg$^2$ & CoM & center of mass \\
  & \multicolumn{5}{@{}l@{}}{Earth: $M_E = 5.97\times10^{24}$ kg, $R_E = 6.37\times10^{6}$ m. \ Choose which way of turning is positive, and keep it.} \\
@@ -103,6 +103,7 @@ $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg
   \band{derived}
   \R{Arc length; acceleration along the circle}{s = r\theta\,,\qquad a_\text{t} = r\alpha}
   \R{Acceleration toward the center}{a = \dfrac{v^2}{r} = \omega^2 r}
+  \addlinespace[4pt]
   \R{Steady turning, one turn in a time $T$}{\omega = \dfrac{2\pi}{T}}
 }
 
@@ -175,6 +176,7 @@ $g$ & $9.8$ m/s$^2$ at the ground  & $G$ & $6.67\times10^{-11}$ N$\cdot$m$^2$/kg
   \R{Free-fall acceleration a distance $r$ from the center\bul{at the ground $r = R$; $U_g = mgy$ works only near it}}{g = \dfrac{GM}{r^2}}
   \R{Circular orbit: gravity is the net force\bul{the mass of the satellite cancels}}{\dfrac{GMm}{r^2} = \dfrac{mv^2}{r}\ \Rightarrow\ v = \sqrt{\dfrac{GM}{r}}}
   \R{Time for one orbit}{T = \dfrac{2\pi r}{v}}
+  \addlinespace[4pt]
   \R{Escape speed from a distance $r$\bul{just enough: $K + U = 0$; no engines, no air}}{v = \sqrt{\dfrac{2GM}{r}}}
 }
 
