@@ -1,0 +1,207 @@
+# symbols
+x(t) :: position at time $t$, measured from equilibrium :: m
+A :: amplitude: the largest distance from equilibrium :: m
+\omega :: angular frequency :: rad/s
+t :: time :: s
+\varphi_0 :: phase constant: where in the cycle it starts :: rad
+f :: frequency: cycles each second :: Hz
+T :: period: time for one full cycle :: s
+v_x(t) :: velocity component at time $t$ :: m/s
+v_{\max} :: greatest speed, at equilibrium :: m/s
+a_x(t) :: acceleration component at time $t$ :: m/s²
+x :: position, measured from equilibrium :: m
+F_x :: force component along $x$; it points back toward $x=0$ :: N
+k :: spring constant: how stiff the spring is :: N/m
+m :: mass of the oscillating object :: kg
+E :: total mechanical energy :: J
+v :: speed of the wave pattern :: m/s
+v(x) :: velocity component at position $x$ :: m/s
+g :: free-fall acceleration, $9.8$ m/s² :: -
+L :: length of the string, pipe or pendulum :: m
+y(x,t) :: sideways displacement of the piece at $x$, at time $t$ :: m
+\lambda :: wavelength: length of one full cycle :: m
+v_{y,\max} :: greatest sideways speed of a piece of the string :: m/s
+T_s :: tension in the string :: N
+\mu :: linear mass density: mass of each meter of string :: kg/m
+\lambda_n :: wavelength of the $n$th standing wave :: m
+n :: number of the harmonic :: no unit
+f_n :: frequency of the $n$th harmonic :: Hz
+f_1 :: lowest (fundamental) frequency :: Hz
+\Delta x :: distance between neighboring nodes :: m
+y_1(x,t) :: displacement the first wave would make alone :: m
+y_2(x,t) :: displacement the second wave would make alone :: m
+\Delta r :: path difference: how much farther one source is than the other :: m
+# table
+A :: Measured from the middle to one end, not from end to end.
+\varphi_0 :: If the object starts at $x=+A$, then $\varphi_0=0$.
+\lambda :: Measured along the direction the wave travels, crest to crest.
+T :: In simple harmonic motion the period does not depend on the amplitude.
+k :: One letter, two meanings. With a mass and a spring it is stiffness; inside $\sin(kx-\omega t)$ it is $2\pi/\lambda$.
+v :: How fast the pattern moves, not how fast the material moves.
+f :: One hertz is one cycle each second. It is set by the source.
+\mu :: A thicker string of the same material has a larger $\mu$ and a slower wave.
+T_s :: The subscript keeps it apart from the period $T$.
+\omega :: Set your calculator to radians whenever you use $\omega t$.
+# rows
+@ Position (the definition of SHM)
+= x(t) = A\cos(\omega t + \varphi_0)
+when: For simple harmonic motion, with $x$ measured from equilibrium and the angle in radians.
+ex: A mass on a spring starts at its far right end, 5.0 cm from equilibrium, with $\omega=4.0$ rad/s. Find $x$ at 0.30 s. || $x = (5.0)\cos\!\big((4.0)(0.30)\big) = 1.8\ \text{cm}$ || At 0.30 s the mass is 1.8 cm to the right of equilibrium.
+calc: 5.0*cosr(4.0*0.30) = 1.8
+@ Angular frequency \& frequency
+= \omega = 2\pi f,\qquad f = 1/T
+when: Always, for anything that repeats.
+ex: A buoy bobs up and down once every 0.80 s. || $f = \dfrac{1}{0.80} = 1.25\ \text{Hz},\qquad \omega = 2\pi(1.25) = 7.9\ \text{rad/s}$ || The buoy bobs at 1.25 Hz, which is 7.9 rad/s.
+calc: 1/0.80 = 1.25
+calc: 2*pi*1.25 = 7.9
+@ Velocity
+= v_x(t) = -\,\omega A\sin(\omega t + \varphi_0),\qquad v_{\max} = \omega A
+when: For simple harmonic motion with the same $A$, $\omega$ and $\varphi_0$ as in $x(t)$.
+ex: An oscillator has $A=0.040$ m, $\omega=6.0$ rad/s and $\varphi_0=0$. Find $v_\text{max}$, and $v_x$ at 0.10 s. || $v_{\max} = (6.0)(0.040) = 0.24\ \text{m/s}$ || $v_x = -(0.24)\sin\!\big((6.0)(0.10)\big) = -0.14\ \text{m/s}$ || At 0.10 s it moves at 0.14 m/s toward $-x$, and it never goes faster than 0.24 m/s.
+calc: 6.0*0.040 = 0.24
+calc: -0.24*sinr(6.0*0.10) = -0.14
+@ Acceleration
+= a_x(t) = -\,\omega^{2} A\cos(\omega t + \varphi_0) = -\,\omega^{2}x
+when: For simple harmonic motion; the acceleration always points back toward equilibrium.
+ex: An oscillator with $\omega=5.0$ rad/s is at $x=+0.030$ m. || $a_x = -(5.0)^2(0.030) = -0.75\ \text{m/s}^2$ || Its acceleration is 0.75 m/s² toward $-x$, back toward the middle.
+calc: -5.0^2*0.030 = -0.75
+@ Period from $\omega$
+= T = 2\pi/\omega
+when: Always.
+ex: A swing has $\omega=2.4$ rad/s. || $T = \dfrac{2\pi}{2.4} = 2.6\ \text{s}$ || The swing takes 2.6 s to go back and forth once.
+calc: 2*pi/2.4 = 2.6
+@ Restoring force (Hooke's law)
+= F_x = -\,kx
+when: For a spring that is not stretched too far, with $x$ measured from equilibrium.
+ex: A spring with $k=85$ N/m is stretched so that $x=+0.040$ m. || $F_x = -(85)(0.040) = -3.4\ \text{N}$ || The spring pulls with 3.4 N toward $-x$.
+calc: -85*0.040 = -3.4
+@ Angular frequency, mass on a spring
+= \omega = \sqrt{k/m}
+when: For a mass on a light spring, level or hanging.
+ex: A 0.40 kg mass is on a spring with $k=150$ N/m. || $\omega = \sqrt{\dfrac{150}{0.40}} = 19\ \text{rad/s}$ || The mass oscillates at 19 rad/s, whatever the amplitude.
+calc: sqrt(150/0.40) = 19
+@ Total mechanical energy (constant)
+= E = \tfrac{1}{2}kA^{2}
+when: While friction is too small to matter; take the spring's energy as zero at $x=0$.
+ex: A spring with $k=60$ N/m makes a glider oscillate with an amplitude of 0.15 m. || $E = \tfrac12(60)(0.15)^2 = 0.68\ \text{J}$ || The glider and spring have 0.68 J in all, at every moment.
+calc: 0.5*60*0.15^2 = 0.68
+@ Period, mass on a spring
+= T = 2\pi\sqrt{m/k}
+when: For a mass on a light spring, level or hanging.
+ex: A 0.50 kg mass is on a spring with $k=32$ N/m. || $T = 2\pi\sqrt{\dfrac{0.50}{32}} = 0.79\ \text{s}$ || One full cycle takes 0.79 s.
+calc: 2*pi*sqrt(0.50/32) = 0.79
+more: **Where it comes from.** Put $\omega=\sqrt{k/m}$ into $T=2\pi/\omega$. A heavier mass is slower; a stiffer spring is faster.
+@ Energy at any instant
+= \tfrac{1}{2}mv^{2} + \tfrac{1}{2}kx^{2} = \tfrac{1}{2}kA^{2} = \tfrac{1}{2}m\,v_{\max}^{2}
+when: While friction is too small to matter; the spring's energy is zero at $x=0$.
+other: v :: speed of the oscillating mass :: m/s
+ex: A 0.80 kg mass on a spring with $k=40$ N/m has an amplitude of 0.30 m. Find its speed at $x=0.10$ m. || $\tfrac12(0.80)v^2 = \tfrac12(40)(0.30)^2 - \tfrac12(40)(0.10)^2 = 1.6\ \text{J}$ || $v = \sqrt{\dfrac{2(1.6)}{0.80}} = 2.0\ \text{m/s}$ || The mass moves at 2.0 m/s as it passes that point.
+calc: 0.5*40*0.30^2-0.5*40*0.10^2 = 1.6
+calc: sqrt(2*1.6/0.80) = 2.0
+@ Speed as a function of position
+= v(x) = \pm\,\omega\sqrt{A^{2}-x^{2}}
+when: For simple harmonic motion; the sign depends on which way it is going.
+ex: An oscillator has $A=0.10$ m and $\omega=7.0$ rad/s. Find its speed at $x=0.060$ m. || $v = (7.0)\sqrt{(0.10)^2-(0.060)^2} = 0.56\ \text{m/s}$ || It passes that point at 0.56 m/s, in either direction.
+calc: 7.0*sqrt(0.10^2-0.060^2) = 0.56
+more: **Where it comes from.** Solve $\tfrac12mv^2+\tfrac12kx^2=\tfrac12kA^2$ for $v$, and use $\omega^2=k/m$.
+@ Simple pendulum (small angle)
+= \omega = \sqrt{g/L}
+when: For small swings (up to about 15°) of a small weight on a light string.
+ex: A lamp hangs on a cord 0.60 m long. || $\omega = \sqrt{\dfrac{9.8}{0.60}} = 4.0\ \text{rad/s}$ || The lamp swings at 4.0 rad/s, whatever its mass.
+calc: sqrt(9.8/0.60) = 4.0
+@ Hanging spring
+= \text{still SHM, same } \omega=\sqrt{k/m}\,;\ \text{equilibrium shifts by } mg/k
+when: For a mass hanging from a light spring, with $x$ measured from where it hangs at rest.
+ex: A 0.25 kg toy hangs from a spring with $k=14$ N/m. || $\dfrac{mg}{k} = \dfrac{(0.25)(9.8)}{14} = 0.18\ \text{m},\qquad \omega = \sqrt{\dfrac{14}{0.25}} = 7.5\ \text{rad/s}$ || The toy hangs 0.18 m lower than the empty spring, and it bobs around that point at 7.5 rad/s.
+calc: 0.25*9.8/14 = 0.18
+calc: sqrt(14/0.25) = 7.5
+@ Pendulum period
+= T = 2\pi\sqrt{L/g}
+when: For small swings of a small weight on a light string.
+ex: A child's swing has ropes 2.7 m long. || $T = 2\pi\sqrt{\dfrac{2.7}{9.8}} = 3.3\ \text{s}$ || The swing takes 3.3 s to go back and forth, for a light child or a heavy one.
+calc: 2*pi*sqrt(2.7/9.8) = 3.3
+@ Wave (sinusoidal)
+= y(x,t) = A\sin(kx - \omega t + \varphi_0)
+when: For a smooth, repeating wave that moves toward $+x$; use radians.
+sym: k :: wave number, $2\pi/\lambda$ :: rad/m
+sym: x :: place along the string :: m
+sym: A :: amplitude: greatest sideways displacement :: m
+ex: A rope wave has $A=0.020$ m, $k=3.0$ rad/m, $\omega=12$ rad/s and $\varphi_0=0$. Find $y$ at $x=0.50$ m, $t=0.10$ s. || $y = (0.020)\sin\!\big((3.0)(0.50)-(12)(0.10)\big) = 0.0059\ \text{m}$ || That piece of rope is 0.0059 m above its resting place.
+calc: 0.020*sinr(3.0*0.50-12*0.10) = 0.0059
+@ -
+= \text{$kx-\omega t$: moves $+x$ \qquad $kx+\omega t$: moves $-x$}
+title: Which way does it move?
+when: For any wave whose $x$ and $t$ appear together as $kx\pm\omega t$.
+ex: A wave is $y=(0.030\ \text{m})\sin(4.0x+9.0t)$, with $x$ in meters and $t$ in seconds. || $v = \dfrac{\omega}{k} = \dfrac{9.0}{4.0} = 2.3\ \text{m/s}$ || The sign is plus, so the wave moves toward $-x$, at 2.3 m/s.
+calc: 9.0/4.0 = 2.3
+more: **Why plus means backward.** Follow one crest, where $kx+\omega t$ stays the same. As $t$ grows, $x$ must shrink.
+@ Wave number
+= k = 2\pi/\lambda
+when: Always; it is the number of radians of the wave in each meter.
+sym: k :: wave number :: rad/m
+ex: A ripple has a wavelength of 0.45 m. || $k = \dfrac{2\pi}{0.45} = 14\ \text{rad/m}$ || The ripple's wave number is 14 rad/m.
+calc: 2*pi/0.45 = 14
+@ Wave speed
+= v = \lambda f
+when: Always, for a repeating wave.
+ex: Lake waves with a wavelength of 6.5 m pass a dock 0.40 times each second. || $v = (6.5)(0.40) = 2.6\ \text{m/s}$ || The waves travel at 2.6 m/s.
+calc: 6.5*0.40 = 2.6
+@ Wave speed --- equivalent forms
+= v = \lambda/T = \omega/k
+when: Always, for a repeating wave.
+sym: k :: wave number, $2\pi/\lambda$ :: rad/m
+ex: A wave on a long spring has a wavelength of 3.6 m and a period of 1.5 s. || $v = \dfrac{3.6}{1.5} = 2.4\ \text{m/s}$ || The wave travels at 2.4 m/s: one wavelength in each period.
+calc: 3.6/1.5 = 2.4
+@ Transverse speed of a string element
+= v_{y,\max} = \omega A \quad(\text{\emph{not} the wave speed } v)
+when: For a smooth, repeating wave on a string; it is the speed of the string, not of the wave.
+sym: A :: amplitude of the wave :: m
+ex: A string wave has an amplitude of 0.0080 m and $\omega=25$ rad/s. || $v_{y,\max} = (25)(0.0080) = 0.20\ \text{m/s}$ || Each piece of string moves sideways at up to 0.20 m/s, however fast the wave travels.
+calc: 25*0.0080 = 0.20
+@ Wave speed on a string
+= v = \sqrt{T_s/\mu}\,,\qquad \mu = m/L
+when: For a string or rope pulled tight.
+sym: v :: speed of the wave along the string :: m/s
+other: m :: mass of the string :: kg
+ex: A string 1.8 m long has a mass of 0.0090 kg and a tension of 72 N. || $\mu = \dfrac{0.0090}{1.8} = 0.0050\ \text{kg/m},\qquad v = \sqrt{\dfrac{72}{0.0050}} = 120\ \text{m/s}$ || Waves travel along the string at 120 m/s.
+calc: 0.0090/1.8 = 0.0050
+calc: sqrt(72/0.0050) = 120
+@ Standing wavelengths --- ends alike
+= \lambda_n = 2L/n\,,\qquad n = 1,2,3,\dots
+when: When both ends are the same kind: both fixed, both open or both closed.
+ex: A harp string is 0.66 m long. Find the wavelength of its third harmonic. || $\lambda_3 = \dfrac{2(0.66)}{3} = 0.44\ \text{m}$ || The third harmonic has a wavelength of 0.44 m.
+calc: 2*0.66/3 = 0.44
+@ Standing wavelengths --- one node end, one antinode end
+= \lambda_n = 4L/n\,,\qquad n = 1,3,5,\dots
+when: When one end is a node and the other is an antinode; only odd $n$ exist.
+ex: A pipe 0.54 m long is closed at one end. Find the wavelength of its $n=3$ standing wave. || $\lambda_3 = \dfrac{4(0.54)}{3} = 0.72\ \text{m}$ || That standing wave has a wavelength of 0.72 m.
+calc: 4*0.54/3 = 0.72
+@ Harmonic frequencies
+= f_n = \dfrac{v}{\lambda_n} = \dfrac{n v}{2L} = n f_1 \quad\left(\text{or } \dfrac{n v}{4L},\ n \text{ odd}\right)
+when: For standing waves; use $2L$ when the ends are alike and $4L$ when they are not.
+sym: v :: speed of the wave along the string or pipe :: m/s
+ex: Waves travel at 138 m/s on a string 0.92 m long, fixed at both ends. || $f_1 = \dfrac{138}{2(0.92)} = 75\ \text{Hz},\qquad f_3 = 3(75) = 225\ \text{Hz}$ || The string's lowest frequency is 75 Hz, and its third harmonic is 225 Hz.
+calc: 138/(2*0.92) = 75
+calc: 3*75 = 225
+@ Node-to-node (or antinode) spacing
+= \Delta x = \lambda/2
+when: For any standing wave.
+ex: Two waves with a wavelength of 0.28 m make a standing wave. || $\Delta x = \dfrac{0.28}{2} = 0.14\ \text{m}$ || The nodes are 0.14 m apart.
+calc: 0.28/2 = 0.14
+@ Principle of superposition
+= y(x,t) = y_1(x,t) + y_2(x,t)
+when: Always, for waves that are not too large; add the displacements with their signs.
+ex: At one spot on a rope, one wave alone would give $+0.030$ m and another would give $-0.012$ m. || $y = 0.030 + (-0.012) = 0.018\ \text{m}$ || While they overlap, that spot is 0.018 m above its resting place.
+calc: 0.030-0.012 = 0.018
+@ Two in-phase sources --- constructive
+= \Delta r = m\lambda,\qquad m = 0,1,2,\dots
+when: For two sources that send out the same wave exactly in step.
+other: m :: how many whole wavelengths fit in $\Delta r$ :: no unit
+ex: Two speakers in step make sound with a wavelength of 0.40 m. You are 2.7 m from one and 3.9 m from the other. || $\dfrac{\Delta r}{\lambda} = \dfrac{3.9-2.7}{0.40} = 3$ || The path difference is a whole number of wavelengths, so the sound is loud where you are.
+calc: (3.9-2.7)/0.40 = 3
+@ Two in-phase sources --- destructive
+= \Delta r = \left(m + \tfrac{1}{2}\right)\lambda
+when: For two sources that send out the same wave exactly in step.
+other: m :: a whole number: 0, 1, 2 and so on :: no unit
+ex: Two speakers in step make sound with a wavelength of 0.80 m. You are 3.1 m from one and 5.1 m from the other. || $\dfrac{\Delta r}{\lambda} = \dfrac{5.1-3.1}{0.80} = 2.5$ || The path difference is two and a half wavelengths, so the sound is faint where you are.
+calc: (5.1-3.1)/0.80 = 2.5

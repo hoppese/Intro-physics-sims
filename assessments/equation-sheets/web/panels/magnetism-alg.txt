@@ -1,0 +1,3 @@
+# include magnetism-body
+# table
+\Delta\vec L :: It stands in for $q\vec v$: a short piece of wire is a lot of moving charge.

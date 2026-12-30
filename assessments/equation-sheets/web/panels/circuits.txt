@@ -1,0 +1,186 @@
+# symbols
+I :: current :: A
+\Delta Q :: charge that passes one point :: C
+\Delta t :: the time it takes :: s
+\Delta V :: potential difference across the element :: V
+R :: resistance :: Ω
+P :: power :: W
+\varepsilon :: EMF of the battery :: V
+W :: energy the battery supplies :: J
+q :: charge that passes through the battery :: C
+\Delta V_{\text{term}} :: terminal voltage: what a voltmeter reads across the battery :: V
+r :: internal resistance of the battery :: Ω
+R_{\text{s}} :: one resistor that could replace the series set :: Ω
+R_1 :: first resistance :: Ω
+R_2 :: second resistance :: Ω
+R_{\text{p}} :: one resistor that could replace the parallel set :: Ω
+C_{\text{p}} :: one capacitor that could replace the parallel set :: F
+C_{\text{s}} :: one capacitor that could replace the series set :: F
+C_1 :: first capacitance :: F
+C_2 :: second capacitance :: F
+C_i :: each capacitance in the set :: F
+I_{\text{in}} :: each current flowing into the junction :: A
+I_{\text{out}} :: each current flowing out of the junction :: A
+Q :: charge on the positive plate :: C
+C :: capacitance :: F
+\Delta V_C :: potential difference across the capacitor :: V
+\tau :: time constant :: s
+Q(t) :: charge on the capacitor at time $t$ :: C
+\Delta V_B :: potential difference of the battery :: V
+e^{-t/\tau} :: fraction still to go after a time $t$ ($e\approx2.718$) :: no unit
+I(t) :: current at time $t$ :: A
+I_0 :: current at $t=0$ :: A
+\Delta V_R(t) :: potential difference across the resistor at time $t$ :: V
+\Delta V_C(t) :: potential difference across the capacitor at time $t$ :: V
+Q_0 :: charge at $t=0$ :: C
+\Delta V_0 :: potential difference across the capacitor at $t=0$ :: V
+# table
+I :: The same all along one wire. It is not used up in a resistor.
+\varepsilon :: Not a force, in spite of the old name "electromotive force". It is measured in volts.
+P :: Energy each second. A resistor turns it into heat.
+V,\Delta V :: Always between two points. Say which two.
+r :: Small, and inside the battery. It grows as the battery gets old.
+Q :: The two plates of a capacitor carry $+Q$ and $-Q$. We call the charge $Q$.
+R :: Most resistors in the lab are in kilohms: 1 kΩ is 1000 Ω. Volts divided by kilohms gives milliamps.
+C :: A farad is huge. Most capacitors are in microfarads, $10^{-6}$ F.
+\tau :: Kilohms times microfarads gives milliseconds.
+e :: The charge of a proton; an electron has $-e$. The $e$ in $e^{-t/\tau}$ is something else: the number 2.718.
+# rows
+@ Current --- rate of charge flow
+= I = \tfrac{\Delta Q}{\Delta t}
+when: Always: it gives the average current over the time $\Delta t$.
+ex: A charge of 0.045 C passes through a small lamp in 15 s. || $I = \dfrac{0.045}{15} = 3.0\times10^{-3}\ \text{A}$ || The current in the lamp is 3.0 mA.
+calc: 0.045/15 = 3.0e-3
+@ Ohm's law
+= I = \tfrac{\Delta V}{R}
+when: For a resistor whose $R$ stays the same as the voltage changes.
+ex: A 2.6 kΩ resistor is connected across 8.0 V. || $I = \dfrac{8.0\ \text{V}}{2.6\ \text{k}\Omega} = 3.1\ \text{mA}$ || The current in the resistor is 3.1 mA.
+calc: 8.0/2.6 = 3.1
+@ Resistor power
+= P = I\,\Delta V
+when: Always, for anything with current $I$ and potential difference $\Delta V$.
+ex: A resistor carries 6.0 mA with 4.5 V across it. || $P = (6.0\ \text{mA})(4.5\ \text{V}) = 27\ \text{mW}$ || The resistor turns 27 mJ of electrical energy into heat every second.
+calc: 6.0*4.5 = 27
+@ Resistor power, alternate forms
+= P = I^{2}R = \dfrac{(\Delta V)^{2}}{R}
+when: Only for resistors, since both use Ohm's law; pick the one with what you know.
+ex: A 1.2 kΩ resistor carries 5.0 mA. || $P = (5.0\times10^{-3})^2(1200) = 0.030\ \text{W}$ || The resistor's power is 0.030 W, or 30 mW.
+calc: 5.0e-3^2*1200 = 0.030
+@ EMF --- energy supplied per unit charge
+= \varepsilon = \dfrac{W}{q} \quad (\text{units of volts})
+when: Always, for a battery or any other source.
+ex: A battery gives 0.48 J to every 0.040 C that passes through it. || $\varepsilon = \dfrac{0.48}{0.040} = 12\ \text{V}$ || The battery's EMF is 12 V.
+calc: 0.48/0.040 = 12
+@ Terminal voltage of a real battery
+= \Delta V_{\text{term}} = \varepsilon - I r
+when: When the battery is supplying current, not being charged.
+ex: A battery with $\varepsilon=9.0$ V and $r=40$ Ω supplies 15 mA. || $\Delta V_\text{term} = 9.0 - (0.015)(40) = 8.4\ \text{V}$ || A voltmeter across the battery reads 8.4 V.
+calc: 9.0-0.015*40 = 8.4
+@ Current from a single-loop source
+= I = \dfrac{\varepsilon}{R + r}
+when: For one battery and one resistance in a single loop.
+ex: A battery with $\varepsilon=6.0$ V and $r=30$ Ω is connected to a 1.5 kΩ resistor. || $I = \dfrac{6.0}{1500+30} = 3.9\times10^{-3}\ \text{A}$ || The current is 3.9 mA, a little less than without the internal resistance.
+calc: 6.0/(1500+30) = 3.9e-3
+more: **Where it comes from.** Go once around the loop: $\varepsilon-Ir-IR=0$.
+@ What's shared in series
+= \text{same } I \text{ through every element}
+when: When the current has only one path to follow.
+ex: Resistors of 1.8 kΩ and 3.0 kΩ are in series, and 2.5 mA flows in the first. || $\Delta V_1 = (2.5)(1.8) = 4.5\ \text{V},\qquad \Delta V_2 = (2.5)(3.0) = 7.5\ \text{V}$ || The second also carries 2.5 mA, but it has the larger voltage, 7.5 V.
+calc: 2.5*1.8 = 4.5
+calc: 2.5*3.0 = 7.5
+@ What's shared in parallel
+= \text{same } \Delta V \text{ across every element}
+when: When both ends of each element connect to the same two points.
+ex: Resistors of 3.0 kΩ and 8.0 kΩ are each connected straight across 12 V. || $I_1 = \dfrac{12}{3.0} = 4.0\ \text{mA},\qquad I_2 = \dfrac{12}{8.0} = 1.5\ \text{mA}$ || Both have 12 V across them, but the smaller resistor carries more current, 4.0 mA.
+calc: 12/3.0 = 4.0
+calc: 12/8.0 = 1.5
+@ Resistors in series
+= R_{\text{s}} = R_1 + R_2 + \cdots
+when: For resistors joined end to end, with no branch between them.
+ex: Resistors of 1.2 kΩ, 2.7 kΩ and 3.3 kΩ are in series. || $R_\text{s} = 1.2+2.7+3.3 = 7.2\ \text{k}\Omega$ || Together they act like one 7.2 kΩ resistor.
+calc: 1.2+2.7+3.3 = 7.2
+@ Resistors in parallel
+= \dfrac{1}{R_{\text{p}}} = \dfrac{1}{R_1} + \dfrac{1}{R_2} + \cdots
+when: For resistors whose two ends connect to the same two points.
+ex: Resistors of 3.0 kΩ, 4.0 kΩ and 6.0 kΩ are in parallel. || $R_\text{p} = \left(\dfrac{1}{3.0}+\dfrac{1}{4.0}+\dfrac{1}{6.0}\right)^{-1} = 1.3\ \text{k}\Omega$ || Together they act like one 1.3 kΩ resistor, smaller than any of the three.
+calc: 1/(1/3.0+1/4.0+1/6.0) = 1.3
+@ Capacitors
+= C_{\text{p}} = C_1 + C_2 + \cdots,\qquad \dfrac{1}{C_{\text{s}}} = \textstyle\sum \dfrac{1}{C_i}
+when: For capacitors that start uncharged.
+ex: You have capacitors of 4.0 μF and 12 μF. || $C_\text{p} = 4.0+12 = 16\ \mu\text{F},\qquad C_\text{s} = \left(\dfrac{1}{4.0}+\dfrac{1}{12}\right)^{-1} = 3.0\ \mu\text{F}$ || They act like 16 μF side by side, but only 3.0 μF end to end.
+calc: 4.0+12 = 16
+calc: 1/(1/4.0+1/12) = 3.0
+@ Two resistors in series
+= R_{\text{s}} = R_1 + R_2
+when: For two resistors joined end to end.
+ex: A 2.4 kΩ resistor is in series with a 3.9 kΩ resistor. || $R_\text{s} = 2.4+3.9 = 6.3\ \text{k}\Omega$ || Together they act like one 6.3 kΩ resistor.
+calc: 2.4+3.9 = 6.3
+@ Two resistors in parallel
+= R_{\text{p}} = \dfrac{R_1 R_2}{R_1 + R_2}
+when: For exactly two resistors; with three or more, use the sum of $1/R$.
+ex: A 1.8 kΩ resistor is in parallel with a 3.6 kΩ resistor. || $R_\text{p} = \dfrac{(1.8)(3.6)}{1.8+3.6} = 1.2\ \text{k}\Omega$ || Together they act like one 1.2 kΩ resistor.
+calc: 1.8*3.6/(1.8+3.6) = 1.2
+@ Two capacitors in series
+= C_{\text{s}} = \dfrac{C_1 C_2}{C_1 + C_2}
+when: For exactly two capacitors, joined end to end.
+ex: A 10 μF capacitor is in series with a 15 μF capacitor. || $C_\text{s} = \dfrac{(10)(15)}{10+15} = 6.0\ \mu\text{F}$ || Together they act like one 6.0 μF capacitor.
+calc: 10*15/(10+15) = 6.0
+@ Two capacitors in parallel
+= C_{\text{p}} = C_1 + C_2
+when: For capacitors whose two ends connect to the same two points.
+ex: A 2.2 μF capacitor is in parallel with a 4.7 μF capacitor. || $C_\text{p} = 2.2+4.7 = 6.9\ \mu\text{F}$ || Together they act like one 6.9 μF capacitor.
+calc: 2.2+4.7 = 6.9
+@ Junction rule (charge conservation)
+= \textstyle\sum I_{\text{in}} = \sum I_{\text{out}}
+when: At any point where wires meet, once the currents are steady.
+ex: A current of 8.0 mA reaches a junction. One branch carries away 3.5 mA. || $I = 8.0-3.5 = 4.5\ \text{mA}$ || The other branch carries away 4.5 mA.
+calc: 8.0-3.5 = 4.5
+@ Loop rule (energy conservation)
+= \textstyle\sum_{\text{loop}} \Delta V = 0
+when: Around any closed path in a circuit, back to where you started.
+ex: A 7.2 V battery is in a loop with resistors of 1.3 kΩ and 2.7 kΩ. || $7.2 - I(1.3) - I(2.7) = 0 \ \Rightarrow\ I = \dfrac{7.2}{1.3+2.7} = 1.8\ \text{mA}$ || The current is 1.8 mA, and the drops of 2.3 V and 4.9 V add up to the battery's 7.2 V.
+calc: 7.2/(1.3+2.7) = 1.8
+calc: 1.8*1.3 = 2.3
+calc: 1.8*2.7 = 4.9
+@ Ammeter
+= \text{ideal: } R = 0 \text{ (in series)}
+when: An ideal ammeter changes nothing; a real one has a small resistance.
+sym: R :: resistance of the meter :: Ω
+ex: A 1.6 kΩ resistor is connected across 4.8 V. You add an ammeter with a resistance of 5.0 Ω in series. || $\dfrac{4.8}{1600} = 3.00\ \text{mA}\quad\longrightarrow\quad \dfrac{4.8}{1600+5.0} = 2.99\ \text{mA}$ || The meter reads 2.99 mA, so it hardly changes the current.
+calc: 4.8/1600*1000 = 3.00
+calc: 4.8/(1600+5.0)*1000 = 2.99
+@ Voltmeter
+= \text{ideal: } R = \infty \text{ (in parallel)}
+when: An ideal voltmeter takes no current; a real one has a very large resistance.
+sym: R :: resistance of the meter :: Ω
+ex: A voltmeter with a resistance of 10 MΩ is connected across a 5.1 kΩ resistor. The voltage is 3.0 V. || $I_\text{meter} = \dfrac{3.0}{10\times10^6} = 3.0\times10^{-7}\ \text{A},\qquad I_R = \dfrac{3.0}{5100} = 5.9\times10^{-4}\ \text{A}$ || The meter takes about 2000 times less current than the resistor, so it changes almost nothing.
+calc: 3.0/10e6 = 3.0e-7
+calc: 3.0/5100 = 5.9e-4
+calc: 5.9e-4/3.0e-7 = 2000
+@ Capacitor relation
+= Q = C\,\Delta V_C
+when: Always, for a capacitor.
+ex: A 180 μF capacitor has 7.0 V across it. || $Q = (180\times10^{-6})(7.0) = 1.3\times10^{-3}\ \text{C}$ || The plates hold $+1.3\times10^{-3}$ C and $-1.3\times10^{-3}$ C.
+calc: 180e-6*7.0 = 1.3e-3
+@ Time constant
+= \tau = RC
+when: For a capacitor charging or discharging through a total resistance $R$.
+ex: A 140 μF capacitor discharges through a 24 kΩ resistor. || $\tau = (24\times10^3)(140\times10^{-6}) = 3.4\ \text{s}$ || After 3.4 s only 37% of the charge is left.
+calc: 24e3*140e-6 = 3.4
+calc: 100*exp(-3.4/3.4) = 37
+@ Charging through a battery $\Delta V_B$
+= \begin{array}{@{}l@{}} Q(t) = C\,\Delta V_B\left(1 - e^{-t/\tau}\right),\quad I(t) = I_0\,e^{-t/\tau} \\[4pt] \Delta V_R(t) = \Delta V_B\,e^{-t/\tau},\quad \Delta V_C(t) = \Delta V_B\left(1 - e^{-t/\tau}\right) \end{array}
+when: When a battery charges a capacitor that starts empty, through a resistance $R$.
+ex: A 12 V battery charges a 250 μF capacitor through 8.0 kΩ. Find $\Delta V_C$ and $I$ after 3.0 s. || $\tau = (8.0\times10^3)(250\times10^{-6}) = 2.0\ \text{s},\qquad I_0 = \dfrac{12}{8.0} = 1.5\ \text{mA}$ || $\Delta V_C = 12\left(1-e^{-3.0/2.0}\right) = 9.3\ \text{V},\qquad I = 1.5\,e^{-3.0/2.0} = 0.33\ \text{mA}$ || After 3.0 s the capacitor is at 9.3 V, and the current has dropped to 0.33 mA.
+calc: 8.0e3*250e-6 = 2.0
+calc: 12/8.0 = 1.5
+calc: 12*(1-exp(-3.0/2.0)) = 9.3
+calc: 1.5*exp(-3.0/2.0) = 0.33
+@ Discharging
+= \begin{array}{@{}l@{}} Q(t) = Q_0\,e^{-t/\tau},\quad I(t) = I_0\,e^{-t/\tau} \\[4pt] \Delta V_R(t) = \Delta V_0\,e^{-t/\tau},\quad \Delta V_C(t) = \Delta V_0\,e^{-t/\tau} \end{array}
+when: When a charged capacitor empties through a resistance $R$, with no battery.
+ex: A 300 μF capacitor at 10 V discharges through 4.0 kΩ. Find $\Delta V_C$ and $I$ after 0.60 s. || $\tau = (4.0\times10^3)(300\times10^{-6}) = 1.2\ \text{s},\qquad I_0 = \dfrac{10}{4.0} = 2.5\ \text{mA}$ || $\Delta V_C = 10\,e^{-0.60/1.2} = 6.1\ \text{V},\qquad I = 2.5\,e^{-0.60/1.2} = 1.5\ \text{mA}$ || After 0.60 s the capacitor is at 6.1 V, and the current is 1.5 mA.
+calc: 4.0e3*300e-6 = 1.2
+calc: 10/4.0 = 2.5
+calc: 10*exp(-0.60/1.2) = 6.1
+calc: 2.5*exp(-0.60/1.2) = 1.5

@@ -317,6 +317,86 @@
 "14.7": [
 "14-7-viscosity-and-turbulence",
 "Viscosity and Turbulence"
+],
+"15.1": [
+"15-1-simple-harmonic-motion",
+"Simple Harmonic Motion"
+],
+"15.2": [
+"15-2-energy-in-simple-harmonic-motion",
+"Energy in Simple Harmonic Motion"
+],
+"15.3": [
+"15-3-comparing-simple-harmonic-motion-and-circular-motion",
+"Comparing Simple Harmonic Motion and Circular Motion"
+],
+"15.4": [
+"15-4-pendulums",
+"Pendulums"
+],
+"15.5": [
+"15-5-damped-oscillations",
+"Damped Oscillations"
+],
+"15.6": [
+"15-6-forced-oscillations",
+"Forced Oscillations"
+],
+"16.1": [
+"16-1-traveling-waves",
+"Traveling Waves"
+],
+"16.2": [
+"16-2-mathematics-of-waves",
+"Mathematics of Waves"
+],
+"16.3": [
+"16-3-wave-speed-on-a-stretched-string",
+"Wave Speed on a Stretched String"
+],
+"16.4": [
+"16-4-energy-and-power-of-a-wave",
+"Energy and Power of a Wave"
+],
+"16.5": [
+"16-5-interference-of-waves",
+"Interference of Waves"
+],
+"16.6": [
+"16-6-standing-waves-and-resonance",
+"Standing Waves and Resonance"
+],
+"17.1": [
+"17-1-sound-waves",
+"Sound Waves"
+],
+"17.2": [
+"17-2-speed-of-sound",
+"Speed of Sound"
+],
+"17.3": [
+"17-3-sound-intensity",
+"Sound Intensity"
+],
+"17.4": [
+"17-4-normal-modes-of-a-standing-sound-wave",
+"Normal Modes of a Standing Sound Wave"
+],
+"17.5": [
+"17-5-sources-of-musical-sound",
+"Sources of Musical Sound"
+],
+"17.6": [
+"17-6-beats",
+"Beats"
+],
+"17.7": [
+"17-7-the-doppler-effect",
+"The Doppler Effect"
+],
+"17.8": [
+"17-8-shock-waves",
+"Shock Waves"
 ]
 }
 },
@@ -386,6 +466,407 @@
 "3.6": [
 "3-6-adiabatic-processes-for-an-ideal-gas",
 "Adiabatic Processes for an Ideal Gas"
+],
+"5.1": [
+"5-1-electric-charge",
+"Electric Charge"
+],
+"5.2": [
+"5-2-conductors-insulators-and-charging-by-induction",
+"Conductors, Insulators, and Charging by Induction"
+],
+"5.3": [
+"5-3-coulombs-law",
+"Coulomb's Law"
+],
+"5.4": [
+"5-4-electric-field",
+"Electric Field"
+],
+"5.5": [
+"5-5-calculating-electric-fields-of-charge-distributions",
+"Calculating Electric Fields of Charge Distributions"
+],
+"5.6": [
+"5-6-electric-field-lines",
+"Electric Field Lines"
+],
+"5.7": [
+"5-7-electric-dipoles",
+"Electric Dipoles"
+],
+"6.1": [
+"6-1-electric-flux",
+"Electric Flux"
+],
+"6.2": [
+"6-2-explaining-gausss-law",
+"Explaining Gauss’s Law"
+],
+"6.3": [
+"6-3-applying-gausss-law",
+"Applying Gauss’s Law"
+],
+"6.4": [
+"6-4-conductors-in-electrostatic-equilibrium",
+"Conductors in Electrostatic Equilibrium"
+],
+"7.1": [
+"7-1-electric-potential-energy",
+"Electric Potential Energy"
+],
+"7.2": [
+"7-2-electric-potential-and-potential-difference",
+"Electric Potential and Potential Difference"
+],
+"7.3": [
+"7-3-calculations-of-electric-potential",
+"Calculations of Electric Potential"
+],
+"7.4": [
+"7-4-determining-field-from-potential",
+"Determining Field from Potential"
+],
+"7.5": [
+"7-5-equipotential-surfaces-and-conductors",
+"Equipotential Surfaces and Conductors"
+],
+"7.6": [
+"7-6-applications-of-electrostatics",
+"Applications of Electrostatics"
+],
+"8.1": [
+"8-1-capacitors-and-capacitance",
+"Capacitors and Capacitance"
+],
+"8.2": [
+"8-2-capacitors-in-series-and-in-parallel",
+"Capacitors in Series and in Parallel"
+],
+"8.3": [
+"8-3-energy-stored-in-a-capacitor",
+"Energy Stored in a Capacitor"
+],
+"8.4": [
+"8-4-capacitor-with-a-dielectric",
+"Capacitor with a Dielectric"
+],
+"8.5": [
+"8-5-molecular-model-of-a-dielectric",
+"Molecular Model of a Dielectric"
+],
+"9.1": [
+"9-1-electrical-current",
+"Electrical Current"
+],
+"9.2": [
+"9-2-model-of-conduction-in-metals",
+"Model of Conduction in Metals"
+],
+"9.3": [
+"9-3-resistivity-and-resistance",
+"Resistivity and Resistance"
+],
+"9.4": [
+"9-4-ohms-law",
+"Ohm's Law"
+],
+"9.5": [
+"9-5-electrical-energy-and-power",
+"Electrical Energy and Power"
+],
+"9.6": [
+"9-6-superconductors",
+"Superconductors"
+],
+"10.1": [
+"10-1-electromotive-force",
+"Electromotive Force"
+],
+"10.2": [
+"10-2-resistors-in-series-and-parallel",
+"Resistors in Series and Parallel"
+],
+"10.3": [
+"10-3-kirchhoffs-rules",
+"Kirchhoff's Rules"
+],
+"10.4": [
+"10-4-electrical-measuring-instruments",
+"Electrical Measuring Instruments"
+],
+"10.5": [
+"10-5-rc-circuits",
+"RC Circuits"
+],
+"10.6": [
+"10-6-household-wiring-and-electrical-safety",
+"Household Wiring and Electrical Safety"
+],
+"11.1": [
+"11-1-magnetism-and-its-historical-discoveries",
+"Magnetism and Its Historical Discoveries"
+],
+"11.2": [
+"11-2-magnetic-fields-and-lines",
+"Magnetic Fields and Lines"
+],
+"11.3": [
+"11-3-motion-of-a-charged-particle-in-a-magnetic-field",
+"Motion of a Charged Particle in a Magnetic Field"
+],
+"11.4": [
+"11-4-magnetic-force-on-a-current-carrying-conductor",
+"Magnetic Force on a Current-Carrying Conductor"
+],
+"11.5": [
+"11-5-force-and-torque-on-a-current-loop",
+"Force and Torque on a Current Loop"
+],
+"11.6": [
+"11-6-the-hall-effect",
+"The Hall Effect"
+],
+"11.7": [
+"11-7-applications-of-magnetic-forces-and-fields",
+"Applications of Magnetic Forces and Fields"
+],
+"12.1": [
+"12-1-the-biot-savart-law",
+"The Biot-Savart Law"
+],
+"12.2": [
+"12-2-magnetic-field-due-to-a-thin-straight-wire",
+"Magnetic Field Due to a Thin Straight Wire"
+],
+"12.3": [
+"12-3-magnetic-force-between-two-parallel-currents",
+"Magnetic Force between Two Parallel Currents"
+],
+"12.4": [
+"12-4-magnetic-field-of-a-current-loop",
+"Magnetic Field of a Current Loop"
+],
+"12.5": [
+"12-5-amperes-law",
+"Ampère’s Law"
+],
+"12.6": [
+"12-6-solenoids-and-toroids",
+"Solenoids and Toroids"
+],
+"12.7": [
+"12-7-magnetism-in-matter",
+"Magnetism in Matter"
+],
+"13.1": [
+"13-1-faradays-law",
+"Faraday’s Law"
+],
+"13.2": [
+"13-2-lenzs-law",
+"Lenz's Law"
+],
+"13.3": [
+"13-3-motional-emf",
+"Motional Emf"
+],
+"13.4": [
+"13-4-induced-electric-fields",
+"Induced Electric Fields"
+],
+"13.5": [
+"13-5-eddy-currents",
+"Eddy Currents"
+],
+"13.6": [
+"13-6-electric-generators-and-back-emf",
+"Electric Generators and Back Emf"
+],
+"13.7": [
+"13-7-applications-of-electromagnetic-induction",
+"Applications of Electromagnetic Induction"
+],
+"14.1": [
+"14-1-mutual-inductance",
+"Mutual Inductance"
+],
+"14.2": [
+"14-2-self-inductance-and-inductors",
+"Self-Inductance and Inductors"
+],
+"14.3": [
+"14-3-energy-in-a-magnetic-field",
+"Energy in a Magnetic Field"
+],
+"14.4": [
+"14-4-rl-circuits",
+"RL Circuits"
+],
+"14.5": [
+"14-5-oscillations-in-an-lc-circuit",
+"Oscillations in an LC Circuit"
+],
+"14.6": [
+"14-6-rlc-series-circuits",
+"RLC Series Circuits"
+],
+"15.1": [
+"15-1-ac-sources",
+"AC Sources"
+],
+"15.2": [
+"15-2-simple-ac-circuits",
+"Simple AC Circuits"
+],
+"15.3": [
+"15-3-rlc-series-circuits-with-ac",
+"RLC Series Circuits with AC"
+],
+"15.4": [
+"15-4-power-in-an-ac-circuit",
+"Power in an AC Circuit"
+],
+"15.5": [
+"15-5-resonance-in-an-ac-circuit",
+"Resonance in an AC Circuit"
+],
+"15.6": [
+"15-6-transformers",
+"Transformers"
+],
+"16.1": [
+"16-1-maxwells-equations-and-electromagnetic-waves",
+"Maxwell’s Equations and Electromagnetic Waves"
+],
+"16.2": [
+"16-2-plane-electromagnetic-waves",
+"Plane Electromagnetic Waves"
+],
+"16.3": [
+"16-3-energy-carried-by-electromagnetic-waves",
+"Energy Carried by Electromagnetic Waves"
+],
+"16.4": [
+"16-4-momentum-and-radiation-pressure",
+"Momentum and Radiation Pressure"
+],
+"16.5": [
+"16-5-the-electromagnetic-spectrum",
+"The Electromagnetic Spectrum"
+]
+}
+},
+"3": {
+"book": "university-physics-volume-3",
+"sections": {
+"1.1": [
+"1-1-the-propagation-of-light",
+"The Propagation of Light"
+],
+"1.2": [
+"1-2-the-law-of-reflection",
+"The Law of Reflection"
+],
+"1.3": [
+"1-3-refraction",
+"Refraction"
+],
+"1.4": [
+"1-4-total-internal-reflection",
+"Total Internal Reflection"
+],
+"1.5": [
+"1-5-dispersion",
+"Dispersion"
+],
+"1.6": [
+"1-6-huygenss-principle",
+"Huygens’s Principle"
+],
+"1.7": [
+"1-7-polarization",
+"Polarization"
+],
+"2.1": [
+"2-1-images-formed-by-plane-mirrors",
+"Images Formed by Plane Mirrors"
+],
+"2.2": [
+"2-2-spherical-mirrors",
+"Spherical Mirrors"
+],
+"2.3": [
+"2-3-images-formed-by-refraction",
+"Images Formed by Refraction"
+],
+"2.4": [
+"2-4-thin-lenses",
+"Thin Lenses"
+],
+"2.5": [
+"2-5-the-eye",
+"The Eye"
+],
+"2.6": [
+"2-6-the-camera",
+"The Camera"
+],
+"2.7": [
+"2-7-the-simple-magnifier",
+"The Simple Magnifier"
+],
+"2.8": [
+"2-8-microscopes-and-telescopes",
+"Microscopes and Telescopes"
+],
+"3.1": [
+"3-1-youngs-double-slit-interference",
+"Young's Double-Slit Interference"
+],
+"3.2": [
+"3-2-mathematics-of-interference",
+"Mathematics of Interference"
+],
+"3.3": [
+"3-3-multiple-slit-interference",
+"Multiple-Slit Interference"
+],
+"3.4": [
+"3-4-interference-in-thin-films",
+"Interference in Thin Films"
+],
+"3.5": [
+"3-5-the-michelson-interferometer",
+"The Michelson Interferometer"
+],
+"4.1": [
+"4-1-single-slit-diffraction",
+"Single-Slit Diffraction"
+],
+"4.2": [
+"4-2-intensity-in-single-slit-diffraction",
+"Intensity in Single-Slit Diffraction"
+],
+"4.3": [
+"4-3-double-slit-diffraction",
+"Double-Slit Diffraction"
+],
+"4.4": [
+"4-4-diffraction-gratings",
+"Diffraction Gratings"
+],
+"4.5": [
+"4-5-circular-apertures-and-resolution",
+"Circular Apertures and Resolution"
+],
+"4.6": [
+"4-6-x-ray-diffraction",
+"X-Ray Diffraction"
+],
+"4.7": [
+"4-7-holography",
+"Holography"
 ]
 }
 }

@@ -17,12 +17,14 @@ header p { font-size: 17px; margin: 0 0 8px; }
 .sym { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; column-gap: 12px; font-size: 14px; border-bottom: 0; }
 .cell { display: grid; grid-template-columns: minmax(34px, auto) 1fr; column-gap: 7px; align-items: baseline; padding: 3px 5px; border-radius: 6px; }
 .cell .s { text-align: right; white-space: nowrap; }
+.cell.wide { grid-column: 1 / -1; }
 .snote { font-size: 14px; margin: 4px 5px 0; }
 section { margin-top: 20px; border-top: 1px solid #ccc; }
 .sym + .snote, .snote + .snote { color: #222; }
 h2 { color: #0F6CBF; font-size: 20px; margin: 10px 0 3px; line-height: 1.25; }
 .links { font-size: 14px; margin: 0 0 6px; color: #444; } .links span { display: block; } .links .note { font-style: italic; }
 .tab { border: solid #000; border-width: 1.5px 0; padding: 3px 0; }
+.xtra { color: #6B5BD0; font-size: 15px; margin-left: 10px; } .before { font-size: 15px; font-style: italic; margin: 0 0 6px; } .after { font-size: 14px; color: #B2731B; margin: 6px 0 0; }
 .band { color: #6B5BD0; font-weight: 700; font-size: 14px; margin: 8px 0 2px; } .band.bon { color: #B2731B; }
 .row { display: grid; grid-template-columns: 39% 1fr; column-gap: 14px; align-items: first baseline; padding: 6px 30px 6px 6px; margin: 0 -6px; border-radius: 8px; position: static; }
 .trig { cursor: pointer; overflow: hidden; }
@@ -48,7 +50,7 @@ h2 { color: #0F6CBF; font-size: 20px; margin: 10px 0 3px; line-height: 1.25; }
 summary { cursor: pointer; color: #6B5BD0; font-weight: 700; padding: 4px 0; }
 .used button { font: inherit; font-size: 14px; border: 1px solid #9cc0e0; background: #F5FAFE; color: #0F6CBF; border-radius: 14px; padding: 3px 10px; margin: 2px 0; cursor: pointer; text-align: left; }
 footer { color: #666; font-size: 13.5px; margin-top: 26px; }
-.card { border: 1px solid #ccc; border-radius: 10px; padding: 12px 16px; margin: 12px 0; } .card h2 { margin: 0; } .card p { margin: 4px 0 0; } .index a { display: inline-block; padding: 3px 0; }
+.card { border: 1px solid #ccc; border-radius: 10px; padding: 12px 16px; margin: 12px 0; } .card h3 { margin: 0; font-size: 20px; } .card p { margin: 4px 0 0; } .index a { display: inline-block; padding: 3px 0; }
 /* wide screens: the sheet sits to the left and the panel opens beside it */
 @media (min-width: 1120px) { main { margin-left: max(20px, calc(50vw - 590px)); } }
 @media (max-width: 640px) {

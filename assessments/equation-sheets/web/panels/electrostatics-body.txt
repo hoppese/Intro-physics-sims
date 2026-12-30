@@ -1,0 +1,206 @@
+# symbols
+\vec F_{12} :: force on charge 2, made by charge 1 :: N
+\varepsilon_0 :: electric constant, $8.85\times10^{-12}$ C²/(N·m²); $\frac{1}{4\pi\varepsilon_0}=8.99\times10^9$ N·m²/C² :: -
+q_1 :: first charge, with its sign :: C
+q_2 :: second charge, with its sign :: C
+r_{12} :: distance between the two charges :: m
+\hat r_{12} :: unit vector from charge 1 toward charge 2 :: no unit
+\vec F :: electric force on the charge :: N
+q :: the charge, with its sign :: C
+\vec E :: electric field :: N/C
+\vec F_{\text{net}} :: net electric force on one charge :: N
+\vec F_i :: force made by each other charge :: N
+r :: distance from the charge to the point :: m
+\hat r :: unit vector from the charge toward the point :: no unit
+\vec E_{\text{net}} :: total electric field at the point :: N/C
+\vec E_i :: field made by each charge alone :: N/C
+\vec r_{12} :: arrow from charge 1 to charge 2 :: m
+\Delta\vec E_i :: field made by one small piece :: N/C
+\Delta E :: magnitude of the field made by one small piece :: N/C
+\Delta q :: charge of one small piece :: C
+\lambda :: line charge density: charge on each meter :: C/m
+\eta :: surface charge density: charge on each square meter :: C/m²
+\rho :: volume charge density: charge in each cubic meter :: C/m³
+Q :: total charge :: C
+L :: length :: m
+A :: area :: m²
+E :: magnitude of the electric field :: N/C
+z :: distance along the axis from the center :: m
+R :: radius of the ring or disk :: m
+U :: electric potential energy, zero when infinitely far apart :: J
+K_i :: kinetic energy at the start :: J
+U_i :: potential energy at the start :: J
+K_f :: kinetic energy at the end :: J
+U_f :: potential energy at the end :: J
+W_{\text{elec}} :: work done by the electric force :: J
+\Delta U :: change in potential energy, final minus initial :: J
+V :: electric potential; it has a sign but no direction :: V
+V_{\text{net}} :: total potential at the point :: V
+q_i :: each charge, with its sign :: C
+r_i :: distance from that charge to the point :: m
+U_{\text{total}} :: potential energy of the whole arrangement :: J
+q_j :: the other charge of the pair, with its sign :: C
+r_{ij} :: distance between the two charges of the pair :: m
+V_f :: potential at the final point :: V
+V_i :: potential at the initial point :: V
+d :: distance moved along the field; negative if against it :: m
+\vec p :: electric dipole moment, from $-q$ to $+q$ :: C·m
+\vec d :: arrow from the negative charge to the positive one :: m
+\vec \tau :: torque on the dipole :: N·m
+# table
+q,Q :: Always put in the sign when you find $U$ or $V$. One microcoulomb, $10^{-6}$ C, is already a lot of charge.
+\Phi :: How much field passes through a surface: outward counts as positive and inward as negative.
+U :: It belongs to the whole arrangement of charges, not to one of them. The zero is a choice.
+\vec E :: Force on each coulomb. It points away from positive charges and toward negative ones.
+\lambda,\eta,\rho :: Pick the one that fits the shape: a rod, a sheet or a solid.
+V :: Potential energy for each coulomb. A point in space can have a potential even with no charge there.
+r,d :: Always in meters. Change centimeters before you square.
+A :: One square centimeter is $10^{-4}$ m².
+e :: A proton has charge $+e$ and an electron has $-e$.
+\varepsilon_0 :: It nearly always appears inside $\frac{1}{4\pi\varepsilon_0}$, so remember that number as well.
+\vec r_{12} :: Read the subscript in order: from 1, to 2.
+# rows
+@ Coulomb's law, vector form
+= \vec F_{12} = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q_1 q_2}{r_{12}^{2}}\,\hat r_{12}
+when: For two charges at rest that are small compared with the distance between them.
+ex: Charges of $+3.2$ nC and $-4.7$ nC are 0.16 m apart. Find the force on each. || $F = \dfrac{(8.99\times10^9)(3.2\times10^{-9})(4.7\times10^{-9})}{(0.16)^2} = 5.3\times10^{-6}\ \text{N}$ || Each pulls the other toward itself with $5.3\times10^{-6}$ N, because the signs are opposite.
+calc: 8.99e9*3.2e-9*4.7e-9/0.16^2 = 5.3e-6
+@ Definition of the electric field
+= \vec F = q\vec E
+when: Always; $\vec E$ is the field made by the other charges.
+ex: A charge of $-2.5\times10^{-6}$ C is in a field of 600 N/C pointing east. || $F = (2.5\times10^{-6})(600) = 1.5\times10^{-3}\ \text{N}$ || The force is $1.5\times10^{-3}$ N to the west, because the charge is negative.
+calc: 2.5e-6*600 = 1.5e-3
+@ Superposition of forces
+= \vec F_{\text{net}} = \textstyle\sum_i \vec F_i
+when: Always; find each force as if the other charges were not there, then add the vectors.
+ex: One charge pushes a bead with 7.0 mN toward $+x$, and another pushes it with 2.5 mN toward $-x$. || $F_x = 7.0 + (-2.5) = 4.5\ \text{mN}$ || The net force on the bead is 4.5 mN toward $+x$.
+calc: 7.0-2.5 = 4.5
+@ Field of a point charge
+= \vec E = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q}{r^{2}}\,\hat r
+when: For a small charge at rest, or outside a ball with its charge spread evenly.
+ex: Find the field 0.25 m from a $+6.0$ nC charge. || $E = \dfrac{(8.99\times10^9)(6.0\times10^{-9})}{(0.25)^2} = 860\ \text{N/C}$ || The field there is 860 N/C, pointing away from the charge.
+calc: 8.99e9*6.0e-9/0.25^2 = 860
+@ Superposition of fields
+= \vec E_{\text{net}} = \textstyle\sum_i \vec E_i
+when: Always; add the fields as vectors, component by component.
+ex: At one point, two charges make fields $\langle 250, 0\rangle$ N/C and $\langle -90, 120\rangle$ N/C. || $\vec E_\text{net} = \langle 250-90,\ 0+120\rangle = \langle 160, 120\rangle\ \text{N/C}$ || $E_\text{net} = \sqrt{(160)^2+(120)^2} = 200\ \text{N/C}$ || The total field is 200 N/C, pointing up and to the right.
+calc: 250-90 = 160
+calc: sqrt(160^2+120^2) = 200
+@ Coulomb's law, alternate vector form
+= \vec F_{12} = \dfrac{1}{4\pi\varepsilon_0}\,q_1 q_2\,\dfrac{\vec r_{12}}{r_{12}^{3}}
+when: The same law; it is handy when you know the components of $\vec r_{12}$.
+ex: Charge 1 is $+2.0$ nC and charge 2 is $+6.0$ nC, with $\vec r_{12}=\langle 0.30, 0.40\rangle$ m, so $r_{12}=0.50$ m. || $\vec F_{12} = \dfrac{(8.99\times10^9)(2.0\times10^{-9})(6.0\times10^{-9})}{(0.50)^3}\,\langle 0.30, 0.40\rangle$ || $\vec F_{12} = \langle 2.6, 3.5\rangle\times10^{-7}\ \text{N}$ || The force on charge 2 is $\langle 2.6, 3.5\rangle\times10^{-7}$ N, away from charge 1.
+calc: sqrt(0.30^2+0.40^2) = 0.50
+calc: 8.99e9*2.0e-9*6.0e-9/0.50^3*0.30*1e7 = 2.6
+calc: 8.99e9*2.0e-9*6.0e-9/0.50^3*0.40*1e7 = 3.5
+more: **Why a cube?** One power of $r_{12}$ turns $\vec r_{12}$ into the unit vector $\hat r_{12}$. The other two are the usual inverse square.
+@ Chop into pieces, add up
+= \vec E = \displaystyle\sum_i \Delta\vec E_i,\qquad \Delta E = \dfrac{1}{4\pi\varepsilon_0}\dfrac{\Delta q}{r^{2}}
+when: Always; each piece must be small compared with its distance to the point.
+ex: A charged rod is cut into three pieces of $+2.0$ nC each. They are 0.10 m, 0.20 m and 0.30 m from a point in line with the rod. || $E = (8.99\times10^9)(2.0\times10^{-9})\left(\dfrac{1}{0.10^2}+\dfrac{1}{0.20^2}+\dfrac{1}{0.30^2}\right) = 2400\ \text{N/C}$ || The field is about 2400 N/C, away from the rod; more pieces would give a better answer.
+calc: 8.99e9*2.0e-9*(1/0.10^2+1/0.20^2+1/0.30^2) = 2400
+@ Charge densities
+= \lambda = \dfrac{Q}{L},\qquad \eta = \dfrac{Q}{A},\qquad \rho = \dfrac{Q}{V}
+when: When the charge is spread evenly.
+other: V :: volume :: m³
+ex: A rod 0.40 m long carries 12 nC. A sheet of area 0.050 m² carries the same charge. || $\lambda = \dfrac{12}{0.40} = 30\ \text{nC/m},\qquad \eta = \dfrac{12}{0.050} = 240\ \text{nC/m}^2$ || The rod has 30 nC on each meter, and the sheet has 240 nC on each square meter.
+calc: 12/0.40 = 30
+calc: 12/0.050 = 240
+@ Infinite line of charge (distance $r$)
+= E = \dfrac{\lambda}{2\pi\varepsilon_0\,r}
+when: Close to the middle of a long, evenly charged line.
+sym: r :: distance straight out from the line :: m
+ex: A long wire has $\lambda=5.0\times10^{-9}$ C/m. Find the field 0.060 m from it. || $E = \dfrac{5.0\times10^{-9}}{2\pi(8.85\times10^{-12})(0.060)} = 1500\ \text{N/C}$ || The field is 1500 N/C, straight away from the wire.
+calc: 5.0e-9/(2*pi*8.85e-12*0.060) = 1500
+@ Infinite plane / sheet of charge
+= E = \dfrac{\eta}{2\varepsilon_0} \quad(\text{uniform --- no }r)
+when: Close to the middle of a large, evenly charged sheet.
+sym: r :: distance from the sheet; it is not in the formula :: m
+ex: A large plastic sheet has $\eta=8.0\times10^{-9}$ C/m². || $E = \dfrac{8.0\times10^{-9}}{2(8.85\times10^{-12})} = 450\ \text{N/C}$ || The field is 450 N/C away from the sheet, and it is the same a little farther out.
+calc: 8.0e-9/(2*8.85e-12) = 450
+@ Ring of charge $Q$, radius $R$, on axis at $z$
+= E = \dfrac{1}{4\pi\varepsilon_0}\dfrac{Qz}{(z^2+R^2)^{3/2}}
+when: Only on the axis of an evenly charged ring.
+ex: A ring of radius 0.040 m carries 9.0 nC. Find the field on its axis, 0.030 m from the center. || $E = \dfrac{(8.99\times10^9)(9.0\times10^{-9})(0.030)}{\left(0.030^2+0.040^2\right)^{3/2}} = 1.9\times10^4\ \text{N/C}$ || The field is $1.9\times10^4$ N/C along the axis, away from the ring.
+calc: 8.99e9*9.0e-9*0.030/(0.030^2+0.040^2)^1.5 = 1.9e4
+more: **At the center** $z=0$, so $E=0$. The pieces on opposite sides of the ring cancel.
+@ Disk of charge $Q$, radius $R$, on axis at $z$
+= E = \dfrac{\eta}{2\varepsilon_0}\left(1-\dfrac{z}{\sqrt{z^2+R^2}}\right)
+when: Only on the axis of an evenly charged disk.
+ex: A disk of radius 0.12 m has $\eta=4.0\times10^{-8}$ C/m². Find the field on its axis, 0.050 m away. || $E = \dfrac{4.0\times10^{-8}}{2(8.85\times10^{-12})}\left(1-\dfrac{0.050}{\sqrt{0.050^2+0.12^2}}\right) = 1400\ \text{N/C}$ || The field is 1400 N/C, along the axis and away from the disk.
+calc: 4.0e-8/(2*8.85e-12)*(1-0.050/sqrt(0.050^2+0.12^2)) = 1400
+@ Field inside the conducting material
+= \vec E = 0
+when: In the metal itself, once the charges have stopped moving.
+ex: You put a solid copper ball in a field of 500 N/C made by faraway charges. || $E_\text{inside} = 0$ || Charges in the copper shift until their own field cancels the 500 N/C everywhere inside.
+@ Excess charge
+= \text{all on the outer surface}
+when: For a conductor once the charges have stopped moving.
+ex: You add $-6.0$ nC to a solid steel ball. || $Q_\text{surface} = -6.0\ \text{nC}$ || All $-6.0$ nC spreads over the outside, because the extra electrons push each other apart.
+@ Field at the outer surface
+= \perp \text{ to the surface},\qquad E = \dfrac{\eta}{\varepsilon_0}
+when: Just outside a conductor, once the charges have stopped moving.
+ex: One spot on a metal door knob has $\eta=3.0\times10^{-9}$ C/m². || $E = \dfrac{3.0\times10^{-9}}{8.85\times10^{-12}} = 340\ \text{N/C}$ || Just outside that spot the field is 340 N/C, straight out from the metal.
+calc: 3.0e-9/8.85e-12 = 340
+more: **Twice the sheet?** A single sheet sends field out both sides. At a conductor all of it goes outward, since the inside has none.
+@ Empty cavity inside a conductor
+= \vec E = 0 \text{ in the cavity} \quad(\text{Faraday shielding})
+when: For a hollow with no charge in it, once the charges have stopped moving.
+ex: A sensor sits in a closed metal can. Outside the can the field is 900 N/C. || $E_\text{cavity} = 0$ || The sensor reads zero, because the can shields it.
+@ Charge $+q$ placed in the cavity
+= -q \text{ on the inner wall},\ +q \text{ on the outer surface}
+when: When the conductor itself has no net charge and the charges have stopped moving.
+ex: A $+4.0$ nC bead hangs inside a hollow metal shell that has no net charge. || $Q_\text{inner} = -4.0\ \text{nC},\qquad Q_\text{outer} = +4.0\ \text{nC}$ || The inner wall has $-4.0$ nC and the outer surface has $+4.0$ nC, so the shell still adds up to zero.
+more: **If the shell has its own charge,** it goes to the outside. With $+3.0$ nC on the shell, the outer surface has $4.0+3.0=7.0$ nC.
+calc: 4.0+3.0 = 7.0
+@ Two point charges
+= U = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q_1 q_2}{r_{12}}
+when: For small charges, with the zero of $U$ when they are infinitely far apart.
+ex: Charges of $+2.0\times10^{-6}$ C and $-3.0\times10^{-6}$ C are 0.50 m apart. || $U = \dfrac{(8.99\times10^9)(2.0\times10^{-6})(-3.0\times10^{-6})}{0.50} = -0.11\ \text{J}$ || The pair has $-0.11$ J, so you would need 0.11 J to pull them far apart.
+calc: -8.99e9*2.0e-6*3.0e-6/0.50 = -0.11
+@ Energy conservation
+= K_i + U_i = K_f + U_f\,,\qquad W_{\text{elec}} = -\Delta U
+when: When only electric forces do work.
+ex: A 0.0020 kg bead starts from rest. As it moves away from a charged ball, $U$ falls from 0.090 J to 0.026 J. || $\tfrac12(0.0020)v^2 = 0.090-0.026 = 0.064\ \text{J} \ \Rightarrow\ v = 8.0\ \text{m/s}$ || The bead is then moving at 8.0 m/s.
+calc: 0.090-0.026 = 0.064
+calc: sqrt(2*0.064/0.0020) = 8.0
+@ Definition of potential
+= U = qV \qquad (1\ \text{V} = 1\ \text{J/C})
+when: Always; $V$ is the potential made by the other charges.
+ex: A $+3.0\times10^{-6}$ C charge sits where the potential is 250 V. || $U = (3.0\times10^{-6})(250) = 7.5\times10^{-4}\ \text{J}$ || The charge has $7.5\times10^{-4}$ J of potential energy there.
+calc: 3.0e-6*250 = 7.5e-4
+@ Point charge
+= V = \dfrac{1}{4\pi\varepsilon_0}\dfrac{q}{r}\,,\qquad V_{\text{net}} = \textstyle\sum_i \dfrac{1}{4\pi\varepsilon_0}\dfrac{q_i}{r_i}
+when: For small charges, with $V=0$ infinitely far away; add with signs, not as vectors.
+ex: A point is 0.15 m from a $+5.0$ nC charge and 0.10 m from a $-2.0$ nC charge. || $V_\text{net} = (8.99\times10^9)\left(\dfrac{5.0\times10^{-9}}{0.15}-\dfrac{2.0\times10^{-9}}{0.10}\right) = 120\ \text{V}$ || The potential at that point is 120 V.
+calc: 8.99e9*(5.0e-9/0.15-2.0e-9/0.10) = 120
+@ Three or more charges: sum over every \emph{pair}
+= U_{\text{total}} = \dfrac{1}{4\pi\varepsilon_0}\!\!\sum_{\text{pairs }(i,j)}\!\dfrac{q_i q_j}{r_{ij}}
+when: For small charges, with the zero of $U$ when all of them are far apart; count each pair once.
+ex: Three $+2.0\times10^{-6}$ C charges are at the corners of a triangle with sides of 0.30 m. || $U_\text{total} = 3\,\dfrac{(8.99\times10^9)(2.0\times10^{-6})^2}{0.30} = 0.36\ \text{J}$ || It takes 0.36 J to bring the three charges together: three equal pairs.
+calc: 3*8.99e9*2.0e-6^2/0.30 = 0.36
+@ Equipotentials
+= \perp \text{ field lines};\ \ \vec E \text{ points toward decreasing } V
+when: Always, for charges at rest.
+ex: You carry a small charge along a line where the potential is 60 V everywhere. || $\Delta U = q\,\Delta V = q\,(60-60) = 0$ || The electric force does no work, because the field points straight across your path.
+@ Potential in a uniform field
+= V_f - V_i = -Ed
+when: Only where the field is the same everywhere, as between two large charged plates.
+ex: A uniform field of 900 N/C points right. You move 0.040 m to the right. || $V_f - V_i = -(900)(0.040) = -36\ \text{V}$ || The potential drops by 36 V, because you moved along the field.
+calc: -900*0.040 = -36
+@ Dipole moment
+= \vec p = q\vec d
+when: For two charges of the same magnitude and opposite sign.
+ex: Charges of $+2.0$ nC and $-2.0$ nC are 0.015 m apart. || $p = (2.0\times10^{-9})(0.015) = 3.0\times10^{-11}\ \text{C·m}$ || The dipole moment is $3.0\times10^{-11}$ C·m, pointing from the negative charge to the positive one.
+calc: 2.0e-9*0.015 = 3.0e-11
+@ Torque on a dipole in a uniform field
+= \vec \tau = \vec p \times \vec E
+when: In a uniform field; the magnitude is $\tau=pE\sin\theta$, with $\theta$ between $\vec p$ and $\vec E$.
+ex: A dipole with $p=5.0\times10^{-11}$ C·m is at 30° to a field of $6.0\times10^4$ N/C. || $\tau = (5.0\times10^{-11})(6.0\times10^4)\sin30^\circ = 1.5\times10^{-6}\ \text{N·m}$ || The field twists the dipole with $1.5\times10^{-6}$ N·m, toward lining up.
+calc: 5.0e-11*6.0e4*sin(30) = 1.5e-6
+@ Potential energy of a dipole in a uniform field
+= U = -\vec p \cdot \vec E
+when: In a uniform field; it equals $-pE\cos\theta$, with $U=0$ when the dipole is at 90° to the field.
+sym: U :: potential energy; zero when the dipole is at 90° to the field :: J
+ex: A dipole with $p=6.0\times10^{-11}$ C·m is at 40° to a field of $2.5\times10^4$ N/C. || $U = -(6.0\times10^{-11})(2.5\times10^4)\cos40^\circ = -1.1\times10^{-6}\ \text{J}$ || The dipole has $-1.1\times10^{-6}$ J, below the zero at 90°.
+calc: -6.0e-11*2.5e4*cos(40) = -1.1e-6

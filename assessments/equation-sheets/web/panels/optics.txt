@@ -1,0 +1,201 @@
+# symbols
+\theta_{\text{incidence}} :: angle of the incoming ray, from the normal :: °
+\theta_{\text{reflection}} :: angle of the reflected ray, from the normal :: °
+n :: index of refraction of the material :: no unit
+c :: speed of light in empty space, $3.00\times10^8$ m/s :: -
+v :: speed of light in the material :: m/s
+n_1 :: index of the material the light starts in :: no unit
+n_2 :: index of the material the light enters :: no unit
+\theta_1 :: angle of the incoming ray, from the normal :: °
+\theta_2 :: angle of the ray that goes through, from the normal :: °
+\theta_c :: critical angle, from the normal :: °
+\lambda :: wavelength :: m
+d_\text{o} :: object distance, from the lens or mirror :: m
+d_\text{i} :: image distance; negative for a virtual image :: m
+f :: focal length; negative if it spreads light out :: m
+m :: magnification; negative means upside down :: no unit
+h_\text{i} :: height of the image :: m
+h_\text{o} :: height of the object :: m
+R :: radius of curvature of the mirror :: m
+d_{\text{o}2} :: object distance for lens 2 :: m
+D :: distance between the lenses :: m
+d_{\text{i}1} :: image distance for lens 1 :: m
+m_{\text{total}} :: magnification of the two lenses together :: no unit
+m_1 :: magnification of lens 1 :: no unit
+m_2 :: magnification of lens 2 :: no unit
+\Delta r :: path difference: how much farther one path is :: m
+d :: distance between the centers of the slits :: m
+\theta :: angle from the straight-ahead direction :: °
+y :: distance on the screen from the central bright fringe :: m
+L :: distance from the slits to the screen :: m
+\Delta y :: distance between neighboring bright fringes :: m
+y_m :: distance from the center to bright fringe $m$ :: m
+m_{\max} :: highest order that exists :: no unit
+E :: magnitude of the electric field in the wave :: V/m
+B :: magnitude of the magnetic field in the wave :: T
+I :: intensity after the polarizer :: W/m²
+I_0 :: intensity before the polarizer :: W/m²
+# table
+n :: It is never less than for empty space, where light is fastest. Water is 1.33 and most glass is about 1.5.
+d_\text{o},\,d_\text{i} :: Measured from the lens or mirror, not from each other.
+\lambda :: Visible light runs from about 400 nm (violet) to 700 nm (red).
+\theta :: For mirrors and refraction, measure from the normal, not from the surface.
+f :: Positive if it brings light together, negative if it spreads light out.
+d :: From the center of one slit to the center of the next.
+\theta_c :: It exists only when light tries to leave a material with a larger $n$.
+m :: Image height divided by object height. It has no unit.
+N :: A grating with 500 lines per mm has $d=1/500$ mm, which is 2.0 μm.
+R :: Radius of the ball that the mirror would be cut from. A flat mirror has no center, so $f$ is infinite.
+L :: Usually meters, while $d$ is a fraction of a millimeter. Change both to meters.
+c :: Nothing travels faster.
+I :: Power on each square meter. Brighter light has a larger $I$.
+y :: Measured from the center of the pattern, to either side.
+m #2 :: Counts the bright fringes from the center, where $m=0$.
+# rows
+@ Law of reflection
+= \theta_{\text{incidence}} = \theta_{\text{reflection}}
+when: Always, for a smooth surface; measure both angles from the normal.
+ex: A laser beam makes 25° with the surface of a mirror. || $\theta_\text{incidence} = 90^\circ - 25^\circ = 65^\circ$ || The beam leaves at 65° on the other side of the normal.
+calc: 90-25 = 65
+@ Index of refraction
+= n = \dfrac{c}{v}
+when: Always; $n$ changes a little with color.
+ex: Light travels at $1.95\times10^8$ m/s in a clear plastic. || $n = \dfrac{3.00\times10^8}{1.95\times10^8} = 1.54$ || The plastic's index of refraction is 1.54.
+calc: 3.00e8/1.95e8 = 1.54
+@ Snell's law
+= n_1 \sin\theta_1 = n_2 \sin\theta_2
+when: When light passes from one clear material into another.
+ex: Light in water ($n=1.33$) meets heavy glass ($n=1.62$) at 48° from the normal. || $\sin\theta_2 = \dfrac{1.33\sin48^\circ}{1.62} = 0.610 \ \Rightarrow\ \theta_2 = 38^\circ$ || In the glass the light travels at 38° from the normal, bent toward it.
+calc: 1.33*sin(48)/1.62 = 0.610
+calc: asin(0.610) = 38
+@ Critical angle
+= \sin\theta_c = \dfrac{n_2}{n_1}
+when: Only when light goes from a larger $n$ toward a smaller $n$.
+ex: Light in heavy glass ($n=1.62$) meets water ($n=1.33$). || $\sin\theta_c = \dfrac{1.33}{1.62} = 0.821 \ \Rightarrow\ \theta_c = 55^\circ$ || Beyond 55° from the normal, all of the light stays in the glass.
+calc: 1.33/1.62 = 0.821
+calc: asin(0.821) = 55
+more: **Where it comes from.** At the critical angle the ray that goes through skims along the surface, so $\theta_2=90^\circ$. Put that into Snell's law.
+@ Normal incidence ($\theta_1 = 0$)
+= \theta_2 = 0 \quad(\text{no bending, any } n_1, n_2)
+when: When light meets the surface straight on.
+ex: A flashlight points straight down into a pond. || $\sin\theta_2 = \dfrac{n_1\sin0^\circ}{n_2} = 0$ || The light goes straight on, but it moves slower in the water.
+@ Dispersion
+= n = n(\lambda)
+when: In any clear material; empty space has no dispersion.
+ex: White light in air meets glass at 50° from the normal. The glass has $n=1.51$ for red and $n=1.53$ for violet. || $\theta_\text{red} = \sin^{-1}\!\left(\dfrac{\sin50^\circ}{1.51}\right) = 30.5^\circ$ || $\theta_\text{violet} = \sin^{-1}\!\left(\dfrac{\sin50^\circ}{1.53}\right) = 30.0^\circ$ || Violet ends up 0.5° closer to the normal, so it bends more.
+calc: asin(sin(50)/1.51) = 30.5
+calc: asin(sin(50)/1.53) = 30.0
+calc: 30.5-30.0 = 0.5
+@ Thin-lens / mirror equation
+= \dfrac{1}{d_\text{o}} + \dfrac{1}{d_\text{i}} = \dfrac{1}{f}
+when: For thin lenses and curved mirrors, with rays close to the axis.
+ex: A flower is 44 cm from a converging lens with $f=13$ cm. || $d_\text{i} = \left(\dfrac{1}{13}-\dfrac{1}{44}\right)^{-1} = 18\ \text{cm}$ || The image forms 18 cm beyond the lens, and it is real.
+calc: 1/(1/13-1/44) = 18
+@ Magnification
+= m = -\dfrac{d_\text{i}}{d_\text{o}} = \dfrac{h_\text{i}}{h_\text{o}}
+when: For thin lenses and curved mirrors.
+ex: A toy 6.0 cm tall is 32 cm from a lens, which makes a real image 8.0 cm beyond it. || $m = -\dfrac{8.0}{32} = -0.25,\qquad h_\text{i} = (-0.25)(6.0) = -1.5\ \text{cm}$ || The image is 1.5 cm tall and upside down.
+calc: -8.0/32 = -0.25
+calc: -0.25*6.0 = -1.5
+@ Spherical mirror focal length
+= f = \dfrac{R}{2}
+when: For a mirror shaped like part of a ball, with rays close to the axis.
+ex: A concave makeup mirror has a radius of curvature of 46 cm. || $f = \dfrac{46}{2} = 23\ \text{cm}$ || The mirror's focal length is 23 cm.
+calc: 46/2 = 23
+@ Sign conventions
+= f > 0:\ \text{converging lens / concave mirror};\ \ f < 0:\ \text{diverging / convex}
+when: Always, with the thin-lens and mirror equation.
+ex: A diverging lens has a focal length of 17 cm, and an object is 29 cm away. || $f = -17\ \text{cm},\qquad d_\text{i} = \left(\dfrac{1}{-17}-\dfrac{1}{29}\right)^{-1} = -11\ \text{cm}$ || The image is virtual, 11 cm from the lens on the same side as the object.
+calc: 1/(-1/17-1/29) = -11
+@ Object inside the focal point ($d_\text{o} < f$, converging)
+= \text{virtual, upright, enlarged} \quad (m > 1)
+when: For a converging lens or a concave mirror; this is how a magnifying glass works.
+ex: You hold a leaf 5.5 cm from a lens with $f=9.0$ cm. || $d_\text{i} = \left(\dfrac{1}{9.0}-\dfrac{1}{5.5}\right)^{-1} = -14.1\ \text{cm},\qquad m = -\dfrac{-14.1}{5.5} = 2.6$ || You see an upright leaf 2.6 times as tall.
+calc: 1/(1/9.0-1/5.5) = -14.1
+calc: 14.1/5.5 = 2.6
+@ Ray tracing: the three principal rays
+= \parbox[t]{\linewidth}{\raggedright parallel to the axis $\to$ through the focal point;\\ through the center $\to$ straight on;\\ through the focal point $\to$ parallel to the axis}
+when: For a thin lens; any two of the three rays are enough to find the image.
+ex: A candle is 33 cm from a converging lens with $f=11$ cm. Draw two rays from the top of its flame. || One ray goes in parallel to the axis and bends through the focal point, 11 cm beyond the lens. The other goes straight through the center. || $d_\text{i} = \left(\dfrac{1}{11}-\dfrac{1}{33}\right)^{-1} = 16.5\ \text{cm}$ || The two rays cross 16.5 cm beyond the lens, and the image is there.
+calc: 1/(1/11-1/33) = 16.5
+more: **For a mirror,** the rays bounce back instead of going through. The ray that hits the middle of the mirror leaves at the same angle on the other side of the axis.
+@ Two lenses in a row
+= d_{\text{o}2} = D - d_{\text{i}1}\,,\qquad m_{\text{total}} = m_1\, m_2
+when: For two thin lenses on one axis; $d_{\text{o}2}$ is negative if image 1 would fall beyond lens 2.
+ex: Lens 1 makes an image 15 cm beyond it, with $m_1=-0.50$. Lens 2 is 40 cm beyond lens 1 and has $m_2=-0.80$. || $d_{\text{o}2} = 40-15 = 25\ \text{cm},\qquad m_\text{total} = (-0.50)(-0.80) = 0.40$ || Lens 2 sees an object 25 cm away, and the final image is upright and 0.40 times as tall.
+calc: 40-15 = 25
+calc: 0.50*0.80 = 0.40
+@ Constructive / destructive interference
+= \Delta r = m\lambda \ (\text{bright}),\qquad \Delta r = \left(m + \tfrac12\right)\lambda \ (\text{dark})
+when: For two waves that start in step and have the same wavelength.
+other: m :: a whole number: 0, 1, 2 and so on :: no unit
+ex: Red light of 650 nm reaches a point by two paths that differ by 1950 nm. || $\dfrac{\Delta r}{\lambda} = \dfrac{1950}{650} = 3$ || The paths differ by three whole wavelengths, so the point is bright.
+calc: 1950/650 = 3
+@ Double slit --- bright fringes at angle $\theta$
+= m\lambda = d\sin\theta\,,\quad m = 0, \pm1, \pm2, \dots
+when: For two narrow slits, with the screen far away.
+other: m :: order of the bright fringe :: no unit
+ex: Light of 560 nm passes through slits 0.080 mm apart. Find the angle of the third bright fringe. || $\sin\theta = \dfrac{3(560\times10^{-9})}{0.080\times10^{-3}} = 0.021 \ \Rightarrow\ \theta = 1.2^\circ$ || The third bright fringe is 1.2° from the center.
+calc: 3*560e-9/0.080e-3 = 0.021
+calc: asin(0.021) = 1.2
+@ Position on the screen at angle $\theta$
+= y = L\tan\theta
+when: Always, for a flat screen that faces the slits.
+sym: L :: distance from the slits or grating to the screen :: m
+ex: A grating sends a beam out at 28°. The screen is 0.90 m away. || $y = (0.90)\tan28^\circ = 0.48\ \text{m}$ || The bright spot is 0.48 m from the center of the screen.
+calc: 0.90*tan(28) = 0.48
+@ Fringe spacing on the screen (small angles)
+= \Delta y = \dfrac{\lambda L}{d}
+when: For two slits and small angles, up to about 10°.
+ex: Yellow light of 589 nm passes through slits 0.15 mm apart. The screen is 2.2 m away. || $\Delta y = \dfrac{(589\times10^{-9})(2.2)}{0.15\times10^{-3}} = 8.6\times10^{-3}\ \text{m}$ || The bright fringes are 8.6 mm apart.
+calc: 589e-9*2.2/0.15e-3 = 8.6e-3
+@ Position of the $m$th bright fringe (small angles)
+= y_m = \dfrac{m\lambda L}{d}
+when: For two slits and small angles, up to about 10°.
+other: m :: order of the bright fringe :: no unit
+ex: Light of 480 nm passes through slits 0.24 mm apart. The screen is 1.6 m away. Find the fourth bright fringe. || $y_4 = \dfrac{4(480\times10^{-9})(1.6)}{0.24\times10^{-3}} = 0.013\ \text{m}$ || The fourth bright fringe is 0.013 m, or 13 mm, from the center.
+calc: 4*480e-9*1.6/0.24e-3 = 0.013
+@ Grating --- bright maxima
+= m\lambda = d\sin\theta
+when: For a grating lit straight on, with the screen far away.
+other: m :: order of the bright maximum :: no unit
+sym: d :: distance between neighboring lines of the grating :: m
+ex: Green light of 540 nm shines on a grating with 400 lines per mm. Find the angle of the second order. || $d = \dfrac{10^{-3}}{400} = 2.5\times10^{-6}\ \text{m}$ || $\sin\theta = \dfrac{2(540\times10^{-9})}{2.5\times10^{-6}} = 0.432 \ \Rightarrow\ \theta = 26^\circ$ || The second-order spot is at 26°.
+calc: 1e-3/400 = 2.5e-6
+calc: 2*540e-9/2.5e-6 = 0.432
+calc: asin(0.432) = 26
+@ Highest observable grating order
+= m_{\max} \le \dfrac{d}{\lambda} \quad (\sin\theta \le 1)
+when: For a grating lit straight on; round down to a whole number.
+sym: d :: distance between neighboring lines of the grating :: m
+ex: Light of 620 nm shines on a grating with $d=3.33\times10^{-6}$ m. || $\dfrac{d}{\lambda} = \dfrac{3.33\times10^{-6}}{620\times10^{-9}} = 5.4$ || The highest order you can see is the fifth.
+calc: 3.33e-6/620e-9 = 5.4
+@ White light through a grating
+= \text{each order spreads into a spectrum; red bends most}
+when: For every order except $m=0$, which stays white.
+ex: White light shines on a grating with $d=2.0\times10^{-6}$ m. Find the first-order angles of 400 nm and 700 nm. || $\theta_\text{violet} = \sin^{-1}\!\left(\dfrac{400\times10^{-9}}{2.0\times10^{-6}}\right) = 12^\circ,\qquad \theta_\text{red} = \sin^{-1}\!\left(\dfrac{700\times10^{-9}}{2.0\times10^{-6}}\right) = 20^\circ$ || The first rainbow runs from violet at 12° to red at 20°.
+calc: asin(400e-9/2.0e-6) = 12
+calc: asin(700e-9/2.0e-6) = 20
+@ Wave speed, wavelength and frequency
+= c = \lambda f
+when: For light in empty space, and very nearly in air.
+other: f :: frequency :: Hz
+ex: A radio station broadcasts at $90.5\times10^6$ Hz. || $\lambda = \dfrac{3.00\times10^8}{90.5\times10^6} = 3.31\ \text{m}$ || The radio waves have a wavelength of 3.31 m.
+calc: 3.00e8/90.5e6 = 3.31
+@ The fields in a light wave
+= E = cB
+when: For light in empty space, at every place and moment.
+ex: At one moment the electric field in a light wave is 45 V/m. || $B = \dfrac{45}{3.00\times10^8} = 1.5\times10^{-7}\ \text{T}$ || At the same moment and place the magnetic field is $1.5\times10^{-7}$ T.
+calc: 45/3.00e8 = 1.5e-7
+@ Malus's law --- polarized light through an analyzer
+= I = I_0 \cos^{2}\theta
+when: Only for light that is already polarized before it reaches the analyzer.
+sym: \theta :: angle between the light's polarization and the axis :: °
+sym: I :: intensity after the analyzer :: W/m²
+ex: Polarized light of 24 W/m² meets an analyzer whose axis is turned by 35°. || $I = (24)\cos^2 35^\circ = 16\ \text{W/m}^2$ || The light that gets through has an intensity of 16 W/m².
+calc: 24*cos(35)^2 = 16
+@ Unpolarized light through one polarizer
+= I = \tfrac12 I_0
+when: For light that starts unpolarized, like light from a lamp or the Sun.
+ex: Light from a lamp has an intensity of 38 W/m² at a polarizer. || $I = \tfrac12(38) = 19\ \text{W/m}^2$ || The light that gets through has 19 W/m², whichever way you turn the polarizer.
+calc: 0.5*38 = 19

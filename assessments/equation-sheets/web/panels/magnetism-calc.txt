@@ -1,0 +1,21 @@
+# include magnetism-body
+# symbols
+d\vec B :: field made by one tiny piece :: T
+d\vec l :: tiny piece of wire, pointing along the current :: m
+\tau_\theta :: torque that turns the dipole toward larger $\theta$ :: N·m
+dU :: a tiny change in potential energy :: J
+d\theta :: a tiny turn, in radians :: rad
+# table
+d\vec l :: It stands in for $q\vec v$, one tiny piece at a time. The integral adds up all the pieces.
+# rows
+@ Biot--Savart law --- field of a current element
+= d\vec B = \dfrac{\mu_0}{4\pi}\,\dfrac{I\,d\vec l \times \hat r}{r^{2}}\,,\qquad \vec B=\displaystyle\int d\vec B
+when: For steady currents, at any point off the wire.
+ex: A wire bent into a quarter circle of radius 0.050 m carries 2.4 A. Find $B$ at the center of the circle. || $\displaystyle\int dl = \dfrac{2\pi(0.050)}{4} = 0.079\ \text{m}$ || $B = \dfrac{\mu_0}{4\pi}\dfrac{I}{r^2}\displaystyle\int dl = \dfrac{(10^{-7})(2.4)(0.079)}{(0.050)^2} = 7.6\times10^{-6}\ \text{T}$ || The field is $7.6\times10^{-6}$ T: every piece is equally far away and at 90° to $\hat r$, so only $dl$ is left to add up.
+calc: 2*pi*0.050/4 = 0.079
+calc: 1e-7*2.4*0.079/0.050^2 = 7.6e-6
+@ Torque is the (negative) slope of $U$ with respect to angle
+= \tau_\theta = -\dfrac{dU}{d\theta}
+when: For any dipole in a uniform field, with $\theta$ in radians when you take the slope.
+ex: A magnet has $U=-(0.020\ \text{J})\cos\theta$. Find the torque at $\theta=70^\circ$. || $\tau_\theta = -\dfrac{dU}{d\theta} = -(0.020)\sin70^\circ = -0.019\ \text{N·m}$ || The torque is 0.019 N·m, and the minus sign means it turns the magnet toward smaller $\theta$.
+calc: -0.020*sin(70) = -0.019

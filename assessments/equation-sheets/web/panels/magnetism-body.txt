@@ -1,0 +1,198 @@
+# symbols
+\vec F :: force on the charge or wire :: N
+q :: the charge, with its sign :: C
+\vec E :: electric field :: N/C
+\vec v :: velocity of the charge :: m/s
+\vec B :: magnetic field :: T
+\varepsilon_0 :: electric constant, $8.85\times10^{-12}$ C²/(N·m²) :: -
+\mu_0 :: magnetic constant, $4\pi\times10^{-7}$ T·m/A; $\frac{\mu_0}{4\pi}=10^{-7}$ T·m/A :: -
+r :: distance from the source to the point :: m
+\hat r :: unit vector from the source toward the point :: no unit
+I :: current :: A
+\Delta\vec L :: short piece of wire, pointing along the current :: m
+\vec p :: electric dipole moment :: C·m
+\vec\mu :: magnetic dipole moment :: A·m²
+v :: speed :: m/s
+B :: magnitude of the magnetic field :: T
+\theta :: angle between the two vectors :: °
+\vec L :: arrow along the wire, in the direction of the current :: m
+L :: length of the wire in the field :: m
+m :: mass of the particle :: kg
+T :: period: time for one circle :: s
+f :: frequency: circles each second :: Hz
+E :: magnitude of the electric field :: N/C
+\Delta\vec B_i :: field made by each piece :: T
+\Delta\vec B :: field made by one short piece :: T
+N :: number of turns :: no unit
+R :: radius of the loop :: m
+n :: turns in each meter of the solenoid :: 1/m
+\vec A :: area of the loop, as an arrow along its normal :: m²
+A :: area of the loop :: m²
+\mu :: magnitude of the magnetic dipole moment :: A·m²
+\vec\tau :: torque on the loop :: N·m
+U :: potential energy; zero when the dipole is at 90° to the field :: J
+\vec F_{\text{net}} :: net force on the loop :: N
+\Phi_B :: magnetic flux through the loop :: Wb
+\varepsilon :: induced EMF; not the electric constant $\varepsilon_0$ :: V
+\Delta\Phi_B :: change in the flux through one turn :: Wb
+\Delta t :: the time the change takes :: s
+P :: power :: W
+F_{\text{pull}} :: force you need to keep the bar moving at a steady speed :: N
+E(r) :: electric field at a distance $r$ from the center :: V/m
+\dfrac{dB}{dt} :: how much the field changes each second :: T/s
+# table
+\vec B :: One tesla is a strong field. Earth's field is about $5\times10^{-5}$ T.
+I :: The direction positive charge would move. Electrons go the other way.
+\Phi_B :: How much field passes through the loop. It is largest when the field goes straight through.
+q :: For a negative charge, the force is opposite to what the right-hand rule gives.
+n :: Turns divided by length, not the number of turns.
+\varepsilon :: Not a force, but a voltage around the loop. It is a different thing from $\varepsilon_0$.
+\vec v :: Only the part of $\vec v$ across the field matters.
+N :: Each turn adds the same amount, so $N$ just multiplies.
+\vec\mu :: Curl your right-hand fingers along the current, and your thumb points along $\vec\mu$.
+\theta :: For flux, measure from the normal of the loop, not from its surface.
+r,d :: Always in meters. Change centimeters before you square.
+\mu_0 :: Not the dipole moment $\mu$. The subscript 0 marks the constant.
+# rows
+@ Force on a charge
+= \vec F=q\vec E \quad\longrightarrow\quad \vec F=q\vec v\times\vec B
+when: Always; the electric force acts on any charge, but the magnetic force acts only on a moving one.
+ex: A $+4.0\times10^{-6}$ C charge moves at 250 m/s straight across a magnetic field of 0.30 T. || $F = (4.0\times10^{-6})(250)(0.30) = 3.0\times10^{-4}\ \text{N}$ || $E = \dfrac{3.0\times10^{-4}}{4.0\times10^{-6}} = 75\ \text{N/C}$ || The force is $3.0\times10^{-4}$ N, the same as an electric field of 75 N/C would give.
+calc: 4.0e-6*250*0.30 = 3.0e-4
+calc: 3.0e-4/4.0e-6 = 75
+@ Field of a point charge (Coulomb's law) $\to$ field of a \emph{moving} point charge
+= \vec E=\dfrac{1}{4\pi\varepsilon_0}\dfrac{q}{r^2}\hat r \quad\longrightarrow\quad \vec B=\dfrac{\mu_0}{4\pi}\dfrac{q\vec v\times\hat r}{r^2}
+when: For a small charge moving much slower than light.
+ex: A $+6.0$ nC charge moves at $2.0\times10^6$ m/s. Find both fields 0.040 m straight out to its side. || $E = \dfrac{(8.99\times10^9)(6.0\times10^{-9})}{(0.040)^2} = 3.4\times10^4\ \text{N/C}$ || $B = \dfrac{(10^{-7})(6.0\times10^{-9})(2.0\times10^6)}{(0.040)^2} = 7.5\times10^{-7}\ \text{T}$ || The electric field is $3.4\times10^4$ N/C, away from the charge. The magnetic field is $7.5\times10^{-7}$ T, and it circles the line of motion.
+calc: 8.99e9*6.0e-9/0.040^2 = 3.4e4
+calc: 1e-7*6.0e-9*2.0e6/0.040^2 = 7.5e-7
+@ A single moving charge generalizes to a continuous current
+= q\vec v \quad\longrightarrow\quad I\,\Delta\vec L
+when: For a piece of wire short enough to count as straight.
+ex: A 0.020 m piece of wire carries 3.0 A. Compare it with a charge of $1.5\times10^{-3}$ C moving at 40 m/s. || $I\,\Delta L = (3.0)(0.020) = 0.060\ \text{A·m}$ || $qv = (1.5\times10^{-3})(40) = 0.060\ \text{C·m/s}$ || Both products are 0.060, so at the same distance the wire and the charge make the same magnetic field.
+calc: 3.0*0.020 = 0.060
+calc: 1.5e-3*40 = 0.060
+more: **Why the units match.** An ampere is a coulomb each second, so A·m and C·m/s are the same unit.
+@ Dipole moment, torque, and orientation energy all carry straight across
+= \vec p \to \vec\mu\,,\qquad \vec E \to \vec B
+when: For any small dipole: every electric dipole equation has a magnetic partner.
+ex: An electric dipole at 90° to a field feels $\tau=pE$. Swap the letters for a loop with $\mu=0.080$ A·m² at 90° to a field of 0.50 T. || $\tau = \mu B = (0.080)(0.50) = 0.040\ \text{N·m}$ || The torque on the loop is 0.040 N·m.
+calc: 0.080*0.50 = 0.040
+@ Force on a moving charge
+= \vec F = q\,\vec v \times \vec B\,,\qquad |\vec F| = |q|\,vB\sin\theta
+when: Always; only the part of the velocity across the field counts.
+ex: A proton ($1.60\times10^{-19}$ C) moves at $2.0\times10^5$ m/s, at 60° to a field of 0.045 T. || $F = (1.60\times10^{-19})(2.0\times10^5)(0.045)\sin60^\circ = 1.2\times10^{-15}\ \text{N}$ || The force is $1.2\times10^{-15}$ N, at right angles to both the velocity and the field.
+calc: 1.60e-19*2.0e5*0.045*sin(60) = 1.2e-15
+@ Force on a straight current-carrying wire, length $L$
+= \vec F = I\,\vec L \times \vec B\,,\qquad |\vec F| = BIL\sin\theta
+when: For a straight wire in a field that is the same all along it.
+ex: A 0.25 m wire carries 6.0 A at 40° to a field of 0.080 T. || $F = (0.080)(6.0)(0.25)\sin40^\circ = 0.077\ \text{N}$ || The field pushes the wire sideways with 0.077 N.
+calc: 0.080*6.0*0.25*sin(40) = 0.077
+@ Charge in a uniform field ($\vec v \perp \vec B$)
+= r = \dfrac{mv}{|q|B}
+when: When the charge moves straight across a field that is the same everywhere.
+sym: r :: radius of the circle :: m
+sym: v :: speed; it stays the same :: m/s
+ex: An electron ($9.11\times10^{-31}$ kg) moves at $3.0\times10^6$ m/s straight across a field of 0.0020 T. || $r = \dfrac{(9.11\times10^{-31})(3.0\times10^6)}{(1.60\times10^{-19})(0.0020)} = 8.5\times10^{-3}\ \text{m}$ || The electron moves in a circle with a radius of 8.5 mm.
+calc: 9.11e-31*3.0e6/(1.60e-19*0.0020) = 8.5e-3
+more: **Where it comes from.** The magnetic force points to the center of the circle, so $|q|vB=mv^2/r$. Solve for $r$.
+@ Period / cyclotron frequency
+= T = \dfrac{2\pi m}{|q|B}\,,\qquad f = \dfrac{|q|B}{2\pi m}
+when: When the charge circles in a uniform field, much slower than light.
+ex: A proton ($1.67\times10^{-27}$ kg) circles in a field of 0.50 T. || $T = \dfrac{2\pi(1.67\times10^{-27})}{(1.60\times10^{-19})(0.50)} = 1.3\times10^{-7}\ \text{s}$ || $f = \dfrac{(1.60\times10^{-19})(0.50)}{2\pi(1.67\times10^{-27})} = 7.6\times10^6\ \text{Hz}$ || Each circle takes $1.3\times10^{-7}$ s, for a slow proton or a fast one.
+calc: 2*pi*1.67e-27/(1.60e-19*0.50) = 1.3e-7
+calc: 1.60e-19*0.50/(2*pi*1.67e-27) = 7.6e6
+@ Velocity selector (crossed $\vec E$, $\vec B$)
+= v = \dfrac{E}{B}
+when: When $\vec E$, $\vec B$ and the velocity are all at right angles, and the two forces are opposite.
+ex: A selector has an electric field of $4.5\times10^4$ N/C and a magnetic field of 0.15 T. || $v = \dfrac{4.5\times10^4}{0.15} = 3.0\times10^5\ \text{m/s}$ || Only particles moving at $3.0\times10^5$ m/s go straight through.
+calc: 4.5e4/0.15 = 3.0e5
+more: **Where it comes from.** The forces balance when $|q|E=|q|vB$. The charge cancels, so its sign and magnitude do not matter.
+@ Field of a single moving point charge
+= \vec B = \dfrac{\mu_0}{4\pi}\dfrac{q\vec v \times \hat r}{r^{2}}
+when: For a small charge moving much slower than light.
+ex: A $+7.0$ nC bead flies at 600 m/s. Find $B$ at a point 0.050 m away, at 30° to its velocity. || $B = \dfrac{(10^{-7})(7.0\times10^{-9})(600)\sin30^\circ}{(0.050)^2} = 8.4\times10^{-11}\ \text{T}$ || The field there is only $8.4\times10^{-11}$ T.
+calc: 1e-7*7.0e-9*600*sin(30)/0.050^2 = 8.4e-11
+@ Chop a current into pieces, add up
+= \Delta\vec B = \dfrac{\mu_0}{4\pi}\,\dfrac{I\,\Delta\vec L \times \hat r}{r^{2}}\,,\qquad \vec B = \textstyle\sum_i \Delta\vec B_i
+when: For steady currents; each piece must be short compared with its distance to the point.
+ex: A 0.012 m piece of a circuit carries 5.0 A. Find its field 0.20 m away, straight out to the side. || $\Delta B = \dfrac{(10^{-7})(5.0)(0.012)}{(0.20)^2} = 1.5\times10^{-7}\ \text{T}$ || This piece adds $1.5\times10^{-7}$ T; do the same for the other pieces and add the vectors.
+calc: 1e-7*5.0*0.012/0.20^2 = 1.5e-7
+@ Long straight wire (distance $r$)
+= B = \dfrac{\mu_0 I}{2\pi r}
+when: Close to a long, straight wire and far from its ends.
+sym: r :: distance straight out from the wire :: m
+ex: A long wire carries 3.5 A. Find the field 0.014 m from it. || $B = \dfrac{(4\pi\times10^{-7})(3.5)}{2\pi(0.014)} = 5.0\times10^{-5}\ \text{T}$ || The field is $5.0\times10^{-5}$ T, about as strong as Earth's.
+calc: 4*pi*1e-7*3.5/(2*pi*0.014) = 5.0e-5
+@ Center of a circular loop (radius $R$, $N$ turns)
+= B = \dfrac{\mu_0 N I}{2R}
+when: Only at the center of the loop.
+ex: A flat coil has 20 turns, a radius of 0.060 m and a current of 0.45 A. || $B = \dfrac{(4\pi\times10^{-7})(20)(0.45)}{2(0.060)} = 9.4\times10^{-5}\ \text{T}$ || The field at the center is $9.4\times10^{-5}$ T, along the coil's axis.
+calc: 4*pi*1e-7*20*0.45/(2*0.060) = 9.4e-5
+@ Inside a long solenoid
+= B = \mu_0 n I
+when: Inside a solenoid that is much longer than it is wide, away from its ends.
+ex: A solenoid 0.40 m long has 800 turns and carries 0.75 A. || $n = \dfrac{800}{0.40} = 2000\ \text{turns/m},\qquad B = (4\pi\times10^{-7})(2000)(0.75) = 1.9\times10^{-3}\ \text{T}$ || The field inside is $1.9\times10^{-3}$ T, the same all the way across.
+calc: 800/0.40 = 2000
+calc: 4*pi*1e-7*2000*0.75 = 1.9e-3
+@ Dipole moment of a current loop
+= \vec\mu = N I \vec A \qquad (\mu = NIA)
+when: For any flat loop or coil.
+ex: A coil has 60 turns, an area of $1.8\times10^{-3}$ m² and a current of 0.35 A. || $\mu = (60)(0.35)(1.8\times10^{-3}) = 0.038\ \text{A·m}^2$ || The dipole moment is 0.038 A·m², along the coil's normal.
+calc: 60*0.35*1.8e-3 = 0.038
+@ Torque on a dipole in a field
+= \vec\tau = \vec\mu \times \vec B\,,\qquad |\vec\tau| = \mu B \sin\theta
+when: For a loop or a small magnet in a uniform field.
+sym: \theta :: angle between $\vec\mu$ and $\vec B$ :: °
+ex: A loop with $\mu=0.025$ A·m² has its normal at 35° to a field of 0.60 T. || $\tau = (0.025)(0.60)\sin35^\circ = 0.0086\ \text{N·m}$ || The field twists the loop with 0.0086 N·m, toward lining up.
+calc: 0.025*0.60*sin(35) = 0.0086
+@ Orientation energy
+= U = -\vec\mu \cdot \vec B = -\mu B \cos\theta
+when: In a uniform field, with $U=0$ when $\vec\mu$ is at 90° to the field.
+sym: \theta :: angle between $\vec\mu$ and $\vec B$ :: °
+ex: A loop with $\mu=0.055$ A·m² is held at 120° to a field of 0.40 T. || $U = -(0.055)(0.40)\cos120^\circ = +0.011\ \text{J}$ || The loop has $+0.011$ J, so it turns toward the field if you let go.
+calc: -0.055*0.40*cos(120) = 0.011
+@ Net force on a dipole in a \emph{uniform} field
+= \vec F_{\text{net}} = 0 \quad (\text{torque only})
+when: Only when the field is the same everywhere on the loop.
+ex: A square loop is in a uniform field. The field pushes one side up with 0.15 N and the opposite side down with 0.15 N. || $F_\text{net} = 0.15 - 0.15 = 0$ || The loop may twist, but it does not speed off in any direction.
+calc: 0.15-0.15 = 0
+more: **In a field that changes from place to place** the two forces differ. That is why a magnet can pull on another magnet.
+@ Magnetic flux through a loop
+= \Phi_B = BA\cos\theta
+when: For a flat loop in a uniform field.
+sym: \theta :: angle between $\vec B$ and the normal of the loop :: °
+ex: A loop of area 0.0075 m² has its normal at 50° to a field of 0.32 T. || $\Phi_B = (0.32)(0.0075)\cos50^\circ = 1.5\times10^{-3}\ \text{Wb}$ || The flux through the loop is $1.5\times10^{-3}$ Wb.
+calc: 0.32*0.0075*cos(50) = 1.5e-3
+@ Faraday's law --- induced emf
+= \varepsilon = -N\,\dfrac{\Delta\Phi_B}{\Delta t}
+when: Always; it gives the average EMF over the time $\Delta t$.
+ex: The flux through each turn of a 40-turn coil drops from $6.0\times10^{-4}$ Wb to $1.5\times10^{-4}$ Wb in 0.030 s. || $\varepsilon = -40\,\dfrac{(1.5-6.0)\times10^{-4}}{0.030} = 0.60\ \text{V}$ || The average EMF in the coil is 0.60 V.
+calc: -40*(1.5-6.0)*1e-4/0.030 = 0.60
+@ Lenz's law
+= \text{induced current opposes the change in flux}
+when: Always; it gives the direction of the induced current.
+ex: You push the north pole of a magnet toward a copper ring. Which way does the ring get pushed? || The flux through the ring grows, so the ring's current makes a field that points back at the magnet. || The ring acts like a magnet with its north pole facing yours, so it is pushed away.
+@ Motional emf (bar of length $L$, speed $v$, $\vec v \perp \vec B$)
+= \varepsilon = BLv
+when: When the bar, its velocity and the field are all at right angles.
+sym: L :: length of the bar :: m
+sym: v :: speed of the bar :: m/s
+ex: A 0.36 m metal bar slides at 3.0 m/s straight across a field of 0.25 T. || $\varepsilon = (0.25)(0.36)(3.0) = 0.27\ \text{V}$ || The EMF between the bar's ends is 0.27 V.
+calc: 0.25*0.36*3.0 = 0.27
+@ Induced current and dissipated power
+= I = \dfrac{\varepsilon}{R}\,,\qquad P = \dfrac{\varepsilon^{2}}{R} = F_{\text{pull}}\,v
+when: The first two always; $P=F_\text{pull}v$ is for a bar sliding at a steady speed without friction.
+other: R :: resistance of the whole loop :: Ω
+sym: v :: speed of the bar :: m/s
+ex: You pull a bar at 2.0 m/s along rails, and it makes an EMF of 0.48 V. The loop's resistance is 6.0 Ω. || $I = \dfrac{0.48}{6.0} = 0.080\ \text{A},\qquad P = \dfrac{(0.48)^2}{6.0} = 0.038\ \text{W}$ || $F_\text{pull} = \dfrac{0.038}{2.0} = 0.019\ \text{N}$ || The current is 0.080 A, and you must pull with 0.019 N.
+calc: 0.48/6.0 = 0.080
+calc: 0.48^2/6.0 = 0.038
+calc: 0.038/2.0 = 0.019
+@ Induced electric field (inside a region of changing $B$, radius $r$ from center)
+= E(r) = \dfrac{r}{2}\left|\dfrac{dB}{dt}\right|
+when: Inside a round region of uniform field that is changing with time.
+sym: r :: distance from the center of the region :: m
+ex: The field inside a wide solenoid grows by 0.15 T each second. Find $E$ at 0.080 m from the center. || $E = \dfrac{0.080}{2}(0.15) = 0.0060\ \text{V/m}$ || The induced electric field there is 0.0060 V/m, and it runs in circles around the center.
+calc: 0.080/2*0.15 = 0.0060
+more: **Where it comes from.** Around a circle of radius $r$, the EMF is $E(2\pi r)$ and the flux is $B\pi r^2$. Put both into Faraday's law.
