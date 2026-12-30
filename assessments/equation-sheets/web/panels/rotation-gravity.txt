@@ -1,0 +1,346 @@
+# symbols
+x :: position along a line :: m
+v :: speed :: m/s
+a :: acceleration :: m/s²
+m :: mass :: kg
+F :: magnitude of the force :: N
+p :: momentum :: kg·m/s
+\theta :: angle turned :: rad
+\theta_0 :: angle at $t=0$ :: rad
+\omega :: angular velocity; its sign is the way it turns :: rad/s
+\omega_0 :: angular velocity at $t=0$ :: rad/s
+\alpha :: angular acceleration :: rad/s²
+I :: moment of inertia: how hard it is to change the turning :: kg·m²
+\tau :: torque: how strongly a force twists :: N·m
+L :: angular momentum :: kg·m²/s
+r :: distance from the axis :: m
+t :: time :: s
+\Delta\theta :: angle turned, final minus initial :: rad
+\Delta\omega :: change in angular velocity :: rad/s
+\Delta t :: the time that passes :: s
+s :: arc length: distance along the circle :: m
+a_\text{t} :: acceleration along the circle :: m/s²
+T :: time for one turn :: s
+\phi :: angle between $\vec F$ and the line to the axis :: °
+\tau_\text{net} :: net torque: all the torques, with signs, added up :: N·m
+K_\text{rot} :: kinetic energy of turning :: J
+I_1 :: moment of inertia of the first thing :: kg·m²
+I_2 :: moment of inertia of the second thing :: kg·m²
+r_\perp :: lever arm: straight from the axis to the line of the force :: m
+g :: free-fall acceleration, $9.8$ m/s² :: -
+R :: radius of the object :: m
+M :: mass of the object :: kg
+\ell :: length of the rod :: m
+K :: total kinetic energy :: J
+h :: height it drops :: m
+L_\text{i} :: angular momentum before :: kg·m²/s
+L_\text{f} :: angular momentum after :: kg·m²/s
+\Delta L :: change in angular momentum :: kg·m²/s
+I_\text{i} :: moment of inertia before :: kg·m²
+I_\text{f} :: moment of inertia after :: kg·m²
+\omega_\text{i} :: angular velocity before :: rad/s
+\omega_\text{f} :: angular velocity after :: rad/s
+\vec F :: each force on the object :: N
+m_1 :: mass of the first object :: kg
+m_2 :: mass of the second object :: kg
+d_1 :: distance of the first object from the pivot :: m
+d_2 :: distance of the second object from the pivot :: m
+G :: gravitational constant, $6.67\times10^{-11}$ N·m²/kg² :: -
+U :: gravitational potential energy, zero when infinitely far apart :: J
+d\theta :: a very small change in angle :: rad
+d\omega :: a very small change in angular velocity :: rad/s
+dt :: a very small time :: s
+dm :: a very small piece of the mass :: kg
+\vec\tau_\text{net} :: net torque as a vector, along the axis :: N·m
+d\vec L :: a very small change in angular momentum :: kg·m²/s
+\vec L :: angular momentum as a vector :: kg·m²/s
+\vec r :: arrow from the origin to the object :: m
+\vec p :: momentum of the object :: kg·m/s
+# table
+\theta :: Use radians in every equation on this sheet that has $r$ in it. One turn is $2\pi$ rad.
+\tau :: The same force twists more when it acts farther from the axis.
+M, R :: Capital letters are for the whole object: a wheel, a ball, a planet.
+\omega :: Every point on a turning wheel has the same $\omega$, but points farther out move faster.
+I :: It depends on the axis. Mass far from the axis counts much more than mass close to it.
+r :: From the axis, not from the edge of the object.
+\alpha :: It has the same sign as $\omega$ when the turning speeds up, and the opposite sign when it slows down.
+L :: The turning partner of momentum. Nothing changes it except a torque from outside.
+T :: Change it to seconds before you use it, even for an orbit that takes days.
+g :: At the ground. Farther from Earth's center it is smaller.
+G :: The same everywhere in the universe. Do not mix it up with $g$.
+\text{CoM} :: Gravity acts as if all the weight were at this point.
+# rows
+@ Six pairs to memorize
+= \begin{array}{@{}lcccccc@{}} \text{along a line} & x & v & a & m & F & p \\[2pt] \text{turning} & \theta & \omega & \alpha & I & \tau & L \end{array}
+when: Always; swap each letter for its partner and a line equation becomes a turning equation.
+ex: Start from $p=mv$ and swap $p\to L$, $m\to I$, $v\to\omega$. || $p = mv \quad\longrightarrow\quad L = I\omega$ || You have the equation for angular momentum without memorizing it separately.
+@ One full turn
+= 1\ \text{turn} = 2\pi\ \text{rad} = 360^\circ
+when: Always; use it to change turns or degrees into radians.
+ex: A figure skater spins around 2.5 times. || $(2.5)(2\pi) = 16\ \text{rad},\qquad (2.5)(360^\circ) = 900^\circ$ || The skater turns through 16 rad, which is 900°.
+calc: 2.5*2*pi = 16
+calc: 2.5*360 = 900
+@ Speed at a distance $r$ from the axis
+= v = r\omega
+when: For any point on a turning object, with $\omega$ in rad/s.
+ex: The tip of a fan blade is 0.35 m from the axis, and the fan turns at 24 rad/s. || $v = (0.35)(24) = 8.4\ \text{m/s}$ || The tip moves at 8.4 m/s.
+calc: 0.35*24 = 8.4
+@ Angular velocity; angular acceleration
+= \omega = \dfrac{\Delta\theta}{\Delta t}\,,\qquad \alpha = \dfrac{\Delta\omega}{\Delta t}
+when: Always: they give the averages over the time $\Delta t$.
+ex: A wheel turns through 14 rad in 4.0 s. Another wheel speeds up from 2.0 rad/s to 9.5 rad/s in 5.0 s. || $\omega = \dfrac{14}{4.0} = 3.5\ \text{rad/s},\qquad \alpha = \dfrac{9.5-2.0}{5.0} = 1.5\ \text{rad/s}^2$ || The first turns at 3.5 rad/s on average, and the second gains 1.5 rad/s every second.
+calc: 14/4.0 = 3.5
+calc: (9.5-2.0)/5.0 = 1.5
+@ Constant $\alpha$: $\omega$ after a time $t$
+= \omega = \omega_0 + \alpha t
+when: Only while $\alpha$ is constant.
+ex: A fan turning at 18 rad/s slows down with $\alpha=-2.2$ rad/s² for 5.0 s. || $\omega = 18 + (-2.2)(5.0) = 7.0\ \text{rad/s}$ || After 5.0 s the fan still turns at 7.0 rad/s.
+calc: 18-2.2*5.0 = 7.0
+@ Constant $\alpha$: $\theta$ after a time $t$
+= \theta = \theta_0 + \omega_0 t + \tfrac12\alpha t^2
+when: Only while $\alpha$ is constant.
+ex: A mark on a wheel starts at 0.50 rad. The wheel turns at 3.0 rad/s and speeds up at 0.80 rad/s² for 4.0 s. || $\theta = 0.50 + (3.0)(4.0) + \tfrac12(0.80)(4.0)^2 = 19\ \text{rad}$ || The mark ends at 19 rad, which is about 3 turns.
+calc: 0.50+3.0*4.0+0.5*0.80*4.0^2 = 19
+calc: 19/(2*pi) = 3
+@ Constant $\alpha$, without the time
+= \omega^2 = \omega_0^2 + 2\alpha\,(\theta - \theta_0)
+when: Only while $\alpha$ is constant; use it when you do not know the time.
+ex: A drill turning at 6.0 rad/s speeds up at 1.5 rad/s² while it turns through 22 rad. || $\omega = \sqrt{(6.0)^2 + 2(1.5)(22)} = 10\ \text{rad/s}$ || The drill is then turning at 10 rad/s.
+calc: sqrt(6.0^2+2*1.5*22) = 10
+@ Arc length; acceleration along the circle
+= s = r\theta\,,\qquad a_\text{t} = r\alpha
+when: For a point a distance $r$ from the axis, with angles in radians.
+ex: A bicycle wheel of radius 0.32 m turns through 2.5 rad and has $\alpha=4.5$ rad/s². || $s = (0.32)(2.5) = 0.80\ \text{m},\qquad a_\text{t} = (0.32)(4.5) = 1.4\ \text{m/s}^2$ || A point on the rim moves 0.80 m, and it speeds up along the circle at 1.4 m/s².
+calc: 0.32*2.5 = 0.80
+calc: 0.32*4.5 = 1.4
+@ Acceleration toward the center
+= a = \dfrac{v^2}{r} = \omega^2 r
+when: For any point moving in a circle; use whichever of $v$ or $\omega$ you know.
+ex: A toy horse is 1.6 m from the axis of a carousel that turns at 3.0 rad/s. || $a = (3.0)^2(1.6) = 14\ \text{m/s}^2$ || The horse accelerates toward the axis at 14 m/s².
+calc: 3.0^2*1.6 = 14
+more: **Where it comes from.** Put $v=r\omega$ into $a=v^2/r$: one factor of $r$ cancels.
+@ Steady turning, one turn in a time $T$
+= \omega = \dfrac{2\pi}{T}
+when: Only when the turning is steady.
+ex: A Ferris wheel goes around once every 45 s. || $\omega = \dfrac{2\pi}{45} = 0.14\ \text{rad/s}$ || The wheel turns at 0.14 rad/s.
+calc: 2*pi/45 = 0.14
+@ Torque
+= \tau = r F\sin\phi
+when: Always, for one force on an object that can turn about an axis.
+ex: You pull a door handle 0.90 m from the hinge with 20 N, at 65° to the door. || $\tau = (0.90)(20)\sin65^\circ = 16\ \text{N·m}$ || Your pull makes a torque of 16 N·m about the hinge.
+calc: 0.90*20*sin(65) = 16
+@ Moment of inertia
+= I = \textstyle\sum m r^2
+when: For pieces that are small compared with their distance from the axis.
+sym: m :: mass of each piece :: kg
+ex: A 0.80 kg ball is 0.50 m from the axis, and a 1.2 kg ball is 1.1 m from it. || $I = (0.80)(0.50)^2 + (1.2)(1.1)^2 = 1.7\ \text{kg·m}^2$ || Together they have $I=1.7$ kg·m², and most of it comes from the farther ball.
+calc: 0.80*0.50^2+1.2*1.1^2 = 1.7
+@ Newton's second law for rotation
+= \tau_\text{net} = I\alpha
+when: For an object that keeps its shape, turning about a fixed axis or about its CoM.
+ex: A net torque of 3.4 N·m acts on a wheel with $I=0.85$ kg·m². || $\alpha = \dfrac{3.4}{0.85} = 4.0\ \text{rad/s}^2$ || The wheel's angular acceleration is 4.0 rad/s².
+calc: 3.4/0.85 = 4.0
+@ Rotational kinetic energy
+= K_\text{rot} = \tfrac12 I\omega^2
+when: Always, for a turning object, with $\omega$ in rad/s.
+ex: A flywheel with $I=2.4$ kg·m² turns at 5.0 rad/s. || $K_\text{rot} = \tfrac12(2.4)(5.0)^2 = 30\ \text{J}$ || The flywheel has 30 J of kinetic energy.
+calc: 0.5*2.4*5.0^2 = 30
+@ Several things on one axis: just add
+= I = I_1 + I_2 + \cdots
+when: When they all turn about the same axis.
+ex: A ring with $I=0.22$ kg·m² sits on a turntable with $I=0.60$ kg·m². || $I = 0.60 + 0.22 = 0.82\ \text{kg·m}^2$ || Together they have $I=0.82$ kg·m².
+calc: 0.60+0.22 = 0.82
+@ Torque with the lever arm $r_\perp$
+= \tau = r_\perp F
+when: Always; it gives the same answer as $rF\sin\phi$.
+ex: A 75 N force acts along a line that passes 0.16 m from the axis. || $\tau = (0.16)(75) = 12\ \text{N·m}$ || The force makes a torque of 12 N·m.
+calc: 0.16*75 = 12
+@ Falling block $m$ unwinds a pulley $I$, $R$
+= a = \dfrac{mg}{m + I/R^2}
+when: When the rope does not slip and the pulley's axle has no friction.
+sym: a :: downward acceleration of the block :: m/s²
+sym: m :: mass of the hanging block :: kg
+sym: I :: moment of inertia of the pulley :: kg·m²
+sym: R :: radius of the pulley :: m
+ex: A 1.5 kg block hangs from a rope around a pulley with $R=0.10$ m and $I=0.020$ kg·m². || $a = \dfrac{(1.5)(9.8)}{1.5 + 0.020/(0.10)^2} = 4.2\ \text{m/s}^2$ || The block speeds up at 4.2 m/s², less than in free fall.
+calc: 1.5*9.8/(1.5+0.020/0.10^2) = 4.2
+more: **Where it comes from.** Block: $mg-F_\text{T}=ma$. Pulley: $F_\text{T}R=I\alpha$ with $\alpha=a/R$, so $F_\text{T}=Ia/R^2$.
+@ One small mass at $r$; hoop or ring
+= I = mr^2\,;\qquad I = MR^2
+when: When all the mass is at the same distance from the axis.
+sym: r :: distance of the small mass from the axis :: m
+ex: A 0.30 kg ball swings on a string 0.50 m from the axis. A 1.4 kg hoop has a radius of 0.35 m. || $I_\text{ball} = (0.30)(0.50)^2 = 0.075\ \text{kg·m}^2,\qquad I_\text{hoop} = (1.4)(0.35)^2 = 0.17\ \text{kg·m}^2$ || The ball has $I=0.075$ kg·m², and the hoop has $I=0.17$ kg·m².
+calc: 0.30*0.50^2 = 0.075
+calc: 1.4*0.35^2 = 0.17
+@ Solid disk; solid ball; hollow ball
+= I = \tfrac12 MR^2\,;\qquad I = \tfrac25 MR^2\,;\qquad I = \tfrac23 MR^2
+when: For an axis through the center; for the disk, perpendicular to its face.
+ex: A disk, a solid ball and a hollow ball each have $M=8.0$ kg and $R=0.15$ m, so $MR^2=0.18$ kg·m². || $\tfrac12(0.18) = 0.090,\qquad \tfrac25(0.18) = 0.072,\qquad \tfrac23(0.18) = 0.12$ || The hollow ball has the largest $I$, 0.12 kg·m², because its mass is farthest from the axis.
+calc: 8.0*0.15^2 = 0.18
+calc: 0.18/2 = 0.090
+calc: 0.18*2/5 = 0.072
+calc: 0.18*2/3 = 0.12
+@ Thin rod, length $\ell$: center; one end
+= I = \tfrac1{12} M\ell^2\,;\qquad I = \tfrac13 M\ell^2
+when: For an axis perpendicular to the rod.
+ex: A 2.4 kg rod is 0.90 m long. || $\tfrac1{12}(2.4)(0.90)^2 = 0.16\ \text{kg·m}^2,\qquad \tfrac13(2.4)(0.90)^2 = 0.65\ \text{kg·m}^2$ || It has $I=0.16$ kg·m² about its center and 0.65 kg·m² about one end, four times as much.
+calc: 2.4*0.90^2/12 = 0.16
+calc: 2.4*0.90^2/3 = 0.65
+@ Speed and acceleration of the center
+= v = R\omega\,,\qquad a = R\alpha
+when: Only if it rolls without slipping.
+sym: v :: speed of the center :: m/s
+sym: a :: acceleration of the center :: m/s²
+ex: A bicycle wheel with $R=0.34$ m turns at 15 rad/s and speeds up at 2.0 rad/s². || $v = (0.34)(15) = 5.1\ \text{m/s},\qquad a = (0.34)(2.0) = 0.68\ \text{m/s}^2$ || The bicycle moves at 5.1 m/s and speeds up at 0.68 m/s².
+calc: 0.34*15 = 5.1
+calc: 0.34*2.0 = 0.68
+@ Kinetic energy: moving plus turning
+= K = \tfrac12 M v^2 + \tfrac12 I\omega^2
+when: Always, with $v$ for the center and $I$ about the center.
+sym: v :: speed of the center :: m/s
+ex: A disk with $M=4.0$ kg and $R=0.20$ m rolls at 3.0 m/s. Its $I$ is 0.080 kg·m² and its $\omega$ is 15 rad/s. || $K = \tfrac12(4.0)(3.0)^2 + \tfrac12(0.080)(15)^2 = 18 + 9.0 = 27\ \text{J}$ || The disk has 27 J, and a third of it is in the turning.
+calc: 0.5*4.0*0.20^2 = 0.080
+calc: 3.0/0.20 = 15
+calc: 0.5*4.0*3.0^2+0.5*0.080*15^2 = 27
+@ Rolled from rest down a height $h$
+= v = \sqrt{\dfrac{2gh}{1 + I/(MR^2)}}
+when: When it starts at rest and rolls without slipping the whole way.
+sym: v :: speed of the center at the bottom :: m/s
+ex: A solid ball rolls down a hill 2.0 m high. For a solid ball, $I/(MR^2)=\tfrac25$. || $v = \sqrt{\dfrac{2(9.8)(2.0)}{1+0.40}} = 5.3\ \text{m/s}$ || The ball reaches the bottom at 5.3 m/s, whatever its mass and size.
+calc: sqrt(2*9.8*2.0/(1+0.40)) = 5.3
+more: **Where it comes from.** With $U_g=0$ at the bottom, $Mgh=\tfrac12Mv^2+\tfrac12I\omega^2$. Put in $\omega=v/R$ and solve for $v$.
+@ Rolling down a ramp at an angle $\theta$
+= a = \dfrac{g\sin\theta}{1 + I/(MR^2)}
+when: While it rolls without slipping, up or down the ramp.
+sym: \theta :: angle of the ramp above the horizontal :: °
+sym: a :: acceleration of the center :: m/s²
+ex: A hoop rolls down a 10° ramp. For a hoop, $I/(MR^2)$ is exactly one. || $a = \dfrac{(9.8)\sin10^\circ}{2} = 0.85\ \text{m/s}^2$ || The hoop speeds up at 0.85 m/s², half as much as something sliding without friction.
+calc: 9.8*sin(10)/2 = 0.85
+@ Angular momentum
+= L = I\omega
+when: For an object turning about a fixed axis or about its CoM.
+ex: A wheel with $I=0.45$ kg·m² turns at 8.0 rad/s. || $L = (0.45)(8.0) = 3.6\ \text{kg·m}^2/\text{s}$ || The wheel's angular momentum is 3.6 kg·m²/s.
+calc: 0.45*8.0 = 3.6
+@ No net torque from outside: $L$ is kept
+= L_\text{i} = L_\text{f}
+when: When the torques from outside add up to zero, or act for too short a time to matter.
+ex: A space station turns freely with $I=4.0\times10^5$ kg·m² and $\omega=1.5$ rad/s. The crew pulls its arms in, and $I$ drops to $3.0\times10^5$ kg·m². || $L = (4.0\times10^5)(1.5) = 6.0\times10^5\ \text{kg·m}^2/\text{s}$ || $\omega = \dfrac{6.0\times10^5}{3.0\times10^5} = 2.0\ \text{rad/s}$ || $L$ is still $6.0\times10^5$ kg·m²/s, so the station now turns at 2.0 rad/s.
+calc: 4.0e5*1.5 = 6.0e5
+calc: 6.0e5/3.0e5 = 2.0
+@ A net torque from outside changes $L$
+= \tau_\text{net} = \dfrac{\Delta L}{\Delta t}
+when: Always: it gives the average net torque over the time $\Delta t$.
+ex: A brake slows a wheel from $L=9.0$ kg·m²/s to 3.5 kg·m²/s in 2.2 s. || $\tau_\text{net} = \dfrac{3.5-9.0}{2.2} = -2.5\ \text{N·m}$ || The brake's torque is 2.5 N·m, opposite to the turning.
+calc: (3.5-9.0)/2.2 = -2.5
+@ $L$ is kept while the shape changes
+= I_\text{i}\,\omega_\text{i} = I_\text{f}\,\omega_\text{f}
+when: When no net torque acts from outside while mass moves in or out.
+ex: A diver leaves the board with $I=12$ kg·m² and $\omega=2.0$ rad/s, then tucks to $I=3.2$ kg·m². || $\omega_\text{f} = \dfrac{(12)(2.0)}{3.2} = 7.5\ \text{rad/s}$ || The tucked diver spins at 7.5 rad/s.
+calc: 12*2.0/3.2 = 7.5
+@ A small mass moving in a line
+= L = m v r_\perp
+when: For a small object, about any axis you choose, even if it moves in a straight line.
+sym: r_\perp :: straight from the axis to the line it moves along :: m
+ex: A 35 kg child runs at 3.0 m/s along a line that passes 1.8 m from a post. || $L = (35)(3.0)(1.8) = 190\ \text{kg·m}^2/\text{s}$ || About the post, the child's angular momentum is 190 kg·m²/s.
+calc: 35*3.0*1.8 = 190
+@ Something lands on a turning disk and sticks
+= I\omega_\text{i} \pm m v r_\perp = (I + m r^2)\,\omega_\text{f}
+when: When the axle has no friction and the object sticks where it lands.
+sym: I :: moment of inertia of the disk :: kg·m²
+sym: r :: distance from the axis to where it lands :: m
+sym: r_\perp :: straight from the axis to the line it was moving along :: m
+sym: v :: speed of the object just before :: m/s
+sym: m :: mass of the object :: kg
+ex: A carousel with $I=250$ kg·m² turns at 2.0 rad/s. A 30 kg child, running the same way at 2.5 m/s, hops on 2.0 m from the axis. || $\omega_\text{f} = \dfrac{(250)(2.0)+(30)(2.5)(2.0)}{250+(30)(2.0)^2} = 1.8\ \text{rad/s}$ || The carousel slows to 1.8 rad/s with the child aboard.
+calc: (250*2.0+30*2.5*2.0)/(250+30*2.0^2) = 1.8
+@ Kinetic energy from $L$
+= K_\text{rot} = \dfrac{L^2}{2I}
+when: Always, for a turning object; useful when $L$ is kept.
+ex: A skater keeps $L=6.0$ kg·m²/s while $I$ goes from 1.5 kg·m² to 0.90 kg·m². || $\dfrac{(6.0)^2}{2(1.5)} = 12\ \text{J}\quad\longrightarrow\quad \dfrac{(6.0)^2}{2(0.90)} = 20\ \text{J}$ || The skater's kinetic energy rises from 12 J to 20 J, and the pulling arms do the extra work.
+calc: 6.0^2/(2*1.5) = 12
+calc: 6.0^2/(2*0.90) = 20
+more: **Where it comes from.** Put $\omega=L/I$ into $K_\text{rot}=\tfrac12I\omega^2$.
+@ At rest and staying at rest
+= \textstyle\sum\vec F = 0 \quad\text{and}\quad \sum\tau = 0
+when: For anything that stays at rest; count every force and every torque.
+sym: \tau :: each torque, with its sign :: N·m
+ex: A plank 4.0 m long weighs 150 N and rests on supports at its two ends. A 500 N painter stands 1.2 m from the left end. || $\text{torques about the left end: } F_\text{right}(4.0) = (500)(1.2)+(150)(2.0)$ || $F_\text{right} = 225\ \text{N},\qquad F_\text{left} = 500+150-225 = 425\ \text{N}$ || The right support pushes up with 225 N and the left one with 425 N.
+calc: (500*1.2+150*2.0)/4.0 = 225
+calc: 500+150-225 = 425
+@ Torque of an object's own weight
+= \tau = r_\perp\, mg
+when: Whenever gravity acts on an object that can turn.
+ex: A 6.0 kg uniform pole, 1.4 m long, sticks straight out from a hinge at one end. Its CoM is 0.70 m out. || $\tau = (0.70)(6.0)(9.8) = 41\ \text{N·m}$ || The pole's own weight makes a torque of 41 N·m about the hinge.
+calc: 0.70*6.0*9.8 = 41
+@ Level seesaw, pivot under its CoM
+= m_1 d_1 = m_2 d_2
+when: When the seesaw is balanced, level, and its pivot is under its own CoM.
+ex: A 28 kg child sits 1.5 m from the pivot. Where should a 35 kg child sit? || $d_2 = \dfrac{(28)(1.5)}{35} = 1.2\ \text{m}$ || The heavier child should sit 1.2 m from the pivot, on the other side.
+calc: 28*1.5/35 = 1.2
+more: **Where it comes from.** The two torques cancel: $m_1g\,d_1=m_2g\,d_2$, and $g$ cancels.
+@ Newton's law of gravity
+= F = \dfrac{G m_1 m_2}{r^2}
+when: For balls such as planets and stars, and for anything small compared with $r$.
+sym: r :: distance from center to center :: m
+sym: F :: force of gravity on each of the two objects :: N
+ex: Two bowling balls, 7.0 kg and 5.5 kg, sit with their centers 0.25 m apart. || $F = \dfrac{(6.67\times10^{-11})(7.0)(5.5)}{(0.25)^2} = 4.1\times10^{-8}\ \text{N}$ || Each pulls the other with about $4.1\times10^{-8}$ N, far too little to notice.
+calc: 6.67e-11*7.0*5.5/0.25^2 = 4.1e-8
+@ Gravitational potential energy, any distance
+= U = -\dfrac{G m_1 m_2}{r}
+when: At any distance, with the zero infinitely far apart, so $U$ is always negative.
+sym: r :: distance from center to center :: m
+ex: A 900 kg satellite is $8.0\times10^6$ m from Earth's center. || $U = -\dfrac{(6.67\times10^{-11})(5.97\times10^{24})(900)}{8.0\times10^6} = -4.5\times10^{10}\ \text{J}$ || The potential energy is $-4.5\times10^{10}$ J, less than the zero at infinity.
+calc: -6.67e-11*5.97e24*900/8.0e6 = -4.5e10
+more: **Why negative?** Moving the satellite far away takes energy, and it must end at zero. So it starts below zero.
+@ Free-fall acceleration a distance $r$ from the center
+= g = \dfrac{GM}{r^2}
+when: At the surface of a planet or anywhere above it.
+sym: g :: free-fall acceleration at that distance :: m/s²
+sym: M :: mass of the planet or star :: kg
+sym: r :: distance from its center :: m
+ex: Find $g$ at $7.5\times10^6$ m from Earth's center, about 1100 km up. || $g = \dfrac{(6.67\times10^{-11})(5.97\times10^{24})}{(7.5\times10^6)^2} = 7.1\ \text{m/s}^2$ || Things still fall there at 7.1 m/s², so gravity has not gone away.
+calc: 6.67e-11*5.97e24/7.5e6^2 = 7.1
+calc: (7.5e6-6.37e6)/1000 = 1100
+@ Circular orbit: gravity is the net force
+= \dfrac{GMm}{r^2} = \dfrac{mv^2}{r}\ \Rightarrow\ v = \sqrt{\dfrac{GM}{r}}
+when: For a circular orbit around something much heavier, with no engines and no air.
+sym: M :: mass of the planet or star in the middle :: kg
+sym: m :: mass of the satellite :: kg
+sym: r :: radius of the orbit, from the center :: m
+sym: v :: speed in the orbit :: m/s
+ex: A satellite circles Earth at $r=7.0\times10^6$ m. || $v = \sqrt{\dfrac{(6.67\times10^{-11})(5.97\times10^{24})}{7.0\times10^6}} = 7500\ \text{m/s}$ || The satellite moves at 7500 m/s, whatever its mass.
+calc: sqrt(6.67e-11*5.97e24/7.0e6) = 7500
+@ Time for one orbit
+= T = \dfrac{2\pi r}{v}
+when: For a circular orbit, or any circle at a steady speed.
+sym: r :: radius of the orbit, from the center :: m
+sym: T :: time for one orbit :: s
+ex: A satellite moves at 6500 m/s in a circle of radius $9.5\times10^6$ m. || $T = \dfrac{2\pi(9.5\times10^6)}{6500} = 9200\ \text{s}$ || One orbit takes 9200 s, about 2.6 hours.
+calc: 2*pi*9.5e6/6500 = 9200
+calc: 9200/3600 = 2.6
+@ Escape speed from a distance $r$
+= v = \sqrt{\dfrac{2GM}{r}}
+when: When it coasts after launch, with no air to slow it.
+sym: M :: mass of the planet or star :: kg
+sym: r :: starting distance from its center :: m
+sym: v :: least speed that never comes back :: m/s
+ex: A probe is $1.2\times10^7$ m from Earth's center. || $v = \sqrt{\dfrac{2(6.67\times10^{-11})(5.97\times10^{24})}{1.2\times10^7}} = 8100\ \text{m/s}$ || At 8100 m/s or more, the probe never falls back.
+calc: sqrt(2*6.67e-11*5.97e24/1.2e7) = 8100
+more: **Where it comes from.** Just escaping means $K+U=0$: $\tfrac12mv^2=\dfrac{GMm}{r}$. The probe's mass cancels.
+@ Angular velocity and acceleration at an instant
+= \omega = \dfrac{d\theta}{dt}\,,\qquad \alpha = \dfrac{d\omega}{dt}
+when: Always, even if $\alpha$ changes; you never need this in Physics 1.
+ex: A wheel's angle is $\theta=(0.50\ \text{rad/s}^3)\,t^3$. Find $\omega$ and $\alpha$ at $t=3.0$ s. || $\omega = 3(0.50)(3.0)^2 = 13.5\ \text{rad/s},\qquad \alpha = 6(0.50)(3.0) = 9.0\ \text{rad/s}^2$ || At 3.0 s the wheel turns at 13.5 rad/s and gains 9.0 rad/s every second.
+calc: 3*0.50*3.0^2 = 13.5
+calc: 6*0.50*3.0 = 9.0
+@ Moment of inertia of a smooth object
+= I = \displaystyle\int r^2\,dm
+when: For any object, by adding up tiny pieces; you never need this in Physics 1.
+sym: r :: distance of the tiny piece from the axis :: m
+ex: A uniform 1.5 kg rod, 0.80 m long, turns about one end. || $I = \displaystyle\int_0^{0.80} x^2\,\dfrac{1.5}{0.80}\,dx = \tfrac13(1.5)(0.80)^2 = 0.32\ \text{kg·m}^2$ || The integral gives 0.32 kg·m², the same as the result $\tfrac13M\ell^2$ in the list.
+calc: 1.5*0.80^2/3 = 0.32
+@ Torque and angular momentum as vectors
+= \vec\tau_\text{net} = \dfrac{d\vec L}{dt}\,,\qquad \vec L = \vec r\times\vec p
+when: Always; you never need this in Physics 1.
+ex: An object at $\vec r=2.0\,\hat x$ m has momentum $\vec p=3.5\,\hat y$ kg·m/s. || $\vec L = (2.0)(3.5)\,(\hat x\times\hat y) = 7.0\,\hat z\ \text{kg·m}^2/\text{s}$ || The angular momentum is 7.0 kg·m²/s along $+\hat z$, out of the page.
+calc: 2.0*3.5 = 7.0

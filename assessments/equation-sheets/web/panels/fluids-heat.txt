@@ -1,0 +1,155 @@
+# symbols
+\rho :: density of the fluid :: kg/m³
+m :: mass :: kg
+V :: volume :: m³
+p :: pressure :: Pa
+F :: force pushing straight onto the surface :: N
+A :: area :: m²
+p_0 :: pressure at the top surface :: Pa
+g :: free-fall acceleration, $9.8$ m/s² :: -
+h :: depth below the surface :: m
+F_1 :: force on the first piston :: N
+A_1 :: area at the first place :: m²
+F_2 :: force on the second piston :: N
+A_2 :: area at the second place :: m²
+F_B :: buoyant force, straight up :: N
+\rho_\text{fluid} :: density of the fluid, not of the object :: kg/m³
+V_\text{displaced} :: volume of fluid pushed aside :: m³
+V_\text{under} :: volume below the surface :: m³
+V_\text{object} :: whole volume of the object :: m³
+\rho_\text{object} :: whole mass of the object over its whole volume :: kg/m³
+F_\text{T} :: tension in the rope :: N
+v_1 :: speed of the flow at the first place :: m/s
+v_2 :: speed of the flow at the second place :: m/s
+p_1 :: pressure at the first place :: Pa
+p_2 :: pressure at the second place :: Pa
+y_1 :: height of the first place :: m
+y_2 :: height of the second place :: m
+v :: speed of the flow :: m/s
+Q :: heat that flows in; negative if it flows out :: J
+c :: specific heat of the material :: J/(kg·K)
+\Delta T :: change in temperature, final minus initial :: K or °C
+\Delta E_\text{th} :: change in thermal energy :: J
+W :: work done on the system; negative if the system pushes outward :: J
+m_1 :: mass of the first thing :: kg
+c_1 :: specific heat of the first thing :: J/(kg·K)
+\Delta T_1 :: temperature change of the first thing :: K or °C
+m_2 :: mass of the second thing :: kg
+c_2 :: specific heat of the second thing :: J/(kg·K)
+\Delta T_2 :: temperature change of the second thing :: K or °C
+\overline{K} :: average kinetic energy of one molecule :: J
+k_B :: Boltzmann's constant, $1.38\times10^{-23}$ J/K :: -
+T :: temperature, always in kelvin here :: K
+v_\text{rms} :: typical (root-mean-square) speed of a molecule :: m/s
+R :: gas constant, $8.31$ J/(mol·K) :: -
+M :: molar mass: the mass of one mole :: kg/mol
+# table
+\rho :: A property of the material, not of the piece. Half a brick has the same density as the whole brick.
+F_B :: It comes from the pressure being larger at the bottom of an object than at the top.
+T :: Use kelvin whenever $T$ stands alone. For a change $\Delta T$, °C gives the same number.
+p :: Pressure has no direction. The force it makes is perpendicular to the surface.
+V :: One liter is $10^{-3}$ m³. Convert before you use these equations.
+Q :: Heat is energy on the move because of a temperature difference. An object does not contain heat.
+p_0 :: For an open lake or glass, it is the pressure of the air.
+A :: One square centimeter is $10^{-4}$ m². Convert before you use these equations.
+c :: A large $c$ means a lot of energy for each degree. Water's is unusually large.
+h :: Measured straight down from the surface, not along the wall of the container.
+v :: The speed of the fluid, not of an object in it.
+W :: Squeeze a gas and $W$ is positive. Let it expand and $W$ is negative.
+g :: $g$ is a positive number near the ground.
+y :: You choose where $y=0$ is. Use the same zero on both sides.
+E_\text{th} :: The energy of the random motion of all the molecules.
+# rows
+@ Density
+= \rho = \dfrac{m}{V}
+when: Always.
+sym: \rho :: density of the material :: kg/m³
+ex: A rock has a mass of 0.78 kg and a volume of $3.0\times10^{-4}$ m³. || $\rho = \dfrac{0.78}{3.0\times10^{-4}} = 2600\ \text{kg/m}^3$ || The rock's density is 2600 kg/m³, more than twice that of water, so it sinks.
+calc: 0.78/3.0e-4 = 2600
+@ Pressure
+= p = \dfrac{F}{A}
+when: When the force is spread evenly and pushes straight onto the surface.
+ex: A 600 N person stands on shoes with a total area of 0.030 m². || $p = \dfrac{600}{0.030} = 2.0\times10^4\ \text{Pa}$ || The shoes press on the floor with $2.0\times10^4$ Pa.
+calc: 600/0.030 = 2.0e4
+@ Pressure at a depth $h$, fluid at rest
+= p = p_0 + \rho g h
+when: In a fluid at rest whose density is the same all the way down.
+ex: A diver is 12 m down in a lake. || $p = 1.01\times10^5 + (1000)(9.8)(12) = 2.2\times10^5\ \text{Pa}$ || The pressure on the diver is $2.2\times10^5$ Pa, about twice the air pressure at the surface.
+calc: 1.01e5+1000*9.8*12 = 2.2e5
+@ Extra pressure (gauge pressure)
+= p - p_0 = \rho g h
+when: In a fluid at rest; tire gauges and blood-pressure cuffs read this difference.
+ex: Find the gauge pressure at the bottom of a pool 3.2 m deep. || $p - p_0 = (1000)(9.8)(3.2) = 3.1\times10^4\ \text{Pa}$ || The water adds $3.1\times10^4$ Pa to the pressure of the air.
+calc: 1000*9.8*3.2 = 3.1e4
+@ Hydraulic lift, pistons at the same height
+= \dfrac{F_1}{A_1} = \dfrac{F_2}{A_2}
+when: For a closed liquid at rest, with both pistons at the same height.
+ex: You push with 150 N on a piston of area 0.0020 m². The other piston has an area of 0.060 m². || $F_2 = \dfrac{(150)(0.060)}{0.0020} = 4500\ \text{N}$ || The big piston pushes up with 4500 N.
+calc: 150*0.060/0.0020 = 4500
+@ Buoyant force, up
+= F_B = \rho_\text{fluid}\,V_\text{displaced}\,g
+when: For anything partly or completely under a fluid; count only the volume under the surface.
+ex: You hold a piece of wood of volume 0.0040 m³ completely under water. || $F_B = (1000)(0.0040)(9.8) = 39\ \text{N}$ || The water pushes the wood up with 39 N.
+calc: 1000*0.0040*9.8 = 39
+@ Floating: the fraction under the surface
+= \dfrac{V_\text{under}}{V_\text{object}} = \dfrac{\rho_\text{object}}{\rho_\text{fluid}}
+when: Only for an object that floats at rest.
+ex: A raft of density 640 kg/m³ floats on fresh water. || $\dfrac{V_\text{under}}{V_\text{object}} = \dfrac{640}{1000} = 0.64$ || The raft floats with 64% of its volume under water.
+calc: 640/1000 = 0.64
+more: **Where it comes from.** Floating means $F_B=mg$. That is $\rho_\text{fluid}V_\text{under}\,g=\rho_\text{object}V_\text{object}\,g$, and $g$ cancels.
+@ Hanging from a rope under the surface
+= F_\text{T} = mg - F_B
+when: When it hangs at rest and completely under water, touching nothing else.
+ex: A 5.0 kg anchor with a volume of 0.0018 m³ hangs from a rope under water. || $F_\text{T} = (5.0)(9.8) - (1000)(0.0018)(9.8) = 31\ \text{N}$ || The rope pulls with only 31 N, although the anchor weighs 49 N.
+calc: 5.0*9.8-1000*0.0018*9.8 = 31
+calc: 5.0*9.8 = 49
+@ Continuity
+= A_1 v_1 = A_2 v_2
+when: For a liquid that fills the pipe, with no leaks or branches.
+ex: Water flows at 1.5 m/s in a pipe of area 4.0 cm², which narrows to 2.5 cm². || $v_2 = \dfrac{(4.0)(1.5)}{2.5} = 2.4\ \text{m/s}$ || The water speeds up to 2.4 m/s in the narrow part.
+calc: 4.0*1.5/2.5 = 2.4
+@ Bernoulli's equation
+= p_1 + \tfrac12\rho v_1^2 + \rho g y_1 = p_2 + \tfrac12\rho v_2^2 + \rho g y_2
+when: For steady flow without friction, along one streamline.
+ex: Water at $1.80\times10^5$ Pa flows at 2.0 m/s. It rises 3.0 m into a narrower pipe, where it flows at 5.0 m/s. || $p_2 = 1.80\times10^5 + \tfrac12(1000)\left((2.0)^2-(5.0)^2\right) - (1000)(9.8)(3.0) = 1.40\times10^5\ \text{Pa}$ || The pressure in the upper pipe is $1.40\times10^5$ Pa.
+calc: 1.80e5+0.5*1000*(2.0^2-5.0^2)-1000*9.8*3.0 = 1.40e5
+@ Volume flowing past each second
+= \text{flow rate} = A v \quad (\text{m}^3/\text{s})
+when: When $v$ is the average speed across the pipe.
+ex: Water leaves a hose of area $3.0\times10^{-4}$ m² at 2.2 m/s. || $Av = (3.0\times10^{-4})(2.2) = 6.6\times10^{-4}\ \text{m}^3/\text{s}$ || The hose delivers $6.6\times10^{-4}$ m³ each second, about two thirds of a liter.
+calc: 3.0e-4*2.2 = 6.6e-4
+@ Bernoulli, all at one height
+= p_1 - p_2 = \tfrac12\rho\,(v_2^2 - v_1^2)
+when: The same as Bernoulli's equation, when both places are at the same height.
+ex: Water in a level pipe speeds up from 1.2 m/s to 3.0 m/s. || $p_1-p_2 = \tfrac12(1000)\left((3.0)^2-(1.2)^2\right) = 3800\ \text{Pa}$ || The pressure is 3800 Pa lower where the water is faster.
+calc: 0.5*1000*(3.0^2-1.2^2) = 3800
+@ Small hole a depth $h$ below the surface of a wide, open tank
+= v = \sqrt{2gh}
+when: When the tank is wide and open, so its surface hardly moves.
+ex: A rain barrel leaks from a small hole 0.60 m below the water's surface. || $v = \sqrt{2(9.8)(0.60)} = 3.4\ \text{m/s}$ || The water comes out at 3.4 m/s, as fast as if it had fallen 0.60 m.
+calc: sqrt(2*9.8*0.60) = 3.4
+@ Heat to change a temperature
+= Q = m c\,\Delta T
+when: While nothing melts, freezes or boils.
+ex: You warm 0.80 kg of water by 25 °C. || $Q = (0.80)(4186)(25) = 8.4\times10^4\ \text{J}$ || The water takes in $8.4\times10^4$ J.
+calc: 0.80*4186*25 = 8.4e4
+@ First law of thermodynamics
+= \Delta E_\text{th} = Q + W
+when: Always; $W$ is the work done on the system.
+ex: A gas takes in 500 J of heat and does 180 J of work as it expands. || $\Delta E_\text{th} = 500 + (-180) = 320\ \text{J}$ || The gas's thermal energy goes up by 320 J.
+calc: 500-180 = 320
+@ Two things mixed, none of the heat lost
+= m_1 c_1\,\Delta T_1 + m_2 c_2\,\Delta T_2 = 0
+when: When no heat escapes and nothing melts or boils.
+ex: You pour 0.15 kg of water at 65 °C into 0.45 kg of water at 15 °C. Both have the same $c$, so it cancels. || $(0.15)(T-65)+(0.45)(T-15)=0 \ \Rightarrow\ T = \dfrac{(0.15)(65)+(0.45)(15)}{0.15+0.45} = 27.5\ {}^\circ\text{C}$ || The mixture ends up at 27.5 °C, closer to the temperature of the larger amount.
+calc: (0.15*65+0.45*15)/(0.15+0.45) = 27.5
+@ What temperature measures
+= \overline{K} = \tfrac32 k_B T
+when: For a gas that is not too dense; $\overline{K}$ is the energy of moving from place to place.
+ex: Find the average kinetic energy of an air molecule in your lungs, at 310 K. || $\overline{K} = \tfrac32(1.38\times10^{-23})(310) = 6.4\times10^{-21}\ \text{J}$ || Each molecule has about $6.4\times10^{-21}$ J on average.
+calc: 1.5*1.38e-23*310 = 6.4e-21
+@ Typical (rms) speed of a gas molecule
+= v_\text{rms} = \sqrt{\dfrac{3RT}{M}}
+when: For a gas that is not too dense; put $M$ in kg/mol and $T$ in kelvin.
+ex: Argon has $M=0.040$ kg/mol. Find its rms speed at 290 K. || $v_\text{rms} = \sqrt{\dfrac{3(8.31)(290)}{0.040}} = 430\ \text{m/s}$ || A typical argon atom moves at about 430 m/s.
+calc: sqrt(3*8.31*290/0.040) = 430

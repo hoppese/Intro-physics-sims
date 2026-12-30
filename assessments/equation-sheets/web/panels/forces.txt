@@ -1,0 +1,200 @@
+# symbols
+\vec F_\text{net} :: net force: all the forces on one object, added as vectors :: N
+\vec F :: each separate force on the object :: N
+m :: mass :: kg
+\vec a :: acceleration of the object :: m/s²
+\vec F_{A\text{ on }B} :: the force that $A$ puts on $B$ :: N
+\vec F_{B\text{ on }A} :: the force that $B$ puts on $A$ :: N
+F_x :: $x$ component of a force; it carries a sign :: N
+F_y :: $y$ component of a force; it carries a sign :: N
+a_x :: acceleration component along $x$ :: m/s²
+a_y :: acceleration component along $y$ (here up is positive) :: m/s²
+F_\text{G} :: magnitude of the force of gravity: the weight :: N
+g :: free-fall acceleration, $9.8$ m/s² near the ground :: -
+F_\text{N} :: magnitude of the normal force, perpendicular to the surface :: N
+f_k :: magnitude of kinetic friction :: N
+\mu_k :: coefficient of kinetic friction, for the pair of surfaces :: no unit
+f_s :: magnitude of static friction :: N
+\mu_s :: coefficient of static friction, for the pair of surfaces :: no unit
+a :: magnitude of the acceleration :: m/s²
+\theta :: angle of the ramp above the horizontal :: °
+\theta_\text{max} :: steepest angle at which it stays at rest :: °
+F_\text{T} :: tension: how hard the rope pulls :: N
+m_1 :: mass of the first object :: kg
+m_2 :: mass of the second object :: kg
+v :: speed :: m/s
+r :: radius of the circle :: m
+F_\text{net} :: magnitude of the net force :: N
+v_\text{max} :: greatest speed before the tires slip :: m/s
+v_\text{min} :: least speed that keeps contact at the top :: m/s
+F_{\text{net},x} :: $x$ component of the net force :: N
+dv_x :: a very small change in $v_x$ :: m/s
+dt :: a very small time :: s
+d^2x :: part of $d^2x/dt^2$, the second derivative of position :: m/s² for the whole fraction
+dt^2 :: part of $d^2x/dt^2$, the second derivative of position :: m/s² for the whole fraction
+# table
+\vec F_\text{net} :: It is a sum, not one more force. Never draw it on a free-body diagram.
+f_s, f_k :: Static friction adjusts itself to what is needed. Kinetic friction has one value.
+m :: Mass is the same on the Moon. Weight is not.
+F_\text{G} :: Gravity is the only force here that acts without touching. It always points straight down.
+\mu_s, \mu_k :: They depend on both surfaces, not on the area. For most pairs $\mu_s$ is a little bigger than $\mu_k$.
+a :: Every object in a free-body diagram has one acceleration, and it points along $\vec F_\text{net}$.
+F_\text{N} :: "Normal" means perpendicular. A surface pushes; it cannot pull.
+g :: $g$ is a positive number. Any minus sign comes from your choice of axis.
+v :: Forces do not depend on the direction of $\vec v$, except friction, which opposes sliding.
+F_\text{T} :: A rope pulls the object toward the rope. It cannot push.
+\theta :: Measured from the horizontal. A flat road has $\theta=0$.
+r :: From the center of the circle to the object.
+# rows
+@ Newton's second law
+= \vec F_\text{net} = \textstyle\sum\vec F = m\vec a
+when: Always, for one object at a time, with every force on that object included.
+ex: On smooth ice, two friends pull a 60 kg sled: 95 N east and 20 N west. || $a = \dfrac{95-20}{60} = 1.25\ \text{m/s}^2$ || The sled accelerates at 1.25 m/s² to the east.
+calc: (95-20)/60 = 1.25
+@ Newton's third law
+= \vec F_{A\text{ on }B} = -\vec F_{B\text{ on }A}
+when: Always, whether or not anything is moving or accelerating.
+ex: A swimmer turns at the end of the pool and pushes on the wall with 320 N. How hard does the wall push the swimmer? || $F_{\text{wall on swimmer}} = F_{\text{swimmer on wall}} = 320\ \text{N}$ || The wall pushes the swimmer with 320 N the other way, and that force sends the swimmer off.
+more: **Why the pair does not cancel.** The two forces act on different objects, so they never appear on the same free-body diagram.
+@ The second law, one axis at a time
+= \textstyle\sum F_x = m a_x\,,\qquad \sum F_y = m a_y
+when: Always; choose the axes so that the acceleration lies along one of them.
+ex: On a floor with no friction, you pull a 12 kg crate with 50 N at 30° above the horizontal. || $a_x = \dfrac{50\cos30^\circ}{12} = 3.6\ \text{m/s}^2$ || $F_\text{N} = (12)(9.8) - 50\sin30^\circ = 93\ \text{N}$ || The crate accelerates at 3.6 m/s², and the floor pushes up on it with only 93 N.
+calc: 50*cos(30)/12 = 3.6
+calc: 12*9.8-50*sin(30) = 93
+@ Weight
+= F_\text{G} = mg
+when: Always; use $g$ for the place where the object is.
+ex: Find the weight of a 2.6 kg cat here, and on the Moon, where $g$ is 1.6 m/s². || $(2.6)(9.8) = 25\ \text{N},\qquad (2.6)(1.6) = 4.2\ \text{N}$ || The cat weighs 25 N here and 4.2 N on the Moon, but its mass is 2.6 kg in both places.
+calc: 2.6*9.8 = 25
+calc: 2.6*1.6 = 4.2
+@ Normal force: no formula of its own
+= F_\text{N} = mg\ \ \text{\emph{only} if level, } a_y = 0\text{, no other vertical force}
+when: Only on a level surface, with $a_y=0$ and nothing else pushing or pulling up or down.
+ex: A 3.5 kg box sits on a table. Then you press down on it with 8.0 N. || $F_\text{N} = (3.5)(9.8) = 34\ \text{N},\quad\text{then}\quad F_\text{N} = (3.5)(9.8)+8.0 = 42\ \text{N}$ || The table pushes up with 34 N at first, and with 42 N while you press.
+calc: 3.5*9.8 = 34
+calc: 3.5*9.8+8.0 = 42
+@ Standing in an elevator, $\hat y$ up
+= F_\text{N} = m\,(g + a_y)
+when: When the floor and gravity are the only vertical forces; $a_y$ is the elevator's acceleration, up positive.
+ex: A 41 kg child rides an elevator that is accelerating upward at 2.7 m/s². || $F_\text{N} = (41)(9.8+2.7) = 510\ \text{N}$ || A scale on the elevator floor reads 510 N, more than the child’s weight.
+calc: 41*(9.8+2.7) = 510
+more: **It is the acceleration that counts.** Going up at a steady speed, $a_y=0$ and the scale reads the ordinary weight. Going up but slowing down, $a_y$ is negative and it reads less.
+@ Kinetic friction: surfaces sliding
+= f_k = \mu_k F_\text{N}
+when: Only while the two surfaces slide against each other.
+ex: An 18 kg crate slides across a level floor with $\mu_k=0.30$. || $f_k = (0.30)(18)(9.8) = 53\ \text{N}$ || Friction pushes back on the crate with 53 N, at any speed.
+calc: 0.30*18*9.8 = 53
+@ Static friction: surfaces not sliding
+= f_s \le \mu_s F_\text{N}
+when: While the surfaces do not slide; the "equals" is only for the moment just before they slip.
+ex: You push sideways with 50 N on a 17 kg nightstand, and $\mu_s=0.45$. || $\mu_s F_\text{N} = (0.45)(17)(9.8) = 75\ \text{N}$ || The limit is 75 N, so the nightstand stays put, and friction on it is just 50 N.
+calc: 0.45*17*9.8 = 75
+@ Skidding to a stop on level ground
+= a = \mu_k g
+when: On level ground, with friction the only horizontal force.
+ex: A bicycle skids on dry pavement with $\mu_k=0.65$. || $a = (0.65)(9.8) = 6.4\ \text{m/s}^2$ || The bicycle slows down at 6.4 m/s², whatever its mass.
+calc: 0.65*9.8 = 6.4
+more: **Where it comes from.** $F_\text{N}=mg$ and $f_k=\mu_kmg$. Then $ma=\mu_kmg$, and the mass cancels.
+@ Terminal speed (\emph{optional})
+= \text{air's push up} = \text{weight, so the speed stops changing}
+when: After falling long enough through air that the speed is no longer changing.
+ex: A 75 kg parachutist floats down at a steady 5.0 m/s. || $\text{air's push} = (75)(9.8) = 740\ \text{N}$ || The air pushes up with 740 N, exactly the parachutist's weight.
+calc: 75*9.8 = 740
+@ Normal force
+= F_\text{N} = mg\cos\theta
+when: On a ramp, when nothing else pushes into the ramp or pulls away from it.
+ex: A 40 kg kayak rests on a 20° ramp. || $F_\text{N} = (40)(9.8)\cos20^\circ = 370\ \text{N}$ || The ramp pushes on the kayak with 370 N, less than its weight of 390 N.
+calc: 40*9.8*cos(20) = 370
+calc: 40*9.8 = 390
+@ Part of the weight along the slope
+= mg\sin\theta\,,\ \text{down the slope}
+when: On any ramp; it is a part of $F_\text{G}$, not an extra force.
+ex: A 15 kg wagon stands on a 12° hill. || $(15)(9.8)\sin12^\circ = 31\ \text{N}$ || Gravity pulls the wagon down the slope with 31 N, so you must hold it with 31 N.
+calc: 15*9.8*sin(12) = 31
+@ Sliding with no friction
+= a = g\sin\theta\,,\ \text{down the slope}
+when: On a ramp with no friction, going up or down.
+ex: An otter slides down an icy 8.0° bank. || $a = (9.8)\sin8.0^\circ = 1.4\ \text{m/s}^2$ || The otter speeds up at 1.4 m/s², whatever its mass.
+calc: 9.8*sin(8.0) = 1.4
+@ Sliding \emph{down}, with friction
+= a = g\,(\sin\theta - \mu_k\cos\theta)\,,\ \text{down the slope}
+when: Only while it slides down; on the way up, friction points down the slope and the minus becomes a plus.
+ex: A box slides down a 32° ramp with $\mu_k=0.25$. || $a = (9.8)\left(\sin32^\circ - 0.25\cos32^\circ\right) = 3.1\ \text{m/s}^2$ || The box speeds up at 3.1 m/s² down the ramp.
+calc: 9.8*(sin(32)-0.25*cos(32)) = 3.1
+more: **Where it comes from.** Along the slope: $ma = mg\sin\theta-f_k$. Into the slope: $F_\text{N}=mg\cos\theta$, so $f_k=\mu_kmg\cos\theta$. The mass cancels.
+@ Steepest ramp on which it stays put
+= \tan\theta_\text{max} = \mu_s
+when: For an object at rest with only gravity, the normal force and friction on it.
+ex: A rubber block rests on a board with $\mu_s=0.70$. You tilt the board slowly. || $\theta_\text{max} = \tan^{-1}(0.70) = 35^\circ$ || The block starts to slide when the board passes 35°, whatever its mass.
+calc: atan(0.70) = 35
+@ A light rope has one tension
+= \text{same } F_\text{T} \text{ all along the rope}
+when: When the rope's mass is too small to matter, and any pulley is light and turns freely.
+ex: A 58 kg climber hangs at rest from a rope that goes up over a light pulley and down to a friend. || $F_\text{T} = (58)(9.8) = 570\ \text{N}$ || The rope pulls the climber up with 570 N, and pulls on the friend with the same 570 N.
+calc: 58*9.8 = 570
+@ Objects tied by a taut rope
+= \text{same magnitude of acceleration, } a
+when: While the rope stays taut and does not stretch.
+ex: A boat tows an inner tube on a taut rope. The boat speeds up at 0.90 m/s². || $a_\text{tube} = a_\text{boat} = 0.90\ \text{m/s}^2$ || The tube also speeds up at 0.90 m/s²; over a pulley, one side would go up as the other goes down.
+@ One object hanging from a rope, $\hat y$ up
+= F_\text{T} = m\,(g + a_y)
+when: When the rope and gravity are the only forces on it; $a_y$ is positive upward.
+ex: A crane lifts a 24 kg bucket, speeding it up at 0.75 m/s². || $F_\text{T} = (24)(9.8+0.75) = 250\ \text{N}$ || The rope pulls with 250 N, a little more than the bucket's weight.
+calc: 24*(9.8+0.75) = 250
+@ Two hanging masses, $m_2 > m_1$ (Atwood)
+= a = \dfrac{(m_2 - m_1)\,g}{m_1 + m_2}
+when: When the rope and pulley are light and there is no friction.
+ex: Masses of 0.50 kg and 0.70 kg hang from the two ends of a rope over a pulley. || $a = \dfrac{(0.70-0.50)(9.8)}{0.50+0.70} = 1.6\ \text{m/s}^2$ || The 0.70 kg mass speeds up downward at 1.6 m/s², and the other goes up at the same rate.
+calc: (0.70-0.50)*9.8/(0.50+0.70) = 1.6
+more: **Where it comes from.** For the heavy side $m_2g-F_\text{T}=m_2a$; for the light side $F_\text{T}-m_1g=m_1a$. Add them, and $F_\text{T}$ drops out.
+@ Hanging $m_2$ pulls $m_1$ on a level, frictionless table
+= a = \dfrac{m_2\,g}{m_1 + m_2}
+when: When the table has no friction and the rope and pulley are light.
+ex: A 0.24 kg mass hangs over the edge of a table and pulls a 0.90 kg glider. || $a = \dfrac{(0.24)(9.8)}{0.90+0.24} = 2.1\ \text{m/s}^2$ || The glider and the hanging mass both speed up at 2.1 m/s².
+calc: 0.24*9.8/(0.90+0.24) = 2.1
+more: **Where it comes from.** Only the hanging weight $m_2g$ drives the motion, but it must speed up both masses: $m_2g=(m_1+m_2)a$.
+@ Acceleration toward the center
+= a = \dfrac{v^2}{r}
+when: For motion along a circle at speed $v$.
+ex: A skier follows a curve of radius 55 m at 16 m/s. || $a = \dfrac{(16)^2}{55} = 4.7\ \text{m/s}^2$ || The skier accelerates at 4.7 m/s² toward the center of the curve.
+calc: 16^2/55 = 4.7
+@ So, from the second law
+= F_\text{net} = \dfrac{mv^2}{r},\ \text{toward the center}
+when: At a steady speed around a circle; real forces must add up to this.
+ex: An 85 kg speed skater rounds a curve of radius 26 m at 11 m/s. || $F_\text{net} = \dfrac{(85)(11)^2}{26} = 400\ \text{N}$ || The ice must push the skater toward the center with 400 N.
+calc: 85*11^2/26 = 400
+@ Fastest speed on a flat curve
+= v_\text{max} = \sqrt{\mu_s\, g\, r}
+when: On a level road, when static friction is the only sideways force.
+ex: A flat curve has a radius of 35 m, and $\mu_s=0.80$. || $v_\text{max} = \sqrt{(0.80)(9.8)(35)} = 17\ \text{m/s}$ || Any car, light or heavy, can go around at up to 17 m/s without slipping.
+calc: sqrt(0.80*9.8*35) = 17
+more: **Where it comes from.** At the limit, $\mu_smg = mv^2/r$. The mass cancels.
+@ Banked curve with no friction needed
+= \tan\theta = \dfrac{v^2}{g r}
+when: At the one speed for which the normal force alone does the job.
+sym: \theta :: bank angle above the horizontal :: °
+ex: A curve of radius 160 m is built for 22 m/s. || $\theta = \tan^{-1}\!\left(\dfrac{(22)^2}{(9.8)(160)}\right) = 17^\circ$ || With a bank of 17°, a car at 22 m/s needs no friction at all.
+calc: atan(22^2/(9.8*160)) = 17
+more: **Where it comes from.** Up and down: $F_\text{N}\cos\theta=mg$. Toward the center: $F_\text{N}\sin\theta=mv^2/r$. Divide the second by the first.
+@ Over the top of a hill, or on top of a Ferris wheel
+= F_\text{N} = m\left(g - \dfrac{v^2}{r}\right)
+when: At the highest point, right side up, with the center of the circle below you.
+ex: A motorcycle and rider, 240 kg together, go over a hill of radius 32 m at 11 m/s. || $F_\text{N} = (240)\left(9.8 - \dfrac{(11)^2}{32}\right) = 1400\ \text{N}$ || The road pushes up with 1400 N, less than their weight, so the rider feels light.
+calc: 240*(9.8-11^2/32) = 1400
+@ At the bottom of a dip, a loop or a Ferris wheel
+= F_\text{N} = m\left(g + \dfrac{v^2}{r}\right)
+when: At the lowest point, with the center of the circle above you.
+ex: A 38 kg child sleds through a dip of radius 6.5 m at 5.0 m/s. || $F_\text{N} = (38)\left(9.8 + \dfrac{(5.0)^2}{6.5}\right) = 520\ \text{N}$ || The sled pushes up with 520 N, more than the child’s weight, so the child feels heavy.
+calc: 38*(9.8+5.0^2/6.5) = 520
+@ Top of a loop, on the inside
+= F_\text{N} = m\left(\dfrac{v^2}{r} - g\right),\qquad v_\text{min} = \sqrt{g r}
+when: Upside down at the top, inside the track, where the track and gravity both push toward the center.
+ex: A 65 kg rider is at the top of a loop of radius 7.5 m, moving at 12 m/s. || $F_\text{N} = (65)\left(\dfrac{(12)^2}{7.5} - 9.8\right) = 610\ \text{N},\qquad v_\text{min} = \sqrt{(9.8)(7.5)} = 8.6\ \text{m/s}$ || The seat pushes down with 610 N, and the ride needs at least 8.6 m/s at the top.
+calc: 65*(12^2/7.5-9.8) = 610
+calc: sqrt(9.8*7.5) = 8.6
+@ The second law as a differential equation
+= F_{\text{net},x} = m\,\dfrac{dv_x}{dt} = m\,\dfrac{d^2x}{dt^2}
+when: Always, even if the force changes; you never need this in Physics 1.
+ex: A 4.0 kg cart has position $x=(0.25\ \text{m/s}^3)\,t^3$. Find the net force at $t=2.0$ s. || $F_{\text{net},x} = m\,\dfrac{d^2x}{dt^2} = (4.0)(6)(0.25)(2.0) = 12\ \text{N}$ || At 2.0 s the net force on the cart is 12 N, in the $+x$ direction.
+calc: 4.0*6*0.25*2.0 = 12

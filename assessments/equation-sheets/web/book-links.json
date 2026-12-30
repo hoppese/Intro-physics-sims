@@ -1,0 +1,428 @@
+{
+ "kinematics": [
+  [
+   [
+    "01#ahead",
+    "Prep: position, velocity and the meaning of a slope"
+   ],
+   [
+    "02#back",
+    "Practice: reading motion from a graph"
+   ],
+   [
+    "02#ahead",
+    "Prep: acceleration"
+   ]
+  ],
+  [
+   [
+    "03#back",
+    "Practice: the constant-acceleration equations"
+   ],
+   [
+    "03#ahead",
+    "Prep: free fall"
+   ],
+   [
+    "04#back",
+    "Practice: free fall"
+   ]
+  ],
+  [
+   [
+    "04#ahead",
+    "Prep: vectors and components"
+   ],
+   [
+    "05#back",
+    "Practice: adding vectors with components"
+   ]
+  ],
+  [
+   [
+    "05#ahead",
+    "Prep: motion in two dimensions"
+   ],
+   [
+    "06#back",
+    "Practice: velocity and acceleration in 2D"
+   ],
+   [
+    "06#ahead",
+    "Prep: projectile motion"
+   ],
+   [
+    "07#back",
+    "Practice: projectiles"
+   ]
+  ],
+  [
+   [
+    "07#ahead",
+    "Prep: relative motion and circular motion"
+   ],
+   [
+    "08#back",
+    "Practice: relative motion and circular motion"
+   ]
+  ],
+  [
+   [
+    "01#ahead",
+    "Prep: position, velocity and the meaning of a slope (Calculus fold)"
+   ],
+   [
+    "02#ahead",
+    "Prep: acceleration (Calculus fold)"
+   ]
+  ]
+ ],
+ "forces": [
+  [
+   [
+    "10#ahead",
+    "Prep: forces and Newton’s first law"
+   ],
+   [
+    "11#back",
+    "Practice: forces and free-body diagrams"
+   ],
+   [
+    "11#ahead",
+    "Prep: Newton’s second law"
+   ],
+   [
+    "12#back",
+    "Practice: Newton’s second law along a line"
+   ],
+   [
+    "15#ahead",
+    "Prep: Newton’s 3rd law"
+   ],
+   [
+    "16#back",
+    "Practice: Newton’s 3rd law"
+   ]
+  ],
+  [
+   [
+    "10#ahead",
+    "Prep: forces and Newton’s first law"
+   ],
+   [
+    "12#ahead",
+    "Prep: mass, weight and apparent weight"
+   ],
+   [
+    "13#back",
+    "Practice: weight and apparent weight"
+   ]
+  ],
+  [
+   [
+    "13#ahead",
+    "Prep: friction"
+   ],
+   [
+    "14#back",
+    "Practice: friction"
+   ],
+   [
+    "optional-drag#idea",
+    "Drag and terminal speed"
+   ]
+  ],
+  [
+   [
+    "14#ahead",
+    "Prep: friction and Newton’s 2nd law"
+   ],
+   [
+    "15#back",
+    "Practice: how far, and how steep"
+   ],
+   [
+    "20#labs-the-2nd-law-on-a-ramp",
+    "the 2nd law, on a ramp (test review)"
+   ]
+  ],
+  [
+   [
+    "16#ahead",
+    "Prep: ropes and pulleys"
+   ],
+   [
+    "17#back",
+    "Practice: connected systems"
+   ]
+  ],
+  [
+   [
+    "17#ahead",
+    "Prep: what makes things go around"
+   ],
+   [
+    "18#back",
+    "Practice: what makes things go around"
+   ],
+   [
+    "18#ahead",
+    "Prep: loops, Ferris wheels and orbits"
+   ],
+   [
+    "19#back",
+    "Practice: loops, Ferris wheels and orbits"
+   ]
+  ],
+  [
+   [
+    "11#ahead",
+    "Prep: Newton’s second law (Calculus fold)"
+   ]
+  ]
+ ],
+ "energy-momentum": [
+  [
+   [
+    "21#ahead",
+    "Prep: work and kinetic energy"
+   ],
+   [
+    "22#back",
+    "Practice: work and kinetic energy"
+   ]
+  ],
+  [
+   [
+    "22#ahead",
+    "Prep: potential energy"
+   ],
+   [
+    "23#back",
+    "Practice: potential energy"
+   ],
+   [
+    "24#ahead",
+    "Prep: springs and power"
+   ],
+   [
+    "25#back",
+    "Practice: springs and power"
+   ]
+  ],
+  [
+   [
+    "23#ahead",
+    "Prep: conservation of energy"
+   ],
+   [
+    "24#back",
+    "Practice: conservation of energy"
+   ],
+   [
+    "24#ahead",
+    "Prep: springs and power"
+   ],
+   [
+    "25#back",
+    "Practice: springs and power"
+   ]
+  ],
+  [
+   [
+    "25#ahead",
+    "Prep: impulse and momentum"
+   ],
+   [
+    "26#back",
+    "Practice: impulse and momentum"
+   ]
+  ],
+  [
+   [
+    "26#ahead",
+    "Prep: conservation of momentum"
+   ],
+   [
+    "27#back",
+    "Practice: conservation of momentum"
+   ],
+   [
+    "27#ahead",
+    "Prep: collisions and explosions"
+   ],
+   [
+    "28#back",
+    "Practice: collisions and explosions in a line"
+   ],
+   [
+    "28#ahead",
+    "Prep: momentum in two dimensions"
+   ],
+   [
+    "29#back",
+    "Practice: momentum in two dimensions"
+   ]
+  ],
+  [
+   [
+    "29#ahead",
+    "Prep: the center of mass"
+   ]
+  ],
+  [
+   [
+    "21#ahead",
+    "Prep: work and kinetic energy (Calculus fold)"
+   ],
+   [
+    "25#ahead",
+    "Prep: impulse and momentum (Calculus fold)"
+   ]
+  ]
+ ],
+ "rotation-gravity": [
+  [
+   [
+    "30#ahead",
+    "Prep: rotational kinematics"
+   ],
+   [
+    "31#back",
+    "Practice: rotational kinematics"
+   ]
+  ],
+  [
+   [
+    "31#ahead",
+    "Prep: torque"
+   ],
+   [
+    "32#back",
+    "Practice: torque"
+   ],
+   [
+    "32#ahead",
+    "Prep: moment of inertia and rotational energy"
+   ],
+   [
+    "32b#back",
+    "Practice: moment of inertia and rotational energy"
+   ],
+   [
+    "32b#ahead",
+    "Prep: rotational dynamics and rolling"
+   ],
+   [
+    "33#back",
+    "Practice: rotational dynamics and rolling"
+   ]
+  ],
+  [
+   [
+    "32#ahead",
+    "Prep: moment of inertia and rotational energy"
+   ],
+   [
+    "32b#back",
+    "Practice: moment of inertia and rotational energy"
+   ]
+  ],
+  [
+   [
+    "32b#ahead",
+    "Prep: rotational dynamics and rolling"
+   ],
+   [
+    "33#back",
+    "Practice: rotational dynamics and rolling"
+   ]
+  ],
+  [
+   [
+    "33#ahead",
+    "Prep: angular momentum"
+   ],
+   [
+    "34#back",
+    "Practice: angular momentum"
+   ],
+   [
+    "34#ahead",
+    "Prep: collisions that spin"
+   ],
+   [
+    "34b#back",
+    "Practice: collisions that spin"
+   ]
+  ],
+  [
+   [
+    "34b#ahead",
+    "Prep: static equilibrium"
+   ],
+   [
+    "35#equilibrium",
+    "The last class: static equilibrium"
+   ]
+  ],
+  [
+   [
+    "35b#ahead",
+    "Prep: universal gravitation"
+   ],
+   [
+    "36#back",
+    "Practice: universal gravitation"
+   ],
+   [
+    "36#ahead",
+    "Prep: orbits"
+   ]
+  ],
+  [
+   [
+    "30#ahead",
+    "Prep: rotational kinematics (Calculus fold)"
+   ],
+   [
+    "32#ahead",
+    "Prep: moment of inertia and rotational energy (Calculus fold)"
+   ],
+   [
+    "33#ahead",
+    "Prep: angular momentum (Calculus fold)"
+   ]
+  ]
+ ],
+ "fluids-heat": [
+  [
+   [
+    "optional-fluids-at-rest#idea",
+    "Pressure, depth and buoyancy"
+   ]
+  ],
+  [
+   [
+    "optional-fluids-at-rest#float",
+    "Floating and weighing under water"
+   ]
+  ],
+  [
+   [
+    "optional-fluids-in-motion#idea",
+    "Fluids in motion"
+   ],
+   [
+    "optional-fluids-in-motion#jet",
+    "Pipes, roofs and leaky tanks"
+   ]
+  ],
+  [
+   [
+    "optional-heat#idea",
+    "Temperature and heat"
+   ]
+  ]
+ ]
+}

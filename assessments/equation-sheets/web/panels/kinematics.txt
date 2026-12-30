@@ -1,0 +1,206 @@
+# symbols
+x :: position along the $x$ axis :: m
+x_0 :: position at $t=0$ :: m
+y :: position along the $y$ axis :: m
+y_0 :: height at $t=0$ :: m
+t :: time :: s
+\Delta t :: the time that passes, final minus initial :: s
+\Delta x :: displacement, $x_\text{f}-x_\text{i}$; it can be negative :: m
+v :: speed, the magnitude of the velocity :: m/s
+v_0 :: speed at $t=0$ :: m/s
+v_x :: velocity component along $x$; its sign is the direction :: m/s
+v_{0x} :: velocity component along $x$ at $t=0$ :: m/s
+v_{0y} :: velocity component along $y$ at $t=0$ :: m/s
+\Delta v_x :: change in $v_x$, final minus initial :: m/s
+a :: magnitude of the acceleration :: m/s²
+a_x :: acceleration component along $x$ :: m/s²
+a_y :: acceleration component along $y$ :: m/s²
+g :: free-fall acceleration, $9.8$ m/s²; always a positive number :: -
+h :: height it falls :: m
+t_\text{up} :: time to reach the top :: s
+h_\text{max} :: greatest height above the launch point :: m
+\theta :: the angle :: ° or rad
+A :: magnitude of the vector $\vec A$; never negative :: same as $\vec A$
+A_x :: $x$ component of $\vec A$; it can be negative :: same as $\vec A$
+A_y :: $y$ component of $\vec A$; it can be negative :: same as $\vec A$
+B_x :: $x$ component of $\vec B$ :: same as $\vec B$
+B_y :: $y$ component of $\vec B$ :: same as $\vec B$
+R_x :: $x$ component of the sum :: same as $\vec R$
+R_y :: $y$ component of the sum :: same as $\vec R$
+\vec A :: the first vector :: any unit
+\vec B :: the second vector :: same as $\vec A$
+\vec R :: the sum of the two vectors :: same as $\vec A$
+\vec v_\text{avg} :: average velocity vector :: m/s
+\vec a_\text{avg} :: average acceleration vector :: m/s²
+\Delta\vec r :: displacement vector :: m
+\Delta\vec v :: change in the velocity vector :: m/s
+\vec v_{AC} :: velocity of $A$ relative to $C$ :: m/s
+\vec v_{AB} :: velocity of $A$ relative to $B$ :: m/s
+\vec v_{BC} :: velocity of $B$ relative to $C$ :: m/s
+r :: radius of the circle :: m
+T :: time for one trip around :: s
+dx :: a very small change in $x$ :: m
+dv_x :: a very small change in $v_x$ :: m/s
+dt :: a very small time :: s
+t_\text{i} :: starting time :: s
+t_\text{f} :: ending time :: s
+# table
+x,y :: You choose where zero is and which way is positive. Say so before you write an equation.
+t :: Set $t=0$ at the moment that makes the problem easiest, usually the start.
+\vec r :: The arrow from the origin to the object. Its components are the coordinates $x$ and $y$.
+\Delta x :: Displacement is not distance. Walk 8 m east and 8 m back west, and $\Delta x=0$.
+v_x, v_y :: A component carries a sign. $v_x=-3$ m/s means moving toward $-x$ at 3 m/s.
+v :: Speed has no direction and is never negative. A speedometer reads $v$.
+g :: $g$ is positive. The minus sign in $a_y=-g$ comes from choosing $\hat y$ up.
+a_x, a_y :: A negative $a_x$ does not always mean slowing down. It means the velocity is changing toward $-x$.
+a :: The magnitude has no sign. Give the direction in words or as components.
+r :: From the center of the circle to the moving object, not the diameter.
+T :: If something goes around 20 times in 60 s, then $T=3$ s.
+\hat x,\hat y :: They only say "this way". $\vec v = 4\,\hat x$ m/s means 4 m/s in the $+x$ direction.
+# rows
+@ Velocity
+= v_x = \dfrac{\Delta x}{\Delta t}
+when: Always: it gives the average velocity over the time $\Delta t$, and the velocity at every instant if the graph is straight.
+ex: A heron walks from $x=2.4$ m to $x=9.6$ m in 4.5 s. || $v_x = \dfrac{9.6-2.4}{4.5} = 1.6\ \text{m/s}$ || The heron moves at 1.6 m/s in the $+x$ direction.
+calc: (9.6-2.4)/4.5 = 1.6
+more: **Average speed** uses the whole distance. Walk 30 m east, then 12 m back west, in 28 s: || $\dfrac{30-12}{28} = 0.64\ \text{m/s},\qquad \dfrac{30+12}{28} = 1.5\ \text{m/s}$ || The average velocity is 0.64 m/s east, but the average speed is 1.5 m/s.
+calc: (30-12)/28 = 0.64
+calc: (30+12)/28 = 1.5
+@ Acceleration
+= a_x = \dfrac{\Delta v_x}{\Delta t}
+when: Always: it gives the average acceleration over the time $\Delta t$.
+ex: A tram moving at $+14$ m/s slows to $+5.0$ m/s in 6.0 s. || $a_x = \dfrac{5.0-14}{6.0} = -1.5\ \text{m/s}^2$ || The tram's acceleration is 1.5 m/s² toward $-x$, opposite to its motion.
+calc: (5.0-14)/6.0 = -1.5
+@ Displacement from a velocity--time graph
+= \Delta x = \text{area under the graph}
+when: Always, for a graph of $v_x$ against $t$, straight or curved.
+ex: A cart rolls at 3.0 m/s for 4.0 s, then slows steadily to rest in another 2.4 s. || $\Delta x = (3.0)(4.0) + \tfrac12(3.0)(2.4) = 15.6\ \text{m}$ || The cart moves 15.6 m: a rectangle plus a triangle.
+calc: 3.0*4.0+0.5*3.0*2.4 = 15.6
+@ Velocity after a time $t$
+= v_x = v_{0x} + a_x t
+when: Only while $a_x$ is constant.
+ex: A sled moving at 2.5 m/s speeds up at 0.80 m/s² for 7.0 s. || $v_x = 2.5 + (0.80)(7.0) = 8.1\ \text{m/s}$ || The sled ends up moving at 8.1 m/s.
+calc: 2.5+0.80*7.0 = 8.1
+@ Position after a time $t$
+= x = x_0 + v_{0x}t + \tfrac12 a_x t^2
+when: Only while $a_x$ is constant.
+ex: A cyclist passes the 6.0 m mark at 4.0 m/s and speeds up at 0.50 m/s² for 8.0 s. || $x = 6.0 + (4.0)(8.0) + \tfrac12(0.50)(8.0)^2 = 54\ \text{m}$ || After 8.0 s the cyclist is at the 54 m mark.
+calc: 6.0+4.0*8.0+0.5*0.50*8.0^2 = 54
+@ Velocity and position, without the time
+= v_x^2 = v_{0x}^2 + 2a_x\,(x - x_0)
+when: Only while $a_x$ is constant; it is the quick one when you do not know the time.
+ex: A skater moving at 3.0 m/s speeds up at 1.2 m/s² over the next 10 m. || $v_x = \sqrt{(3.0)^2 + 2(1.2)(10)} = 5.7\ \text{m/s}$ || The skater is then moving at 5.7 m/s.
+calc: sqrt(3.0^2+2*1.2*10) = 5.7
+more: **Where it comes from.** Solve $v_x=v_{0x}+a_xt$ for $t$ and put it into the position equation. The time drops out.
+@ Free fall: only gravity acts
+= a = g = 9.8\ \text{m/s}^2,\ \text{straight down}
+when: When gravity is the only force that matters: no rope, no hand, air resistance too small to notice.
+ex: A pinecone drops from a tree. Find its speed 0.50 s later. || $v = g\,t = (9.8)(0.50) = 4.9\ \text{m/s}$ || The pinecone is moving down at 4.9 m/s, and so would anything else dropped with it.
+calc: 9.8*0.50 = 4.9
+@ Free fall with $\hat y$ pointing up
+= a_y = -g
+when: In free fall, if you chose up as positive.
+ex: You toss a ball straight up at 11 m/s. Find its velocity 1.5 s later. || $v_y = 11 + (-9.8)(1.5) = -3.7\ \text{m/s}$ || The ball is already on its way down, at 3.7 m/s.
+calc: 11-9.8*1.5 = -3.7
+@ Dropped from rest, down a height $h$
+= v = \sqrt{2gh}\,,\qquad t = \sqrt{\dfrac{2h}{g}}
+when: Free fall that starts from rest; $h$ is the distance fallen.
+ex: An acorn drops from a branch 6.5 m up. || $v = \sqrt{2(9.8)(6.5)} = 11\ \text{m/s},\qquad t = \sqrt{\dfrac{2(6.5)}{9.8}} = 1.2\ \text{s}$ || The acorn lands after 1.2 s, moving at 11 m/s.
+calc: sqrt(2*9.8*6.5) = 11
+calc: sqrt(2*6.5/9.8) = 1.2
+more: **Where it comes from.** Take $\hat y$ down, so $a_y=+g$ and $v_{0y}=0$. Then $v^2 = 2gh$ and $h=\tfrac12 g t^2$.
+@ Thrown straight up at speed $v_0$
+= t_\text{up} = \dfrac{v_0}{g}\,,\qquad h_\text{max} = \dfrac{v_0^2}{2g}
+when: Free fall that starts straight up; the time and height are for the top, not for the whole trip.
+ex: A juggler throws a pin straight up at 7.0 m/s. || $t_\text{up} = \dfrac{7.0}{9.8} = 0.71\ \text{s},\qquad h_\text{max} = \dfrac{(7.0)^2}{2(9.8)} = 2.5\ \text{m}$ || The pin rises 2.5 m and takes 0.71 s to get there.
+calc: 7.0/9.8 = 0.71
+calc: 7.0^2/(2*9.8) = 2.5
+more: **Where it comes from.** At the top $v_y=0$. Put that into $v_y = v_0-gt$ and into $v_y^2=v_0^2-2gh$.
+@ Sides of a right triangle
+= \sin\theta = \tfrac{\text{opposite}}{\text{hypotenuse}},\ \ \cos\theta = \tfrac{\text{adjacent}}{\text{hypotenuse}},\ \ \tan\theta = \tfrac{\text{opposite}}{\text{adjacent}}
+when: Only in a right triangle; "opposite" and "adjacent" are measured from the angle $\theta$.
+ex: A 5.2 m ladder leans on a wall with its foot 2.0 m out, so its top is 4.8 m up. || $\sin\theta = \dfrac{4.8}{5.2} = 0.92,\quad \cos\theta = \dfrac{2.0}{5.2} = 0.38,\quad \tan\theta = \dfrac{4.8}{2.0} = 2.4$ || All three give the same angle: the ladder makes 67° with the ground.
+calc: 4.8/5.2 = 0.92
+calc: 2.0/5.2 = 0.38
+calc: 4.8/2.0 = 2.4
+calc: atan(4.8/2.0) = 67
+@ Magnitude, from Pythagoras
+= A = \sqrt{A_x^2 + A_y^2}
+when: For any vector, once you know its two perpendicular components.
+ex: A displacement has components $A_x=-6.0$ m and $A_y=2.5$ m. || $A = \sqrt{(-6.0)^2+(2.5)^2} = 6.5\ \text{m}$ || The displacement is 6.5 m long; the minus sign only tells you the direction.
+calc: sqrt(6.0^2+2.5^2) = 6.5
+@ Adding vectors: $x$ with $x$, $y$ with $y$
+= \vec R = \vec A + \vec B:\quad R_x = A_x + B_x\,,\ \ R_y = A_y + B_y
+when: Always, as long as both vectors use the same axes and the same unit.
+ex: A kayak goes $\langle 4.0, -1.5\rangle$ km, then $\langle 2.5, 5.0\rangle$ km. || $R_x = 4.0+2.5 = 6.5\ \text{km},\qquad R_y = -1.5+5.0 = 3.5\ \text{km}$ || The kayak ends up $\langle 6.5, 3.5\rangle$ km from where it started.
+calc: 4.0+2.5 = 6.5
+calc: -1.5+5.0 = 3.5
+@ Components, \emph{if} $\theta$ is from the $+x$ axis
+= A_x = A\cos\theta\,,\qquad A_y = A\sin\theta
+when: Only when $\theta$ is measured from the $+x$ axis; otherwise draw the triangle and see which side is which.
+ex: A hawk flies at 17 m/s, 40° above the $+x$ axis. || $v_x = 17\cos40^\circ = 13\ \text{m/s},\qquad v_y = 17\sin40^\circ = 11\ \text{m/s}$ || The hawk moves forward at 13 m/s and climbs at 11 m/s.
+calc: 17*cos(40) = 13
+calc: 17*sin(40) = 11
+@ Direction, $\theta$ from the $x$ axis
+= \tan\theta = \dfrac{A_y}{A_x}
+when: For any vector, but always check the answer against a sketch.
+ex: A vector has components $\langle 5.2, 3.3\rangle$. || $\theta = \tan^{-1}\!\left(\dfrac{3.3}{5.2}\right) = 32^\circ$ || The vector points 32° above the $+x$ axis.
+calc: atan(3.3/5.2) = 32
+more: **When $A_x$ is negative,** the calculator gives the opposite direction, so add 180°. For $\langle -5.2, 3.3\rangle$: || $-32^\circ + 180^\circ = 148^\circ$ || That vector points up and to the left, 148° from the $+x$ axis.
+calc: -32+180 = 148
+@ The $x$ and $y$ motions are independent
+= \text{one set of equations for } x\text{, one for } y
+when: Always, if you use perpendicular axes; for a projectile, as long as air resistance is too small to matter.
+ex: A gull glides forward at a steady 6.0 m/s while it sinks at a steady 0.80 m/s, for 5.0 s. || $\Delta x = (6.0)(5.0) = 30\ \text{m},\qquad \Delta y = (-0.80)(5.0) = -4.0\ \text{m}$ || The gull goes 30 m forward and 4.0 m down, and neither motion changes the other.
+calc: 6.0*5.0 = 30
+calc: -0.80*5.0 = -4.0
+@ The definitions, for both axes at once
+= \vec v_\text{avg} = \dfrac{\Delta\vec r}{\Delta t}\,,\qquad \vec a_\text{avg} = \dfrac{\Delta\vec v}{\Delta t}
+when: Always: they are the one-dimensional definitions, written once for $x$ and once for $y$.
+ex: A drone flies from $\langle 10, 4\rangle$ m to $\langle 34, 22\rangle$ m in 12 s. || $\vec v_\text{avg} = \dfrac{\langle 34-10,\ 22-4\rangle}{12} = \langle 2.0,\ 1.5\rangle\ \text{m/s}$ || The drone's average velocity is $\langle 2.0, 1.5\rangle$ m/s.
+calc: (34-10)/12 = 2.0
+calc: (22-4)/12 = 1.5
+@ Projectile: $\hat y$ up, no air resistance
+= a_x = 0\,,\qquad a_y = -g
+when: After launch and before landing, with $\hat y$ up and air resistance too small to matter.
+ex: You toss an orange across a room. Compare its acceleration on the way up, at the top and on the way down. || $\vec a = \langle 0, -9.8\rangle\ \text{m/s}^2 \text{ all three times}$ || The orange's acceleration never changes: 9.8 m/s² straight down, even at the top.
+@ Launch at $v_0$, $\theta$ above the horizontal
+= v_{0x} = v_0\cos\theta\,,\qquad v_{0y} = v_0\sin\theta
+when: When the launch angle is measured from the horizontal.
+ex: A dolphin leaves the water at 15 m/s, 28° above the horizontal. || $v_{0x} = 15\cos28^\circ = 13\ \text{m/s},\qquad v_{0y} = 15\sin28^\circ = 7.0\ \text{m/s}$ || The dolphin starts with 13 m/s forward and 7.0 m/s up.
+calc: 15*cos(28) = 13
+calc: 15*sin(28) = 7.0
+@ Position after a time $t$ (projectile)
+= x = x_0 + v_{0x}t\,,\qquad y = y_0 + v_{0y}t - \tfrac12 g t^2
+when: While it is in the air, with $\hat y$ up and no air resistance.
+ex: A ball leaves your hand 2.0 m up, with $v_{0x}=8.0$ m/s and $v_{0y}=6.0$ m/s. Take $x_0=0$ and find where it is after 0.90 s. || $x = (8.0)(0.90) = 7.2\ \text{m}$ || $y = 2.0 + (6.0)(0.90) - \tfrac12(9.8)(0.90)^2 = 3.4\ \text{m}$ || After 0.90 s the ball is 7.2 m away and 3.4 m up.
+calc: 8.0*0.90 = 7.2
+calc: 2.0+6.0*0.90-0.5*9.8*0.90^2 = 3.4
+@ Time in the air and range
+= t = \dfrac{2v_{0y}}{g}\,,\qquad \Delta x = \dfrac{2\,v_{0x}v_{0y}}{g}
+when: Only if it lands at the height it left, with no air resistance.
+ex: A soccer ball leaves level ground with $v_{0x}=11$ m/s and $v_{0y}=7.5$ m/s. || $t = \dfrac{2(7.5)}{9.8} = 1.5\ \text{s},\qquad \Delta x = \dfrac{2(11)(7.5)}{9.8} = 17\ \text{m}$ || The ball lands 17 m away after 1.5 s.
+calc: 2*7.5/9.8 = 1.5
+calc: 2*11*7.5/9.8 = 17
+more: **Where it comes from.** Set $y=y_0$ in the position equation: $0=v_{0y}t-\tfrac12gt^2$. Solve for $t$, then use $\Delta x=v_{0x}t$.
+@ Relative velocity
+= \vec v_{AC} = \vec v_{AB} + \vec v_{BC}
+when: Always, for everyday speeds; the letter in the middle must match.
+ex: A ferry goes 5.2 m/s east relative to the water. The water flows 2.1 m/s west relative to the shore. || $v_{FS} = v_{FW} + v_{WS} = 5.2 + (-2.1) = 3.1\ \text{m/s}$ || Someone on the shore sees the ferry go 3.1 m/s east.
+calc: 5.2-2.1 = 3.1
+@ Circular motion at a steady speed
+= a = \dfrac{v^2}{r},\ \text{toward the center}
+when: When something moves along a circle of radius $r$ at a steady speed.
+ex: A bicycle goes around a circle of radius 24 m at 9.0 m/s. || $a = \dfrac{(9.0)^2}{24} = 3.4\ \text{m/s}^2$ || The bicycle accelerates at 3.4 m/s² toward the center, although its speed never changes.
+calc: 9.0^2/24 = 3.4
+@ Speed around a circle: distance over time
+= v = \dfrac{2\pi r}{T}
+when: At a steady speed; $2\pi r$ is the distance once around.
+ex: A carousel horse is 4.2 m from the center and goes around once every 14 s. || $v = \dfrac{2\pi(4.2)}{14} = 1.9\ \text{m/s}$ || The horse moves at 1.9 m/s.
+calc: 2*pi*4.2/14 = 1.9
+@ Slopes at an instant, and the area
+= v_x = \dfrac{dx}{dt}\,,\qquad a_x = \dfrac{dv_x}{dt}\,,\qquad \Delta x = \displaystyle\int_{t_\text{i}}^{t_\text{f}} v_x\,dt
+when: Always, even if the acceleration changes; you never need this in Physics 1.
+ex: A cart's position is $x = (0.40\ \text{m/s}^3)\,t^3$. Find $v_x$ and $a_x$ at $t=2.5$ s. || $v_x = 3(0.40)(2.5)^2 = 7.5\ \text{m/s},\qquad a_x = 6(0.40)(2.5) = 6.0\ \text{m/s}^2$ || At 2.5 s the cart moves at 7.5 m/s and is speeding up at 6.0 m/s².
+calc: 3*0.40*2.5^2 = 7.5
+calc: 6*0.40*2.5 = 6.0

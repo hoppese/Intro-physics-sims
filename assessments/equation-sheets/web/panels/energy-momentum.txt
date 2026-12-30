@@ -1,0 +1,273 @@
+# symbols
+W :: work done by the force :: J
+F :: magnitude of the force :: N
+d :: distance moved :: m
+\theta :: angle between the force and the motion :: °
+K :: kinetic energy; never negative :: J
+m :: mass :: kg
+v :: speed :: m/s
+W_\text{net} :: work done by all the forces, added up :: J
+\Delta K :: change in kinetic energy, final minus initial :: J
+\mu_k :: coefficient of kinetic friction :: no unit
+g :: free-fall acceleration, $9.8$ m/s² :: -
+U_g :: gravitational potential energy :: J
+y :: height above the level you called zero :: m
+F_\text{sp} :: magnitude of the spring's force :: N
+k :: spring constant: how stiff the spring is :: N/m
+\Delta x :: stretch or squeeze from the natural length :: m
+U_s :: potential energy of the spring :: J
+W_g :: work done by gravity :: J
+\Delta U_g :: change in gravitational potential energy :: J
+\Delta y :: change in height; positive going up :: m
+K_\text{i} :: kinetic energy at the start :: J
+U_\text{i} :: potential energy at the start, $U_g+U_s$ :: J
+K_\text{f} :: kinetic energy at the end :: J
+U_\text{f} :: potential energy at the end, $U_g+U_s$ :: J
+\Delta E_\text{th} :: thermal energy made along the way :: J
+P :: power :: W
+\Delta E :: energy changed or transferred :: J
+\Delta t :: the time it takes :: s
+f_k :: magnitude of kinetic friction :: N
+h :: height it drops :: m
+\vec p :: momentum of one object :: kg·m/s
+\vec v :: velocity :: m/s
+\vec F_\text{net} :: net force on the object :: N
+\Delta\vec p :: change in momentum, final minus initial :: kg·m/s
+\vec J :: impulse :: N·s
+\vec F_\text{avg} :: average net force during the time $\Delta t$ :: N
+J_x :: $x$ component of the impulse :: N·s
+v_\text{i} :: speed just before :: m/s
+v_\text{f} :: speed just after :: m/s
+\vec P_\text{i} :: total momentum before :: kg·m/s
+\vec P_\text{f} :: total momentum after :: kg·m/s
+\vec P :: total momentum of all the objects :: kg·m/s
+\vec p_A :: momentum of object $A$ :: kg·m/s
+\vec p_B :: momentum of object $B$ :: kg·m/s
+P_{x,\text{i}} :: $x$ component of the total momentum, before :: kg·m/s
+P_{x,\text{f}} :: $x$ component of the total momentum, after :: kg·m/s
+P_{y,\text{i}} :: $y$ component of the total momentum, before :: kg·m/s
+P_{y,\text{f}} :: $y$ component of the total momentum, after :: kg·m/s
+P_x :: $x$ component of the total momentum :: kg·m/s
+P_y :: $y$ component of the total momentum :: kg·m/s
+m_A :: mass of $A$ :: kg
+m_B :: mass of $B$ :: kg
+v_{x,\text{f}} :: velocity component of the stuck pair, after :: m/s
+v_{Ax,\text{i}} :: velocity component of $A$ before; it carries a sign :: m/s
+v_{Bx,\text{i}} :: velocity component of $B$ before; it carries a sign :: m/s
+v_{Ax,\text{f}} :: velocity component of $A$ after; it carries a sign :: m/s
+v_{Bx,\text{f}} :: velocity component of $B$ after; it carries a sign :: m/s
+\vec v_A :: velocity of $A$ after they separate :: m/s
+\vec v_B :: velocity of $B$ after they separate :: m/s
+x_\text{CoM} :: position of the center of mass :: m
+x_A :: position of $A$ :: m
+x_B :: position of $B$ :: m
+M :: total mass :: kg
+\vec v_\text{CoM} :: velocity of the center of mass :: m/s
+x_\text{i} :: starting position :: m
+x_\text{f} :: ending position :: m
+t_\text{i} :: starting time :: s
+t_\text{f} :: ending time :: s
+F_x :: $x$ component of the force; it can change with $x$ :: N
+dx :: a very small change in $x$ :: m
+dt :: a very small time :: s
+d\vec p :: a very small change in momentum :: kg·m/s
+# table
+W :: Work is energy moved by a force. It is negative when the force points against the motion.
+P :: Power is how fast energy is transferred, not how much. Do not mix it up with momentum, $\vec p$ and $\vec P$.
+\vec p :: A vector, in the direction of the velocity.
+K :: It depends on speed squared: twice the speed is four times the kinetic energy.
+k :: A bigger $k$ means a stiffer spring.
+\vec P :: Add the momenta of all the objects as vectors, component by component.
+U_g, U_s :: Potential energy belongs to a system: the object and Earth, or the object and the spring. Only changes in it matter.
+\Delta x :: Measure it from the spring's natural length. In this sheet it is never the distance an object travels.
+\vec J :: A small force for a long time can give the same impulse as a big force for a short time.
+E_\text{th} :: Rubbing and squashing make it. It is still energy, but hard to get back.
+y :: You choose where $y=0$ is. Say so before you write $U_g=mgy$.
+M :: All the masses in the system, added up.
+g :: $g$ is a positive number near the ground.
+d :: How far the object moves while the force acts on it.
+\text{CoM} :: The balance point of the system. It can be in empty space, as in a ring.
+# rows
+@ Work by a constant force
+= W = F d\cos\theta
+when: When the force keeps the same magnitude and direction along a straight path.
+ex: You pull a wheeled suitcase 30 m with 45 N on a strap 25° above the floor. || $W = (45)(30)\cos25^\circ = 1200\ \text{J}$ || You do 1200 J of work on the suitcase.
+calc: 45*30*cos(25) = 1200
+@ Kinetic energy
+= K = \tfrac12 m v^2
+when: Always, for anything moving; use the speed, not a component.
+ex: A 310 kg horse trots at 7.0 m/s. || $K = \tfrac12(310)(7.0)^2 = 7600\ \text{J}$ || The horse has 7600 J of kinetic energy.
+calc: 0.5*310*7.0^2 = 7600
+@ Work--energy theorem
+= W_\text{net} = \Delta K
+when: Always, if you count the work of every force on the object.
+ex: A 5.0 kg cart starts from rest, and the forces on it do 90 J of net work. || $90 = \tfrac12(5.0)v^2 \ \Rightarrow\ v = \sqrt{\dfrac{2(90)}{5.0}} = 6.0\ \text{m/s}$ || The cart ends up moving at 6.0 m/s.
+calc: sqrt(2*90/5.0) = 6.0
+@ Force along, across or against the motion
+= W = Fd\,,\qquad W = 0\,,\qquad W = -Fd
+when: For a constant force exactly along the motion, exactly across it, or exactly against it.
+ex: A crate slides 6.0 m. You pull it forward with 35 N, and friction pushes back with 20 N. || $W_\text{pull} = (35)(6.0) = 210\ \text{J},\quad W_\text{friction} = -(20)(6.0) = -120\ \text{J},\quad W_\text{N} = 0$ || The net work is 90 J, so the crate speeds up.
+calc: 35*6.0 = 210
+calc: -20*6.0 = -120
+calc: 210-120 = 90
+@ Work when the force changes
+= W = \text{area under the force--position graph}
+when: Always, for a graph of the force along the motion against position.
+ex: A force grows steadily from 0 to 80 N over 0.50 m, then stays at 80 N for another 0.90 m. || $W = \tfrac12(80)(0.50) + (80)(0.90) = 92\ \text{J}$ || The force does 92 J of work: a triangle plus a rectangle.
+calc: 0.5*80*0.50+80*0.90 = 92
+@ Skid to a stop on level ground
+= d = \dfrac{v^2}{2\mu_k g}
+when: On level ground, when friction alone stops it; $v$ is the speed at the start of the skid.
+ex: A car skids from 18 m/s on a wet road with $\mu_k=0.48$. || $d = \dfrac{(18)^2}{2(0.48)(9.8)} = 34\ \text{m}$ || The car skids 34 m, whatever its mass.
+calc: 18^2/(2*0.48*9.8) = 34
+more: **Where it comes from.** All the kinetic energy becomes thermal energy: $\tfrac12mv^2=\mu_kmg\,d$. The mass cancels.
+@ Gravity, near the ground
+= U_g = m g y
+when: Near the ground, where $g$ hardly changes, and after you say where $y=0$ is.
+ex: A 3.2 kg pot stands on a shelf 1.8 m above the floor and 1.1 m above the table. || $\text{zero at the floor: } U_g = (3.2)(9.8)(1.8) = 56\ \text{J}$ || $\text{zero at the table: } U_g = (3.2)(9.8)(1.1) = 34\ \text{J}$ || Both answers are right, because the zero is your choice.
+calc: 3.2*9.8*1.8 = 56
+calc: 3.2*9.8*1.1 = 34
+more: **Only the change matters.** If the pot falls from the shelf to the table, $\Delta y=-0.70$ m. Then $\Delta U_g=-22$ J with either choice of zero.
+calc: 3.2*9.8*0.70 = 22
+@ Spring force (Hooke's law)
+= F_\text{sp} = k\,\Delta x
+when: As long as you do not stretch the spring so far that it is damaged.
+ex: You stretch a spring with $k=250$ N/m by 0.060 m. || $F_\text{sp} = (250)(0.060) = 15\ \text{N}$ || The spring pulls back with 15 N.
+calc: 250*0.060 = 15
+@ Spring
+= U_s = \tfrac12 k\,(\Delta x)^2
+when: For a spring that obeys Hooke's law, stretched or squeezed.
+ex: A spring with $k=400$ N/m is squeezed by 0.12 m. || $U_s = \tfrac12(400)(0.12)^2 = 2.9\ \text{J}$ || The spring stores 2.9 J.
+calc: 0.5*400*0.12^2 = 2.9
+more: **Why the half?** The force grows from 0 to $k\,\Delta x$ as you squeeze. The work is the triangle under that graph.
+@ Work by gravity
+= W_g = -\Delta U_g = -mg\,\Delta y
+when: Near the ground, for any path; it is negative when the object goes up.
+ex: A 70 kg hiker climbs a trail that ends 150 m higher. || $W_g = -(70)(9.8)(150) = -1.03\times10^5\ \text{J}$ || Gravity does $-1.03\times10^5$ J of work, whether the trail is straight or winding.
+calc: -70*9.8*150 = -1.03e5
+@ A mass hanging at rest from a spring
+= \Delta x = \dfrac{mg}{k}
+when: When the mass hangs still, so the spring's pull equals the weight.
+ex: A 0.50 kg mass hangs at rest from a spring with $k=35$ N/m. || $\Delta x = \dfrac{(0.50)(9.8)}{35} = 0.14\ \text{m}$ || The spring is stretched by 0.14 m.
+calc: 0.50*9.8/35 = 0.14
+@ Conservation of energy
+= K_\text{i} + U_\text{i} = K_\text{f} + U_\text{f} + \Delta E_\text{th}
+when: When nothing outside the system does work on it; friction inside the system goes into $\Delta E_\text{th}$.
+ex: A 40 kg sled starts from rest on a hill 5.0 m high and reaches the bottom at 8.0 m/s. Take $U_g=0$ at the bottom. || $\Delta E_\text{th} = (40)(9.8)(5.0) - \tfrac12(40)(8.0)^2 = 680\ \text{J}$ || Friction turned 680 J into thermal energy on the way down.
+calc: 40*9.8*5.0-0.5*40*8.0^2 = 680
+@ Power
+= P = \dfrac{\Delta E}{\Delta t}
+when: Always: it gives the average power over the time $\Delta t$.
+ex: A blender uses $9.0\times10^4$ J in 2.5 minutes. || $P = \dfrac{9.0\times10^4}{(2.5)(60)} = 600\ \text{W}$ || The blender's power is 600 W.
+calc: 9.0e4/(2.5*60) = 600
+@ Thermal energy from sliding a distance $d$
+= \Delta E_\text{th} = f_k\, d
+when: When a constant friction force acts over a sliding distance $d$; the energy warms both surfaces.
+ex: A box slides 3.5 m against 22 N of friction. || $\Delta E_\text{th} = (22)(3.5) = 77\ \text{J}$ || The box and the floor gain 77 J of thermal energy together.
+calc: 22*3.5 = 77
+@ From rest, down a height $h$, no friction
+= v = \sqrt{2gh}
+when: When it starts at rest and only gravity does work, along any path.
+ex: A child goes down a slippery water slide 4.0 m high. || $v = \sqrt{2(9.8)(4.0)} = 8.9\ \text{m/s}$ || The child reaches the bottom at 8.9 m/s, whatever the slide's shape.
+calc: sqrt(2*9.8*4.0) = 8.9
+more: **Where it comes from.** With $U_g=0$ at the bottom, $mgh=\tfrac12mv^2$. The mass cancels.
+@ Launched from rest by a spring
+= v = \Delta x\,\sqrt{\dfrac{k}{m}}
+when: On a level surface with no friction, for a spring that is much lighter than the object.
+ex: A spring with $k=450$ N/m, squeezed by 0.080 m, launches a 0.20 kg toy. || $v = (0.080)\sqrt{\dfrac{450}{0.20}} = 3.8\ \text{m/s}$ || The toy leaves the spring at 3.8 m/s.
+calc: 0.080*sqrt(450/0.20) = 3.8
+more: **Where it comes from.** All the spring's energy becomes kinetic energy: $\tfrac12k(\Delta x)^2=\tfrac12mv^2$.
+@ Power of a force along the motion
+= P = F v
+when: When the force points along the motion and the speed is steady, or at one instant.
+ex: A cyclist pushes against 26 N of air resistance at a steady 9.0 m/s. || $P = (26)(9.0) = 230\ \text{W}$ || The cyclist's power is 230 W.
+calc: 26*9.0 = 230
+more: **Where it comes from.** In a time $\Delta t$ the force does work $F\,d$, so $P=\dfrac{F\,d}{\Delta t}=Fv$.
+@ Momentum
+= \vec p = m\vec v
+when: Always; it is a vector, so give a direction or a sign.
+ex: A 1.6 kg rabbit runs east at 8.5 m/s. || $p = (1.6)(8.5) = 14\ \text{kg·m/s}$ || The rabbit's momentum is 14 kg·m/s to the east.
+calc: 1.6*8.5 = 14
+@ A net force changes the momentum
+= \vec F_\text{net} = \dfrac{\Delta\vec p}{\Delta t}
+when: Always; it is Newton's second law, written with momentum.
+ex: A 900 kg boat speeds up from 2.0 m/s to 5.0 m/s in 12 s. || $F_\text{net} = \dfrac{(900)(5.0-2.0)}{12} = 225\ \text{N}$ || The average net force on the boat is 225 N, forward.
+calc: 900*(5.0-2.0)/12 = 225
+@ Impulse is the change in momentum
+= \vec J = \vec F_\text{avg}\,\Delta t = \Delta\vec p
+when: Always; $\vec F_\text{avg}$ must be the average of the net force.
+ex: You kick a 0.40 kg ball from rest to 21 m/s. Your foot touches it for 0.015 s. || $J = (0.40)(21) = 8.4\ \text{N·s},\qquad F_\text{avg} = \dfrac{8.4}{0.015} = 560\ \text{N}$ || The ball gets an impulse of 8.4 N·s from an average force of 560 N.
+calc: 0.40*21 = 8.4
+calc: 8.4/0.015 = 560
+@ Impulse from a graph
+= J_x = \text{area under the force--time graph}
+when: Always, for a graph of the net force against time.
+ex: The force on a tennis ball rises steadily to 120 N and falls back to zero, all in 0.050 s. || $J_x = \tfrac12(0.050)(120) = 3.0\ \text{N·s}$ || The ball gets an impulse of 3.0 N·s: the area of the triangle.
+calc: 0.5*0.050*120 = 3.0
+@ Bouncing straight back
+= |\Delta\vec p| = m\,(v_\text{i} + v_\text{f})
+when: When the object reverses its direction along one line.
+ex: A 0.060 kg ball meets a wall at 18 m/s and comes straight back at 14 m/s. || $|\Delta\vec p| = (0.060)(18+14) = 1.9\ \text{kg·m/s}$ || The ball's momentum changes by 1.9 kg·m/s, away from the wall.
+calc: 0.060*(18+14) = 1.9
+more: **Why add?** Call away from the wall positive. Then $\Delta p = m v_\text{f}-(-m v_\text{i})$, and two minus signs make a plus.
+@ No net impulse from outside: the total is kept
+= \vec P_\text{i} = \vec P_\text{f}\,,\qquad \vec P = \vec p_A + \vec p_B + \cdots
+when: When the outside forces cancel, or act for too short a time to matter.
+ex: Cart $A$ (3.0 kg, $+4.0$ m/s) meets cart $B$ (2.0 kg, $-1.5$ m/s). Afterward $A$ moves at $+0.80$ m/s. || $P_x = (3.0)(4.0)+(2.0)(-1.5) = 9.0\ \text{kg·m/s}$ || $v_{Bx} = \dfrac{9.0-(3.0)(0.80)}{2.0} = 3.3\ \text{m/s}$ || Cart $B$ moves away at 3.3 m/s in the $+x$ direction.
+calc: 3.0*4.0-2.0*1.5 = 9.0
+calc: (9.0-3.0*0.80)/2.0 = 3.3
+@ What happens to the kinetic energy
+= \begin{array}{@{}l@{}} \text{elastic: all kept;\ \ inelastic: some lost;} \\[2pt] \text{stuck together: the most lost} \end{array}
+when: In any collision; momentum is kept in all three kinds.
+ex: Two carts have 50 J of kinetic energy before they collide and 36 J after. || $50 - 36 = 14\ \text{J}$ || The collision is inelastic: 14 J became thermal energy, sound and dents.
+calc: 50-36 = 14
+@ Each component is kept on its own
+= P_{x,\text{i}} = P_{x,\text{f}}\,,\qquad P_{y,\text{i}} = P_{y,\text{f}}
+when: When there is no net impulse from outside in that direction.
+ex: A puck with $p_x=1.5$ kg·m/s hits a puck at rest. Afterward the first one has $p_y=+0.40$ kg·m/s. || $P_y = 0 \ \Rightarrow\ p_{y,\text{second}} = -0.40\ \text{kg·m/s}$ || The second puck has $p_y=-0.40$ kg·m/s, and the two $x$ components still add up to 1.5 kg·m/s.
+@ Back from the components
+= P = \sqrt{P_x^2 + P_y^2}\,,\qquad \tan\theta = \dfrac{P_y}{P_x}
+when: For any total momentum, once you know its two components.
+ex: Two pucks stick together, and $\vec P=\langle 12, 5.0\rangle$ kg·m/s. || $P = \sqrt{(12)^2+(5.0)^2} = 13\ \text{kg·m/s},\qquad \theta = \tan^{-1}\!\left(\dfrac{5.0}{12}\right) = 23^\circ$ || The pair has 13 kg·m/s of momentum, 23° above the $+x$ axis.
+sym: \theta :: direction of $\vec P$, from the $x$ axis :: °
+sym: P :: magnitude of the total momentum :: kg·m/s
+calc: sqrt(12^2+5.0^2) = 13
+calc: atan(5.0/12) = 23
+@ Stuck together, along a line
+= v_{x,\text{f}} = \dfrac{m_A v_{Ax,\text{i}} + m_B v_{Bx,\text{i}}}{m_A + m_B}
+when: When the two move as one after they meet, with no net impulse from outside.
+ex: A 5.0 kg cart at $+3.0$ m/s couples to a 2.5 kg cart at $-0.90$ m/s. || $v_{x,\text{f}} = \dfrac{(5.0)(3.0)+(2.5)(-0.90)}{5.0+2.5} = 1.7\ \text{m/s}$ || The coupled carts roll at 1.7 m/s in the $+x$ direction.
+calc: (5.0*3.0-2.5*0.90)/(5.0+2.5) = 1.7
+@ Two pieces pushed apart, starting at rest
+= m_A \vec v_A = -m_B \vec v_B
+when: When the total momentum starts at zero and nothing outside pushes.
+ex: An 80 kg astronaut at rest pushes a 12 kg toolbox away at 3.0 m/s. || $v = \dfrac{(12)(3.0)}{80} = 0.45\ \text{m/s}$ || The astronaut drifts the other way at 0.45 m/s.
+calc: 12*3.0/80 = 0.45
+@ Elastic, along a line, $B$ at rest at first
+= v_{Ax,\text{f}} = \dfrac{m_A - m_B}{m_A + m_B}\,v_{Ax,\text{i}}\,,\quad v_{Bx,\text{f}} = \dfrac{2m_A}{m_A + m_B}\,v_{Ax,\text{i}}
+when: Only for an elastic collision along one line, with $B$ at rest at first.
+ex: A 4.0 kg cart at 4.5 m/s makes an elastic collision with a 2.0 kg cart at rest. || $v_{Ax,\text{f}} = \dfrac{4.0-2.0}{4.0+2.0}(4.5) = 1.5\ \text{m/s},\qquad v_{Bx,\text{f}} = \dfrac{2(4.0)}{4.0+2.0}(4.5) = 6.0\ \text{m/s}$ || The first cart slows to 1.5 m/s, and the second leaves at 6.0 m/s.
+calc: (4.0-2.0)/(4.0+2.0)*4.5 = 1.5
+calc: 2*4.0/(4.0+2.0)*4.5 = 6.0
+more: **A quick check.** In an elastic collision they separate as fast as they came together: $6.0-1.5=4.5$ m/s.
+calc: 6.0-1.5 = 4.5
+@ Position of the center of mass
+= x_\text{CoM} = \dfrac{m_A x_A + m_B x_B + \cdots}{m_A + m_B + \cdots}
+when: Always; measure every position from the same origin.
+ex: A 6.0 kg dog is at $x=0.50$ m and a 2.0 kg cat is at $x=3.3$ m. || $x_\text{CoM} = \dfrac{(6.0)(0.50)+(2.0)(3.3)}{6.0+2.0} = 1.2\ \text{m}$ || Their center of mass is at $x=1.2$ m, closer to the heavier dog.
+calc: (6.0*0.50+2.0*3.3)/(6.0+2.0) = 1.2
+@ Total momentum
+= \vec P = M\,\vec v_\text{CoM}
+when: Always, for any system.
+ex: Two carts have 7.5 kg in all and a total momentum of 18 kg·m/s east. || $v_\text{CoM} = \dfrac{18}{7.5} = 2.4\ \text{m/s}$ || Their center of mass moves east at 2.4 m/s, before and after they collide.
+calc: 18/7.5 = 2.4
+@ Work and impulse, when the force changes
+= W = \displaystyle\int_{x_\text{i}}^{x_\text{f}} F_x\,dx\,,\qquad \vec J = \displaystyle\int_{t_\text{i}}^{t_\text{f}} \vec F_\text{net}\,dt
+when: Always, even when the force changes; you never need this in Physics 1.
+ex: A force $F_x=(4.5\ \text{N/m}^2)\,x^2$ acts from $x=0$ to $x=2.0$ m. || $W = \displaystyle\int_0^{2.0} 4.5\,x^2\,dx = \dfrac{(4.5)(2.0)^3}{3} = 12\ \text{J}$ || The force does 12 J of work.
+calc: 4.5*2.0^3/3 = 12
+@ Newton's second law, in terms of momentum
+= \vec F_\text{net} = \dfrac{d\vec p}{dt}
+when: Always; you never need this in Physics 1.
+ex: An object's momentum is $p_x=(3.0\ \text{N/s})\,t^2$. Find the net force at $t=1.5$ s. || $F_{\text{net},x} = \dfrac{dp_x}{dt} = 2(3.0)(1.5) = 9.0\ \text{N}$ || At 1.5 s the net force is 9.0 N, in the $+x$ direction.
+calc: 2*3.0*1.5 = 9.0
