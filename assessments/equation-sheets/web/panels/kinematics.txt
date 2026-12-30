@@ -117,7 +117,7 @@ calc: 7.0/9.8 = 0.71
 calc: 7.0^2/(2*9.8) = 2.5
 more: **Where it comes from.** At the top $v_y=0$. Put that into $v_y = v_0-gt$ and into $v_y^2=v_0^2-2gh$.
 @ Sides of a right triangle
-= \sin\theta = \tfrac{\text{opposite}}{\text{hypotenuse}},\ \ \cos\theta = \tfrac{\text{adjacent}}{\text{hypotenuse}},\ \ \tan\theta = \tfrac{\text{opposite}}{\text{adjacent}}
+= \sin\theta = \dfrac{\text{\small opposite}}{\text{\small hypotenuse}},\ \ \cos\theta = \dfrac{\text{\small adjacent}}{\text{\small hypotenuse}},\ \ \tan\theta = \dfrac{\text{\small opposite}}{\text{\small adjacent}}
 when: Only in a right triangle; "opposite" and "adjacent" are measured from the angle $\theta$.
 ex: A 5.2 m ladder leans on a wall with its foot 2.0 m out, so its top is 4.8 m up. || $\sin\theta = \dfrac{4.8}{5.2} = 0.92,\quad \cos\theta = \dfrac{2.0}{5.2} = 0.38,\quad \tan\theta = \dfrac{4.8}{2.0} = 2.4$ || All three give the same angle: the ladder makes 67° with the ground.
 calc: 4.8/5.2 = 0.92

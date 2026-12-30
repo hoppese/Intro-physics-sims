@@ -37,10 +37,11 @@
   \begin{tabular}{@{}L F@{}}
   \toprule
   #1
+  \addlinespace[2pt]
   \bottomrule
   \end{tabular}
   \par\vspace{0.1em}}
-\newcommand{\R}[2]{#1 & $\displaystyle #2$ \\}
+\newcommand{\R}[2]{#1 & $\displaystyle #2$ \\[2pt]}
 % sub-band label spanning both columns
 \newcommand{\band}[1]{%
   \addlinespace[1.5pt]%
@@ -59,7 +60,7 @@
 
 \hrule
 \vspace{0.4em}
-{\small \textbf{\textsc{\textcolor{band}{fundamental}}} = know cold (your starting points); \textbf{\textsc{\textcolor{band}{derived}}} = a line or two from the fundamentals.}
+{\small \textbf{\textsc{\textcolor{band}{Memorize me!}}} = know cold (your starting points); \textbf{\textsc{\textcolor{band}{derived}}} = a line or two from what you memorized.}
 \vspace{0.25em}
 \hrule
 \vspace{0.25em}
@@ -80,9 +81,10 @@ $e$ & $1.60\times10^{-19}$ C & & & & \\
 %========================================================
 \section{Current, resistance \& Ohm's law \quad {\normalfont\small (OpenStax Vol.\ 2: 9.1, 9.3--9.5)}}
 \eqtab{
-  \band{fundamental}
-  \R{Current --- rate of charge flow}{I = \tfrac{\Delta Q}{\Delta t}}
-  \R{Ohm's law\bul{for an ohmic resistor; also $\Delta V = IR$ across any $R$}}{I = \tfrac{\Delta V}{R}}
+  \band{Memorize me!}
+  \R{Current --- rate of charge flow}{I = \dfrac{\Delta Q}{\Delta t}}
+  \addlinespace[6pt]
+  \R{Ohm's law\bul{for an ohmic resistor; also $\Delta V = IR$ across any $R$}}{I = \dfrac{\Delta V}{R}}
   \R{Resistor power\bul{rate electrical energy $\to$ heat/light}}{P = I\,\Delta V}
   \band{derived}
   \R{Resistor power, alternate forms}{P = I^{2}R = \dfrac{(\Delta V)^{2}}{R}}
@@ -91,7 +93,7 @@ $e$ & $1.60\times10^{-19}$ C & & & & \\
 %========================================================
 \section{EMF \& real batteries \quad {\normalfont\small (OpenStax 10.1)}}
 \eqtab{
-  \band{fundamental}
+  \band{Memorize me!}
   \R{EMF --- energy supplied per unit charge}{\varepsilon = \dfrac{W}{q} \quad (\text{units of volts})}
   \band{derived}
   \R{Terminal voltage of a real battery\bul{internal resistance $r$; equals $\varepsilon$ only when $I=0$}\bul{real batteries behave like ideal batteries with a single resistor in series}}{\Delta V_{\text{term}} = \varepsilon - I r}
@@ -101,11 +103,12 @@ $e$ & $1.60\times10^{-19}$ C & & & & \\
 %========================================================
 \section{Series \& parallel combinations \quad {\normalfont\small (OpenStax 8.2, 10.2)}}
 \eqtab{
-  \band{fundamental}
+  \band{Memorize me!}
   \R{What's shared in series}{\text{same } I \text{ through every element}}
   \R{What's shared in parallel}{\text{same } \Delta V \text{ across every element}}
   \R{Resistors in series\bul{voltages add; $R_{\text{s}}$ is bigger than any one}}{R_{\text{s}} = R_1 + R_2 + \cdots}
   \R{Resistors in parallel\bul{currents add; $R_{\text{p}}$ is smaller than any one}}{\dfrac{1}{R_{\text{p}}} = \dfrac{1}{R_1} + \dfrac{1}{R_2} + \cdots}
+  \addlinespace[6pt]
   \R{Capacitors\bul{combine the opposite way to resistors}}{C_{\text{p}} = C_1 + C_2 + \cdots,\qquad \dfrac{1}{C_{\text{s}}} = \textstyle\sum \dfrac{1}{C_i}}
   \band{derived}
   \R{Two resistors in series}{R_{\text{s}} = R_1 + R_2}
@@ -118,7 +121,7 @@ $e$ & $1.60\times10^{-19}$ C & & & & \\
 %========================================================
 \section{Kirchhoff's rules \quad {\normalfont\small (OpenStax 10.3)}}
 \eqtab{
-  \band{fundamental}
+  \band{Memorize me!}
   \R{Junction rule (charge conservation)}{\textstyle\sum I_{\text{in}} = \sum I_{\text{out}}}
   \R{Loop rule (energy conservation)\bul{$+$ across a source from $-$ to $+$; $-IR$ across a resistor in the direction of $I$}}{\textstyle\sum_{\text{loop}} \Delta V = 0}
 }
@@ -126,7 +129,7 @@ $e$ & $1.60\times10^{-19}$ C & & & & \\
 %========================================================
 \section{Meters \quad {\normalfont\small (OpenStax 10.4)}}
 \eqtab{
-  \band{fundamental}
+  \band{Memorize me!}
   \R{Ammeter\bul{in-line, replacing a wire}}{\text{ideal: } R = 0 \text{ (in series)}}
   \R{Voltmeter\bul{across the element being measured}}{\text{ideal: } R = \infty \text{ (in parallel)}}
 }
@@ -134,7 +137,7 @@ $e$ & $1.60\times10^{-19}$ C & & & & \\
 %========================================================
 \section{RC circuits \quad {\normalfont\small (OpenStax 8.1, 10.5)}}
 \eqtab{
-  \band{fundamental}
+  \band{Memorize me!}
   \R{Capacitor relation}{Q = C\,\Delta V_C}
   \R{Time constant}{\tau = RC}
   \band{derived}

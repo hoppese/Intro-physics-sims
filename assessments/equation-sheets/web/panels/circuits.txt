@@ -47,12 +47,12 @@ C :: A farad is huge. Most capacitors are in microfarads, $10^{-6}$ F.
 e :: The charge of a proton; an electron has $-e$. The $e$ in $e^{-t/\tau}$ is something else: the number 2.718.
 # rows
 @ Current --- rate of charge flow
-= I = \tfrac{\Delta Q}{\Delta t}
+= I = \dfrac{\Delta Q}{\Delta t}
 when: Always: it gives the average current over the time $\Delta t$.
 ex: A charge of 0.045 C passes through a small lamp in 15 s. || $I = \dfrac{0.045}{15} = 3.0\times10^{-3}\ \text{A}$ || The current in the lamp is 3.0 mA.
 calc: 0.045/15 = 3.0e-3
 @ Ohm's law
-= I = \tfrac{\Delta V}{R}
+= I = \dfrac{\Delta V}{R}
 when: For a resistor whose $R$ stays the same as the voltage changes.
 ex: A 2.6 kΩ resistor is connected across 8.0 V. || $I = \dfrac{8.0\ \text{V}}{2.6\ \text{k}\Omega} = 3.1\ \text{mA}$ || The current in the resistor is 3.1 mA.
 calc: 8.0/2.6 = 3.1

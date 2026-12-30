@@ -21,7 +21,7 @@ const OS = JSON.parse(rd(join(HERE, 'openstax.json'))), LINKS = JSON.parse(rd(jo
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const strict = c => c === 'htmlExtension' ? 'ignore' : 'error';
 const math = (t, output = 'html') => { try { return render(t, output) } catch (e) { throw Error(e.message.slice(0, 300) + '\n  in ' + t) } };
-const render = (t, output) => katex.renderToString(t.replace(/@\{\}/g, '').replace(/\\parbox\[t\]\{\\linewidth\}\{\\raggedright (.*)\}$/s, (_, x) => `\\begin{array}{l}${x.split(/\\\\\s*/).map(y => `\\text{${y}}`).join('\\\\')}\\end{array}`).replace(/·/g, '${\\cdot}$$'), {throwOnError: true, strict, trust: c => c.command === '\\htmlData', output});
+const render = (t, output) => katex.renderToString(t.replace(/@\{\}/g, '').replace(/\\text\{\\small /g, '\\text{').replace(/\\parbox\[t\]\{\\linewidth\}\{\\raggedright (.*)\}$/s, (_, x) => `\\begin{array}{l}${x.split(/\\\\\s*/).map(y => `\\text{${y}}`).join('\\\\')}\\end{array}`).replace(/·/g, '${\\cdot}$$'), {throwOnError: true, strict, trust: c => c.command === '\\htmlData', output});
 
 // ---------- reading LaTeX ----------
 function grp(s, i) { // the {...} group that starts at i
@@ -120,8 +120,8 @@ function links(name, n, sub) { const p2 = P2[name], refs = p2 ? [] : LINKS[name]
   return `<p class="links">${note.length ? `<span class="note">${note.join('; ')}</span>` : ''}<span>Our book: ${book}</span><span>${os}</span></p>` }
 
 // ---------- one page ----------
-// formulas too wide for a phone: one equation to a line in a block, and a new line after a semicolon
-const phone = t => t.replace(/\\begin\{array\}[\s\S]*\\end\{array\}/, b => b.replace(/,\s*\\quad\s*/g, ' \\\\[4pt] ')).replace(/\\text\{([^{}$]{20,}; )([^{}$]+)\}/g, '\\text{$1}\\allowbreak\\text{$2}').replace(/^(?![\s\S]*\{array\})([\s\S]*?;\}?)\\ \\ /, '$1\\\\ ');
+// formulas too wide for a phone: one equation to a line in a block, never a break inside one of several fractions, and a new line after a semicolon
+const phone = t => (/\\dfrac.*,\\ \\ .*\\dfrac/.test(t) ? t.split(',\\ \\ ').map(x => `{${x}}`).join(',\\allowbreak\\ \\ ') : t).replace(/\\begin\{array\}[\s\S]*\\end\{array\}/, b => b.replace(/,\s*\\quad\s*/g, ' \\\\[4pt] ')).replace(/\\text\{([^{}$]{20,}; )([^{}$]+)\}/g, '\\text{$1}\\allowbreak\\text{$2}').replace(/^(?![\s\S]*\{array\})([\s\S]*?;\}?)\\ \\ /, '$1\\\\ ');
 const para = s => s.split(' || ').map(p => { const m = p.trim().match(/^\$([^$]+)\$$/); return m ? `<div class="eq">${m[1].split(/\\q?quad(?=[^a-z])/).filter(x => x.trim()).map(x => `<span>${math('\\displaystyle ' + x.trim().replace(/^\\text\{,/, '\\text{'))}</span>`).join(' ')}</div>` : `<p>${text(p)}</p>` }).join('');
 const PDFNAME = n => `pdf/${n}.pdf`;
 const head = (title, extra = '') => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>\n<link rel="stylesheet" href="katex/katex.min.css"><link rel="stylesheet" href="page.css">${extra}</head>\n`;
