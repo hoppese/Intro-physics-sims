@@ -12,7 +12,7 @@
 // (Seth, 2026-12-16).
 // After any answer every stick figure in the picture is drawn faintly with its name, the one asked about in green.
 import { pick, shuffle } from '../engine/rand.js';
-import { VIEW, WIDE, skyOf, frame, starsIn, starsAround, figure, figureInView, tappedFigures, dirWords, skyShapes, figShapes, placeNames, inView, lassoFor, lassoed } from '../engine/sky.js';
+import { VIEW, WIDE, skyOf, frame, starsIn, starsAround, figure, figureInView, tappedFigures, dirWords, skyShapes, figShapes, placeNames, inView, lassoFor, lassoed, lineHelp } from '../engine/sky.js';
 import * as DATA from './skydata.js';
 
 export const TITLE = 'Sky quiz: constellations';
@@ -93,11 +93,13 @@ function makeLevel(id, title, intro, { pool, weightNew = null, turned = false })
           scene: [...scene, { t: 'box', box: lasso.box, c: 'hintbox', dash: true }],
           input: { type: 'point', tapOnly: true, lasso: lasso.r, box: WIDE, step: 0.05, start: lasso.start, aria: 'Your circle', hint: 'Drag the circle, or tap where its middle should go. All of the pattern\u2019s stars must be inside it.' } };
       }
-      // name: the target outlined, and four names to pick from
+      // name: the target outlined, and four names to pick from. The outline fades as the streak grows; from silver on its
+      // stars are only circled (engine/sky.js lineHelp)
+      const help = lineHelp(ctx.streak, MEDALS);
       const names = shuffle(rng, [cid, ...shuffle(rng, pool.filter((x) => x !== cid)).slice(0, 3)]);
       return { ...base, kind, key: `name|${cid}|${names.join(',')}|${rot}`, v, names, answer: names.indexOf(cid),
-        prompt: 'Which constellation is outlined?',
-        scene: [...scene, ...figShapes(target, 'conline ask')],
+        help, prompt: help === 'none' ? 'Which constellation are the circled stars in?' : 'Which constellation is outlined?',
+        scene: [...scene, ...(help === 'none' ? target.pts.map((p) => ({ t: 'circle', at: p, r: 0.24, c: 'starring few' })) : figShapes(target, 'conline ask' + (help === 'full' ? '' : ' ' + help)))],
         input: { type: 'choice', options: names.map((x) => sky.byId[x].name) } };
     },
     check(q, a) {
@@ -125,13 +127,13 @@ function makeLevel(id, title, intro, { pool, weightNew = null, turned = false })
 }
 
 const L1 = makeLevel('winter', 'Eight to start',
-  'Orion, the Big Dipper, Cassiopeia, Taurus, Gemini, Leo, Canis Major, Auriga. North is up.',
+  'Orion, the Big Dipper, Cassiopeia, Taurus, Gemini, Leo, Canis Major, Auriga. North is up. The outline fades as your streak grows. A miss brings it back.',
   { pool: LIST1 });
 const L2 = makeLevel('eightmore', 'Eight more',
-  'Add the Little Dipper, Boötes, Virgo, Cygnus, Lyra, Perseus, Andromeda, Pegasus.',
+  'Add the Little Dipper, Boötes, Virgo, Cygnus, Lyra, Perseus, Andromeda, Pegasus. The outline fades as your streak grows.',
   { pool: [...LIST1, ...LIST2], weightNew: LIST2 });
 const L3 = makeLevel('turned', 'All sixteen, any way up',
-  'All sixteen, turned any way: as the night goes on, a pattern is not always upright.',
+  'All sixteen, turned any way: as the night goes on, a pattern is not always upright. The outline fades as your streak grows.',
   { pool: [...LIST1, ...LIST2], turned: true });
 
 export default { id: 'constellations', title: TITLE, medals: MEDALS, base: 0, levels: [L1, L2, L3] };

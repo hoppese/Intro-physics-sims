@@ -6,11 +6,12 @@
 //         (engine/sky.js tappedStar); right when that is the star asked for. A miss names the star tapped (or its
 //         constellation) and where the right one is from it.
 //   name  One or two stars are circled and lettered; the student drags the right name into each letter's box.
-// On levels 1 and 2 the constellations' lines are drawn faintly as signposts; on level 3 they are hidden. After any
+// On levels 1 and 2 the constellations' lines are drawn as signposts that fade as the streak grows, none from silver on
+// (engine/sky.js lineHelp); on level 3 they are hidden. After any
 // answer the lines, the asked star (circled in green) and the names are drawn.
 import { pick, shuffle } from '../engine/rand.js';
 import { camera } from '../engine/sky.js';
-import { VIEW, WIDE, skyOf, starNamed, frame, starsIn, starsAround, figure, inView, tappedStar, dirWords, skyShapes, figShapes, placeNames } from '../engine/sky.js';
+import { VIEW, WIDE, skyOf, starNamed, frame, starsIn, starsAround, figure, inView, tappedStar, dirWords, skyShapes, figShapes, placeNames, lineHelp, HELP_LINES } from '../engine/sky.js';
 import * as DATA from './skydata.js';
 
 export const TITLE = 'Sky quiz: bright stars';
@@ -110,8 +111,9 @@ function makeLevel(id, title, intro, { pool: basePool, more = [], lines = true }
       const rot = Math.round((rng() * 2 - 1) * (name === 'Polaris' ? 180 : 80));
       const { around, ...v } = makeView(rng, name, rot); // (the stars outside the picture are only drawn)
       const xy = v.named.find((s) => s.n === name)?.xy;
-      const scene = [...skyShapes(v.stars, VIEW, { sky, around }), ...(lines ? v.figs.flatMap((f) => figShapes(f, 'conline faint')) : [])];
-      const base = { name, rot, lines, view: VIEW, zoom: WIDE, v, at: xy, alt: 'A piece of the night sky, with stars drawn bigger the brighter they are.' };
+      const help = lines ? lineHelp(ctx.streak, MEDALS) : 'none';   // the lines fade as the streak grows (engine/sky.js)
+      const scene = [...skyShapes(v.stars, VIEW, { sky, around }), ...(help === 'none' ? [] : v.figs.flatMap((f) => figShapes(f, HELP_LINES[help])))];
+      const base = { name, rot, lines, help, view: VIEW, zoom: WIDE, v, at: xy, alt: 'A piece of the night sky, with stars drawn bigger the brighter they are.' };
       if (kind === 'tap') {
         // a wrong tap for the tests: the brightest other star in the picture (prefer another named one)
         const other = v.named.find((s) => s.n !== name) || { xy: v.stars.find((s) => s.i !== idx(name) && s.mag < 3 && Math.hypot(s.xy[0] - xy[0], s.xy[1] - xy[1]) > 1.5)?.xy };
@@ -154,9 +156,9 @@ function makeLevel(id, title, intro, { pool: basePool, more = [], lines = true }
 }
 
 const L1 = makeLevel('winter', 'Winter stars',
-  'Sirius, Betelgeuse, Rigel, Aldebaran, Capella, Procyon, Castor and Pollux. The picture is turned a different way each time, as the sky turns through the night. Going for gold adds four more stars.', { pool: WINTER, more: WINTER_MORE });
+  'Sirius, Betelgeuse, Rigel, Aldebaran, Capella, Procyon, Castor and Pollux. The picture is turned a different way each time, as the sky turns through the night. Going for gold adds four more stars. The lines fade as your streak grows. A miss brings them back.', { pool: WINTER, more: WINTER_MORE });
 const L2 = makeLevel('springsummer', 'Spring and summer stars',
-  'Regulus, Arcturus, Spica, Vega, Deneb, Altair and Polaris, turned a different way each time. Going for gold adds six more stars.', { pool: SPRING_SUMMER, more: SPRING_SUMMER_MORE });
+  'Regulus, Arcturus, Spica, Vega, Deneb, Altair and Polaris, turned a different way each time. Going for gold adds six more stars. The lines fade as your streak grows. A miss brings them back.', { pool: SPRING_SUMMER, more: SPRING_SUMMER_MORE });
 const L3 = makeLevel('all', 'All fifteen, no lines',
   'All fifteen, with the constellation lines hidden: find them from the star patterns alone. Going for gold brings in fifteen more, with the fall stars.', { pool: [...WINTER, ...SPRING_SUMMER], more: [...WINTER_MORE, ...SPRING_SUMMER_MORE, ...FALL], lines: false });
 
