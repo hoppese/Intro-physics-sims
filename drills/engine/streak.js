@@ -2,7 +2,8 @@
 //
 // A drill is { id, title, levels: [...] }. Each level is
 //   { id, title, need (default 5), intro, gen(rng, ctx) -> question, check(question, answer) -> { right, reason, reveal } }
-// where ctx = { n: how many questions this level has asked so far, prevKey: the last question's key }.
+// where ctx = { n: how many questions this level has asked so far, prevKey: the last question's key, best: the best run on
+// it so far, streak: the run going on now (0 after a miss; in a sprint, the sprint's run) }.
 // A question has a `key` (two questions with the same key are the same question) and everything the page needs to show it.
 //
 // Progress, saved after every answer:
@@ -163,7 +164,7 @@ export function questionFor(drill, st, i, learnerId) {
   // (a level that deals its subjects from a deck gives the same one whatever the try: from the seventh try on, another deck)
   for (let tryNo = 0; tryNo < 50; tryNo++) {
     // seed: the same for every question of this learner's level (a level that deals from several sources keeps its own decks)
-    q = lv.gen(seeded(base + '|' + tryNo), { n: asked, tryNo, prevKey, best: st.lv[i][1], deal: dealer(`${drill.id}|${learnerId}|${lv.id}${tryNo < 6 ? '' : `|again${tryNo}`}`, asked), seed: `${drill.id}|${learnerId}|${lv.id}` });
+    q = lv.gen(seeded(base + '|' + tryNo), { n: asked, tryNo, prevKey, best: st.lv[i][1], streak: st.lv[i][0], deal: dealer(`${drill.id}|${learnerId}|${lv.id}${tryNo < 6 ? '' : `|again${tryNo}`}`, asked), seed: `${drill.id}|${learnerId}|${lv.id}` });
     if (q.key === prevKey) continue;
     const a = ago(recent, q); if (!a) return q;
     if (a > bestAgo) { best = q; bestAgo = a; }

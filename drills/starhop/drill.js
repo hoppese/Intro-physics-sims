@@ -6,10 +6,12 @@
 // leads to, ending the arrow on that star. Right when the arrow points within TOL degrees of the star AND its tip lands
 // on it (the bright star nearest the tip, within about 35 screen pixels, is the right one; engine/sky.js tappedStar).
 // After any answer the signpost path is drawn (dashed), the star circled and named.
+// The pattern's lines fade as the streak grows (engine/sky.js lineHelp): all of them, then fainter, then barely there, and
+// none from silver on. The pattern's name goes with the last lines; the starting star stays circled. The answer has both.
 // The signposts were checked against the real positions (test/starhop.test.mjs): each guide line, carried on, passes
 // within 15° of its star (arcs are curves, so for those only the target's direction is judged).
 import { pick, angleDiff, dirOf } from '../engine/rand.js';
-import { VIEW, skyOf, starNamed, frame, starsIn, inView, tappedStar, skyShapes, placeNames } from '../engine/sky.js';
+import { VIEW, skyOf, starNamed, frame, starsIn, inView, tappedStar, skyShapes, placeNames, lineHelp, HELP_LINES } from '../engine/sky.js';
 import * as DATA from './skydata.js';
 
 export const TITLE = 'Sky quiz: finding your way';
@@ -74,6 +76,10 @@ export function makeView(rng, hopId, rot) {
     guide: h.guide.map(P), labels: (h.labels || []).map((n) => ({ n, xy: P(n) })) };
 }
 
+const patLines = (v, c) => v.pats.flatMap((p) => p.segs.map(([a, b]) => ({ t: 'line', from: a, to: b, c })));
+const patNames = (v) => [...v.pats.map((p) => ({ f: p, text: p.name, c: 'conname', size: 0.26, must: true })),
+  ...v.labels.map((l) => ({ f: { pts: [[l.xy[0] - 0.25, l.xy[1] - 0.25], [l.xy[0] + 0.25, l.xy[1] + 0.25]] }, text: l.n, c: 'conname', size: 0.26, must: true }))];
+
 function makeLevel(lvId, title, intro, { hops, weightNew = null, turned = false }) {
   return {
     id: lvId, title, intro,
@@ -85,16 +91,13 @@ function makeLevel(lvId, title, intro, { hops, weightNew = null, turned = false 
       const any = turned || HOPS[hop].target === 'Polaris';
       const rot = any ? Math.round(rng() * 360) : Math.round((rng() * 2 - 1) * 15);
       const v = makeView(rng, hop, rot), h = HOPS[hop];
-      const T = v.goal[0].xy;
+      const T = v.goal[0].xy, help = lineHelp(ctx.streak, MEDALS);
       const scene = [...skyShapes(v.stars, VIEW, { sky }),
-        ...v.pats.flatMap((p) => p.segs.map(([a, b]) => ({ t: 'line', from: a, to: b, c: 'conline' }))),
-        ...placeNames([...v.pats.map((p) => ({ f: p, text: p.name, c: 'conname', size: 0.26, must: true })),
-          ...v.labels.map((l) => ({ f: { pts: [[l.xy[0] - 0.25, l.xy[1] - 0.25], [l.xy[0] + 0.25, l.xy[1] + 0.25]] }, text: l.n, c: 'conname', size: 0.26, must: true }))],
-        VIEW, v.pats.flatMap((p) => p.segs)),
+        ...(help === 'none' ? [] : [...patLines(v, HELP_LINES[help]), ...placeNames(patNames(v), VIEW, v.pats.flatMap((p) => p.segs))]),
         { t: 'circle', at: v.start, r: 0.45, c: 'starring' }];
       const len = Math.hypot(T[0] - v.start[0], T[1] - v.start[1]);
-      return { hop, rot, view: VIEW, v, key: `${hop}|${rot}`, to: T, wantDir: dirOf(T[0] - v.start[0], T[1] - v.start[1]), wantLen: len,
-        alt: `A piece of the night sky${any ? ', turned' : ''} with ${v.pats.map((p) => p.name).join(' and ')} drawn.`,
+      return { hop, rot, help, view: VIEW, v, key: `${hop}|${rot}`, to: T, wantDir: dirOf(T[0] - v.start[0], T[1] - v.start[1]), wantLen: len,
+        alt: `A piece of the night sky${any ? ', turned' : ''} with ${v.pats.map((p) => p.name).join(' and ')} ${help === 'none' ? 'in it, not drawn' : 'drawn'}.`,
         prompt: h.ask, scene,
         input: { type: 'arrows', slots: [{ id: 'd', at: v.start, maxLen: 17, minLen: 0.5, keyLen: 3, aria: 'Your arrow toward the star' }],
           hint: 'Drag from the marked star and let go on the star you are looking for. Drag again to change it.' } };
@@ -108,9 +111,10 @@ function makeLevel(lvId, title, intro, { hops, weightNew = null, turned = false 
       const aimed = v.goal.find((g) => angleDiff(d.dir, dirOf(g.xy[0] - S0[0], g.xy[1] - S0[1])) <= TOL);
       const G = hit || aimed || v.goal[0];
       const after = [
+        ...(q.help === 'full' ? [] : patLines(v, 'conline')),
         ...(h.curve ? [{ t: 'curve', pts: v.guide, c: 'hop' }] : v.guide.slice(1).map((p, k) => ({ t: 'line', from: v.guide[k], to: p, c: 'hop' }))),
         ...v.goal.map((g) => ({ t: 'circle', at: g.xy, r: 0.5, c: 'starring ans' })),
-        ...placeNames(v.goal.map((g) => ({ f: { pts: [[g.xy[0] - 0.35, g.xy[1] - 0.35], [g.xy[0] + 0.35, g.xy[1] + 0.35]] }, text: g.n, c: 'conname ans', size: 0.3, must: true })), VIEW, v.guide.slice(1).map((p, k) => [v.guide[k], p])),
+        ...placeNames(v.goal.map((g) => ({ f: { pts: [[g.xy[0] - 0.35, g.xy[1] - 0.35], [g.xy[0] + 0.35, g.xy[1] + 0.35]] }, text: g.n, c: 'conname ans', size: 0.3, must: true })).concat(q.help === 'none' ? patNames(v) : []), VIEW, [...v.guide.slice(1).map((p, k) => [v.guide[k], p]), ...(q.help === 'none' ? v.pats.flatMap((p) => p.segs) : [])]),
       ];
       if (hit && aimed) return { right: true, reason: h.how, after };
       let lead;
@@ -125,13 +129,13 @@ function makeLevel(lvId, title, intro, { hops, weightNew = null, turned = false 
 }
 
 const L1 = makeLevel('polaris', 'Finding Polaris',
-  'The Big Dipper and Cassiopeia circle Polaris, so they come any way up.',
+  'The Big Dipper and Cassiopeia circle Polaris, so they come any way up. The lines fade as your streak grows. A miss brings them back.',
   { hops: ['pointers', 'cas'] });
 const L2 = makeLevel('orion', 'Orion\'s signposts',
-  'Orion\'s belt to Sirius and to Aldebaran; Rigel through Betelgeuse to the twins.',
+  'Orion\'s belt to Sirius and to Aldebaran; Rigel through Betelgeuse to the twins. The lines fade as your streak grows. A miss brings them back.',
   { hops: ['sirius', 'aldebaran', 'twins'] });
 const L3 = makeLevel('arcs', 'Arc to Arcturus, and all the rest',
-  'Arc to Arcturus, spike to Spica, the bowl to Regulus, and all the rest, any way up.',
+  'Arc to Arcturus, spike to Spica, the bowl to Regulus, and all the rest, any way up. The lines fade as your streak grows. A miss brings them back.',
   { hops: Object.keys(HOPS), weightNew: ['arc', 'spike', 'regulus'], turned: true });
 
 export default { id: 'starhop', title: TITLE, medals: MEDALS, base: 0, levels: [L1, L2, L3] };

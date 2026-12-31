@@ -220,6 +220,14 @@ export function lassoFor(rng, f, view = VIEW) {
 export const lassoed = (f, a, r) => f.pts.every((p) => Math.hypot(p[0] - a[0], p[1] - a[1]) <= r + 0.12);
 /** A stick figure's lines (c: 'conline', 'conline ans', 'conline me', 'conline faint'). */
 export const figShapes = (f, c = 'conline') => f.segs.map(([a, b]) => ({ t: 'line', from: a, to: b, c }));
+// Help that fades (Seth, 2026-12-31): the lines drawn BEFORE the answer grow fainter as the streak grows, and a miss brings
+// them all back. By the medals: from 0 in a row 'full', from 1 'faint', from bronze 'least' (barely there), from silver, so
+// for the question that wins gold and every one after it, 'none'. The picture after an answer always shows the lines.
+export const HELP_LINES = { full: 'conline', faint: 'conline faint', least: 'conline least', none: null };
+export function lineHelp(streak = 0, medals = []) {
+  const [bronze = 3, silver = 4] = medals.map((m) => m.streak);
+  return streak >= silver ? 'none' : streak >= bronze ? 'least' : streak >= 1 ? 'faint' : 'full';
+}
 /** Names for several figures, placed so they do not overlap: items [{ f, text, c }] in order of importance (the first
  *  gets the best place). Each name goes under its pattern, else over it, beside it, or in its middle, whichever is free
  *  and inside the picture; a name with no free place is left out (only faint ones should be). Uses only the part of the

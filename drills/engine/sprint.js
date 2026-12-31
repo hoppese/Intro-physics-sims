@@ -87,7 +87,7 @@ export function makeSprint(drill, { seconds = 180, rng = freshRng(), now = () =>
       const i = pickLevel(), lv = drill.levels[i];
       let q = null;
       for (let tryNo = 0; tryNo < 50; tryNo++) {
-        q = lv.gen(rng, { n: n[i], prevKey: prev[i], deal: dealer(`${deckSeed}|${lv.id}`, n[i]), seed: `${deckSeed}|${lv.id}` });
+        q = lv.gen(rng, { n: n[i], prevKey: prev[i], streak: sp.run, deal: dealer(`${deckSeed}|${lv.id}`, n[i]), seed: `${deckSeed}|${lv.id}` });
         if (q.key !== lastKey) break;
       }
       n[i] += 1; prev[i] = q.key; lastKey = q.key;
